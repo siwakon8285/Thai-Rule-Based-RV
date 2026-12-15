@@ -38,13 +38,13 @@ fn scope_and_negative_controls() {
         ("ถ้าผมไม่มีแมว", Understood),
         ("ผมมีแมว3ตัวไหม", Understood),
         ("ผมมีแมว3ตัว?", Understood),
-        ("ผมไม่มีแมว3ตัว", Unsupported),
+        ("ผมไม่มีแมว3ตัว", Understood),
         ("ผมมีแมว3เล่ม", Unsupported),
         ("ผมมีแมว3", Partial),
-        ("ผมมีแมว3ตัวหรือ4ตัว", Unsupported),
+        ("ผมมีแมว3ตัวหรือ4ตัว", Partial),
         ("เขามีแมว2ตัว", Unsupported),
         ("แก้เป็น 3 เล่ม", Unsupported),
-        ("ผมอาจมีแมว4ตัว", Unsupported),
+        ("ผมอาจมีแมว4ตัว", Understood),
         ("ผมมีแมว4294967296ตัว", Unsupported),
         ("", Unsupported),
         ("สวัสดี", Understood),
@@ -157,16 +157,20 @@ fn scoped_meanings_and_focus_are_visible() {
 fn exact_unicode_and_limits() {
     let mut s = Session::default();
     let e = Engine::default();
-    for input in [
-        "🪷ฉันมีแมว2ตัว",
-        "ฉันมีแมว2ตัว\u{200b}",
-        "ฉันมีปากกา2ด\u{e49}าม💬",
-        "ถ้า",
-        "?",
-        "  ",
+    for (input, status) in [
+        ("🪷ฉันมีแมว2ตัว", Partial),
+        ("ฉันมีแมว2ตัว\u{200b}", Partial),
+        ("ฉันมีปากกา2ด\u{e49}าม💬", Partial),
+        ("ถ้า", Unsupported),
+        ("?", Unsupported),
+        ("  ", Unsupported),
     ] {
         let r = e.turn(&mut s, input);
-        assert_eq!(r.status, Unsupported);
+        assert_eq!(r.status, status);
+        assert!(r.chosen.is_none() && r.focus_after.is_none());
+        if r.status == Partial {
+            assert!(!r.partials[0].unexplained.is_empty());
+        }
         for edge in r.evidence {
             assert_eq!(input.get(edge.span), Some(edge.surface.as_str()));
         }

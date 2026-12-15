@@ -167,11 +167,13 @@ fn polite_and_colloquial_contrasts() {
         assert_eq!(e.turn(&mut s, q).plan, Plan::Matches(true), "{q}");
     }
     assert_eq!(e.turn(&mut s, "ถ้าผมไม่มีหมานะครับ").plan, Plan::Conditional);
+    let unknown = e.turn(&mut s, "ผมมีหมา3ตัวครับหรือไม่");
+    assert_eq!(unknown.status, Partial);
+    assert!(unknown.chosen.is_none() && unknown.focus_after.is_none());
     for bad in [
         "แก้เป็น3ตัวคะ",
         "ผมมีหมา3ตัวครับค่ะ",
         "ผมมีหมา3เล่มครับ",
-        "ผมมีหมา3ตัวครับหรือไม่",
         "ถ้าผมมีหมา3ตัวไหมครับ",
     ] {
         assert_eq!(e.turn(&mut s, bad).status, Unsupported, "{bad}");
@@ -276,21 +278,50 @@ fn speaker_state_has_content_without_quantity_or_memory() {
 
 #[test]
 fn unsupported_scope_and_actor_are_not_removed() {
+    use thai_rule_based_rv::{Act, Entity, Frame, Operator};
+    for (input, actor, act, scope) in [
+        (
+            "ถ้าผมเหนื่อย",
+            Entity::Speaker,
+            Act::Hypothesis,
+            vec![Operator::Conditional],
+        ),
+        (
+            "มาลีเศร้า",
+            Entity::Person("malee".into()),
+            Act::Assert,
+            vec![],
+        ),
+        (
+            "ฉันไม่ดีใจ",
+            Entity::Speaker,
+            Act::Assert,
+            vec![Operator::Negate],
+        ),
+        ("ผมเหนื่อยไหม", Entity::Speaker, Act::AskWhether, vec![]),
+    ] {
+        let mut s = Session::default();
+        let t = Engine::default().turn(&mut s, input);
+        assert_eq!(t.status, Understood);
+        assert_eq!(s.revision(), 0);
+        let c = t.chosen.unwrap();
+        assert!(matches!(c.frame,Frame::State{experiencer,..} if experiencer==actor));
+        assert_eq!((c.act, c.scope), (act, scope));
+        assert!(!t.response.contains("จำนวน"));
+    }
     let e = Engine::default();
     let mut s = Session::default();
+    let partial = e.turn(&mut s, "ผมมีแมว2ตัวก็จริง");
+    assert_eq!(partial.status, Partial);
+    assert!(partial.chosen.is_none() && partial.focus_after.is_none());
     for input in [
         "มาลีชื่ออะไร",
         "ผมทำอะไรได้บ้าง",
         "คุณมีแมว2ตัว",
-        "ถ้าผมเหนื่อย",
-        "มาลีเศร้า",
-        "ฉันไม่ดีใจ",
-        "ผมเหนื่อยไหม",
         "สวัสดีผมมีแมว3ตัว",
         "ไม่โอเค",
         "ขอบคุณ?",
         "สวัสดีีี",
-        "ผมมีแมว2ตัวก็จริง",
         "ทำอะไรไม่ได้บ้าง",
     ] {
         let t = e.turn(&mut s, input);
@@ -346,7 +377,14 @@ fn exact_unicode_aliases_require_explicit_evidence() {
     let raw = "ผมมีcafe\u{301}๑ตัว";
     let a = Engine::with_resources("café noun alias animal").unwrap();
     let mut s = Session::default();
-    assert_eq!(a.turn(&mut s, raw).status, Unsupported);
+    let first = a.turn(&mut s, raw);
+    assert_eq!(first.status, Partial);
+    assert!(first.chosen.is_none() && first.focus_after.is_none());
+    assert_eq!(
+        &raw[first.partials[0].unexplained[0].span.clone()],
+        "cafe\u{301}"
+    );
+    assert_eq!(s.revision(), 0);
     let b =
         Engine::with_resources("café noun alias animal\ncafe\u{301} noun alias animal").unwrap();
     let t = b.turn(&mut s, raw);

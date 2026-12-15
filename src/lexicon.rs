@@ -26,6 +26,14 @@ pub enum Class {
     List,
     Feel,
     State,
+    Activity,
+    Motion,
+    Transitive,
+    Object,
+    Place,
+    Time,
+    Degree,
+    Operator,
     Noun,
     Classifier,
     Number,
@@ -87,7 +95,18 @@ impl Lexicon {
                 ("modal", "can") => Modal,
                 ("range", "list") => List,
                 ("feel", "feel") => Feel,
-                ("state", "tired" | "happy" | "sad") => State,
+                ("state", _) => State,
+                ("activity", _) => Activity,
+                ("motion", _) => Motion,
+                ("transitive", _) => Transitive,
+                ("object", _) => Object,
+                ("place", _) => Place,
+                ("time", "past" | "present" | "future" | "today") => Time,
+                ("degree", "high" | "low") => Degree,
+                (
+                    "operator",
+                    "possible" | "possible_future" | "prospective" | "intend" | "desire" | "prefer",
+                ) => Operator,
                 ("noun", _) => Noun,
                 ("classifier", _) => Classifier,
                 ("number", n)
@@ -100,12 +119,16 @@ impl Lexicon {
             if !id
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-                || (class == Noun) != (link != "-")
+                || matches!(class, Noun | Transitive | Object) != (link != "-")
+                || (link != "-"
+                    && !link
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'))
                 || surface.starts_with(is_digit)
                 || rows.iter().any(|r| {
                     r.class == class
                         && ((r.surface == surface && r.concept == id)
-                            || (class == Noun
+                            || (matches!(class, Noun | Transitive | Object)
                                 && r.concept == id
                                 && r.compatibility.as_deref() != Some(link)))
                 })
@@ -117,11 +140,12 @@ impl Lexicon {
                 surface: surface.into(),
                 class,
                 concept: id.into(),
-                compatibility: (class == Noun).then(|| link.into()),
+                compatibility: (link != "-").then(|| link.into()),
             });
         }
         for r in &rows {
             if let Some(c) = &r.compatibility
+                && r.class == Noun
                 && !rows
                     .iter()
                     .any(|x| x.class == Classifier && x.concept == *c)

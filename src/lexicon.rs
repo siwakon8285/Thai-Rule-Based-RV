@@ -1,5 +1,6 @@
+use super::Turn;
 use Class::*;
-use std::ops::Range;
+use std::{collections::BTreeMap, ops::Range};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
@@ -11,6 +12,20 @@ pub enum Class {
     Correction,
     Query,
     Question,
+    Particle,
+    Social,
+    Address,
+    Name,
+    Link,
+    Copula,
+    Who,
+    What,
+    Ability,
+    Action,
+    Modal,
+    List,
+    Feel,
+    State,
     Noun,
     Classifier,
     Number,
@@ -25,7 +40,16 @@ pub struct Evidence {
     pub compatibility: Option<String>,
 }
 
-pub struct Lexicon(Vec<Evidence>);
+#[derive(Default)]
+struct Node {
+    children: BTreeMap<char, usize>,
+    entries: Vec<usize>,
+}
+pub struct Lexicon {
+    rows: Vec<Evidence>,
+    nodes: Vec<Node>,
+}
+
 impl Lexicon {
     pub fn load(extra: &str) -> Result<Self, String> {
         let mut rows: Vec<Evidence> = vec![];
@@ -37,7 +61,7 @@ impl Lexicon {
             if fields.is_empty() {
                 continue;
             }
-            let error = || format!("invalid resource row {line:?}");
+            let error = || format!("รูปแบบรายการคำไม่ถูกต้อง {line:?}");
             let [surface, kind, id, link] = fields[..] else {
                 return Err(error());
             };
@@ -50,6 +74,20 @@ impl Lexicon {
                 ("correction", "replace") => Correction,
                 ("query", "how_many") => Query,
                 ("question", "polar" | "mark") => Question,
+                ("particle", "polite" | "ask" | "soft" | "soft_polite" | "soft_ask") => Particle,
+                ("social", "greet" | "thanks" | "ack") => Social,
+                ("address", "assistant") => Address,
+                ("name", "name") => Name,
+                ("link", "called") => Link,
+                ("copula", "is") => Copula,
+                ("who", "who") => Who,
+                ("what", "what") => What,
+                ("ability", "capabilities") => Ability,
+                ("action", "perform" | "assist") => Action,
+                ("modal", "can") => Modal,
+                ("range", "list") => List,
+                ("feel", "feel") => Feel,
+                ("state", "tired" | "happy" | "sad") => State,
                 ("noun", _) => Noun,
                 ("classifier", _) => Classifier,
                 ("number", n)
@@ -88,60 +126,100 @@ impl Lexicon {
                     .iter()
                     .any(|x| x.class == Classifier && x.concept == *c)
             {
-                return Err(format!("missing classifier {c}"));
+                return Err(format!("ไม่พบลักษณนาม {c}"));
             }
         }
-        Ok(Self(rows))
+        let mut nodes = vec![Node::default()];
+        for (row, entry) in rows.iter().enumerate() {
+            let mut pos = 0;
+            for ch in entry.surface.chars() {
+                let next = nodes.len();
+                pos = *nodes[pos].children.entry(ch).or_insert(next);
+                if pos == next {
+                    nodes.push(Node::default());
+                }
+            }
+            nodes[pos].entries.push(row);
+        }
+        Ok(Self { rows, nodes })
     }
     pub fn label<'a>(&'a self, class: Class, id: &'a str) -> &'a str {
-        self.0
+        self.rows
             .iter()
             .find(|r| r.class == class && r.concept == id)
             .map_or(id, |r| r.surface.as_str())
     }
-    pub fn scan(&self, input: &str) -> Vec<Evidence> {
-        let mut edges = vec![];
-        let mut digits_end = 0;
-        for (i, c) in input.char_indices() {
-            if i < digits_end || c.is_whitespace() {
+    pub fn scan(&self, input: &str, t: &mut Turn) -> Result<(), &'static str> {
+        let mut starts = input.char_indices().peekable();
+        while let Some((i, c)) = starts.next() {
+            t.scan_step()?;
+            if c.is_whitespace() {
                 continue;
             }
-            let tail = &input[i..];
             if is_digit(c) {
-                let raw = &tail[..tail.find(|c| !is_digit(c)).unwrap_or(tail.len())];
-                digits_end = i + raw.len();
-                let ascii: String = raw
-                    .chars()
-                    .map(|c| {
-                        if c.is_ascii() {
-                            c
-                        } else {
-                            char::from(b'0' + (c as u32 - '๐' as u32) as u8)
-                        }
-                    })
-                    .collect();
-                if let Ok(n) = ascii.parse::<u32>() {
-                    edges.push(Evidence {
-                        span: i..digits_end,
-                        surface: raw.into(),
+                let mut end = i + c.len_utf8();
+                let mut number = Some(digit_value(c));
+                while let Some(&(j, d)) = starts.peek().filter(|(_, d)| is_digit(*d)) {
+                    t.scan_step()?;
+                    starts.next();
+                    end = j + d.len_utf8();
+                    number = number.and_then(|n| n.checked_mul(10)?.checked_add(digit_value(d)));
+                }
+                if let Some(n) = number {
+                    t.edge_slot()?;
+                    t.evidence.push(Evidence {
+                        span: i..end,
+                        surface: input[i..end].into(),
                         class: Number,
                         concept: n.to_string(),
                         compatibility: None,
                     });
                 }
-            } else {
-                for row in &self.0 {
-                    if tail.starts_with(&row.surface) {
-                        edges.push(Evidence {
-                            span: i..i + row.surface.len(),
-                            ..row.clone()
-                        });
-                    }
+                continue;
+            }
+            // เก็บทุกรูปที่จบระหว่างทาง แม้จะมีคำที่ยาวกว่าต่อจากตำแหน่งเดียวกัน
+            let mut node = &self.nodes[0];
+            for (offset, ch) in input[i..].char_indices() {
+                if offset > 0 {
+                    t.scan_step()?;
+                }
+                let Some(&next) = node.children.get(&ch) else {
+                    break;
+                };
+                node = &self.nodes[next];
+                for &row in &node.entries {
+                    t.edge_slot()?;
+                    t.evidence.push(Evidence {
+                        span: i..i + offset + ch.len_utf8(),
+                        ..self.rows[row].clone()
+                    });
+                }
+                if node.children.is_empty() {
+                    break;
                 }
             }
         }
-        edges
+        Ok(())
     }
+}
+impl Turn {
+    fn scan_step(&mut self) -> Result<(), &'static str> {
+        if self.scan_steps >= self.scan_budget {
+            return Err("limit.scan");
+        }
+        self.scan_steps += 1;
+        Ok(())
+    }
+    fn edge_slot(&self) -> Result<(), &'static str> {
+        if self.evidence.len() >= self.edge_budget {
+            Err("limit.edges")
+        } else {
+            Ok(())
+        }
+    }
+}
+fn digit_value(c: char) -> u32 {
+    c as u32 - if c.is_ascii() { '0' } else { '๐' } as u32
 }
 fn is_digit(c: char) -> bool {
     c.is_ascii_digit() || ('๐'..='๙').contains(&c)

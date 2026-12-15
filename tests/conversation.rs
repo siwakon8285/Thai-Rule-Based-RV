@@ -47,7 +47,8 @@ fn scope_and_negative_controls() {
         ("ผมอาจมีแมว4ตัว", Unsupported),
         ("ผมมีแมว4294967296ตัว", Unsupported),
         ("", Unsupported),
-        ("สวัสดี", Unsupported),
+        ("สวัสดี", Understood),
+        ("พรุ่งนี้ฝนตกไหม", Unsupported),
     ] {
         let r = e.turn(&mut s, input);
         assert_eq!(r.status, status, "{input}");
@@ -68,7 +69,7 @@ fn references_and_sessions() {
     let r = e.turn(&mut a, "เขามีหนังสือ3เล่ม");
     assert_eq!(r.status, Understood);
     assert_eq!(
-        r.chosen.unwrap().frame.roles.owner,
+        r.chosen.unwrap().frame.possession().unwrap().roles.owner,
         thai_rule_based_rv::Entity::Person("somchai".into())
     );
     assert_eq!(a.fact("malee", "book").unwrap().count, 1);
@@ -221,8 +222,8 @@ fn question_retargets_correction_across_constructions() {
         assert_eq!(s.fact(other, item).unwrap().count, 3);
         let r = e.turn(&mut s, edit);
         assert_eq!(
-            r.chosen.as_ref().unwrap().frame.roles,
-            ask.chosen.unwrap().frame.roles
+            r.chosen.as_ref().unwrap().frame.possession().unwrap().roles,
+            ask.chosen.unwrap().frame.possession().unwrap().roles
         );
         assert_eq!(s.fact(owner, item).unwrap().count, n);
         assert_eq!(s.fact(other, item).unwrap().count, 3);
@@ -237,7 +238,8 @@ fn no_fallback_after_uncertain_turn() {
         ("เขามีแมวกี่ตัว", Ambiguous),
         ("ถ้ามาลีมีแมว7ตัว", Understood),
         ("ผมมีแมว3", Partial),
-        ("สวัสดี", Unsupported),
+        ("สวัสดี", Understood),
+        ("พรุ่งนี้ฝนตกไหม", Unsupported),
         ("มาลีมีแมวกี่ตัว", Incomplete),
     ] {
         let mut s = Session::default();
@@ -293,7 +295,8 @@ fn no_fact_and_fallbacks() {
     let r = e.turn(&mut s, "แก้เป็น3ตัว");
     assert!(r.chosen.is_none());
     assert!(s.fact("malee", "dog").is_none());
-    let u = e.turn(&mut s, "สวัสดี");
+    assert_eq!(e.turn(&mut s, "สวัสดี").plan, Plan::Greet);
+    let u = e.turn(&mut s, "พรุ่งนี้ฝนตกไหม");
     assert_eq!(u.plan, Plan::Decline);
     assert!(!u.response.contains("เจ้าของ"));
     assert_eq!(e.turn(&mut s, "ผมมีแมว2").plan, Plan::NeedClassifier);
@@ -310,7 +313,10 @@ fn evidence_links_focus_fact_and_decision() {
     let q = e.turn(&mut s, "มาลีมีแมวกี่ตัว");
     assert_eq!((q.context_before, q.context_after), (2, 3));
     assert!(q.rules.contains(&"memory.question_only"));
-    assert_eq!(q.focus_after.as_ref(), Some(&q.chosen.unwrap().frame.roles));
+    assert_eq!(
+        q.focus_after.as_ref(),
+        Some(&q.chosen.unwrap().frame.possession().unwrap().roles)
+    );
     let p = e.turn(&mut s, "เขามีแมวกี่ตัว");
     let c = p.chosen.unwrap();
     assert_eq!(c.reference, Reference::ThirdPerson);

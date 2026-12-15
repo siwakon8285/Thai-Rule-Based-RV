@@ -40,7 +40,31 @@ pub struct Possession {
     pub classifier: Classifier,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Attribute {
+    Name,
+    Capabilities,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Frame {
+    Possession(Possession),
+    Contact,
+    Assistant(Attribute),
+    State {
+        experiencer: Entity,
+        condition: String,
+    },
+}
+impl Frame {
+    pub fn possession(&self) -> Option<&Possession> {
+        match self {
+            Self::Possession(f) => Some(f),
+            _ => None,
+        }
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reference {
+    DirectSpeech,
     Explicit,
     ThirdPerson,
     Focus,
@@ -52,6 +76,10 @@ pub enum Operator {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
+    Greet,
+    Acknowledge,
+    Thank,
+    AskInfo,
     Assert,
     Correct,
     AskCount,
@@ -64,17 +92,37 @@ pub enum Decision {
     RejectedAmbiguous,
     RejectedIncomplete,
 }
+/// น้ำหนักการถามจากคำลงท้าย ก่อนพิจารณาเครื่องหมายและโครงสร้างประโยค
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Confirmation {
+    #[default]
+    None,
+    Possible,
+    Question,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Ending {
+    pub polite: bool,
+    pub softened: bool,
+    pub confirmation: Confirmation,
+    pub question_mark: bool,
+    pub polar: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Candidate {
+    pub ending: Ending,
     pub rules: Vec<&'static str>,
     pub decision: Decision,
     pub focus_turn: Option<u64>,
     pub fact_turn: Option<u64>,
-    pub frame: Possession,
+    pub frame: Frame,
     pub reference: Reference,
     pub scope: Vec<Operator>,
     pub act: Act,
     pub edges: Vec<usize>,
+    pub alternatives: Vec<Vec<usize>>,
 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum Status {
@@ -86,6 +134,11 @@ pub enum Status {
 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum Plan {
+    Greet,
+    Acknowledge,
+    Welcome,
+    Inform(Attribute),
+    Reflect(String),
     Recorded(u32),
     Recall(u32),
     Matches(bool),
@@ -217,13 +270,22 @@ pub struct Turn {
     pub plan: Plan,
     pub response: String,
     pub rules: Vec<&'static str>,
+    pub scan_steps: usize,
+    pub scan_budget: usize,
+    pub edge_budget: usize,
     pub steps: usize,
     pub budget: usize,
     pub revision_before: u64,
     pub revision_after: u64,
 }
+const ASSISTANT_NAME: &str = "Thai-Rule-Based-RV";
+const CAPABILITIES: &str =
+    "ผมทักทาย บอกชื่อและความสามารถของผม และช่วยจำ ทวน หรือแก้จำนวนสิ่งของที่คุณบอกในบทสนทนานี้ได้ครับ";
+
 pub struct Engine {
     lex: Lexicon,
+    scan_budget: usize,
+    edge_budget: usize,
     budget: usize,
 }
 impl Default for Engine {
@@ -235,8 +297,15 @@ impl Engine {
     pub fn with_resources(extra: &str) -> Result<Self, String> {
         Ok(Self {
             lex: Lexicon::load(extra)?,
+            scan_budget: 4096,
+            edge_budget: 512,
             budget: 1024,
         })
+    }
+    pub fn with_lexical_limits(mut self, scan_steps: usize, edges: usize) -> Self {
+        self.scan_budget = scan_steps;
+        self.edge_budget = edges;
+        self
     }
     pub fn with_budget(mut self, budget: usize) -> Self {
         self.budget = budget;
@@ -257,6 +326,9 @@ impl Engine {
             plan: Plan::Decline,
             response: String::new(),
             rules: vec![],
+            scan_steps: 0,
+            scan_budget: self.scan_budget,
+            edge_budget: self.edge_budget,
             steps: 0,
             budget: self.budget,
             revision_before: s.revision,
@@ -265,8 +337,10 @@ impl Engine {
         if input.len() > 1024 {
             t.status = Status::Incomplete;
             t.rules.push("limit.input_bytes");
+        } else if let Err(limit) = self.lex.scan(input, &mut t) {
+            t.status = Status::Incomplete;
+            t.rules.push(limit);
         } else {
-            t.evidence = self.lex.scan(input);
             interpret::resolve(&mut t, s);
         }
         t
@@ -286,6 +360,11 @@ impl Engine {
                 Plan::Recorded(_) => "memory.user_report",
                 Plan::Recall(_) | Plan::Matches(_) | Plan::Unknown => "memory.question_only",
                 Plan::Conditional => "memory.hypothesis",
+                Plan::Greet
+                | Plan::Acknowledge
+                | Plan::Welcome
+                | Plan::Inform(_)
+                | Plan::Reflect(_) => "memory.conversation_only",
                 Plan::Retry => "memory.incomplete",
                 Plan::NeedClassifier => "memory.partial",
                 Plan::Clarify if t.status == Status::Ambiguous => "memory.ambiguous",
@@ -304,7 +383,11 @@ impl Engine {
     }
     fn realize(&self, t: &Turn) -> String {
         let report = |n: u32| {
-            let frame = &t.chosen.as_ref().expect("ต้องระบุเป้าหมายได้ก่อนตอบจำนวน").frame;
+            let frame = t
+                .chosen
+                .as_ref()
+                .and_then(|c| c.frame.possession())
+                .expect("ต้องระบุเป้าหมายได้ก่อนตอบจำนวน");
             let owner = match &frame.roles.owner {
                 Entity::Speaker => "คุณ",
                 Entity::Person(id) => self.lex.label(Class::Owner, id),
@@ -318,6 +401,15 @@ impl Engine {
             }
         };
         match t.plan {
+            Plan::Greet => "สวัสดีครับ".into(),
+            Plan::Welcome => "ยินดีครับ".into(),
+            Plan::Acknowledge => "รับทราบครับ".into(),
+            Plan::Inform(Attribute::Name) => format!("ผมชื่อ {ASSISTANT_NAME} ครับ"),
+            Plan::Inform(Attribute::Capabilities) => CAPABILITIES.into(),
+            Plan::Reflect(ref id) => format!(
+                "คุณรู้สึก{} อยากเล่าเพิ่มเติมไหมครับ",
+                self.lex.label(Class::State, id)
+            ),
             Plan::Recorded(n) => format!("บันทึกแล้วว่า{}", report(n)),
             Plan::Recall(n) => format!("ตามที่คุณบอก {}", report(n)),
             Plan::Matches(true) => "ใช่ ตามข้อมูลที่คุณบอก".into(),
@@ -325,6 +417,21 @@ impl Engine {
             Plan::Unknown => "ยังไม่มีข้อมูลจำนวนนี้".into(),
             Plan::Conditional => "เข้าใจว่าเป็นเรื่องสมมติ จึงยังไม่บันทึก".into(),
             Plan::NeedClassifier => "กรุณาระบุลักษณนามด้วย".into(),
+            Plan::Clarify
+                if t.candidates
+                    .iter()
+                    .any(|c| !matches!(c.frame, Frame::Possession(_))) =>
+            {
+                "ข้อความนี้ตีความได้หลายแบบ ช่วยอธิบายเพิ่มเติมได้ไหมครับ".into()
+            }
+            Plan::Clarify
+                if t.candidates.iter().any(|c| c.act == Act::AskWhether)
+                    && t.candidates
+                        .iter()
+                        .any(|c| matches!(c.act, Act::Assert | Act::Correct)) =>
+            {
+                "ต้องการถามยืนยันหรือแจ้งจำนวนใหม่ครับ ยังไม่ได้บันทึก กรุณาระบุเจ้าของและสิ่งของอีกครั้ง".into()
+            }
             Plan::Clarify if t.issues.contains(&ReferenceIssue::MissingFact) => {
                 "ยังไม่มีจำนวนเดิมให้แก้ กรุณาบอกเจ้าของ สิ่งของ และจำนวนอีกครั้ง".into()
             }
@@ -362,7 +469,23 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
         };
         return (plan, proposal(Change::Clear));
     };
-    let f = &c.frame;
+    let Frame::Possession(f) = &c.frame else {
+        let plan = match (&c.frame, c.act) {
+            (Frame::Contact, Act::Greet) => Plan::Greet,
+            (Frame::Contact, Act::Acknowledge) => Plan::Acknowledge,
+            (Frame::Contact, Act::Thank) => Plan::Welcome,
+            (Frame::Assistant(attribute), Act::AskInfo) => Plan::Inform(*attribute),
+            (
+                Frame::State {
+                    experiencer: Entity::Speaker,
+                    condition,
+                },
+                Act::Assert,
+            ) => Plan::Reflect(condition.clone()),
+            _ => Plan::Decline,
+        };
+        return (plan, proposal(Change::Clear));
+    };
     let known = s.facts.get(&f.roles).map(|x| x.count);
     let (plan, change) = match (&c.act, &f.quantity) {
         (Act::Assert | Act::Correct, Quantity::Exact(n)) => (

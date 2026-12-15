@@ -1,0 +1,4 @@
+รถ noun car unit
+คัน classifier unit -
+นิด owner nid -
+รถ noun cart piece

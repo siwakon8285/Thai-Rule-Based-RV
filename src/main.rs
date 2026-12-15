@@ -1,30 +1,202 @@
-use std::io::{self, BufRead};
+use std::env;
+use std::io::{self, BufRead, IsTerminal, Write};
 use thai_rule_based_rv::{Engine, Session};
 
+// ผลจาก FIGlet Slant โดย Glenn Chappell (1993) ปรับ metadata โดย Paul Burton (1996)
+// เก็บเฉพาะภาพที่สร้างจาก https://www.figlet.org/fonts/slant.flf
+const BANNER: &str = r"  ________  _____    ____     ____  __  ____    ______     ____  ___   _____ __________        ____ _    __
+ /_  __/ / / /   |  /  _/    / __ \/ / / / /   / ____/    / __ )/   | / ___// ____/ __ \      / __ \ |  / /
+  / / / /_/ / /| |  / /_____/ /_/ / / / / /   / __/______/ __  / /| | \__ \/ __/ / / / /_____/ /_/ / | / /
+ / / / __  / ___ |_/ /_____/ _, _/ /_/ / /___/ /__/_____/ /_/ / ___ |___/ / /___/ /_/ /_____/ _, _/| |/ /
+/_/ /_/ /_/_/  |_/___/    /_/ |_|\____/_____/_____/    /_____/_/  |_/____/_____/_____/     /_/ |_| |___/";
+
+const HELP: &str = "/reset  ล้างข้อมูลในบทสนทนา
+/debug  เปิดหรือปิดข้อมูลการวิเคราะห์
+/help   แสดงคำสั่งทั้งหมด
+/exit   ออกจากโปรแกรม";
+
+struct Ui {
+    interactive: bool,
+    color: bool,
+    columns: Option<usize>,
+}
+
 fn main() -> io::Result<()> {
+    let (input, output) = (io::stdin(), io::stdout());
+    let interactive = input.is_terminal() && output.is_terminal();
+    let term = env::var("TERM").unwrap_or_default();
+    let color = interactive
+        && env::var_os("NO_COLOR").is_none()
+        && [
+            "xterm",
+            "screen",
+            "tmux",
+            "rxvt",
+            "linux",
+            "ansi",
+            "alacritty",
+            "wezterm",
+            "foot",
+            "kitty",
+        ]
+        .contains(&term.split('-').next().unwrap_or_default());
+    let columns = env::var("COLUMNS").ok().and_then(|s| s.parse().ok());
+    run(
+        input.lock(),
+        output.lock(),
+        Ui {
+            interactive,
+            color,
+            columns,
+        },
+    )
+}
+
+fn run(input: impl BufRead, mut out: impl Write, ui: Ui) -> io::Result<()> {
+    let (cyan, ai, bold, reset) = if ui.color {
+        ("\x1b[96m", "\x1b[92m", "\x1b[1m", "\x1b[0m")
+    } else {
+        ("", "", "", "")
+    };
+    let help = if ui.interactive {
+        HELP.lines()
+            .map(|line| {
+                let (command, description) = line.split_once(' ').expect("คำสั่งต้องมีคำอธิบาย");
+                format!("  {cyan}{command}{reset} {description}")
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    } else {
+        HELP.to_owned()
+    };
+    if ui.interactive {
+        let width = BANNER.lines().map(str::len).max().unwrap_or_default();
+        if ui.columns.is_some_and(|columns| columns >= width) {
+            writeln!(out, "\n{BANNER}\n")?;
+        }
+        writeln!(
+            out,
+            "{bold}  THAI-RULE-BASED-RV  |  V{}{reset}\n",
+            env!("CARGO_PKG_VERSION")
+        )?;
+        writeln!(out, "  พิมพ์ข้อความแล้วกด Enter เพื่อสนทนา\n{help}\n")?;
+    }
     let engine = Engine::default();
     let mut session = Session::default();
     let mut debug = false;
-    for line in io::stdin().lock().lines() {
+    let mut lines = input.lines();
+    loop {
+        if ui.interactive {
+            write!(out, "{cyan}คุณ: {reset}")?;
+            out.flush()?;
+        }
+        let Some(line) = lines.next() else {
+            if ui.interactive {
+                writeln!(out)?;
+            }
+            break;
+        };
         let line = line?;
+        // ตัดช่องว่างเฉพาะตอนตรวจคำสั่งและบรรทัดว่าง ส่งข้อความเดิมให้ Engine
         match line.trim() {
+            "" if ui.interactive => continue,
             "/exit" => break,
+            "/help" => writeln!(out, "{help}")?,
             "/reset" => {
                 session.reset();
-                println!("ล้างข้อมูลแล้ว");
+                writeln!(out, "ล้างข้อมูลแล้ว")?;
             }
             "/debug" => {
                 debug = !debug;
-                println!("debug = {debug}");
+                writeln!(out, "debug = {debug}")?;
             }
             _ => {
                 let result = engine.turn(&mut session, &line);
-                println!("{}", result.response);
+                if ui.interactive {
+                    write!(out, "{ai}AI: {reset}")?;
+                }
+                writeln!(out, "{}", result.response)?;
                 if debug {
-                    println!("{result:#?}");
+                    if ui.interactive {
+                        writeln!(out, "──── Debug ────")?;
+                    }
+                    writeln!(out, "{result:#?}")?;
                 }
             }
         }
+        if ui.interactive {
+            writeln!(out)?;
+        }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn interact(input: &str, color: bool, columns: Option<usize>) -> String {
+        let mut out = vec![];
+        run(
+            input.as_bytes(),
+            &mut out,
+            Ui {
+                interactive: true,
+                color,
+                columns,
+            },
+        )
+        .unwrap();
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn plain_terminal_keeps_prompt_and_skips_blank_turns() {
+        let text = interact(
+            "  \n\t\n/help\n/debug\n  สวัสดีครับ  \n/exit\nสวัสดีครับ",
+            false,
+            None,
+        );
+        assert!(text.starts_with("  THAI-RULE-BASED-RV  |  V"));
+        assert!(text.contains(env!("CARGO_PKG_VERSION")));
+        for line in HELP.lines() {
+            assert_eq!(text.matches(line).count(), 2);
+        }
+        assert_eq!(text.matches("คุณ: ").count(), 6);
+        assert_eq!(text.matches("AI: ").count(), 1);
+        assert!(text.contains("AI: สวัสดีครับ\n"));
+        assert!(text.contains("context_after: 1,"));
+        assert!(text.contains(&format!("input: {:?},", "  สวัสดีครับ  ")));
+        assert!(!text.contains('\x1b'));
+        assert!(interact("", false, Some(20)).ends_with("คุณ: \n"));
+    }
+
+    #[test]
+    fn wide_terminal_separates_conversation_and_debug() {
+        let text = interact("/debug\nสวัสดีครับ\n/reset\n/exit\n", true, Some(120));
+        assert!(text.starts_with(&format!("\n{BANNER}\n\n")));
+        assert_eq!(BANNER.lines().count(), 5);
+        assert!(BANNER.is_ascii() && !BANNER.contains('#'));
+        let width = BANNER.lines().map(str::len).max().unwrap();
+        assert!(interact("", false, Some(width)).contains(BANNER));
+        assert!(!interact("", false, Some(width - 1)).contains(BANNER));
+        assert!(text.contains(&format!(
+            "\x1b[1m  THAI-RULE-BASED-RV  |  V{}\x1b[0m",
+            env!("CARGO_PKG_VERSION")
+        )));
+        for line in HELP.lines() {
+            let (cmd, description) = line.split_once(' ').unwrap();
+            assert!(text.contains(&format!("\x1b[96m{cmd}\x1b[0m {description}")));
+        }
+        assert!(!text.contains("\x1b[90m") && !text.contains("\x1b[2m"));
+        assert!(text.contains("\x1b[96mคุณ: \x1b[0m"));
+        assert!(text.contains("\x1b[92mAI: \x1b[0mสวัสดีครับ"));
+        assert!(text.contains("Debug") && text.contains("Turn {"));
+        assert!(text.contains("ล้างข้อมูลแล้ว"));
+        assert!(text.contains("──── Debug ────\nTurn {"));
+        assert_eq!(
+            text.matches("\x1b[").count(),
+            2 * text.matches("\x1b[0m").count()
+        );
+    }
 }

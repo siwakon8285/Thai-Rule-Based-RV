@@ -4,25 +4,28 @@ use Class::{Condition, Correction, Negation, Noun, Number, Owner, Pronoun, Query
 struct Search<'a> {
     turn: &'a mut Turn,
     snapshot: &'a Session,
-    partial: bool,
 }
 
 pub(super) fn resolve(turn: &mut Turn, snapshot: &Session) {
-    let mut search = Search {
-        turn,
-        snapshot,
-        partial: false,
-    };
-    let complete = search.walk(0, &mut vec![]).is_ok();
+    let mut search = Search { turn, snapshot };
+    let complete = search.walk(false).and_then(|_| {
+        if search.turn.candidates.is_empty()
+            && search.turn.issues.is_empty()
+            && search.turn.partials.is_empty()
+            && !search.turn.rules.contains(&"classifier.incompatible")
+        {
+            search.walk(true)?;
+        }
+        search.turn.group_equivalent()?;
+        search.turn.competing_fragments()
+    });
     let t = search.turn;
-    if complete {
-        t.group_equivalent();
-    }
-    if !complete {
+    if let Err(limit) = complete {
         t.status = Status::Incomplete;
-        t.rules.push("limit.search");
-    } else if t.candidates.len() > 1
-        || (!t.candidates.is_empty() && (!t.issues.is_empty() || search.partial))
+        t.rules.push(limit);
+    } else if complete == Ok(true)
+        || t.candidates.len() > 1
+        || (!t.candidates.is_empty() && (!t.issues.is_empty() || !t.partials.is_empty()))
         || t.issues.iter().any(|issue| {
             matches!(issue, ReferenceIssue::TopicChanged)
                 || (*issue == ReferenceIssue::NoAntecedent && !snapshot.people.is_empty())
@@ -38,9 +41,9 @@ pub(super) fn resolve(turn: &mut Turn, snapshot: &Session) {
         t.chosen = Some(c.clone());
         t.status = Status::Understood;
         t.rules.push("resolve.unique");
-    } else if search.partial && t.issues.is_empty() {
+    } else if !t.partials.is_empty() && t.issues.is_empty() {
         t.status = Status::Partial;
-        t.rules.push("quantity.missing_classifier");
+        t.rules.push("resolve.partial");
     } else {
         t.rules.push("resolve.no_grounded_frame");
     }
@@ -83,7 +86,7 @@ fn resolve_target(
         }
         Mention::Focus => (focus.ok_or(MissingFocus)?.clone(), Reference::Focus),
     };
-    let fact = s.facts.get(&roles);
+    let fact = s.usable_fact(&roles);
     if reference == Reference::Focus && fact.ok_or(MissingFact)?.classifier != *unit {
         return Err(WrongClassifier);
     }
@@ -139,38 +142,146 @@ impl Ending {
     }
 }
 
-impl Search<'_> {
-    fn step(&mut self) -> Result<(), ()> {
-        if self.turn.steps >= self.turn.budget {
-            return Err(());
+// คงลำดับตัวดำเนินการจากนอกเข้าใน ใช้ข้อจำกัดเดียวกันก่อนตรวจบทบาทเฉพาะกรอบ
+struct Clause<'a> {
+    actor: &'a Evidence,
+    scope: Vec<Operator>,
+    core: &'a [&'a Evidence],
+}
+impl<'a> Clause<'a> {
+    fn read(mut words: &'a [&'a Evidence]) -> Option<Self> {
+        use Operator::*;
+        let mut scope = Vec::new();
+        if words.first()?.class == Condition {
+            scope.push(Conditional);
+            words = &words[1..];
         }
-        self.turn.steps += 1;
-        Ok(())
-    }
-    // ทุกเส้นทางต้องครอบคลุมข้อความยกเว้นช่องว่าง กฎยาวสุดมีเก้าคำ เก็บทุกทางเลือกไว้ก่อน
-    fn walk(&mut self, offset: usize, path: &mut Vec<usize>) -> Result<(), ()> {
-        self.step()?;
-        let text = &self.turn.input;
-        let start = text.len() - text[offset..].trim_start().len();
-        if start == text.len() {
-            return self.compose(path);
+        let mut time = None;
+        if words.first()?.class == Class::Time {
+            time = Some(words[0]);
+            words = &words[1..];
         }
-        if path.len() == 9 {
-            return Ok(());
+        let actor = *words.first()?;
+        if !matches!(actor.class, Owner | Pronoun) {
+            return None;
         }
-        let first = self.turn.evidence.partition_point(|e| e.span.start < start);
-        for i in first..self.turn.evidence.len() {
-            let edge = &self.turn.evidence[i];
-            if edge.span.start != start {
-                break;
+        words = &words[1..];
+        if time.is_none() && words.first()?.class == Class::Time {
+            time = Some(words[0]);
+            words = &words[1..];
+        }
+        if time.is_none() && words.last()?.class == Class::Time {
+            time = words.last().copied();
+            words = &words[..words.len() - 1];
+        }
+        if let Some(t) = time {
+            scope.push(Temporal(match t.concept.as_str() {
+                "past" => Time::Past,
+                "present" => Time::Present,
+                "today" => Time::Today,
+                "future" => Time::Future,
+                _ => return None,
+            }));
+        }
+        let mut feel = false;
+        while let Some(w) = words
+            .first()
+            .filter(|w| matches!(w.class, Class::Operator | Negation | Class::Feel))
+        {
+            if w.class == Class::Feel {
+                if feel {
+                    return None;
+                }
+                feel = true;
+                words = &words[1..];
+                continue;
             }
-            path.push(i);
-            self.walk(edge.span.end, path)?;
-            path.pop();
+            let op = match w.concept.as_str() {
+                "not" => Negate,
+                "desire" => Desire,
+                "prefer" => Prefer,
+                "intend" => Intend,
+                "possible" => Possible,
+                "prospective" => Prospective,
+                "possible_future" => {
+                    if scope.contains(&Possible) {
+                        return None;
+                    }
+                    scope.push(Possible);
+                    Prospective
+                }
+                _ => return None,
+            };
+            if scope.last() == Some(&op) || (op != Negate && scope.contains(&op)) {
+                return None;
+            }
+            scope.push(op);
+            words = &words[1..];
+        }
+        if feel && words.first()?.class != Class::State {
+            return None;
+        }
+        if words.last()?.class == Class::Degree {
+            scope.push(Intensity(if words.last()?.concept == "high" {
+                Degree::High
+            } else {
+                Degree::Low
+            }));
+            words = &words[..words.len() - 1];
+        }
+        Some(Self {
+            actor,
+            scope,
+            core: words,
+        })
+    }
+}
+
+impl Search<'_> {
+    // เดินลึกด้วยกองเส้นทางบน heap จำนวนไบต์และงบค้นจำกัดงานโดยไม่ตัดที่เก้าคำ
+    fn walk(&mut self, partial: bool) -> Result<(), &'static str> {
+        let mut stack = vec![(0, Vec::new())];
+        while let Some((offset, path)) = stack.pop() {
+            let t = &mut self.turn;
+            if partial {
+                if t.work.partial >= t.limits.partial {
+                    return Err("limit.partial");
+                }
+                t.work.partial += 1;
+            } else {
+                if t.steps >= t.budget {
+                    return Err("limit.search");
+                }
+                t.steps += 1;
+            }
+            let start = t.input.len() - t.input[offset..].trim_start().len();
+            if start == t.input.len() {
+                if partial {
+                    t.inspect_path(&path)?;
+                } else {
+                    self.compose(&path)?;
+                }
+                continue;
+            }
+            let first = t.evidence.partition_point(|e| e.span.start < start);
+            let last = t.evidence.partition_point(|e| e.span.start <= start);
+            if partial && first == last {
+                let next = t
+                    .evidence
+                    .get(first)
+                    .map_or(t.input.len(), |e| e.span.start);
+                stack.push((next, path));
+                continue;
+            }
+            for i in (first..last).rev() {
+                let mut next = path.clone();
+                next.push(i);
+                stack.push((t.evidence[i].span.end, next));
+            }
         }
         Ok(())
     }
-    fn compose(&mut self, path: &[usize]) -> Result<(), ()> {
+    fn compose(&mut self, path: &[usize]) -> Result<(), &'static str> {
         let t = &mut self.turn;
         let edges = &t.evidence;
         let kinds: Vec<_> = path.iter().map(|&i| edges[i].class).collect();
@@ -179,7 +290,8 @@ impl Search<'_> {
         let (end, ending) = Ending::read(&kinds, token);
         let kinds = &kinds[..end];
         if let Some((frame, act, rule)) = conversation(kinds, token, ending) {
-            t.finish_candidate(Candidate {
+            return t.finish_candidate(Candidate {
+                anchors: vec![],
                 ending,
                 frame,
                 act,
@@ -192,68 +304,111 @@ impl Search<'_> {
                 alternatives: vec![],
                 decision: Decision::RejectedIncomplete,
             });
-            return Ok(());
         }
         if !ending.explicit_question() && kinds == [Correction, Number, Class::Classifier] {
             let classifier = Classifier(token(2).concept.clone());
             let quantity = Quantity::Exact(token(1).concept.parse().unwrap());
             let target = resolve_target(s, Mention::Focus, &classifier);
-            t.add_possession(target, quantity, classifier, vec![], ending, path);
-            return Ok(());
+            return t.add_possession(target, quantity, classifier, vec![], ending, path);
         }
         if !ending.explicit_question() && matches!(kinds, [Owner, Verb, Noun, Number]) {
-            self.partial = true;
-            return Ok(());
+            return t.inspect_path(path);
         }
-        let conditional = kinds.first() == Some(&Condition);
-        let start = usize::from(conditional);
-        let body = &kinds[start..];
+        let words: Vec<_> = path[..end].iter().map(|&i| &edges[i]).collect();
+        let Some(Clause {
+            actor,
+            mut scope,
+            core,
+        }) = Clause::read(&words)
+        else {
+            return Ok(());
+        };
+        let conditional = scope.contains(&Operator::Conditional);
         if conditional && ending.explicit_question() {
             return Ok(());
         }
-        let mut scope = vec![];
-        if conditional {
-            scope.push(Operator::Conditional)
+        let classes: Vec<_> = core.iter().map(|w| w.class).collect();
+        let degree = matches!(scope.last(), Some(Operator::Intensity(_)));
+        // ระดับท้ายกิจกรรมขยายความชอบ ไม่อ้างว่ากิจกรรมนั้นเกิดขึ้นแล้ว
+        if degree && let Some(index) = scope.iter().position(|op| *op == Operator::Prefer) {
+            let level = scope.pop().unwrap();
+            scope.insert(index, level);
         }
-        let (noun, quantity) = match body {
-            [Owner | Pronoun, Negation, Verb, Noun] => {
-                scope.push(Operator::NegatePossession);
-                (token(start + 3), Quantity::Exact(0))
-            }
-            [
-                Owner | Pronoun,
-                Verb,
-                Noun,
-                Number | Query,
-                Class::Classifier,
-            ] => {
-                let noun = token(start + 2);
-                if noun.compatibility.as_ref() != Some(&token(start + 4).concept) {
-                    t.rules.push("classifier.incompatible");
-                    return Ok(());
-                }
-                let amount = token(start + 3);
-                let q = if amount.class == Number {
-                    Quantity::Exact(amount.concept.parse().unwrap())
-                } else if conditional || ending.polar {
-                    return Ok(());
-                } else {
-                    Quantity::Requested
+        let event_allowed = actor.class == Owner && (!degree || scope.contains(&Operator::Prefer));
+        match classes.as_slice() {
+            [Class::Activity]
+            | [Class::Motion, Class::Place]
+            | [Class::Transitive, Class::Object]
+                if event_allowed =>
+            {
+                let argument = match core[0].class {
+                    Class::Motion => Some(Argument::Destination(core[1].concept.clone())),
+                    Class::Transitive if core[0].compatibility == core[1].compatibility => {
+                        Some(Argument::Object(core[1].concept.clone()))
+                    }
+                    Class::Transitive => {
+                        t.rules.push("argument.incompatible");
+                        return Ok(());
+                    }
+                    _ => None,
                 };
-                (noun, q)
+                let frame = Frame::Event {
+                    actor: Entity::named(&actor.concept),
+                    activity: core[0].concept.clone(),
+                    argument,
+                };
+                t.statement(frame, scope, ending, path, "event.activity")
             }
-            _ => return Ok(()),
-        };
-        let owner = token(start);
-        let mention = if owner.class == Pronoun {
-            Mention::ThirdPerson(&noun.concept)
-        } else {
-            Mention::Named(&owner.concept, &noun.concept)
-        };
-        let classifier = Classifier(noun.compatibility.clone().unwrap());
-        let target = resolve_target(s, mention, &classifier);
-        t.add_possession(target, quantity, classifier, scope, ending, path);
-        Ok(())
+            [Noun | Class::Object]
+                if event_allowed
+                    && matches!(scope.last(), Some(Operator::Prefer | Operator::Desire)) =>
+            {
+                let frame = Frame::Interest {
+                    actor: Entity::named(&actor.concept),
+                    item: core[0].concept.clone(),
+                };
+                t.statement(frame, scope, ending, path, "interest.item")
+            }
+            [Class::State] if actor.class == Owner => {
+                let frame = Frame::State {
+                    experiencer: Entity::named(&actor.concept),
+                    condition: core.last().unwrap().concept.clone(),
+                };
+                t.statement(frame, scope, ending, path, "state.experiencer")
+            }
+            [Verb, Noun] | [Verb, Noun, Number | Query, Class::Classifier] if !degree => {
+                let noun = core[1];
+                let classifier = Classifier(noun.compatibility.clone().unwrap());
+                let quantity = if core.len() == 2 {
+                    if scope.last() == Some(&Operator::Negate) {
+                        *scope.last_mut().unwrap() = Operator::NegatePossession;
+                        Quantity::Exact(0)
+                    } else {
+                        Quantity::Unspecified
+                    }
+                } else {
+                    if classifier.0 != core[3].concept {
+                        t.rules.push("classifier.incompatible");
+                        return Ok(());
+                    }
+                    if core[2].class == Number {
+                        Quantity::Exact(core[2].concept.parse().unwrap())
+                    } else if conditional || ending.polar || scope.contains(&Operator::Negate) {
+                        return Ok(());
+                    } else {
+                        Quantity::Requested
+                    }
+                };
+                let mention = if actor.class == Pronoun {
+                    Mention::ThirdPerson(&noun.concept)
+                } else {
+                    Mention::Named(&actor.concept, &noun.concept)
+                };
+                let target = resolve_target(s, mention, &classifier);
+                t.add_possession(target, quantity, classifier, scope, ending, path)
+            }
+            _ => Ok(()),
+        }
     }
 }
 
@@ -263,9 +418,7 @@ fn conversation<'a>(
     token: impl Fn(usize) -> &'a Evidence,
     ending: Ending,
 ) -> Option<(Frame, Act, &'static str)> {
-    use Class::{
-        Ability, Action, Address, Copula, Feel, Link, List, Modal, Name, Social, State, What, Who,
-    };
+    use Class::{Ability, Action, Address, Copula, Link, List, Modal, Name, Social, What, Who};
     match kinds {
         [Social] if !ending.explicit_question() => {
             let act = match token(0).concept.as_str() {
@@ -275,18 +428,6 @@ fn conversation<'a>(
                 _ => return None,
             };
             return Some((Frame::Contact, act, "contact.social"));
-        }
-        [Owner, State] | [Owner, Feel, State]
-            if !ending.explicit_question() && token(0).concept == "speaker" =>
-        {
-            return Some((
-                Frame::State {
-                    experiencer: Entity::Speaker,
-                    condition: token(kinds.len() - 1).concept.clone(),
-                },
-                Act::Assert,
-                "state.speaker",
-            ));
         }
         _ => {}
     }
@@ -326,9 +467,73 @@ impl Act {
     }
 }
 
+impl Work {
+    pub(super) fn compare(&mut self, limits: Work) -> Result<(), &'static str> {
+        if self.grouping >= limits.grouping {
+            return Err("limit.group");
+        }
+        self.grouping += 1;
+        Ok(())
+    }
+}
 impl Turn {
+    pub(super) fn charge_candidate(&mut self, count: usize) -> Result<(), &'static str> {
+        if self.work.expansion + count > self.limits.expansion {
+            return Err("limit.expansion");
+        }
+        self.work.expansion += count;
+        Ok(())
+    }
+    fn statement(
+        &mut self,
+        frame: Frame,
+        scope: Vec<Operator>,
+        ending: Ending,
+        path: &[usize],
+        rule: &'static str,
+    ) -> Result<(), &'static str> {
+        let act = if scope.contains(&Operator::Conditional) {
+            Act::Hypothesis
+        } else {
+            Act::Assert
+        };
+        self.finish_candidate(Candidate {
+            anchors: vec![],
+            frame,
+            scope,
+            act,
+            ending,
+            rules: vec![rule],
+            reference: Reference::Explicit,
+            focus_turn: None,
+            fact_turn: None,
+            edges: path.into(),
+            alternatives: vec![],
+            decision: Decision::RejectedIncomplete,
+        })
+    }
     // กรอบและขอบเขตชัดแล้วจึงแตกทางอ่านที่ยังเป็นได้ทั้งบอกและถาม
-    fn finish_candidate(&mut self, mut c: Candidate) {
+    fn finish_candidate(&mut self, mut c: Candidate) -> Result<(), &'static str> {
+        let count = if matches!(c.act, Act::Assert | Act::Correct)
+            && !c.ending.explicit_question()
+            && c.ending.confirmation == Confirmation::Possible
+        {
+            2
+        } else {
+            1
+        };
+        self.charge_candidate(count)?;
+        c.anchors = c
+            .edges
+            .iter()
+            .map(|&edge| Anchor {
+                edge,
+                role: anchors::role(
+                    self.evidence[edge].class,
+                    matches!(c.frame, Frame::State { .. }),
+                ),
+            })
+            .collect();
         if matches!(c.act, Act::Assert | Act::Correct) {
             if c.ending.explicit_question() {
                 c.act = Act::AskWhether;
@@ -344,14 +549,16 @@ impl Turn {
         }
         c.rules.push(c.act.rule());
         self.candidates.push(c);
+        Ok(())
     }
 
     // รวมเฉพาะเมื่อกรอบ เจตนา ขอบเขต และที่มาของตัวอ้างตรงกัน เก็บเส้นทางคำเดิมทุกชุด
-    fn group_equivalent(&mut self) {
-        let mut merged = false;
-        for c in std::mem::take(&mut self.candidates) {
-            if let Some(existing) = self.candidates.iter_mut().find(|x| {
-                x.frame == c.frame
+    fn group_equivalent(&mut self) -> Result<(), &'static str> {
+        let mut groups: Vec<Candidate> = vec![];
+        'outer: for c in &self.candidates {
+            for x in &mut groups {
+                self.work.compare(self.limits)?;
+                if x.frame == c.frame
                     && x.act == c.act
                     && x.ending == c.ending
                     && x.scope == c.scope
@@ -359,16 +566,18 @@ impl Turn {
                     && x.focus_turn == c.focus_turn
                     && x.fact_turn == c.fact_turn
                     && x.rules == c.rules
-            }) {
-                existing.alternatives.push(c.edges);
-                merged = true;
-            } else {
-                self.candidates.push(c);
+                {
+                    x.alternatives.push(c.edges.clone());
+                    continue 'outer;
+                }
             }
+            groups.push(c.clone());
         }
-        if merged {
+        if groups.len() < self.candidates.len() {
             self.rules.push("resolve.equivalent");
         }
+        self.candidates = groups;
+        Ok(())
     }
 
     fn add_possession(
@@ -379,12 +588,12 @@ impl Turn {
         scope: Vec<Operator>,
         ending: Ending,
         path: &[usize],
-    ) {
+    ) -> Result<(), &'static str> {
         let target = match target {
             Ok(target) => target,
             Err(issue) => {
                 self.issues.push(issue);
-                return;
+                return Ok(());
             }
         };
         let mut rules = vec![match target.reference {
@@ -410,6 +619,7 @@ impl Turn {
             });
         }
         self.finish_candidate(Candidate {
+            anchors: vec![],
             ending,
             frame: Frame::Possession(Possession {
                 roles: target.roles,
@@ -426,6 +636,6 @@ impl Turn {
             rules,
             // ยอมรับได้ต่อเมื่อค้นหาครบและเหลือคำอธิบายเดียว
             decision: Decision::RejectedIncomplete,
-        });
+        })
     }
 }

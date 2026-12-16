@@ -22,9 +22,20 @@ impl Session {
     }
     pub(super) fn count(&self, roles: &Roles) -> Option<&Fact> {
         match &self.facts.get(&Key::Count(roles.clone()))?.current {
-            Value::Count(f) => Some(f),
+            Value::Count(f) if self.valid_count(f) => Some(f),
             _ => None,
         }
+    }
+    fn valid_count(&self, f: &Fact) -> bool {
+        f.source == Source::UserReported
+            && f.turn > 0
+            && f.turn <= self.discourse.turn
+            && match f.status {
+                CountStatus::Usable => true,
+                CountStatus::Disputed { turn, reason } => {
+                    turn > f.turn && turn <= self.discourse.turn && reason.contradicts(f.count)
+                }
+            }
     }
     pub(super) fn store(&mut self, key: Key, value: Value) {
         let previous = self.facts.remove(&key).map(|entry| entry.current);
@@ -199,6 +210,16 @@ impl Turn {
             return Ok(());
         };
         let Some(key) = c.semantic_key() else {
+            if let Some(f) = c.frame.possession()
+                && c.act == Act::Assert
+                && c.scope_without_present().is_empty()
+                && f.quantity == Quantity::Unspecified
+                && s.count(&f.roles).is_none()
+                && !s.discourse.unquantified.contains_key(&f.roles)
+                && s.discourse.unquantified.len() >= self.capacity
+            {
+                return Err("limit.mentions");
+            }
             if let Some(f) = c.frame.possession()
                 && matches!(c.act, Act::Assert | Act::Correct)
                 && c.uses_current_count()

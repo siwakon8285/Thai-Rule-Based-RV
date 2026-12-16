@@ -26,6 +26,7 @@ pub struct Anchor {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Domain {
+    Knowledge,
     Fragment,
     Identity,
     Interest,
@@ -74,12 +75,12 @@ pub(super) fn role(class: Class, state: bool) -> Role {
         Place => Role::Destination,
         Object => Role::Object,
         Activity | Motion | Transitive | Verb | Feel | Correction | Social | Action | Copula
-        | Name | Rename | Former => Role::Predicate,
+        | Compare | Greater | Name | Rename | Former => Role::Predicate,
         State => Role::Condition,
         Noun => Role::Item,
         Number | Query => Role::Quantity,
         Classifier => Role::Classifier,
-        Negation | Condition | Operator | Modal => Role::Operator,
+        Negation | Condition | Operator | Modal | Total => Role::Operator,
         Time => Role::Time,
         Degree => Role::Degree,
         Particle | Question => Role::Ending,
@@ -140,6 +141,19 @@ impl Turn {
                 && self.input[word.span.end..right].starts_with(|c: char| !c.is_whitespace())
         };
         let class = |i: usize| self.evidence[path[i]].class;
+        // ยึดเฉพาะส่วนต้นที่ต่อเนื่อง ไม่ดึงคำนามจากอนุประโยคถัดไปมาเติมช่อง
+        let prefix = |kinds: &[Class]| {
+            let mut end = 0;
+            path.len() >= kinds.len()
+                && path.iter().zip(kinds).all(|(&i, &kind)| {
+                    let e = &self.evidence[i];
+                    let ok = e.class == kind && self.input[end..e.span.start].trim().is_empty();
+                    end = e.span.end;
+                    ok
+                })
+        };
+        let concept = prefix(&[Noun, Copula]);
+        let aggregate = prefix(&[Owner, Verb, Noun, Total, Query]);
         let mut seen_actor = false;
         let mut seen_predicate = false;
         let limit = (0..path.len())
@@ -174,7 +188,10 @@ impl Turn {
                 })
             })
             .unwrap_or(limit);
-        let (domain, argument) = if head == limit {
+        let head = if concept { 1 } else { head };
+        let (domain, argument) = if concept {
+            (Domain::Knowledge, Some((Noun, Role::Argument)))
+        } else if head == limit {
             if limit == 0
                 || class(0) != Owner
                 || self.evidence[path[0]].span.start
@@ -214,7 +231,7 @@ impl Turn {
                             == self.evidence[path[head]].compatibility)
             })
         });
-        if actor.is_none() {
+        if actor.is_none() && !concept {
             let other_evidence = item.is_some_and(|i| i > head)
                 || (state
                     && item.is_some()
@@ -228,7 +245,7 @@ impl Turn {
         if domain == Domain::Fragment {
             missing.push(Role::Predicate)
         }
-        if actor.is_none()
+        if actor.is_none() && !concept
             || (domain != Domain::Possession && actor.is_some_and(|i| class(i) == Pronoun))
         {
             missing.push(if state {
@@ -254,6 +271,13 @@ impl Turn {
             let bound = i < limit
                 && !embedded(i)
                 && match word.class {
+                    Noun | Copula if concept => i <= 1,
+                    Total if aggregate => i == 3,
+                    Classifier
+                        if aggregate && self.rules.contains(&"knowledge.incompatible_unit") =>
+                    {
+                        false
+                    }
                     Owner | Pronoun => Some(i) == actor,
                     Verb | Feel | Activity | Motion | Transitive | Name | Rename => i == head,
                     State | Noun | Object | Place | Label | Quoted => Some(i) == item,

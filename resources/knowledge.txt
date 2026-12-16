@@ -1,0 +1,29 @@
+concept animal living สัตว์
+concept mammal living สัตว์เลี้ยงลูกด้วยนม
+concept fish living ปลา
+concept whale living วาฬ
+concept cat living แมว
+concept dog living สุนัข
+concept book publication หนังสือ
+concept pen stationery ปากกา
+isa cat mammal
+isa dog mammal
+isa whale mammal
+isa mammal animal
+isa fish animal
+disjoint mammal fish
+disjoint cat dog
+disjoint whale cat
+disjoint whale dog
+attribute feeding inherit การเลี้ยงลูก
+attribute voice local เสียงร้องโดยทั่วไป
+attribute grooming local พฤติกรรมทำความสะอาดขน
+attribute habitat local แหล่งอาศัย
+property mammal feeding เลี้ยงลูกด้วยนม
+property cat voice เมี้ยว
+property dog voice โฮ่ง
+property cat grooming มักเลียขน
+property whale habitat ในน้ำ
+unit living animal
+unit publication volume
+unit stationery piece

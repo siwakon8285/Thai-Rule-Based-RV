@@ -6,9 +6,10 @@ struct Search<'a> {
     snapshot: &'a Session,
 }
 
-pub(super) fn resolve(turn: &mut Turn, snapshot: &Session) {
+pub(super) fn resolve(turn: &mut Turn, snapshot: &Session, k: &knowledge::Knowledge) {
     let mut search = Search { turn, snapshot };
     let complete = search.walk(false).and_then(|_| {
+        search.turn.check_types(k)?;
         if search.turn.candidates.is_empty()
             && search.turn.issues.is_empty()
             && search.turn.partials.is_empty()
@@ -174,6 +175,12 @@ impl SelectedPath {
         }
         if let Some(slot) = &mut expected.slot {
             slot.edge = self.indices[slot.edge];
+        }
+        if let Some(f) = expected.frame.possession()
+            && snapshot.discourse.unquantified.len() >= self.capacity
+            && !snapshot.discourse.unquantified.contains_key(&f.roles)
+        {
+            return false;
         }
         if expected.writes()
             && snapshot.facts.len() >= self.capacity
@@ -452,7 +459,9 @@ impl Search<'_> {
         let s = self.snapshot;
         let (end, ending) = Ending::read(&kinds, token);
         let kinds = &kinds[..end];
-        if let Some((frame, act, rule)) = conversation(kinds, token, ending) {
+        if let Some((frame, act, rule)) =
+            inquiry(kinds, token, ending).or_else(|| conversation(kinds, token, ending))
+        {
             return t.finish_candidate(Candidate {
                 slot: None,
                 anchors: vec![],
@@ -461,7 +470,11 @@ impl Search<'_> {
                 act,
                 rules: vec![rule],
                 scope: vec![],
-                reference: Reference::DirectSpeech,
+                reference: if matches!(kinds.first(), Some(Owner | Noun)) {
+                    Reference::Explicit
+                } else {
+                    Reference::DirectSpeech
+                },
                 focus_turn: None,
                 fact_turn: None,
                 edges: path.into(),
@@ -1115,4 +1128,49 @@ impl Turn {
             decision: Decision::RejectedIncomplete,
         })
     }
+}
+
+fn inquiry<'a>(
+    kinds: &[Class],
+    token: impl Fn(usize) -> &'a Evidence,
+    ending: Ending,
+) -> Option<(Frame, Act, &'static str)> {
+    use Class::{
+        Classifier, Compare, Copula, Greater, How, List, Pair, Property, Total, What, Which,
+    };
+    let id = |i| Concept(token(i).concept.clone());
+    let owner = || Entity::named(&token(0).concept);
+    let q = match kinds {
+        [Noun, Copula, Noun] if ending.explicit_question() => {
+            return Some((
+                Frame::Reason(Inquiry::IsA(id(0), id(2))),
+                Act::AskWhether,
+                "knowledge.is_a",
+            ));
+        }
+        _ if ending.polar => return None,
+        [Noun, Copula, What] => Inquiry::Define(id(0)),
+        [Noun, Verb, Property, What] | [Noun, Verb, Property, What, List] => {
+            Inquiry::Properties(id(0))
+        }
+        [Noun, Pair, Noun, Compare, How] => Inquiry::Compare {
+            left: id(0),
+            right: id(2),
+            common: token(3).concept == "common",
+        },
+        [Owner, Verb, Noun, What, List] | [Owner, Verb, Noun, Total, Query, Classifier] => {
+            Inquiry::Inventory {
+                owner: owner(),
+                category: id(2),
+                unit: (kinds[3] == Total).then(|| super::Classifier(token(5).concept.clone())),
+            }
+        }
+        [Owner, Verb, Noun, Pair, Noun, Which | What, Greater] => Inquiry::More {
+            owner: owner(),
+            left: id(2),
+            right: id(4),
+        },
+        _ => return None,
+    };
+    Some((Frame::Reason(q), Act::AskInfo, "knowledge.inquiry"))
 }

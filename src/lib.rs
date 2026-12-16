@@ -1,3 +1,7 @@
+mod knowledge;
+pub use knowledge::{Concept, SemanticType};
+mod reasoning;
+pub use reasoning::*;
 mod anchors;
 pub use anchors::*;
 mod interpret;
@@ -57,6 +61,7 @@ pub enum Argument {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Frame {
+    Reason(Inquiry),
     Inquiry {
         actor: Entity,
         activities_only: bool,
@@ -214,6 +219,7 @@ pub enum Status {
 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum Plan {
+    Reasoned(Verdict),
     Named,
     Retrieved,
     Historical,
@@ -286,6 +292,8 @@ pub struct Session {
 }
 #[derive(Default)]
 struct Discourse {
+    // การกล่าวถึงที่ยังไม่มีค่าจำนวน ใช้บอกข้อจำกัดเท่านั้น
+    unquantified: BTreeMap<Roles, (Classifier, u64)>,
     topic: Option<Topic>,
     focus: Option<Roles>,
     turn: u64,
@@ -320,13 +328,23 @@ impl Session {
             return None;
         }
         match (&p.change, p.source) {
-            (Change::Semantic(c) | Change::DenyName(c), Some(source)) => {
+            (Change::Mention(c) | Change::Semantic(c) | Change::DenyName(c), Some(source)) => {
                 if !source.matches(self, c) {
                     return None;
                 }
             }
-            (Change::Semantic(_) | Change::DenyName(_), None) | (_, Some(_)) => return None,
+            (Change::Mention(_) | Change::Semantic(_) | Change::DenyName(_), None)
+            | (_, Some(_)) => return None,
             (_, None) => {}
+        }
+        if let Change::Mention(c) = &p.change
+            && !(c.act == Act::Assert
+                && c.scope_without_present().is_empty()
+                && c.frame.possession().is_some_and(|f| {
+                    f.quantity == Quantity::Unspecified && self.count(&f.roles).is_none()
+                }))
+        {
+            return None;
         }
         if let Change::Dispute { roles, reason } = &p.change
             && (self.revision == u64::MAX || !self.contradicts(roles, *reason))
@@ -365,6 +383,7 @@ impl Session {
     }
 }
 enum Change {
+    Mention(Box<Candidate>),
     Keep,
     Semantic(Box<Candidate>),
     DenyName(Box<Candidate>),
@@ -393,6 +412,13 @@ impl ValidatedDelta<'_> {
         }
         s.discourse.focus = match self.change {
             Change::Clear | Change::Keep => None,
+            Change::Mention(c) => {
+                let f = c.frame.possession().unwrap();
+                s.discourse
+                    .unquantified
+                    .insert(f.roles.clone(), (f.classifier.clone(), s.discourse.turn));
+                None
+            }
             Change::DenyName(c) => {
                 s.deny_name(c.semantic_key().expect("ตรวจชื่อก่อนยอมรับแล้ว"));
                 None
@@ -420,6 +446,7 @@ impl ValidatedDelta<'_> {
                 None
             }
             Change::Report { roles, fact, .. } => {
+                s.discourse.unquantified.remove(&roles);
                 if roles.owner != Entity::Speaker {
                     s.people.insert(roles.owner.clone());
                 }
@@ -457,6 +484,9 @@ pub struct Work {
 }
 #[derive(Debug)]
 pub struct Turn {
+    pub reasoning: Option<Reasoning>,
+    pub reason_work: ReasonWork,
+    pub reason_limits: ReasonWork,
     pub topic_before: Option<Topic>,
     pub topic_after: Option<Topic>,
     pub memory_steps: usize,
@@ -491,9 +521,11 @@ pub struct Turn {
     pub revision_after: u64,
 }
 const ASSISTANT_NAME: &str = "Thai-Rule-Based-RV";
-const CAPABILITIES: &str = "ผมช่วยจำชื่อและความชอบ ทวนรายงานสภาวะ กิจกรรมและแผนบางรูปแบบ รวมถึงทวนหรือแก้จำนวนสิ่งของในบทสนทนานี้ได้ครับ";
+const CAPABILITIES: &str = "ผมช่วยจำชื่อและความชอบ ทวนรายงานสภาวะ กิจกรรมและแผนบางรูปแบบ ทวนหรือแก้จำนวนสิ่งของในบทสนทนานี้ ตอบเรื่องประเภทและคุณสมบัติในคลัง และรวมจำนวนที่คุณรายงานได้ครับ";
 
 pub struct Engine {
+    knowledge: knowledge::Knowledge,
+    reason_limits: ReasonWork,
     memory_budget: usize,
     capacity: usize,
     lex: Lexicon,
@@ -509,8 +541,21 @@ impl Default for Engine {
 }
 impl Engine {
     pub fn with_resources(extra: &str) -> Result<Self, String> {
+        Self::with_knowledge(extra, "")
+    }
+    pub fn with_knowledge(extra: &str, knowledge: &str) -> Result<Self, String> {
+        let lex = Lexicon::load(extra)?;
         Ok(Self {
-            lex: Lexicon::load(extra)?,
+            knowledge: knowledge::Knowledge::load(&lex, knowledge)?,
+            lex,
+            reason_limits: ReasonWork {
+                retrieval: 4096,
+                traversal: 8192,
+                rules: 4096,
+                evidence: 1024,
+                conclusions: 1024,
+                trace: 2048,
+            },
             memory_budget: 1024,
             capacity: 256,
             limits: Work {
@@ -551,6 +596,9 @@ impl Turn {
         capacity: usize,
     ) -> Self {
         Self {
+            reasoning: None,
+            reason_work: ReasonWork::default(),
+            reason_limits: ReasonWork::default(),
             topic_before: s.discourse.topic.clone(),
             topic_after: None,
             memory_steps: 0,
@@ -590,6 +638,7 @@ impl Turn {
 impl Engine {
     fn analyze(&self, s: &Session, input: &str) -> Turn {
         let mut t = Turn {
+            reason_limits: self.reason_limits,
             scan_budget: self.scan_budget,
             edge_budget: self.edge_budget,
             budget: self.budget,
@@ -609,8 +658,8 @@ impl Engine {
             t.rules.push(limit);
         } else {
             t.collect_unmatched();
-            interpret::resolve(&mut t, s);
-            if let Err(limit) = t.consult(s) {
+            interpret::resolve(&mut t, s, &self.knowledge);
+            if let Err(limit) = t.consult(s).and_then(|_| self.reason(&mut t, s)) {
                 t.status = Status::Incomplete;
                 t.rules.retain(|r| *r != "resolve.unique");
                 t.rules.push(limit);
@@ -650,6 +699,7 @@ impl Engine {
                 t.rules.push("memory.semantic_report");
             }
             t.rules.push(match t.plan {
+                Plan::Reasoned(_) => "reason.read_only",
                 Plan::NameDenied => "identity.denied",
                 Plan::NameUncertain => "identity.uncertain",
                 Plan::Named => "identity.named",
@@ -786,6 +836,7 @@ impl Engine {
             }
         };
         match t.plan {
+            Plan::Reasoned(_) => t.reasoning.as_ref().unwrap().render(),
             Plan::NameUncertain => "ชื่อปัจจุบันยังไม่ชัดเจน กรุณาบอกชื่ออีกครั้งครับ".into(),
             Plan::NameDenied => "รับทราบว่าชื่อนี้ไม่ถูกต้องครับ".into(),
             Plan::Named | Plan::Retrieved | Plan::Historical => self.render_memory(t),
@@ -830,6 +881,9 @@ impl Engine {
                 }
                 Request::Supply(Role::Argument) if t.partials[0].domain == Domain::Identity => {
                     "ต้องการให้เรียกชื่ออะไรครับ".into()
+                }
+                Request::Supply(Role::Argument) if t.partials[0].domain == Domain::Knowledge => {
+                    "ต้องการถามว่าเป็นอะไรครับ".into()
                 }
                 Request::Supply(Role::Argument) => "กำลังพูดถึงสิ่งหรือกิจกรรมอะไรครับ".into(),
                 Request::Supply(Role::Object) => "หมายถึงทำกิจกรรมนี้กับอะไรครับ".into(),
@@ -916,7 +970,9 @@ impl Engine {
 fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
     let proposal = |change| ProposedDelta {
         source: match &change {
-            Change::Semantic(_) | Change::DenyName(_) => interpret::SelectedPath::capture(t),
+            Change::Mention(_) | Change::Semantic(_) | Change::DenyName(_) => {
+                interpret::SelectedPath::capture(t)
+            }
             _ => None,
         },
         identity: s.identity.clone(),
@@ -937,6 +993,9 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
         };
         return (plan, proposal(Change::Clear));
     };
+    if let Some(r) = &t.reasoning {
+        return (Plan::Reasoned(r.verdict), proposal(Change::Clear));
+    }
     if c.act == Act::Hypothesis {
         return (Plan::Conditional, proposal(Change::Clear));
     }
@@ -1012,7 +1071,14 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
                 },
             },
         ),
-        (Act::Assert, Quantity::Unspecified) => (Plan::Existence, Change::Clear),
+        (Act::Assert, Quantity::Unspecified) => (
+            Plan::Existence,
+            if s.count(&f.roles).is_none() {
+                Change::Mention(Box::new(c.clone()))
+            } else {
+                Change::Clear
+            },
+        ),
         (Act::AskWhether, Quantity::Unspecified) => (
             known.map_or(Plan::Unknown, |n| Plan::Matches(n > 0)),
             Change::Clear,
@@ -1033,6 +1099,27 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mention_requires_intact_selected_path_and_current_context() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        let propose = |s: &Session| prepare(&e.analyze(s, "ผมมีแมว"), s).1;
+        let mut p = propose(&s);
+        let Change::Mention(c) = &mut p.change else {
+            panic!("ต้องได้ข้อเสนอที่ยังไม่มีจำนวน")
+        };
+        let Frame::Possession(f) = &mut c.frame else {
+            panic!("ต้องมีกรอบการครอบครอง")
+        };
+        f.roles.item = "dog".into();
+        assert!(s.validate(p).is_none());
+        let old = propose(&s);
+        e.turn(&mut s, "แมวคืออะไร");
+        assert!(s.validate(old).is_none());
+        assert!(s.discourse.unquantified.is_empty());
+        assert_eq!(s.revision(), 0);
+    }
 
     #[test]
     fn dispute_requires_a_matching_live_report_and_session() {

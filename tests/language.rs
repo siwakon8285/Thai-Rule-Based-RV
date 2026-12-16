@@ -249,7 +249,7 @@ fn assistant_questions_compose_and_transfer() {
 }
 
 #[test]
-fn speaker_state_has_content_without_quantity_or_memory() {
+fn speaker_state_is_reported_without_quantity() {
     use thai_rule_based_rv::{Act, Entity, Frame};
     let e = Engine::with_resources("อ่อนเพลีย state tired -").unwrap();
     let mut s = Session::default();
@@ -270,9 +270,17 @@ fn speaker_state_has_content_without_quantity_or_memory() {
             }
         );
         assert!(t.response.contains(word));
-        assert!(t.rules.contains(&"memory.conversation_only"));
+        assert!(t.rules.contains(&"memory.semantic_report"));
         assert!(t.focus_after.is_none());
-        assert_eq!(s.revision(), 0);
+        assert_eq!(
+            s.revision(),
+            match id {
+                "tired" => 1,
+                "happy" => 2,
+                _ => 3,
+            }
+        );
+        assert!(s.fact("speaker", "cat").is_none());
     }
 }
 
@@ -303,7 +311,7 @@ fn unsupported_scope_and_actor_are_not_removed() {
         let mut s = Session::default();
         let t = Engine::default().turn(&mut s, input);
         assert_eq!(t.status, Understood);
-        assert_eq!(s.revision(), 0);
+        assert_eq!(s.revision(), u64::from(act == Act::Assert));
         let c = t.chosen.unwrap();
         assert!(matches!(c.frame,Frame::State{experiencer,..} if experiencer==actor));
         assert_eq!((c.act, c.scope), (act, scope));
@@ -314,8 +322,12 @@ fn unsupported_scope_and_actor_are_not_removed() {
     let partial = e.turn(&mut s, "ผมมีแมว2ตัวก็จริง");
     assert_eq!(partial.status, Partial);
     assert!(partial.chosen.is_none() && partial.focus_after.is_none());
+    let name = e.turn(&mut s, "มาลีชื่ออะไร");
+    assert_eq!(name.status, Understood);
+    assert_eq!(name.plan, Plan::Unknown);
+    assert_eq!(name.chosen.unwrap().act, Act::AskInfo);
+    assert_eq!(s.revision(), 0);
     for input in [
-        "มาลีชื่ออะไร",
         "ผมทำอะไรได้บ้าง",
         "คุณมีแมว2ตัว",
         "สวัสดีผมมีแมว3ตัว",
@@ -351,7 +363,7 @@ fn same_surface_with_different_acts_or_frames_is_ambiguous() {
 
 #[test]
 fn scope_and_frame_conflicts_never_merge() {
-    // สร้างคำซ้อนจำลองเพื่อให้เกิดสองกรอบที่มีส่วนประกอบอื่นตรงกัน
+    // สร้างคำซ้อนจำลองเพื่อให้เกิดหลายกรอบที่มีส่วนประกอบอื่นตรงกัน
     for (extra, input) in [
         ("ถ้าผม owner speaker -", "ถ้าผมมีแมว2ตัว"),
         (
@@ -366,7 +378,13 @@ fn scope_and_frame_conflicts_never_merge() {
         let mut s = Session::default();
         let t = Engine::with_resources(extra).unwrap().turn(&mut s, input);
         assert_eq!(t.status, Ambiguous, "{input}");
-        assert_eq!(t.candidates.len(), 2);
+        let identities = t
+            .candidates
+            .iter()
+            .filter(|c| matches!(c.frame, thai_rule_based_rv::Frame::Identity { .. }))
+            .count();
+        assert_eq!(identities, usize::from(extra.contains("name name")));
+        assert_eq!(t.candidates.len(), 2 + identities);
         assert!(t.chosen.is_none() && t.focus_after.is_none());
         assert_eq!(s.revision(), 0);
     }

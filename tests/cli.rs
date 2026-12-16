@@ -92,3 +92,15 @@ fn debug_and_engine_use_only_the_current_raw_line() {
     }
     assert_eq!(pipe(&input), expected);
 }
+
+#[test]
+fn semantic_memory_survives_topic_changes_until_reset() {
+    let output =
+        pipe("ผมชื่อ«วายุ»\nผมชอบชา\nผมชื่ออะไร\n/debug\nผมชอบอะไร\n/debug\n/reset\nผมชื่ออะไร\n");
+    assert!(output.contains("ตามที่คุณบอก คุณชื่อ วายุ"));
+    assert!(output.contains("ตามที่คุณบอก คุณชอบชา"));
+    assert!(output.contains("revision_after: 2,") && output.contains("topic_after: Some("));
+    assert!(output.contains("UserReported") && output.contains("Preference("));
+    let (_, after) = output.split_once("ล้างข้อมูลแล้ว").unwrap();
+    assert!(!after.contains("วายุ") && after.contains("ยังไม่มีข้อมูล"));
+}

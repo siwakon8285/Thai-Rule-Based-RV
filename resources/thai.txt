@@ -38,7 +38,7 @@
 นะครับ particle soft_polite -
 นะคะ particle soft_ask -
 สวัสดี social greet -
-หวัดดี social greet -
+หวัดดี social greet - short
 ขอบคุณ social thanks -
 ขอบใจ social thanks -
 โอเค social ack -
@@ -117,14 +117,14 @@ AI address assistant -
 แก้ชื่อเป็น rename rename -
 ชื่อเดิม former former -
 ใช่ไหม question polar -
-ใช่มั้ย question polar -
+ใช่มั้ย question polar - colloquial
 รึเปล่า question polar -
 มั๊ย question polar -
 และ boundary join -
-แต่ boundary join -
+แต่ boundary contrast -
 แล้วก็ boundary join -
-หรือ boundary join -
-เพราะ boundary join -
+หรือ boundary alternative -
+เพราะ boundary cause -
 ชา object tea drink
 กาแฟ object coffee drink
 ดนตรี object music_art audio
@@ -134,12 +134,12 @@ AI address assistant -
 น้อง relation younger -
 ของ possessive of -
 ไม่ได้ negation deny -
-แล้ว boundary join -
+แล้ว boundary next -
 รึ question polar -
 หรอ question polar -
 ป่าว question polar -
 ปะ question polar -
-ใช่ปะ question polar -
+ใช่ปะ question polar - colloquial
 จริงไหม question polar -
 แล้ว aspect changed -
 สัตว์ noun animal animal
@@ -159,3 +159,44 @@ AI address assistant -
 ทั้งหมด total sum -
 อย่างไหน which which -
 มากกว่า greater more -
+สวสดี social greet - typo
+คับ particle polite - colloquial
+ค้าบ particle polite - stretch
+คับ social ack - colloquial
+ค้าบ social ack - stretch
+ไร what what - short
+เลยอะ particle soft - colloquial
+ว่ะ particle rough - colloquial
+เว้ย particle rough - colloquial
+ใช่ reply yes -
+ไม่ใช่ reply no -
+ยกเลิก reply cancel -
+มะ caution possible -
+สินะ caution possible -
+จิงดิ caution possible -
+จริงดิ caution possible -
+บ่เด้อ caution possible -
+เรียน activity study -
+เที่ยว activity travel -
+เขียน transitive write text
+โปรแกรม object program text
+อีก additional another -
+ล่ะ particle soft -
+ต้อง operator obligation -
+ดี state good -
+เลี้ยงสัตว์ activity keep_pets -
+ไม่รู้ว่า uncertainty unknown -
+ทำไม why reason -
+ถึง link_reason cause -
+ตอบ answer respond -
+แบบนั้น demonstrative prior -
+รู้ know know -
+ไง how how -
+ใช้ use use -
+ข้อมูล data evidence -
+เป็น modal skill -
+หมายถึง refer identify -
+คำถาม question_object inquiry -
+ป่า modifier habitat -
+สั้นๆ manner brief -
+สั้น manner brief -

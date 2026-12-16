@@ -118,3 +118,79 @@ fn reasoning_trace_is_local_to_one_turn() {
     let after = out.split("ล้างข้อมูลแล้ว").last().unwrap();
     assert!(after.contains("ยังไม่ทราบ") && !after.contains("5 ตัว"));
 }
+
+#[test]
+fn published_prompt_and_proof_in_debug() {
+    let out = pipe(
+        "/debug\nผมชื่อผา\nใช่ค้าบบ\nผมมีแมวสองตัว\nหมาอีกสามตัว\nรวมกี่ตัว\nทำไมถึงเป็นห้า\n/reset\nใช่\nผมชื่ออะไร\n",
+    );
+    for part in [
+        "คุณชื่อผาใช่ไหมครับ",
+        "ยินดีที่ได้รู้จักครับ คุณผา",
+        "pending_before: Some",
+        "Elongated(",
+        "proof_source: Some",
+        "2 + 3 = 5",
+        "ล้างข้อมูลแล้ว",
+    ] {
+        assert!(out.contains(part), "{part}")
+    }
+    let after = out.split_once("ล้างข้อมูลแล้ว").unwrap().1;
+    assert!(!after.contains("คุณผา") && after.contains("revision_after: 0"));
+}
+
+#[test]
+fn whitespace_matrix_preserves_raw_edges_and_cli_debug() {
+    use thai_rule_based_rv::{GapKind, Transformation};
+    let e = Engine::default();
+    let mut s = Session::default();
+    for sep in ["", " ", "\u{a0}", "\t"] {
+        let mut input = String::from("/debug\n");
+        let mut expected = String::from("debug = true\n");
+        s.reset();
+        for pad in ["", " ", "\u{a0}", "\t"] {
+            for n in ["2", "๒"] {
+                for raw in [
+                    format!("มาลีมีหมา{sep}{n}ตัว{pad}"),
+                    format!("{pad}มาลีมีหมา{sep}{n}ตัว{pad}"),
+                ] {
+                    let t = e.turn(&mut s, &raw);
+                    assert_eq!(
+                        t.input.chars().map(u32::from).collect::<Vec<_>>(),
+                        raw.chars().map(u32::from).collect::<Vec<_>>()
+                    );
+                    assert_eq!(t.plan, Plan::Recorded(2));
+                    assert_eq!(t.revision_after, 1);
+                    assert!(t.partials.is_empty() && t.unmatched.is_empty());
+                    for w in &t.evidence {
+                        assert_eq!(raw[w.span.clone()], w.surface);
+                        assert_eq!(w.transformation, Transformation::Direct)
+                    }
+                    input.push_str(&format!("{raw}\n"));
+                    expected.push_str(&format!("{}\n{t:#?}\n", t.response));
+                }
+            }
+        }
+        let raw = "มาลีมีหมาส2ตัว ";
+        let t = e.turn(&mut s, raw);
+        assert!(t.response.contains("«ส»"));
+        assert!(
+            t.partials[0]
+                .unexplained
+                .iter()
+                .any(|g| matches!(g.kind, GapKind::UncertainBoundary(_))
+                    && &raw[g.span.clone()] == "หมา")
+        );
+        assert!(t.unmatched.iter().any(|span| &raw[span.clone()] == "ส"));
+        input.push_str(&format!("{raw}\n/reset\nใช่{sep}\n"));
+        s.reset();
+        let a = e.turn(&mut s, &format!("ใช่{sep}"));
+        assert_eq!(s.revision(), 0);
+        assert!(a.pending.is_none() && a.chosen.is_none());
+        expected.push_str(&format!(
+            "{}\n{t:#?}\nล้างข้อมูลแล้ว\n{}\n{a:#?}\n",
+            t.response, a.response
+        ));
+        assert_eq!(pipe(&input), expected);
+    }
+}

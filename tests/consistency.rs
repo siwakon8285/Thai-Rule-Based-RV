@@ -178,3 +178,103 @@ fn only_present_assertions_can_challenge_absence() {
     assert!(!past.response.contains("ปัจจุบัน"));
     assert_eq!(s.revision(), 2);
 }
+
+#[test]
+fn dispute_changes_only_selected_history_and_restores_exact_count() {
+    use thai_rule_based_rv::{
+        Clarification, Conflict, CountStatus, Entity, Key, Reference, Value, Verdict,
+    };
+    let e = Engine::default();
+    for short in [false, true] {
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมมีแมวสองตัว");
+        e.turn(&mut s, "มาลีมีแมวสองตัว");
+        let original = s.fact("speaker", "cat").unwrap().clone();
+        let malee = s.fact("malee", "cat").unwrap().clone();
+        let t = e.turn(&mut s, "ผมไม่มีแมวสองตัว");
+        assert_eq!((t.status, t.plan), (Understood, Plan::Dispute));
+        assert_eq!((t.revision_before, t.revision_after), (2, 3));
+        assert!(t.focus_after.is_none() && t.topic_after.is_none());
+        let c = t.chosen.unwrap();
+        assert_eq!(
+            (c.act, c.scope, c.fact_turn),
+            (Act::Assert, vec![Negate], Some(1))
+        );
+        let p = s.pending().unwrap();
+        assert_eq!(
+            (&p.kind, p.created, p.revision),
+            (&Clarification::DisputedCount, 3, 3)
+        );
+        let mut suspended = original.clone();
+        suspended.status = CountStatus::Disputed {
+            turn: 3,
+            reason: Conflict::Denied(2),
+        };
+        assert_eq!(
+            (t.count_before, t.count_after),
+            (Some(CountStatus::Usable), Some(suspended.status))
+        );
+        let snapshot = |s: &Session, owner: Entity| {
+            let (_, v) = s
+                .memory()
+                .find(|(k, _)| matches!(k,Key::Count(r) if r.owner==owner && r.item=="cat"))
+                .unwrap();
+            (v.current.clone(), v.previous.clone())
+        };
+        let other = Entity::Person("malee".into());
+        assert_eq!(
+            snapshot(&s, other.clone()),
+            (Value::Count(malee.clone()), None)
+        );
+        assert_eq!(
+            snapshot(&s, Entity::Speaker),
+            (
+                Value::Count(suspended.clone()),
+                Some(Value::Count(original))
+            )
+        );
+        assert_eq!(s.fact("speaker", "cat").unwrap().usable_count(), None);
+        if !short {
+            let sum = e.turn(&mut s, "ผมมีสัตว์รวมกี่ตัว");
+            assert_eq!(sum.plan, Plan::Reasoned(Verdict::Unknown));
+            assert_eq!(sum.reasoning.unwrap().total, None);
+            assert_eq!(e.turn(&mut s, "ผมมีแมวกี่ตัว").plan, Plan::Unknown);
+            assert_eq!(e.turn(&mut s, "มาลีมีแมวกี่ตัว").plan, Plan::Recall(2));
+        }
+        let restored = e.turn(
+            &mut s,
+            if short {
+                "สามตัว"
+            } else {
+                "ผมมีแมวสามตัว"
+            },
+        );
+        assert_eq!(restored.plan, Plan::Recorded(3));
+        assert_eq!(
+            restored.chosen.unwrap().reference,
+            if short {
+                Reference::Answer
+            } else {
+                Reference::Explicit
+            }
+        );
+        assert_eq!((restored.revision_before, restored.revision_after), (3, 4));
+        assert_eq!(restored.count_before, Some(suspended.status));
+        assert_eq!(restored.count_after, Some(CountStatus::Usable));
+        assert_eq!(restored.focus_after.unwrap().owner, Entity::Speaker);
+        assert!(s.pending().is_none());
+        let current = s.fact("speaker", "cat").unwrap().clone();
+        assert_eq!(current.usable_count(), Some(3));
+        let before = (Value::Count(current), Some(Value::Count(suspended)));
+        assert_eq!(snapshot(&s, Entity::Speaker), before);
+        let compatible = e.turn(&mut s, "ผมไม่มีแมวสองตัว");
+        assert_eq!(compatible.plan, Plan::Describe);
+        assert_eq!(
+            (compatible.revision_before, compatible.revision_after),
+            (4, 4)
+        );
+        assert!(compatible.focus_after.is_none() && s.pending().is_none());
+        assert_eq!(snapshot(&s, Entity::Speaker), before);
+        assert_eq!(snapshot(&s, other), (Value::Count(malee), None));
+    }
+}

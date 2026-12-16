@@ -3,6 +3,8 @@ use std::ops::Range;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
+    Confirmation,
+    Referent,
     Actor,
     Experiencer,
     Predicate,
@@ -26,6 +28,7 @@ pub struct Anchor {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Domain {
+    Assistant,
     Knowledge,
     Fragment,
     Identity,
@@ -36,6 +39,7 @@ pub enum Domain {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GapKind {
+    UncertainBoundary(usize),
     Unknown,
     Unbound(usize),
 }
@@ -46,6 +50,8 @@ pub struct Gap {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Request {
+    Review(ClauseRelation),
+    AnswerPart(Attribute),
     BoundLabel,
     Supply(Role),
     Explain(Range<usize>),
@@ -70,6 +76,8 @@ pub struct PartialReading {
 pub(super) fn role(class: Class, state: bool) -> Role {
     use Class::*;
     match class {
+        Reply => Role::Confirmation,
+        Refer => Role::Predicate,
         Owner | Pronoun if state => Role::Experiencer,
         Owner | Pronoun => Role::Actor,
         Place => Role::Destination,
@@ -122,6 +130,9 @@ impl Turn {
             return Err("limit.partial");
         }
         self.work.partial += 1;
+        if self.independent_question(path)? {
+            return Ok(());
+        }
         // คำตอบรับแบบอิสระไม่ใช่ส่วนของประโยคบอกเล่า ทางอ่านเป็นคำสุภาพยังอยู่ใน lattice
         if path.iter().any(|&i| self.evidence[i].class == Social) {
             return Ok(());
@@ -137,8 +148,19 @@ impl Turn {
             let right = path
                 .get(i + 1)
                 .map_or(self.input.len(), |&j| self.evidence[j].span.start);
-            self.input[left..word.span.start].ends_with(|c: char| !c.is_whitespace())
-                && self.input[word.span.end..right].starts_with(|c: char| !c.is_whitespace())
+            let attached = |c: char| c.is_alphanumeric() || matches!(c, 'ก'..='๎');
+            let before = self.input[left..word.span.start].ends_with(attached);
+            let after = self.input[word.span.end..right].starts_with(attached);
+            if matches!(word.class, Noun | Object | Place) {
+                before
+                    || after
+                    || path.get(i + 1).is_some_and(|&j| {
+                        self.evidence[j].class == Modifier
+                            && word.span.end == self.evidence[j].span.start
+                    })
+            } else {
+                before && after
+            }
         };
         let class = |i: usize| self.evidence[path[i]].class;
         // ยึดเฉพาะส่วนต้นที่ต่อเนื่อง ไม่ดึงคำนามจากอนุประโยคถัดไปมาเติมช่อง
@@ -157,19 +179,33 @@ impl Turn {
         let mut seen_actor = false;
         let mut seen_predicate = false;
         let limit = (0..path.len())
-            .find(|&i| match class(i) {
-                Boundary => true,
-                Owner | Pronoun => {
-                    let stop = seen_actor || seen_predicate;
-                    seen_actor = true;
-                    stop
+            .find(|&i| {
+                let start = if i == 0 {
+                    0
+                } else {
+                    self.evidence[path[i - 1]].span.end
+                };
+                if self.input[start..self.evidence[path[i]].span.start].contains([
+                    ';', ',', '.', '!', '?', '。', '！', '？', '；', '，', '\n', ':',
+                ]) {
+                    return true;
                 }
-                Verb | Activity | Motion | Transitive | State | Name | Rename if !embedded(i) => {
-                    let stop = seen_predicate;
-                    seen_predicate = true;
-                    stop
+                match class(i) {
+                    Boundary => true,
+                    Owner | Pronoun => {
+                        let stop = seen_actor || seen_predicate;
+                        seen_actor = true;
+                        stop
+                    }
+                    Verb | Activity | Motion | Transitive | State | Name | Rename
+                        if !embedded(i) =>
+                    {
+                        let stop = seen_predicate;
+                        seen_predicate = true;
+                        stop
+                    }
+                    _ => false,
                 }
-                _ => false,
             })
             .unwrap_or(path.len());
         let head = (0..limit)
@@ -307,7 +343,11 @@ impl Turn {
             } else {
                 gaps.push(Gap {
                     span: word.span.clone(),
-                    kind: GapKind::Unbound(edge),
+                    kind: if embedded(i) && matches!(class(i), Noun | Object | Place) {
+                        GapKind::UncertainBoundary(edge)
+                    } else {
+                        GapKind::Unbound(edge)
+                    },
                 });
             }
         }
@@ -338,6 +378,10 @@ impl Turn {
                     break;
                 }
                 span.end = next.span.end;
+            }
+            if quantity && matches!(g.kind, GapKind::UncertainBoundary(_)) && span.end > g.span.end
+            {
+                span.start = g.span.end;
             }
             Request::Explain(span)
         } else if let Some(slot) = missing.first() {
@@ -420,6 +464,9 @@ impl Turn {
             {
                 continue;
             }
+            if first.domain == Domain::Assistant && first.request != other.request {
+                return Ok(true);
+            }
             if first.domain != other.domain {
                 return Ok(true);
             }
@@ -440,7 +487,9 @@ impl Turn {
                     g.span.clone(),
                     match g.kind {
                         GapKind::Unknown => None,
-                        GapKind::Unbound(i) => Some(&self.evidence[i].concept),
+                        GapKind::Unbound(i) | GapKind::UncertainBoundary(i) => {
+                            Some(&self.evidence[i].concept)
+                        }
                     },
                 )
             };
@@ -465,5 +514,254 @@ impl Turn {
             }
         }
         Ok(false)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClauseRelation {
+    Independent,
+    Extension,
+    Conditional,
+    Reject,
+    Correction,
+    Withdrawal,
+    Unknown,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClauseEvidence {
+    pub act: Option<Act>,
+    pub relation: Option<ClauseRelation>,
+    pub span: Range<usize>,
+    pub edges: Vec<usize>,
+    pub actor: Option<Entity>,
+    pub scope: Vec<Operator>,
+    pub domain: Domain,
+    pub unknown_count: bool,
+}
+
+impl Turn {
+    // ตอบได้เฉพาะคำถามเกี่ยวกับระบบที่จบก่อนเครื่องหมายแบ่งส่วนจริง
+    fn independent_question(&mut self, path: &[usize]) -> Result<bool, &'static str> {
+        let Some((left, right)) = self.input.split_once([';', '；']) else {
+            return Ok(false);
+        };
+        if right.trim().is_empty() {
+            return Ok(false);
+        }
+        let n = path.partition_point(|&i| self.evidence[i].span.end <= left.len());
+        let mut cursor = 0;
+        for &i in &path[..n] {
+            let e = &self.evidence[i];
+            if !self.input[cursor..e.span.start].trim().is_empty() {
+                return Ok(false);
+            }
+            cursor = e.span.end;
+        }
+        if !left[cursor..].trim().is_empty() {
+            return Ok(false);
+        }
+        let kinds: Vec<_> = path[..n].iter().map(|&i| self.evidence[i].class).collect();
+        let token = |i: usize| &self.evidence[path[i]];
+        let (end, ending) = Ending::read(&kinds, token);
+        let Some((Frame::Assistant(attribute), Act::AskInfo, _)) =
+            interpret::conversation(&kinds[..end], token, ending)
+        else {
+            return Ok(false);
+        };
+        let cursor_left = cursor;
+        let right_start = self.input.len() - right.trim_start().len();
+        let ids = &path[n..];
+        if ids
+            .first()
+            .is_some_and(|&i| self.evidence[i].span.start < right_start)
+        {
+            return Ok(false);
+        }
+        // ทางอ่านสั้นที่ทิ้งช่องว่างไว้ในคำเดียวกัน เช่น มา ใน มาลี
+        // ยังอยู่ใน lattice แต่ไม่ใช้คัดค้านขอบที่ครอบคลุมช่องนั้นพอดี
+        for (pos, &i) in ids.iter().enumerate() {
+            let w = &self.evidence[i];
+            let next = ids
+                .get(pos + 1)
+                .map_or(self.input.len(), |&j| self.evidence[j].span.start);
+            let through = self.input[..next].trim_end().len();
+            // กรรมที่มีทางอ่านเป็นคำนามแนวคิดเดียวกันต้องใช้บทบาทสิ่งของหลังคำครอบครอง
+            if pos > 0
+                && self.evidence[ids[pos - 1]].class == Class::Verb
+                && w.class == Class::Object
+                && self
+                    .evidence
+                    .iter()
+                    .any(|e| e.class == Class::Noun && e.span == w.span && e.concept == w.concept)
+            {
+                return Ok(true);
+            }
+            if w.span.end < through
+                && self
+                    .evidence
+                    .iter()
+                    .any(|e| e.span.start == w.span.start && e.span.end == through)
+            {
+                return Ok(true);
+            }
+            if pos + 1 == ids.len()
+                && pos > 0
+                && w.class == Class::Social
+                && w.concept == "ack"
+                && self
+                    .evidence
+                    .iter()
+                    .any(|e| e.class == Class::Particle && e.span == w.span)
+            {
+                return Ok(true);
+            }
+        }
+        if self.clauses.len() >= 16 {
+            return Err("limit.clauses");
+        }
+        self.charge_candidate(3)?;
+        let mut gaps = vec![];
+        for &i in &path[n..] {
+            let e = &self.evidence[i];
+            self.unknown_gap(cursor, e.span.start, &mut gaps);
+            gaps.push(Gap {
+                span: e.span.clone(),
+                kind: GapKind::Unbound(i),
+            });
+            cursor = e.span.end;
+        }
+        self.unknown_gap(cursor, self.input.len(), &mut gaps);
+        let first = ClauseEvidence {
+            span: self.evidence[path[0]].span.start..cursor_left,
+            edges: path[..n].to_vec(),
+            actor: None,
+            scope: vec![],
+            domain: Domain::Assistant,
+            unknown_count: false,
+            act: Some(Act::AskInfo),
+            relation: None,
+        };
+        let second = self.question_tail(ids, right_start..self.input.trim_end().len());
+        let relation = second.relation.clone().unwrap();
+        if second.act.is_some()
+            && matches!(
+                relation,
+                ClauseRelation::Independent | ClauseRelation::Withdrawal
+            )
+        {
+            gaps.clear();
+        }
+        self.clauses.push([first, second]);
+        self.partials.push(PartialReading {
+            domain: Domain::Assistant,
+            anchors: path[..n]
+                .iter()
+                .map(|&edge| Anchor {
+                    edge,
+                    role: role(self.evidence[edge].class, false),
+                })
+                .collect(),
+            missing: vec![],
+            unexplained: gaps,
+            blocked: vec![
+                Blocked::FactWrite,
+                Blocked::CorrectionFocus,
+                Blocked::Intent,
+            ],
+            request: if relation == ClauseRelation::Independent {
+                Request::AnswerPart(attribute)
+            } else {
+                Request::Review(relation)
+            },
+        });
+        Ok(true)
+    }
+}
+
+impl Turn {
+    // ต้องมีหลักฐานด้านขวาที่รองรับความเป็นอิสระทั้งส่วนก่อนอนุญาตให้ตอบ
+    fn question_tail(&self, ids: &[usize], span: Range<usize>) -> ClauseEvidence {
+        use Class::*;
+        use ClauseRelation as R;
+        let mut result = ClauseEvidence {
+            span: span.clone(),
+            edges: ids.to_vec(),
+            actor: None,
+            scope: vec![],
+            domain: Domain::Fragment,
+            unknown_count: false,
+            act: None,
+            relation: Some(R::Unknown),
+        };
+        let mut at = span.start;
+        for &i in ids {
+            let e = &self.evidence[i];
+            if !self.input[at..e.span.start].trim().is_empty() {
+                return result;
+            }
+            at = e.span.end;
+        }
+        let kinds: Vec<_> = ids.iter().map(|&i| self.evidence[i].class).collect();
+        let token = |i: usize| &self.evidence[ids[i]];
+        let (end, ending) = Ending::read(&kinds, token);
+        if end == 0 || ending.explicit_question() || ending.confirmation != Confirmation::None {
+            return result;
+        }
+        let body = &kinds[..end];
+        if at < span.end {
+            return result;
+        }
+        // รู้หน้าที่ส่วนขยายนามได้โดยไม่ยืนยันแนวคิดของคำประสม
+        if body == [Owner, Verb, Noun, Modifier] && token(2).span.end == token(3).span.start {
+            result.actor = Some(Entity::named(&token(0).concept));
+            result.domain = Domain::Possession;
+            result.relation = Some(R::Independent);
+            return result;
+        }
+        if let Some(mut part) = self.clause_evidence(&ids[..end], None) {
+            part.span = span;
+            part.edges = ids.to_vec();
+            part.relation = Some(R::Independent);
+            return part;
+        }
+        // คำเรียกระบบชี้ผู้รับคำสั่ง ห้ามตัดประธานผู้ใช้หรือบุคคลอื่นออก
+        let directive = body.strip_prefix(&[Address]).unwrap_or(body);
+        let offset = body.len() - directive.len();
+        let relation = match directive {
+            [Reply, Activity | Object | Noun] if token(offset).concept == "cancel" => {
+                result.domain = Domain::Event;
+                R::Independent
+            }
+            [Answer, Manner] => R::Extension,
+            [Reply] | [Reply, QuestionObject] if token(offset).concept == "cancel" => R::Withdrawal,
+            [Negation, Class::Operator, Answer]
+            | [Negation, Class::Operator, Answer, QuestionObject]
+                if token(offset).concept == "not" && token(offset + 1).concept == "obligation" =>
+            {
+                result.scope = vec![super::Operator::Negate, super::Operator::Obligation];
+                R::Withdrawal
+            }
+            [Condition, ..] | [Answer, Condition, ..] => {
+                result.scope.push(super::Operator::Conditional);
+                result.act = Some(Act::Hypothesis);
+                R::Conditional
+            }
+            [Correction, ..] => {
+                result.act = Some(Act::Correct);
+                R::Correction
+            }
+            [Negation, ..] => {
+                result.scope.push(super::Operator::Negate);
+                R::Reject
+            }
+            [Reply] if token(offset).concept == "no" => R::Reject,
+            _ => R::Unknown,
+        };
+        if relation == R::Withdrawal {
+            result.act = Some(Act::Withdraw);
+            result.domain = Domain::Assistant
+        }
+        result.relation = Some(relation);
+        result
     }
 }

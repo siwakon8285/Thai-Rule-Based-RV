@@ -78,7 +78,7 @@ pub struct ReasonWork {
     pub conclusions: usize,
     pub trace: usize,
 }
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Reasoning {
     pub query: Inquiry,
     pub verdict: Verdict,
@@ -100,6 +100,27 @@ impl Engine {
         self
     }
     pub(super) fn reason(&self, t: &mut Turn, s: &Session) -> Checked<()> {
+        if let Some(Frame::Explanation(total)) = t.chosen.as_ref().map(|c| &c.frame) {
+            let total = *total;
+            t.memory_step()?;
+            if let Some(p) = &s.discourse.proof
+                && match total {
+                    Some(n) => p.reasoning.total == Some(n),
+                    None => p.turn == s.discourse.turn,
+                }
+            {
+                for _ in &p.reasoning.trace {
+                    charge(
+                        &mut t.reason_work.trace,
+                        t.reason_limits.trace,
+                        "limit.trace",
+                    )?
+                }
+                t.proof_source = Some((p.turn, p.revision));
+                t.reasoning = Some(p.reasoning.clone());
+            }
+            return Ok(());
+        }
         let Some(Frame::Reason(query)) = t.chosen.as_ref().map(|c| &c.frame) else {
             return Ok(());
         };
@@ -458,6 +479,27 @@ impl Reasoner<'_> {
     }
 }
 impl Reasoning {
+    pub(super) fn explain(&self, turn: u64) -> String {
+        let steps = self
+            .trace
+            .iter()
+            .filter_map(|p| match p {
+                Proof::Add(a, b, c) if *a != 0 => Some(format!("{a} + {b} = {c}")),
+                Proof::Difference(a, b, c) => Some(format!("{} − {} = {c}", a.max(b), a.min(b))),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        let why = if !steps.is_empty() {
+            format!("คำนวณจากรายงานในตอนนั้นได้ {} ", steps.join(" แล้ว "))
+        } else if self.verdict == Verdict::Unknown {
+            "หลักฐานตอนนั้นยังไม่พอ ".into()
+        } else if self.trace.iter().any(|p| matches!(p, Proof::Report { .. })) {
+            "ใช้รายการที่คุณรายงานไว้ตอนนั้น ".into()
+        } else {
+            "ใช้ความสัมพันธ์และคุณสมบัติในคลังตอนนั้น ".into()
+        };
+        format!("ตอนตอบรอบที่ {turn} {why}{}", self.render())
+    }
     pub(super) fn render(&self) -> String {
         let mut answer = match self.verdict {
             Verdict::Conflict => "พบหลักฐานขัดกัน จึงยังสรุปไม่ได้".into(),
@@ -688,11 +730,15 @@ impl Reasoner<'_> {
             .collect::<Vec<_>>()
             .join(" และ");
         let reason = match minimum {
-            Some(n) if children.len() > 1 => format!(
-                "กลุ่มย่อยที่แยกกันมีรวมอย่างน้อย {n} {} ซึ่งเกินจำนวน{group}",
-                self.unit(&parent.unit)
-            ),
-            Some(_) => format!("จำนวนในกลุ่มย่อยเกินจำนวน{group}"),
+            Some(n) => {
+                format!(
+                    "กลุ่มย่อยที่แยกกันมีรวมอย่างน้อย {n} {} ซึ่งเกินจำนวน{group}",
+                    self.unit(&parent.unit)
+                )
+            }
+            None if children.iter().all(|c| c.count.is_some()) => {
+                format!("จำนวนในแต่ละกลุ่มย่อยเกินจำนวน{group}")
+            }
             None => format!("การมีสมาชิกในกลุ่มย่อยขัดกับการไม่มี{group}"),
         };
         self.out.verdict = Verdict::Conflict;
@@ -710,6 +756,7 @@ impl Reasoner<'_> {
             let Some(maximum) = parent.count else {
                 continue;
             };
+            let mut violations = vec![];
             let mut children = vec![];
             for child in rows {
                 self.rule()?;
@@ -726,7 +773,7 @@ impl Reasoner<'_> {
                             parent: parent.id.clone(),
                             child: child.id.clone(),
                         })?;
-                        self.violation(owner, parent, &[child], None)?;
+                        violations.push(child);
                     }
                     Some(n) if n > maximum => {
                         self.proof(Proof::CountBound {
@@ -735,11 +782,14 @@ impl Reasoner<'_> {
                             maximum,
                             minimum: u64::from(n),
                         })?;
-                        self.violation(owner, parent, &[child], Some(u64::from(n)))?;
+                        violations.push(child);
                     }
                     Some(n) if n > 0 => children.push((child, n)),
                     _ => {}
                 }
+            }
+            if !violations.is_empty() {
+                self.violation(owner, parent, &violations, None)?;
             }
             if children.len() > 1 {
                 self.aggregate_bound(owner, parent, maximum, &mut children)?
@@ -905,5 +955,59 @@ impl Reasoner<'_> {
             self.note(true, answer)?;
         }
         Ok(())
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct PublishedProof {
+    pub turn: u64,
+    pub revision: u64,
+    pub reasoning: Reasoning,
+}
+impl Turn {
+    // เลือกหมวดรากที่มีเส้นทางจากสิ่งที่กล่าวถึงและชนิดเดียวกันเพียงหมวดเดียว
+    pub(super) fn inventory_topic(
+        &mut self,
+        k: &Knowledge,
+        roles: &Roles,
+        unit: Classifier,
+    ) -> Checked<Option<Inquiry>> {
+        let id = Concept(roles.item.clone());
+        self.lookup()?;
+        let Some(start) = k.nodes.get(&id) else {
+            return Ok(None);
+        };
+        let mut queue = vec![id];
+        let mut seen = Family::new();
+        let mut roots = Family::new();
+        while let Some(x) = queue.pop() {
+            if !seen.insert(x.clone()) {
+                continue;
+            }
+            self.lookup()?;
+            let n = &k.nodes[&x];
+            if n.kind != start.kind {
+                continue;
+            }
+            if n.parents.is_empty() {
+                roots.insert(x);
+            }
+            for parent in &n.parents {
+                charge(
+                    &mut self.reason_work.traversal,
+                    self.reason_limits.traversal,
+                    "limit.graph",
+                )?;
+                queue.push(parent.clone())
+            }
+        }
+        if roots.len() != 1 {
+            return Ok(None);
+        }
+        Ok(Some(Inquiry::Inventory {
+            owner: roles.owner.clone(),
+            category: roots.pop_first().unwrap(),
+            unit: Some(unit),
+        }))
     }
 }

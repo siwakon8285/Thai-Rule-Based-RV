@@ -4,6 +4,21 @@ use std::{collections::BTreeMap, ops::Range};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
+    Manner,
+    Modifier,
+    QuestionObject,
+    Refer,
+    Uncertainty,
+    Why,
+    ReasonLink,
+    Answer,
+    Demonstrative,
+    Know,
+    Use,
+    Data,
+    Additional,
+    Reply,
+    Caution,
     Property,
     Pair,
     Compare,
@@ -54,8 +69,18 @@ pub enum Class {
     Number,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Transformation {
+    #[default]
+    Direct,
+    Short,
+    Colloquial,
+    Typo,
+    Elongated(usize),
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Evidence {
+    pub transformation: Transformation,
     pub span: Range<usize>,
     pub surface: String,
     pub class: Class,
@@ -73,7 +98,40 @@ pub struct Lexicon {
     nodes: Vec<Node>,
 }
 
+impl std::fmt::Debug for Lexicon {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Lexicon")
+            .field("entries", &self.rows.len())
+            .finish()
+    }
+}
+
 impl Lexicon {
+    // เทียบชื่อทั้งป้ายกับปลายทางใน Trie เท่านั้น ไม่สแกนคำย่อยในเครื่องหมาย
+    pub(super) fn exact_owners<'a>(
+        &'a self,
+        label: &str,
+        turn: &mut Turn,
+    ) -> Result<Vec<&'a str>, &'static str> {
+        let mut pos = 0;
+        for ch in label.chars() {
+            turn.memory_step()?;
+            let Some(&next) = self.nodes[pos].children.get(&ch) else {
+                return Ok(vec![]);
+            };
+            pos = next;
+        }
+        let mut owners = Vec::new();
+        for &row in &self.nodes[pos].entries {
+            turn.memory_step()?;
+            let e = &self.rows[row];
+            if e.class == Owner {
+                owners.push(e.concept.as_str());
+            }
+        }
+        Ok(owners)
+    }
+
     pub fn load(extra: &str) -> Result<Self, String> {
         let mut rows: Vec<Evidence> = vec![];
         for line in include_str!("../resources/thai.txt")
@@ -85,10 +143,17 @@ impl Lexicon {
                 continue;
             }
             let error = || format!("รูปแบบรายการคำไม่ถูกต้อง {line:?}");
-            let [surface, kind, id, link] = fields[..] else {
+            let [surface, kind, id, link, ref form @ ..] = fields[..] else {
                 return Err(error());
             };
             let class = match (kind, id) {
+                ("additional", "another") => Additional,
+                ("refer", "identify") => Refer,
+                ("manner", "brief") => Manner,
+                ("modifier", "habitat") => Modifier,
+                ("question_object", "inquiry") => QuestionObject,
+                ("reply", "yes" | "no" | "cancel") => Reply,
+                ("caution", "possible") => Caution,
                 ("property", "attributes") => Property,
                 ("pair", "pair") => Pair,
                 ("compare", "common" | "difference") => Compare,
@@ -106,13 +171,23 @@ impl Lexicon {
                 ("correction", "replace") => Correction,
                 ("query", "how_many") => Query,
                 ("question", "polar" | "mark") => Question,
-                ("particle", "polite" | "ask" | "soft" | "soft_polite" | "soft_ask") => Particle,
+                ("particle", "rough" | "polite" | "ask" | "soft" | "soft_polite" | "soft_ask") => {
+                    Particle
+                }
                 ("social", "greet" | "thanks" | "ack") => Social,
                 ("address", "assistant") => Address,
                 ("name", "name") => Name,
                 ("rename", "rename") => Rename,
                 ("former", "former") => Former,
-                ("boundary", "join") => Boundary,
+                ("uncertainty", "unknown") => Uncertainty,
+                ("why", "reason") => Why,
+                ("link_reason", "cause") => ReasonLink,
+                ("answer", "respond") => Answer,
+                ("demonstrative", "prior") => Demonstrative,
+                ("know", "know") => Know,
+                ("use", "use") => Use,
+                ("data", "evidence") => Data,
+                ("boundary", "join" | "next" | "contrast" | "alternative" | "cause") => Boundary,
                 ("aspect", "changed") => Changed,
                 ("link", "called") => Link,
                 ("copula", "is") => Copula,
@@ -120,7 +195,7 @@ impl Lexicon {
                 ("what", "what") => What,
                 ("ability", "capabilities") => Ability,
                 ("action", "perform" | "assist") => Action,
-                ("modal", "can") => Modal,
+                ("modal", "can" | "skill") => Modal,
                 ("range", "list") => List,
                 ("feel", "feel") => Feel,
                 ("state", _) => State,
@@ -133,7 +208,8 @@ impl Lexicon {
                 ("degree", "high" | "low") => Degree,
                 (
                     "operator",
-                    "possible" | "possible_future" | "prospective" | "intend" | "desire" | "prefer",
+                    "obligation" | "possible" | "possible_future" | "prospective" | "intend"
+                    | "desire" | "prefer",
                 ) => Operator,
                 ("noun", _) => Noun,
                 ("classifier", _) => Classifier,
@@ -163,7 +239,18 @@ impl Lexicon {
             {
                 return Err(error());
             }
+            let transformation = match (form, class) {
+                ([], _) => Transformation::Direct,
+                (["short"], Social | What) => Transformation::Short,
+                (["colloquial"], Social | Particle | Question) => Transformation::Colloquial,
+                (["typo"], Social) => Transformation::Typo,
+                (["stretch"], Social | Particle) if id == "polite" || id == "ack" => {
+                    Transformation::Elongated(0)
+                }
+                _ => return Err(error()),
+            };
             rows.push(Evidence {
+                transformation,
                 span: 0..0,
                 surface: surface.into(),
                 class,
@@ -221,7 +308,9 @@ impl Lexicon {
             // ข้อความในเครื่องหมายเป็นป้ายกำกับทึบ ไม่วิเคราะห์ความหมายภายใน
             if c == '«' {
                 let from = i + c.len_utf8();
-                for (offset, ch) in input[from..].char_indices() {
+                let mut probe = starts.clone();
+                while let Some((at, ch)) = probe.next() {
+                    let offset = at - from;
                     t.scan_step()?;
                     if offset > 128 || ch == '«' || ch.is_control() || ch == '\u{200b}' {
                         break;
@@ -232,12 +321,15 @@ impl Lexicon {
                             let end = from + offset + ch.len_utf8();
                             t.edge_slot()?;
                             t.evidence.push(Evidence {
+                                transformation: Transformation::Direct,
                                 span: i..end,
                                 surface: input[i..end].into(),
                                 concept: label.into(),
                                 class: Quoted,
                                 compatibility: None,
                             });
+                            // ย้ายจุดเริ่มสแกนหลังขอบปิด เฉพาะเมื่ออ่านครบและนับงบแล้ว
+                            starts = probe;
                         }
                         break;
                     }
@@ -255,6 +347,7 @@ impl Lexicon {
                 if let Some(n) = number {
                     t.edge_slot()?;
                     t.evidence.push(Evidence {
+                        transformation: Transformation::Direct,
                         span: i..end,
                         surface: input[i..end].into(),
                         class: Number,
@@ -270,16 +363,44 @@ impl Lexicon {
                 if offset > 0 {
                     t.scan_step()?;
                 }
+                if matches!(ch, '«' | '»') {
+                    break;
+                }
                 let Some(&next) = node.children.get(&ch) else {
                     break;
                 };
                 node = &self.nodes[next];
                 for &row in &node.entries {
-                    t.edge_slot()?;
-                    t.evidence.push(Evidence {
-                        span: i..i + offset + ch.len_utf8(),
-                        ..self.rows[row].clone()
-                    });
+                    let base = &self.rows[row];
+                    let mut end = i + offset + ch.len_utf8();
+                    let mut form = base.transformation;
+                    loop {
+                        t.edge_slot()?;
+                        if form != Transformation::Direct {
+                            if t.variations >= 64 {
+                                return Err("limit.variations");
+                            }
+                            t.variations += 1;
+                        }
+                        t.evidence.push(Evidence {
+                            span: i..end,
+                            surface: input[i..end].into(),
+                            transformation: form,
+                            ..base.clone()
+                        });
+                        let Transformation::Elongated(n) = form else {
+                            break;
+                        };
+                        t.scan_step()?;
+                        if !input[end..].starts_with(ch) {
+                            break;
+                        }
+                        if n == 6 {
+                            return Err("limit.elongation");
+                        }
+                        end += ch.len_utf8();
+                        form = Transformation::Elongated(n + 1);
+                    }
                 }
                 if node.children.is_empty() {
                     break;
@@ -341,6 +462,7 @@ impl Turn {
                 return Err("limit.edges");
             }
             labels.push(Evidence {
+                transformation: Transformation::Direct,
                 span: start..end,
                 surface: word.into(),
                 class: Label,
@@ -354,7 +476,7 @@ impl Turn {
         }
         Ok(())
     }
-    fn scan_step(&mut self) -> Result<(), &'static str> {
+    pub(super) fn scan_step(&mut self) -> Result<(), &'static str> {
         if self.scan_steps >= self.scan_budget {
             return Err("limit.scan");
         }

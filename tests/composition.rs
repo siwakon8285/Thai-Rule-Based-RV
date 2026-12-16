@@ -70,7 +70,15 @@ fn state_and_possession_keep_scope_and_time() {
         }
         assert!(!t.response.contains("บันทึกแล้ว"));
         assert!(t.focus_after.is_none());
-        assert_eq!(s.revision(), 1);
+        assert_eq!(
+            s.revision(),
+            if input == "เมื่อวานมาลีไม่เหนื่อยมาก"
+            {
+                2
+            } else {
+                3
+            }
+        );
     }
     assert_eq!(e.turn(&mut s, "เมื่อวานมาลีมีแมวกี่ตัว").plan, Plan::Unknown);
     assert_eq!(e.turn(&mut s, "มาลีมีแมวกี่ตัว").plan, Plan::Recall(4));
@@ -269,7 +277,17 @@ fn negation_scopes_over_desire_or_event() {
         assert_eq!(c.scope, ops);
         assert!(r.response.contains(phrase), "{}", r.response);
         assert!(r.focus_after.is_none());
-        assert_eq!(s.revision(), 0);
+        assert_eq!(
+            s.revision(),
+            match input {
+                "ผมไปสวน" => 1,
+                "ผมไม่ไปสวน" => 2,
+                "ผมไม่อยากไปสวน" | "ผมอยากไม่ไปสวน" =>
+                    3,
+                "พรุ่งนี้ผมตั้งใจจะไปสวน" => 4,
+                _ => 5,
+            }
+        );
     }
 }
 
@@ -289,7 +307,14 @@ fn preference_objects_and_questions_have_no_count_side_effects() {
         assert_eq!(c.scope, scope);
         assert!(r.focus_after.is_none());
         assert_eq!(s.fact("malee", "cat").unwrap().count, 3);
-        assert_eq!(s.revision(), 1);
+        assert_eq!(
+            s.revision(),
+            match input {
+                "มาลีชอบแมว" => 2,
+                "มาลีต้องการแมว" => 4,
+                _ => 3,
+            }
+        );
     }
     assert_eq!(e.turn(&mut s, "มาลีชอบอ่านหนังสือไหม").plan, Plan::Unknown);
     assert_eq!(
@@ -298,7 +323,7 @@ fn preference_objects_and_questions_have_no_count_side_effects() {
     );
     assert_eq!(e.turn(&mut s, "มาลีจะไปโรงเรียนนะคะ").status, Ambiguous);
     assert_eq!(e.turn(&mut s, "แก้เป็น7ตัว").plan, Plan::Clarify);
-    assert_eq!(s.revision(), 1);
+    assert_eq!(s.revision(), 4);
 }
 
 #[test]
@@ -354,7 +379,7 @@ fn author_data_extends_predicates_and_roles() {
         let t = e.turn(&mut s, bad);
         assert!(t.chosen.is_none(), "{bad}");
     }
-    assert_eq!(s.revision(), 0);
+    assert_eq!(s.revision(), 6);
 }
 
 #[test]
@@ -434,7 +459,7 @@ fn modifier_order_and_time_do_not_invent_facts() {
     }
     let old = e.turn(&mut s, "เมื่อก่อนมาลีมีแมว3ตัว");
     assert!(old.response.contains("เมื่อก่อน") && !old.response.contains("เมื่อวาน"));
-    assert_eq!(s.revision(), 0);
+    assert_eq!(s.revision(), 1);
     let t = e.turn(&mut s, "ผมอาจจะไปโรงเรียน");
     assert_eq!(t.candidates.len(), 1);
     let c = t.chosen.unwrap();

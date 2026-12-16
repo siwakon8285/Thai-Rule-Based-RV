@@ -4,6 +4,8 @@ use std::{collections::BTreeMap, ops::Range};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
+    Relation,
+    Possessive,
     Owner,
     Pronoun,
     Verb,
@@ -16,6 +18,12 @@ pub enum Class {
     Social,
     Address,
     Name,
+    Rename,
+    Former,
+    Label,
+    Quoted,
+    Boundary,
+    Changed,
     Link,
     Copula,
     Who,
@@ -75,9 +83,11 @@ impl Lexicon {
             };
             let class = match (kind, id) {
                 ("owner", _) => Owner,
+                ("relation", _) => Relation,
+                ("possessive", "of") => Possessive,
                 ("pronoun", "third") => Pronoun,
                 ("verb", "possess") => Verb,
-                ("negation", "not") => Negation,
+                ("negation", "not" | "deny") => Negation,
                 ("condition", "if") => Condition,
                 ("correction", "replace") => Correction,
                 ("query", "how_many") => Query,
@@ -86,6 +96,10 @@ impl Lexicon {
                 ("social", "greet" | "thanks" | "ack") => Social,
                 ("address", "assistant") => Address,
                 ("name", "name") => Name,
+                ("rename", "rename") => Rename,
+                ("former", "former") => Former,
+                ("boundary", "join") => Boundary,
+                ("aspect", "changed") => Changed,
                 ("link", "called") => Link,
                 ("copula", "is") => Copula,
                 ("who", "who") => Who,
@@ -180,6 +194,31 @@ impl Lexicon {
             if c.is_whitespace() {
                 continue;
             }
+            // ข้อความในเครื่องหมายเป็นป้ายกำกับทึบ ไม่วิเคราะห์ความหมายภายใน
+            if c == '«' {
+                let from = i + c.len_utf8();
+                for (offset, ch) in input[from..].char_indices() {
+                    t.scan_step()?;
+                    if offset > 128 || ch == '«' || ch.is_control() || ch == '\u{200b}' {
+                        break;
+                    }
+                    if ch == '»' {
+                        let label = &input[from..from + offset];
+                        if !label.trim().is_empty() {
+                            let end = from + offset + ch.len_utf8();
+                            t.edge_slot()?;
+                            t.evidence.push(Evidence {
+                                span: i..end,
+                                surface: input[i..end].into(),
+                                concept: label.into(),
+                                class: Quoted,
+                                compatibility: None,
+                            });
+                        }
+                        break;
+                    }
+                }
+            }
             if is_digit(c) {
                 let mut end = i + c.len_utf8();
                 let mut number = Some(digit_value(c));
@@ -223,10 +262,74 @@ impl Lexicon {
                 }
             }
         }
-        Ok(())
+        t.open_slots()
     }
 }
 impl Turn {
+    // เพิ่มขอบเฉพาะรอบนี้ คงคำซ้อนทั้งหมดไว้ให้ทางอ่านเต็มตรวจเจตนา
+    fn open_slots(&mut self) -> Result<(), &'static str> {
+        let starts: std::collections::BTreeSet<_> = self
+            .evidence
+            .iter()
+            .filter(|e| matches!(e.class, Name | Rename | Link))
+            .map(|e| self.input.len() - self.input[e.span.end..].trim_start().len())
+            .collect();
+        let mut labels = vec![];
+        for start in starts {
+            // ชื่อที่มีขอบ Owner ตรงทั้งช่วงใช้ขอบจริงใน lattice โดยตรง
+            let mut lexical_ends = Vec::new();
+            let mut end = self.input.trim_end().len();
+            for i in 0..self.evidence.len() {
+                self.scan_step()?;
+                let e = &self.evidence[i];
+                if e.span.start < start || e.span.start >= end {
+                    continue;
+                }
+                match e.class {
+                    Particle | Question => end = self.input[..e.span.start].trim_end().len(),
+                    Owner if e.span.start == start && e.concept != "speaker" => {
+                        lexical_ends.push(e.span.end)
+                    }
+                    Owner | Pronoun | Verb | Condition | Operator | Negation | Link | Name
+                    | Former | Rename | Boundary | What | Who | Time | Address | Correction
+                    | Query | Copula | Social | Feel | Action | State | Activity | Transitive => {
+                        end = start;
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            if end <= start || lexical_ends.contains(&end) {
+                continue;
+            }
+            let word = &self.input[start..end];
+            if word.chars().count() > 32
+                || !word
+                    .chars()
+                    .all(|c| c.is_ascii_alphabetic() || matches!(c,'ก'..='ฺ'|'เ'..='๎'))
+                || !word.starts_with(|c: char| {
+                    c.is_ascii_alphabetic() || matches!(c,'ก'..='ฮ'|'เ'..='ไ')
+                })
+            {
+                continue;
+            }
+            if self.evidence.len() + labels.len() >= self.edge_budget {
+                return Err("limit.edges");
+            }
+            labels.push(Evidence {
+                span: start..end,
+                surface: word.into(),
+                class: Label,
+                concept: word.into(),
+                compatibility: None,
+            });
+        }
+        if !labels.is_empty() {
+            self.evidence.extend(labels);
+            self.evidence.sort_by_key(|e| e.span.start);
+        }
+        Ok(())
+    }
     fn scan_step(&mut self) -> Result<(), &'static str> {
         if self.scan_steps >= self.scan_budget {
             return Err("limit.scan");

@@ -26,6 +26,9 @@ pub struct Anchor {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Domain {
+    Fragment,
+    Identity,
+    Interest,
     Event,
     Possession,
     State,
@@ -42,6 +45,7 @@ pub struct Gap {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Request {
+    BoundLabel,
     Supply(Role),
     Explain(Range<usize>),
 }
@@ -70,7 +74,7 @@ pub(super) fn role(class: Class, state: bool) -> Role {
         Place => Role::Destination,
         Object => Role::Object,
         Activity | Motion | Transitive | Verb | Feel | Correction | Social | Action | Copula
-        | Name => Role::Predicate,
+        | Name | Rename | Former => Role::Predicate,
         State => Role::Condition,
         Noun => Role::Item,
         Number | Query => Role::Quantity,
@@ -121,25 +125,95 @@ impl Turn {
         if path.iter().any(|&i| self.evidence[i].class == Social) {
             return Ok(());
         }
-        let class = |i: usize| self.evidence[path[i]].class;
-        let Some(head) = (0..path.len()).find(|&i| {
-            matches!(
-                class(i),
-                Verb | Feel | State | Activity | Motion | Transitive
-            )
-        }) else {
-            return Ok(());
+        // เก็บหลักฐานดิบ แต่ไม่ผูกคำย่อยที่มีช่วงไร้ขอบเขตทั้งสองด้าน
+        let embedded = |i: usize| {
+            let word = &self.evidence[path[i]];
+            let left = if i == 0 {
+                0
+            } else {
+                self.evidence[path[i - 1]].span.end
+            };
+            let right = path
+                .get(i + 1)
+                .map_or(self.input.len(), |&j| self.evidence[j].span.start);
+            self.input[left..word.span.start].ends_with(|c: char| !c.is_whitespace())
+                && self.input[word.span.end..right].starts_with(|c: char| !c.is_whitespace())
         };
-        let (domain, argument) = match class(head) {
-            Verb => (Domain::Possession, Some((Noun, Role::Item))),
-            Feel | State => (Domain::State, Some((State, Role::Condition))),
-            Motion => (Domain::Event, Some((Place, Role::Destination))),
-            Transitive => (Domain::Event, Some((Object, Role::Object))),
-            _ => (Domain::Event, None),
+        let class = |i: usize| self.evidence[path[i]].class;
+        let mut seen_actor = false;
+        let mut seen_predicate = false;
+        let limit = (0..path.len())
+            .find(|&i| match class(i) {
+                Boundary => true,
+                Owner | Pronoun => {
+                    let stop = seen_actor || seen_predicate;
+                    seen_actor = true;
+                    stop
+                }
+                Verb | Activity | Motion | Transitive | State | Name | Rename if !embedded(i) => {
+                    let stop = seen_predicate;
+                    seen_predicate = true;
+                    stop
+                }
+                _ => false,
+            })
+            .unwrap_or(path.len());
+        let head = (0..limit)
+            .find(|&i| {
+                !embedded(i)
+                    && matches!(
+                        class(i),
+                        Verb | Feel | State | Activity | Motion | Transitive | Name | Rename
+                    )
+            })
+            .or_else(|| {
+                (0..limit).find(|&i| {
+                    class(i) == Operator
+                        && !embedded(i)
+                        && matches!(self.evidence[path[i]].concept.as_str(), "prefer" | "desire")
+                })
+            })
+            .unwrap_or(limit);
+        let (domain, argument) = if head == limit {
+            if limit == 0
+                || class(0) != Owner
+                || self.evidence[path[0]].span.start
+                    != self.input.len() - self.input.trim_start().len()
+                || !(1..limit).all(|i| matches!(class(i), Operator | Negation | Time))
+                || self.unmatched.is_empty()
+            {
+                return Ok(());
+            }
+            (Domain::Fragment, None)
+        } else {
+            match class(head) {
+                Name | Rename => (Domain::Identity, Some((Label, Role::Argument))),
+                Operator => (Domain::Interest, Some((Noun, Role::Argument))),
+                Verb => (Domain::Possession, Some((Noun, Role::Item))),
+                Feel | State => (Domain::State, Some((State, Role::Condition))),
+                Motion => (Domain::Event, Some((Place, Role::Destination))),
+                Transitive => (Domain::Event, Some((Object, Role::Object))),
+                _ => (Domain::Event, None),
+            }
         };
         let state = domain == Domain::State;
-        let actor = (0..head).find(|&i| matches!(class(i), Owner | Pronoun));
-        let item = argument.and_then(|(kind, _)| (head..path.len()).find(|&i| class(i) == kind));
+        let actor = (0..head).find(|&i| !embedded(i) && matches!(class(i), Owner | Pronoun));
+        let item = argument.and_then(|(kind, _)| {
+            (head..limit).find(|&i| {
+                !embedded(i)
+                    && (class(i) == kind
+                        || (matches!(domain, Domain::Identity | Domain::Interest)
+                            && class(i) == Quoted
+                            && i == head + 1
+                            && self.input[self.evidence[path[head]].span.end
+                                ..self.evidence[path[i]].span.start]
+                                .trim()
+                                .is_empty()))
+                    && (class(head) != Transitive
+                        || self.evidence[path[i]].compatibility
+                            == self.evidence[path[head]].compatibility)
+            })
+        });
         if actor.is_none() {
             let other_evidence = item.is_some_and(|i| i > head)
                 || (state
@@ -151,6 +225,9 @@ impl Turn {
             }
         }
         let mut missing = vec![];
+        if domain == Domain::Fragment {
+            missing.push(Role::Predicate)
+        }
         if actor.is_none()
             || (domain != Domain::Possession && actor.is_some_and(|i| class(i) == Pronoun))
         {
@@ -174,26 +251,30 @@ impl Turn {
             let word = &self.evidence[edge];
             self.unknown_gap(offset, word.span.start, &mut gaps);
             offset = word.span.end;
-            let bound = match word.class {
-                Owner | Pronoun => Some(i) == actor,
-                Verb | Feel | Activity | Motion | Transitive => i == head,
-                State | Noun | Object | Place => Some(i) == item,
-                Number | Query
-                    if domain == Domain::Possession && i > item.unwrap_or(head) && !quantity =>
-                {
-                    quantity = true;
-                    true
-                }
-                Classifier if quantity && !unit => {
-                    unit = true;
-                    true
-                }
-                Condition | Negation | Operator => i < head,
-                Time => true,
-                Degree => state && i > head,
-                Particle | Question => i > head,
-                _ => false,
-            };
+            let bound = i < limit
+                && !embedded(i)
+                && match word.class {
+                    Owner | Pronoun => Some(i) == actor,
+                    Verb | Feel | Activity | Motion | Transitive | Name | Rename => i == head,
+                    State | Noun | Object | Place | Label | Quoted => Some(i) == item,
+                    Number | Query
+                        if domain == Domain::Possession
+                            && i > item.unwrap_or(head)
+                            && !quantity =>
+                    {
+                        quantity = true;
+                        true
+                    }
+                    Classifier if quantity && !unit => {
+                        unit = true;
+                        true
+                    }
+                    Condition | Negation | Operator => i <= head,
+                    Time => true,
+                    Degree => state && i > head,
+                    Particle | Question => i > head,
+                    _ => false,
+                };
             if bound {
                 anchors.push(Anchor {
                     edge,
@@ -219,7 +300,13 @@ impl Turn {
         if quantity && !unit {
             missing.push(Role::Classifier);
         }
-        let request = if let Some(g) = gaps.first() {
+        let request = if domain == Domain::Identity
+            && gaps
+                .iter()
+                .any(|g| self.input[g.span.clone()].contains(['«', '»']))
+        {
+            Request::BoundLabel
+        } else if let Some(g) = gaps.first() {
             // คำสั้นอาจเป็นเพียงส่วนหนึ่งของคำที่ไม่รู้จัก ถามถึงทั้งช่วงโดยไม่ลบหลักฐานย่อย
             let mut span = g.span.clone();
             for next in &gaps[1..] {
@@ -250,6 +337,39 @@ impl Turn {
         Ok(())
     }
 
+    // ทางอ่านเต็มระบุตำแหน่งช่องได้ แต่ยังไม่มีหลักฐานพอจะรับค่า
+    pub(super) fn ungrounded_label(&mut self) -> Result<(), &'static str> {
+        if self.work.partial >= self.limits.partial {
+            return Err("limit.partial");
+        }
+        self.work.partial += 1;
+        self.charge_candidate(1)?;
+        let c = &mut self.candidates[0];
+        c.decision = Decision::RejectedUngrounded;
+        let edge = c.slot.as_ref().expect("ตรวจช่องชื่อแล้ว").edge;
+        self.partials.push(PartialReading {
+            domain: Domain::Identity,
+            anchors: c
+                .anchors
+                .iter()
+                .filter(|a| a.edge != edge)
+                .cloned()
+                .collect(),
+            missing: vec![Role::Argument],
+            unexplained: vec![Gap {
+                span: self.evidence[edge].span.clone(),
+                kind: GapKind::Unbound(edge),
+            }],
+            blocked: vec![
+                Blocked::Intent,
+                Blocked::FactWrite,
+                Blocked::CorrectionFocus,
+            ],
+            request: Request::BoundLabel,
+        });
+        Ok(())
+    }
+
     pub(super) fn competing_fragments(&mut self) -> Result<bool, &'static str> {
         // เลือกเฉพาะคำถามที่จะถามกลับ เก็บทุกทางอ่าน ห้ามใช้ความครอบคลุมนี้ตัดสิน Fact
         let Some((best, _)) = self.partials.iter().enumerate().max_by_key(|(_, p)| {
@@ -264,6 +384,18 @@ impl Turn {
         let first = &self.partials[0];
         for other in &self.partials[1..] {
             self.work.compare(self.limits)?;
+            // ความต่างหลังขอบอนุประโยคไม่เปลี่ยนคำถามของส่วนแรก
+            let boundary=first.unexplained.first().is_some_and(|gap|{
+                matches!(gap.kind,GapKind::Unbound(i) if self.evidence[i].class==Class::Boundary)
+            });
+            if boundary
+                && first.anchors == other.anchors
+                && first.request == other.request
+                && first.missing == other.missing
+                && first.domain == other.domain
+            {
+                continue;
+            }
             if first.domain != other.domain {
                 return Ok(true);
             }

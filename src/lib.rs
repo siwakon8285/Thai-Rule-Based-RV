@@ -1,6 +1,8 @@
 mod anchors;
 pub use anchors::*;
 mod interpret;
+mod memory;
+pub use memory::*;
 mod lexicon;
 use lexicon::Lexicon;
 pub use lexicon::{Class, Evidence};
@@ -13,6 +15,7 @@ use std::{
 pub enum Entity {
     Speaker,
     Person(String),
+    Related(String, u64),
 }
 impl Entity {
     fn named(id: &str) -> Self {
@@ -47,13 +50,22 @@ pub enum Attribute {
     Name,
     Capabilities,
 }
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Argument {
     Object(String),
     Destination(String),
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Frame {
+    Inquiry {
+        actor: Entity,
+        activities_only: bool,
+    },
+    Identity {
+        actor: Entity,
+        label: Option<String>,
+        former: bool,
+    },
     Event {
         actor: Entity,
         activity: String,
@@ -86,7 +98,7 @@ pub enum Reference {
     ThirdPerson,
     Focus,
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Time {
     Past,
     Present,
@@ -128,6 +140,7 @@ pub enum Decision {
     Selected,
     RejectedAmbiguous,
     RejectedIncomplete,
+    RejectedUngrounded,
 }
 /// น้ำหนักการถามจากคำลงท้าย ก่อนพิจารณาเครื่องหมายและโครงสร้างประโยค
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -148,7 +161,22 @@ pub struct Ending {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SlotBoundary {
+    Delimited,
+    Lexical,
+    Unverified,
+}
+
+/// edge ชี้กลับไปยังช่วงไบต์ของค่าจริงใน Turn.evidence
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SlotEvidence {
+    pub edge: usize,
+    pub boundary: SlotBoundary,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Candidate {
+    pub slot: Option<SlotEvidence>,
     pub anchors: Vec<Anchor>,
     pub ending: Ending,
     pub rules: Vec<&'static str>,
@@ -186,6 +214,11 @@ pub enum Status {
 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum Plan {
+    Named,
+    Retrieved,
+    Historical,
+    NameUncertain,
+    NameDenied,
     Greet,
     Acknowledge,
     Welcome,
@@ -205,7 +238,7 @@ pub enum Plan {
     Decline,
     Retry,
 }
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
     UserReported,
 }
@@ -229,7 +262,7 @@ pub enum CountStatus {
     Disputed { turn: u64, reason: Conflict },
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fact {
     pub status: CountStatus,
     pub turn: u64,
@@ -247,12 +280,13 @@ impl Fact {
 pub struct Session {
     identity: Arc<()>,
     revision: u64,
-    facts: BTreeMap<Roles, Fact>,
+    facts: BTreeMap<Key, Entry>,
     discourse: Discourse,
     people: BTreeSet<Entity>,
 }
 #[derive(Default)]
 struct Discourse {
+    topic: Option<Topic>,
     focus: Option<Roles>,
     turn: u64,
 }
@@ -265,13 +299,13 @@ impl Session {
     }
     /// คืนรายงานจำนวนล่าสุดแม้ถูกโต้แย้ง ตรวจ Fact::usable_count ก่อนใช้ตอบ
     pub fn fact(&self, owner: &str, item: &str) -> Option<&Fact> {
-        self.facts.get(&Roles {
+        self.count(&Roles {
             owner: Entity::named(owner),
             item: item.into(),
         })
     }
     fn usable_fact(&self, roles: &Roles) -> Option<&Fact> {
-        self.facts.get(roles).filter(|f| f.usable_count().is_some())
+        self.count(roles).filter(|f| f.usable_count().is_some())
     }
     fn contradicts(&self, roles: &Roles, reason: Conflict) -> bool {
         self.usable_fact(roles)
@@ -284,6 +318,15 @@ impl Session {
             || self.discourse.turn == u64::MAX
         {
             return None;
+        }
+        match (&p.change, p.source) {
+            (Change::Semantic(c) | Change::DenyName(c), Some(source)) => {
+                if !source.matches(self, c) {
+                    return None;
+                }
+            }
+            (Change::Semantic(_) | Change::DenyName(_), None) | (_, Some(_)) => return None,
+            (_, None) => {}
         }
         if let Change::Dispute { roles, reason } = &p.change
             && (self.revision == u64::MAX || !self.contradicts(roles, *reason))
@@ -303,19 +346,35 @@ impl Session {
                 return None;
             }
         }
+        if let Change::DenyName(c) = &p.change
+            && (self.revision == u64::MAX || !self.can_deny(c))
+        {
+            return None;
+        }
+        if let Change::Semantic(c) = &p.change
+            && (c.semantic_key().is_none()
+                || !matches!(c.act, Act::AskInfo | Act::AskWhether)
+                    && (!c.writes() || self.revision == u64::MAX))
+        {
+            return None;
+        }
         Some(ValidatedDelta {
             session: self,
-            proposal: p,
+            change: p.change,
         })
     }
 }
 enum Change {
+    Keep,
+    Semantic(Box<Candidate>),
+    DenyName(Box<Candidate>),
     Clear,
     Focus(Roles),
     Dispute { roles: Roles, reason: Conflict },
     Report { roles: Roles, act: Act, fact: Fact },
 }
 struct ProposedDelta {
+    source: Option<interpret::SelectedPath>,
     identity: Arc<()>,
     base: u64,
     context: u64,
@@ -323,30 +382,59 @@ struct ProposedDelta {
 }
 struct ValidatedDelta<'a> {
     session: &'a mut Session,
-    proposal: ProposedDelta,
+    change: Change,
 }
 impl ValidatedDelta<'_> {
     fn commit(self) {
         let s = self.session;
         s.discourse.turn += 1;
-        s.discourse.focus = match self.proposal.change {
-            Change::Clear => None,
-            Change::Focus(key) => Some(key),
+        if !matches!(self.change, Change::Keep | Change::Semantic(_)) {
+            s.discourse.topic = None;
+        }
+        s.discourse.focus = match self.change {
+            Change::Clear | Change::Keep => None,
+            Change::DenyName(c) => {
+                s.deny_name(c.semantic_key().expect("ตรวจชื่อก่อนยอมรับแล้ว"));
+                None
+            }
+            Change::Semantic(c) => {
+                s.commit_semantic(*c);
+                None
+            }
+            Change::Focus(key) => {
+                s.discourse.topic = Some(Topic {
+                    key: Key::Count(key.clone()),
+                    turn: s.discourse.turn,
+                    question: true,
+                    competitor: None,
+                });
+                Some(key)
+            }
             Change::Dispute { roles, reason } => {
-                let fact = s.facts.get_mut(&roles).expect("ตรวจรายงานแล้วก่อน commit");
+                let mut fact = s.count(&roles).expect("ตรวจรายงานแล้วก่อน commit").clone();
                 fact.status = CountStatus::Disputed {
                     turn: s.discourse.turn,
                     reason,
                 };
-                s.revision += 1;
+                s.store(Key::Count(roles), Value::Count(fact));
                 None
             }
             Change::Report { roles, fact, .. } => {
                 if roles.owner != Entity::Speaker {
                     s.people.insert(roles.owner.clone());
                 }
-                s.facts.insert(roles.clone(), fact);
-                s.revision += 1;
+                if !s
+                    .usable_fact(&roles)
+                    .is_some_and(|old| old.count == fact.count && old.classifier == fact.classifier)
+                {
+                    s.store(Key::Count(roles.clone()), Value::Count(fact));
+                }
+                s.discourse.topic = Some(Topic {
+                    key: Key::Count(roles.clone()),
+                    turn: s.discourse.turn,
+                    question: false,
+                    competitor: None,
+                });
                 Some(roles)
             }
         };
@@ -354,6 +442,7 @@ impl ValidatedDelta<'_> {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReferenceIssue {
+    CompetingActors,
     MissingFocus,
     NoAntecedent,
     TopicChanged,
@@ -368,6 +457,12 @@ pub struct Work {
 }
 #[derive(Debug)]
 pub struct Turn {
+    pub topic_before: Option<Topic>,
+    pub topic_after: Option<Topic>,
+    pub memory_steps: usize,
+    pub memory_budget: usize,
+    pub capacity: usize,
+    pub reports: Vec<(Key, Report)>,
     pub unmatched: Vec<std::ops::Range<usize>>,
     pub partials: Vec<PartialReading>,
     pub work: Work,
@@ -396,9 +491,11 @@ pub struct Turn {
     pub revision_after: u64,
 }
 const ASSISTANT_NAME: &str = "Thai-Rule-Based-RV";
-const CAPABILITIES: &str = "ผมช่วยทวนหรือแก้จำนวนสิ่งของที่บอกในบทสนทนานี้ และเข้าใจข้อความสั้น ๆ เกี่ยวกับความรู้สึก กิจกรรม ความต้องการและความชอบได้บางรูปแบบครับ";
+const CAPABILITIES: &str = "ผมช่วยจำชื่อและความชอบ ทวนรายงานสภาวะ กิจกรรมและแผนบางรูปแบบ รวมถึงทวนหรือแก้จำนวนสิ่งของในบทสนทนานี้ได้ครับ";
 
 pub struct Engine {
+    memory_budget: usize,
+    capacity: usize,
     lex: Lexicon,
     limits: Work,
     scan_budget: usize,
@@ -414,6 +511,8 @@ impl Engine {
     pub fn with_resources(extra: &str) -> Result<Self, String> {
         Ok(Self {
             lex: Lexicon::load(extra)?,
+            memory_budget: 1024,
+            capacity: 256,
             limits: Work {
                 partial: 2048,
                 expansion: 256,
@@ -441,18 +540,33 @@ impl Engine {
         self.budget = budget;
         self
     }
-    fn analyze(&self, s: &Session, input: &str) -> Turn {
-        let mut t = Turn {
+}
+
+impl Turn {
+    fn new(
+        s: &Session,
+        input: String,
+        limits: Work,
+        memory_budget: usize,
+        capacity: usize,
+    ) -> Self {
+        Self {
+            topic_before: s.discourse.topic.clone(),
+            topic_after: None,
+            memory_steps: 0,
+            memory_budget,
+            capacity,
+            reports: vec![],
             unmatched: vec![],
             partials: vec![],
             work: Work::default(),
-            limits: self.limits,
+            limits,
             context_before: s.discourse.turn,
             context_after: s.discourse.turn,
             focus_before: s.discourse.focus.clone(),
             focus_after: None,
             issues: vec![],
-            input: input.into(),
+            input,
             evidence: vec![],
             candidates: vec![],
             chosen: None,
@@ -461,14 +575,31 @@ impl Engine {
             response: String::new(),
             rules: vec![],
             scan_steps: 0,
-            scan_budget: self.scan_budget,
-            edge_budget: self.edge_budget,
+            scan_budget: 0,
+            edge_budget: 0,
             steps: 0,
-            budget: self.budget,
+            budget: 0,
             count_before: None,
             count_after: None,
             revision_before: s.revision,
             revision_after: s.revision,
+        }
+    }
+}
+
+impl Engine {
+    fn analyze(&self, s: &Session, input: &str) -> Turn {
+        let mut t = Turn {
+            scan_budget: self.scan_budget,
+            edge_budget: self.edge_budget,
+            budget: self.budget,
+            ..Turn::new(
+                s,
+                input.into(),
+                self.limits,
+                self.memory_budget,
+                self.capacity,
+            )
         };
         if input.len() > 1024 {
             t.status = Status::Incomplete;
@@ -479,21 +610,50 @@ impl Engine {
         } else {
             t.collect_unmatched();
             interpret::resolve(&mut t, s);
+            if let Err(limit) = t.consult(s) {
+                t.status = Status::Incomplete;
+                t.rules.retain(|r| *r != "resolve.unique");
+                t.rules.push(limit);
+                t.chosen = None;
+                t.reports.clear();
+                for c in &mut t.candidates {
+                    c.decision = Decision::RejectedIncomplete
+                }
+            }
         }
         t
     }
 
     pub fn turn(&self, s: &mut Session, input: &str) -> Turn {
         let mut t = self.analyze(s, input);
-        let target = t.chosen.as_ref().and_then(|c| c.frame.possession());
-        let status = |s: &Session| target.and_then(|f| s.facts.get(&f.roles)).map(|f| f.status);
-        t.count_before = status(s);
+        if let Some(c) = &t.chosen
+            && c.slot.is_some()
+        {
+            t.rules.push(if c.slot_write_eligible() {
+                "slot.write_eligible"
+            } else {
+                "slot.read_only"
+            });
+        }
         let (plan, delta) = prepare(&t, s);
         t.plan = plan;
-        t.response = self.realize(&t);
+        self.finish(s, t, delta)
+    }
+    fn finish(&self, s: &mut Session, mut t: Turn, delta: ProposedDelta) -> Turn {
+        let target = t.chosen.as_ref().and_then(|c| c.frame.possession());
+        let status = |s: &Session| target.and_then(|f| s.count(&f.roles)).map(|f| f.status);
+        t.count_before = status(s);
         if let Some(validated) = s.validate(delta) {
+            t.response = self.realize(&t);
             validated.commit();
+            if t.chosen.as_ref().is_some_and(Candidate::writes) {
+                t.rules.push("memory.semantic_report");
+            }
             t.rules.push(match t.plan {
+                Plan::NameDenied => "identity.denied",
+                Plan::NameUncertain => "identity.uncertain",
+                Plan::Named => "identity.named",
+                Plan::Retrieved | Plan::Historical => "memory.retrieved",
                 Plan::Recorded(_) if t.chosen.as_ref().is_some_and(|c| c.act == Act::Correct) => {
                     "memory.correction"
                 }
@@ -502,11 +662,10 @@ impl Engine {
                 Plan::Recall(_) | Plan::Matches(_) | Plan::Unknown => "memory.question_only",
                 Plan::Conditional => "memory.hypothesis",
                 Plan::Describe | Plan::Existence => "memory.no_count_update",
-                Plan::Greet
-                | Plan::Acknowledge
-                | Plan::Welcome
-                | Plan::Inform(_)
-                | Plan::Reflect(_) => "memory.conversation_only",
+                Plan::Reflect(_) => "state.reflect",
+                Plan::Greet | Plan::Acknowledge | Plan::Welcome | Plan::Inform(_) => {
+                    "memory.conversation_only"
+                }
                 Plan::Retry => "memory.incomplete",
                 Plan::NeedClassifier | Plan::AskMissing(_) => "memory.partial",
                 Plan::Clarify if t.status == Status::Ambiguous => "memory.ambiguous",
@@ -518,6 +677,7 @@ impl Engine {
             t.rules.push("memory.rejected");
             t.response = self.realize(&t);
         }
+        t.topic_after = s.discourse.topic.clone();
         t.count_after = status(s);
         t.context_after = s.discourse.turn;
         t.focus_after = s.discourse.focus.clone();
@@ -546,41 +706,27 @@ impl Engine {
                 (&f.roles.owner, phrase)
             }
             Frame::Interest { actor, item } => {
-                let label = self.lex.label(Class::Noun, item);
-                let label = if label == item {
-                    self.lex.label(Class::Object, item)
-                } else {
-                    label
-                };
-                let label = if c.scope.last() == Some(&Desire) {
-                    format!("ได้{label}")
-                } else {
-                    label.to_string()
-                };
-                (actor, label)
+                let label = self.content_label(&Content::Item(item.clone()));
+                (
+                    actor,
+                    if c.scope.last() == Some(&Desire) {
+                        format!("ได้{label}")
+                    } else {
+                        label
+                    },
+                )
             }
             Frame::Event {
                 actor,
                 activity,
                 argument,
-            } => {
-                let (kind, object) = match argument {
-                    Some(Argument::Destination(id)) => {
-                        (Class::Motion, self.lex.label(Class::Place, id))
-                    }
-                    Some(Argument::Object(id)) => {
-                        (Class::Transitive, self.lex.label(Class::Object, id))
-                    }
-                    None => (Class::Activity, ""),
-                };
-                (actor, format!("{}{object}", self.lex.label(kind, activity)))
-            }
+            } => (
+                actor,
+                self.content_label(&Content::Event(activity.clone(), argument.clone())),
+            ),
             _ => return "รับทราบครับ".into(),
         };
-        let name = match actor {
-            Entity::Speaker => "คุณ",
-            Entity::Person(id) => self.lex.label(Class::Owner, id),
-        };
+        let name = self.entity_label(actor);
         let mut when = "";
         for op in c.scope.iter().rev() {
             let prefix = match op {
@@ -630,10 +776,7 @@ impl Engine {
                 .as_ref()
                 .and_then(|c| c.frame.possession())
                 .expect("ต้องระบุเป้าหมายได้ก่อนตอบจำนวน");
-            let owner = match &frame.roles.owner {
-                Entity::Speaker => "คุณ",
-                Entity::Person(id) => self.lex.label(Class::Owner, id),
-            };
+            let owner = self.entity_label(&frame.roles.owner);
             let item = self.lex.label(Class::Noun, &frame.roles.item);
             let unit = self.lex.label(Class::Classifier, &frame.classifier.0);
             match count {
@@ -643,6 +786,9 @@ impl Engine {
             }
         };
         match t.plan {
+            Plan::NameUncertain => "ชื่อปัจจุบันยังไม่ชัดเจน กรุณาบอกชื่ออีกครั้งครับ".into(),
+            Plan::NameDenied => "รับทราบว่าชื่อนี้ไม่ถูกต้องครับ".into(),
+            Plan::Named | Plan::Retrieved | Plan::Historical => self.render_memory(t),
             Plan::Existence => format!("เข้าใจว่า{} แต่ยังไม่ได้ระบุจำนวนครับ", report(None)),
             Plan::Describe => self.describe(t.chosen.as_ref().expect("ต้องมีกรอบความหมาย"), t),
             Plan::Greet => "สวัสดีครับ".into(),
@@ -678,9 +824,14 @@ impl Engine {
             Plan::Unknown => "ยังไม่มีข้อมูลจำนวนนี้".into(),
             Plan::Conditional => "เข้าใจว่าเป็นเรื่องสมมติ จึงยังไม่บันทึก".into(),
             Plan::AskMissing(ref request) => match request {
+                Request::BoundLabel => "ยังไม่แน่ใจว่าชื่อจบตรงไหน กรุณาบอกอีกครั้งโดยใส่ชื่อใน « » ครับ".into(),
                 Request::Supply(Role::Actor) if t.partials[0].domain == Domain::Event => {
                     "ใครเป็นคนทำกิจกรรมนี้ครับ".into()
                 }
+                Request::Supply(Role::Argument) if t.partials[0].domain == Domain::Identity => {
+                    "ต้องการให้เรียกชื่ออะไรครับ".into()
+                }
+                Request::Supply(Role::Argument) => "กำลังพูดถึงสิ่งหรือกิจกรรมอะไรครับ".into(),
                 Request::Supply(Role::Object) => "หมายถึงทำกิจกรรมนี้กับอะไรครับ".into(),
                 Request::Supply(Role::Destination) => "จุดหมายคือที่ไหนครับ".into(),
                 Request::Supply(Role::Actor) => "ใครเป็นเจ้าของครับ".into(),
@@ -713,6 +864,9 @@ impl Engine {
                 }
                 _ => "ช่วยระบุรายละเอียดเพิ่มเติมได้ไหมครับ".into(),
             },
+            Plan::Clarify if t.issues.contains(&ReferenceIssue::CompetingActors) => {
+                "หมายถึงใครครับ ช่วยระบุบุคคลอีกครั้ง".into()
+            }
             Plan::Clarify if !t.partials.is_empty() => {
                 "ส่วนที่เข้าใจยังตีความได้หลายแบบ ช่วยระบุว่าใครเกี่ยวข้องกับเรื่องใดครับ".into()
             }
@@ -761,6 +915,10 @@ impl Engine {
 }
 fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
     let proposal = |change| ProposedDelta {
+        source: match &change {
+            Change::Semantic(_) | Change::DenyName(_) => interpret::SelectedPath::capture(t),
+            _ => None,
+        },
         identity: s.identity.clone(),
         base: s.revision,
         context: s.discourse.turn,
@@ -799,7 +957,11 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
             (_, Act::Assert) => Plan::Describe,
             _ => Plan::Decline,
         };
-        return (plan, proposal(Change::Clear));
+        if matches!(c.frame, Frame::Contact) {
+            return (plan, proposal(Change::Keep));
+        }
+        let (plan, change) = memory::semantic_plan(t, c, plan);
+        return (plan, proposal(change));
     };
     // เฉพาะคำยืนยันในขอบเขตปัจจุบันจึงโต้แย้งรายงานเดิมได้
     let scope = c.scope_without_present();
@@ -832,7 +994,7 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
     }
     let known = s.usable_fact(&f.roles).map(|f| f.count);
     // เป้าหมายใหม่ที่ยังไม่เคยรายงานตั้งหัวข้อได้ แต่ห้ามเปิดทางแก้จำนวนที่ถูกโต้แย้ง
-    if question && known.is_none() && s.facts.contains_key(&f.roles) {
+    if question && known.is_none() && s.count(&f.roles).is_some() {
         return (Plan::Unknown, proposal(Change::Clear));
     }
     let (plan, change) = match (&c.act, &f.quantity) {

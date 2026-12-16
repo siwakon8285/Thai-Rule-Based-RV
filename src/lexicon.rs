@@ -4,6 +4,13 @@ use std::{collections::BTreeMap, ops::Range};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
+    Property,
+    Pair,
+    Compare,
+    How,
+    Total,
+    Which,
+    Greater,
     Relation,
     Possessive,
     Owner,
@@ -82,6 +89,13 @@ impl Lexicon {
                 return Err(error());
             };
             let class = match (kind, id) {
+                ("property", "attributes") => Property,
+                ("pair", "pair") => Pair,
+                ("compare", "common" | "difference") => Compare,
+                ("how", "how") => How,
+                ("total", "sum") => Total,
+                ("which", "which") => Which,
+                ("greater", "more") => Greater,
                 ("owner", _) => Owner,
                 ("relation", _) => Relation,
                 ("possessive", "of") => Possessive,
@@ -180,6 +194,16 @@ impl Lexicon {
             nodes[pos].entries.push(row);
         }
         Ok(Self { rows, nodes })
+    }
+    pub(super) fn has_classifier(&self, id: &str) -> bool {
+        self.rows
+            .iter()
+            .any(|e| e.class == Classifier && e.concept == id)
+    }
+    pub(super) fn noun(&self, id: &str, label: &str) -> Option<&Evidence> {
+        self.rows
+            .iter()
+            .find(|r| r.class == Noun && r.concept == id && r.surface == label)
     }
     pub fn label<'a>(&'a self, class: Class, id: &'a str) -> &'a str {
         self.rows

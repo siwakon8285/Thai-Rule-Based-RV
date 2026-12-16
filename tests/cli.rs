@@ -104,3 +104,17 @@ fn semantic_memory_survives_topic_changes_until_reset() {
     let (_, after) = output.split_once("ล้างข้อมูลแล้ว").unwrap();
     assert!(!after.contains("วายุ") && after.contains("ยังไม่มีข้อมูล"));
 }
+
+#[test]
+fn reasoning_trace_is_local_to_one_turn() {
+    let out =
+        pipe("ผมมีแมว2ตัว\nผมมีหมา3ตัว\n/debug\nผมมีสัตว์รวมกี่ตัว\n/debug\n/reset\nผมมีสัตว์รวมกี่ตัว\n/exit\n");
+    assert!(
+        out.contains("รวม 5 ตัว")
+            && out.contains("Classified(")
+            && out.contains("Add(")
+            && out.contains("UserReported")
+    );
+    let after = out.split("ล้างข้อมูลแล้ว").last().unwrap();
+    assert!(after.contains("ยังไม่ทราบ") && !after.contains("5 ตัว"));
+}

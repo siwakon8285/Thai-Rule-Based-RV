@@ -1,0 +1,909 @@
+use super::*;
+use knowledge::Knowledge;
+use std::collections::VecDeque;
+type Checked<T> = Result<T, &'static str>;
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Inquiry {
+    Define(Concept),
+    IsA(Concept, Concept),
+    Properties(Concept),
+    Compare {
+        left: Concept,
+        right: Concept,
+        common: bool,
+    },
+    Inventory {
+        owner: Entity,
+        category: Concept,
+        unit: Option<Classifier>,
+    },
+    More {
+        owner: Entity,
+        left: Concept,
+        right: Concept,
+    },
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Entailed,
+    Contradicted,
+    Unknown,
+    Conflict,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Proof {
+    TypeUnit(Concept, SemanticType, Classifier),
+    IsA(Concept, Concept),
+    Disjoint(Concept, Concept),
+    Property {
+        subject: Concept,
+        origin: Concept,
+        key: String,
+        value: String,
+    },
+    Report {
+        roles: Roles,
+        turn: u64,
+        source: Source,
+        unit: Classifier,
+        count: Option<u32>,
+        status: Option<CountStatus>,
+    },
+    Classified(Concept, Concept, Verdict),
+    Compared {
+        key: String,
+        left: Option<String>,
+        right: Option<String>,
+    },
+    // หลักฐานจำนวนอ้าง Report ด้วย Concept ภายในคำถามของเจ้าของคนเดียวกัน
+    CountBound {
+        parent: Concept,
+        children: Vec<Concept>,
+        maximum: u32,
+        minimum: u64,
+    },
+    PresenceConflict {
+        parent: Concept,
+        child: Concept,
+    },
+    Add(u32, u32, u32),
+    Difference(u32, u32, u32),
+}
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ReasonWork {
+    pub retrieval: usize,
+    pub traversal: usize,
+    pub rules: usize,
+    pub evidence: usize,
+    pub conclusions: usize,
+    pub trace: usize,
+}
+#[derive(Debug)]
+pub struct Reasoning {
+    pub query: Inquiry,
+    pub verdict: Verdict,
+    pub trace: Vec<Proof>,
+    pub findings: Vec<String>,
+    pub limitations: Vec<String>,
+    pub total: Option<u32>,
+}
+fn charge(n: &mut usize, max: usize, why: &'static str) -> Checked<()> {
+    if *n >= max {
+        return Err(why);
+    }
+    *n += 1;
+    Ok(())
+}
+impl Engine {
+    pub fn with_reasoning_limits(mut self, limits: ReasonWork) -> Self {
+        self.reason_limits = limits;
+        self
+    }
+    pub(super) fn reason(&self, t: &mut Turn, s: &Session) -> Checked<()> {
+        let Some(Frame::Reason(query)) = t.chosen.as_ref().map(|c| &c.frame) else {
+            return Ok(());
+        };
+        let query = query.clone();
+        let mut r = Reasoner {
+            engine: self,
+            t,
+            out: Reasoning {
+                query: query.clone(),
+                verdict: Verdict::Unknown,
+                trace: vec![],
+                findings: vec![],
+                limitations: vec![],
+                total: None,
+            },
+            seen: BTreeSet::new(),
+            exclusions: BTreeSet::new(),
+        };
+        r.run(s, query)?;
+        r.t.reasoning = Some(r.out);
+        Ok(())
+    }
+}
+impl Turn {
+    fn lookup(&mut self) -> Checked<()> {
+        charge(
+            &mut self.reason_work.retrieval,
+            self.reason_limits.retrieval,
+            "limit.knowledge",
+        )
+    }
+    // ตรวจชนิดของเป้าหมายก่อนรวมความหมาย ไม่ตัดทางอ่านที่ไม่มีข้อมูลชนิด
+    pub(super) fn check_types(&mut self, k: &Knowledge) -> Checked<()> {
+        for c in &mut self.candidates {
+            if let Frame::Reason(Inquiry::Inventory {
+                category,
+                unit: Some(unit),
+                ..
+            }) = &c.frame
+            {
+                charge(
+                    &mut self.reason_work.rules,
+                    self.reason_limits.rules,
+                    "limit.rules",
+                )?;
+                charge(
+                    &mut self.reason_work.retrieval,
+                    self.reason_limits.retrieval,
+                    "limit.knowledge",
+                )?;
+                if let Some(node) = k.nodes.get(category) {
+                    charge(
+                        &mut self.reason_work.retrieval,
+                        self.reason_limits.retrieval,
+                        "limit.knowledge",
+                    )?;
+                    if let Some(expected) = k.units.get(&node.kind) {
+                        if expected != unit {
+                            self.rules.push("knowledge.incompatible_unit");
+                            c.rules.push("knowledge.incompatible_unit");
+                            continue;
+                        }
+                        c.rules.push("knowledge.type_unit");
+                    }
+                }
+            }
+        }
+        self.candidates
+            .retain(|c| !c.rules.contains(&"knowledge.incompatible_unit"));
+        Ok(())
+    }
+}
+struct Reasoner<'a> {
+    engine: &'a Engine,
+    t: &'a mut Turn,
+    out: Reasoning,
+    seen: BTreeSet<Concept>,
+    exclusions: BTreeSet<(Concept, Concept)>,
+}
+type Family = BTreeSet<Concept>;
+type Values = BTreeMap<String, BTreeSet<String>>;
+impl Reasoner<'_> {
+    fn label(&self, id: &Concept) -> String {
+        self.engine.knowledge.nodes.get(id).map_or_else(
+            || self.engine.lex.label(Class::Noun, &id.0).into(),
+            |n| n.label.clone(),
+        )
+    }
+    fn unit(&self, u: &Classifier) -> String {
+        self.engine.lex.label(Class::Classifier, &u.0).into()
+    }
+    fn rule(&mut self) -> Checked<()> {
+        charge(
+            &mut self.t.reason_work.rules,
+            self.t.reason_limits.rules,
+            "limit.rules",
+        )
+    }
+    fn proof(&mut self, p: Proof) -> Checked<()> {
+        let w = &mut self.t.reason_work;
+        let l = self.t.reason_limits;
+        if matches!(
+            p,
+            Proof::CountBound { .. }
+                | Proof::PresenceConflict { .. }
+                | Proof::Classified(..)
+                | Proof::Compared { .. }
+                | Proof::Add(..)
+                | Proof::Difference(..)
+        ) {
+            charge(&mut w.conclusions, l.conclusions, "limit.conclusions")?;
+        } else {
+            charge(&mut w.evidence, l.evidence, "limit.reason_evidence")?;
+        }
+        charge(&mut w.trace, l.trace, "limit.trace")?;
+        self.out.trace.push(p);
+        Ok(())
+    }
+    fn note(&mut self, known: bool, msg: String) -> Checked<()> {
+        charge(
+            &mut self.t.reason_work.conclusions,
+            self.t.reason_limits.conclusions,
+            "limit.conclusions",
+        )?;
+        if known {
+            self.out.findings.push(msg)
+        } else {
+            self.out.limitations.push(msg)
+        }
+        Ok(())
+    }
+    fn family(&mut self, id: &Concept) -> Checked<Family> {
+        let mut family = Family::from([id.clone()]);
+        let mut queue = VecDeque::from([id.clone()]);
+        while let Some(x) = queue.pop_front() {
+            self.t.lookup()?;
+            if let Some(node) = self.engine.knowledge.nodes.get(&x) {
+                let fresh = self.seen.insert(x.clone());
+                for p in &node.parents {
+                    charge(
+                        &mut self.t.reason_work.traversal,
+                        self.t.reason_limits.traversal,
+                        "limit.graph",
+                    )?;
+                    if fresh {
+                        self.proof(Proof::IsA(x.clone(), p.clone()))?
+                    }
+                    if family.insert(p.clone()) {
+                        queue.push_back(p.clone())
+                    }
+                }
+            }
+        }
+        Ok(family)
+    }
+    fn separate(&mut self, a: &Family, b: &Family) -> Checked<bool> {
+        let mut found = false;
+        for x in a {
+            self.t.lookup()?;
+            if let Some(n) = self.engine.knowledge.nodes.get(x) {
+                for y in &n.excludes {
+                    charge(
+                        &mut self.t.reason_work.traversal,
+                        self.t.reason_limits.traversal,
+                        "limit.graph",
+                    )?;
+                    if b.contains(y) {
+                        let pair = if x < y {
+                            (x.clone(), y.clone())
+                        } else {
+                            (y.clone(), x.clone())
+                        };
+                        if self.exclusions.insert(pair.clone()) {
+                            self.proof(Proof::Disjoint(pair.0, pair.1))?
+                        }
+                        found = true;
+                    }
+                }
+            }
+        }
+        Ok(found)
+    }
+    fn classify(
+        &mut self,
+        id: &Concept,
+        a: &Family,
+        target: &Concept,
+        b: &Family,
+    ) -> Checked<Verdict> {
+        self.rule()?;
+        let positive = a.contains(target);
+        let negative = self.separate(a, b)?;
+        let left_conflict = self.separate(a, a)?;
+        let right_conflict = self.separate(b, b)?;
+        let inconsistent = left_conflict || right_conflict;
+        let verdict = match (positive, negative) {
+            _ if inconsistent => Verdict::Conflict,
+            (true, true) => Verdict::Conflict,
+            (true, false) => Verdict::Entailed,
+            (false, true) => Verdict::Contradicted,
+            _ => Verdict::Unknown,
+        };
+        self.proof(Proof::Classified(id.clone(), target.clone(), verdict))?;
+        Ok(verdict)
+    }
+    fn values(&mut self, id: &Concept) -> Checked<Values> {
+        let mut result = Values::new();
+        let family = self.family(id)?;
+        if self.separate(&family, &family)? {
+            self.out.verdict = Verdict::Conflict;
+            return Ok(result);
+        }
+        for origin in family {
+            self.t.lookup()?;
+            if let Some(n) = self.engine.knowledge.nodes.get(&origin) {
+                for (key, value) in &n.values {
+                    self.rule()?;
+                    self.t.lookup()?;
+                    if origin == *id || self.engine.knowledge.attributes[key].inherit {
+                        self.proof(Proof::Property {
+                            subject: id.clone(),
+                            origin: origin.clone(),
+                            key: key.clone(),
+                            value: value.clone(),
+                        })?;
+                        result.entry(key.clone()).or_default().insert(value.clone());
+                    }
+                }
+            }
+        }
+        Ok(result)
+    }
+    fn properties(&mut self, left: Concept, other: Option<(Concept, bool)>) -> Checked<()> {
+        let a = self.values(&left)?;
+        let b = if let Some((right, _)) = &other {
+            self.values(right)?
+        } else {
+            Values::new()
+        };
+        let x = self.label(&left);
+        for (key, policy) in &self.engine.knowledge.attributes {
+            self.t.lookup()?;
+            self.rule()?;
+            let name = &policy.label;
+            let (l, r) = (a.get(key), b.get(key));
+            if [l, r].into_iter().flatten().any(|v| v.len() > 1) {
+                self.out.verdict = Verdict::Conflict;
+                self.note(false, format!("{name}มีค่าขัดกัน"))?;
+                continue;
+            }
+            let (l, r) = (l.and_then(|v| v.first()), r.and_then(|v| v.first()));
+            if let Some((right, common)) = &other {
+                self.proof(Proof::Compared {
+                    key: key.clone(),
+                    left: l.cloned(),
+                    right: r.cloned(),
+                })?;
+                let y = self.label(right);
+                match (l, r) {
+                    (Some(i), Some(j)) if (i == j) == *common => self.note(
+                        true,
+                        if *common {
+                            format!("ทั้ง{x}และ{y}มี{name}เหมือนกัน คือ{i}")
+                        } else {
+                            format!("{name}ต่างกัน ของ{x}คือ «{i}» ส่วนของ{y}คือ «{j}»")
+                        },
+                    )?,
+                    (Some(i), None) => self.note(false, format!("{name}ทราบเฉพาะ{x} ({i})"))?,
+                    (None, Some(j)) => self.note(false, format!("{name}ทราบเฉพาะ{y} ({j})"))?,
+                    (None, None) => self.note(false, format!("ยังไม่ทราบ{name}ของทั้งคู่"))?,
+                    _ => {}
+                }
+            } else if let Some(v) = l {
+                self.note(true, format!("{name}ของ{x} คือ{v}"))?
+            }
+        }
+        Ok(())
+    }
+    fn run(&mut self, s: &Session, query: Inquiry) -> Checked<()> {
+        self.rule()?;
+        match query {
+            Inquiry::Define(id) => {
+                let family = self.family(&id)?;
+                self.t.lookup()?;
+                if self.separate(&family, &family)? {
+                    self.out.verdict = Verdict::Conflict
+                } else if let Some(n) = self.engine.knowledge.nodes.get(&id) {
+                    for p in &n.parents {
+                        self.rule()?;
+                        self.note(true, format!("{}เป็น{}", n.label, self.label(p)))?;
+                    }
+                }
+            }
+            Inquiry::IsA(id, target) => {
+                let a = self.family(&id)?;
+                let b = self.family(&target)?;
+                self.out.verdict = self.classify(&id, &a, &target, &b)?;
+                let (x, y) = (self.label(&id), self.label(&target));
+                match self.out.verdict {
+                    Verdict::Entailed => {
+                        let mut reason = String::new();
+                        self.t.lookup()?;
+                        if let Some(node) = self.engine.knowledge.nodes.get(&id)
+                            && !node.parents.contains(&target)
+                            && id != target
+                        {
+                            for p in &node.parents {
+                                self.rule()?;
+                                if self.family(p)?.contains(&target) {
+                                    reason =
+                                        format!(" เพราะ{x}เป็น{} ซึ่งจัดอยู่ในกลุ่ม{y}", self.label(p));
+                                    break;
+                                }
+                            }
+                        }
+                        self.note(true, format!("ใช่ {x}เป็น{y}{reason}"))?
+                    }
+                    Verdict::Contradicted => {
+                        if let Some(Proof::Disjoint(l, r)) = self
+                            .out
+                            .trace
+                            .iter()
+                            .find(|p| matches!(p, Proof::Disjoint(..)))
+                        {
+                            let (l, r) = if a.contains(l) { (l, r) } else { (r, l) };
+                            self.note(
+                                true,
+                                format!(
+                                    "ไม่ใช่ {x}อยู่ในกลุ่ม{} ซึ่งแยกจากกลุ่ม{} จึงไม่จัดเป็น{y}",
+                                    self.label(l),
+                                    self.label(r)
+                                ),
+                            )?
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            Inquiry::Properties(id) => self.properties(id, None)?,
+            Inquiry::Compare {
+                left,
+                right,
+                common,
+            } => self.properties(left, Some((right, common)))?,
+            Inquiry::Inventory {
+                owner,
+                category,
+                unit,
+            } => self.inventory(s, owner, category, unit)?,
+            Inquiry::More { owner, left, right } => self.more(s, owner, left, right)?,
+        }
+        if self.out.verdict == Verdict::Unknown && !self.out.findings.is_empty() {
+            self.out.verdict = Verdict::Entailed
+        }
+        Ok(())
+    }
+}
+impl Reasoning {
+    pub(super) fn render(&self) -> String {
+        let mut answer = match self.verdict {
+            Verdict::Conflict => "พบหลักฐานขัดกัน จึงยังสรุปไม่ได้".into(),
+            Verdict::Unknown => "ยังไม่ทราบจากข้อมูลที่มี".into(),
+            _ => self.findings.join(" และ "),
+        };
+        if !self.limitations.is_empty() {
+            answer.push_str(" — ");
+            answer.push_str(&self.limitations.join(" และ "))
+        }
+        format!("{answer}ครับ")
+    }
+}
+
+// หลักฐานชั่วคราวต่อคำถาม เฉพาะรายงานที่ใช้ได้และการยืนยันว่ามีโดยไม่ระบุจำนวน
+struct Amount {
+    id: Concept,
+    family: Family,
+    kind: Option<SemanticType>,
+    unit: Classifier,
+    count: Option<u32>,
+    in_group: bool,
+}
+impl Amount {
+    fn compatible(&self, other: &Self) -> bool {
+        self.unit == other.unit && !matches!((&self.kind,&other.kind),(Some(a),Some(b)) if a!=b)
+    }
+}
+
+impl Reasoner<'_> {
+    fn kind(&mut self, id: &Concept) -> Checked<Option<SemanticType>> {
+        self.t.lookup()?;
+        Ok(self.engine.knowledge.nodes.get(id).map(|n| n.kind.clone()))
+    }
+
+    // อ่านจากกุญแจปัจจุบันของเจ้าของเท่านั้น คืน None เมื่อมีข้อโต้แย้ง
+    fn amount(
+        &mut self,
+        s: &Session,
+        roles: &Roles,
+        direct: bool,
+    ) -> Checked<Option<(Option<u32>, Classifier)>> {
+        self.t.memory_step()?;
+        let (turn, unit, count, status) = if let Some(f) = s.count(roles) {
+            (
+                f.turn,
+                f.classifier.clone(),
+                f.usable_count(),
+                Some(f.status),
+            )
+        } else if let Some((unit, turn)) = s.discourse.unquantified.get(roles)
+            && *turn > 0
+            && *turn <= s.discourse.turn
+        {
+            (*turn, unit.clone(), None, None)
+        } else {
+            return Ok(None);
+        };
+        self.proof(Proof::Report {
+            roles: roles.clone(),
+            turn,
+            unit: unit.clone(),
+            source: Source::UserReported,
+            count,
+            status,
+        })?;
+        if direct && count.is_none() {
+            let label = self.label(&Concept(roles.item.clone()));
+            self.note(
+                false,
+                if status.is_some() {
+                    format!("จำนวน{label}ถูกโต้แย้ง")
+                } else {
+                    format!("{label}ยังไม่ระบุจำนวน")
+                },
+            )?;
+        }
+        if matches!(status, Some(CountStatus::Disputed { .. })) {
+            return Ok(None);
+        }
+        Ok(Some((count, unit)))
+    }
+
+    // รายการและยอดใช้หมวดเดียว ส่วนการเทียบใช้สองเป้าหมาย
+    // พิจารณาทั้งกลุ่มย่อยและรายงานแม่ที่ให้ขอบเขต แม้ไม่ได้ถามยอดแม่
+    fn quantities(
+        &mut self,
+        s: &Session,
+        owner: &Entity,
+        targets: &[Concept],
+    ) -> Checked<Vec<Amount>> {
+        let inventory = targets.len() == 1;
+        let ancestors = if inventory {
+            self.family(&targets[0])?
+        } else {
+            Family::new()
+        };
+        let mut keys = BTreeSet::new();
+        for key in s.facts.keys() {
+            self.t.memory_step()?;
+            if let Key::Count(roles) = key
+                && &roles.owner == owner
+            {
+                keys.insert(roles);
+            }
+        }
+        for roles in s.discourse.unquantified.keys() {
+            self.t.memory_step()?;
+            if &roles.owner == owner {
+                keys.insert(roles);
+            }
+        }
+        let mut rows = vec![];
+        let mut pending = vec![];
+        let mut parents = Family::new();
+        let mut kinds = vec![];
+        for target in targets {
+            kinds.push(self.kind(target)?);
+        }
+        for &roles in &keys {
+            let id = Concept(roles.item.clone());
+            let family = self.family(&id)?;
+            if !targets.iter().any(|t| family.contains(t)) {
+                pending.push((roles, id, family));
+                continue;
+            }
+            self.rule()?;
+            let kind = self.kind(&id)?;
+            if !targets.iter().zip(&kinds).any(|(target, expected)| {
+                family.contains(target) && !matches!((expected,&kind),(Some(a),Some(b)) if a!=b)
+            }) {
+                if inventory {
+                    self.note(
+                        false,
+                        format!("{}ใช้หน่วยหรือชนิดต่างจากหมวดที่ถาม", self.label(&id)),
+                    )?;
+                }
+                continue;
+            }
+            let direct = inventory || targets.contains(&id);
+            let conflict = if inventory {
+                self.classify(&id, &family, &targets[0], &ancestors)? == Verdict::Conflict
+            } else {
+                self.separate(&family, &family)?
+            };
+            if conflict {
+                if direct {
+                    self.out.verdict = Verdict::Conflict;
+                    self.note(false, format!("ประเภทของ{}ขัดกัน", self.label(&id)))?;
+                }
+                continue;
+            }
+            if let Some((count, unit)) = self.amount(s, roles, direct)? {
+                parents.extend(family.iter().cloned());
+                rows.push(Amount {
+                    id,
+                    family,
+                    kind,
+                    unit,
+                    count,
+                    in_group: true,
+                });
+            }
+        }
+        // แม่อีกสายอาจไม่ได้อยู่ในหมวดที่ถาม รอจนเห็นลูกครบก่อนเลือกหลักฐาน
+        for (roles, id, family) in pending {
+            if parents.contains(&id) {
+                let kind = self.kind(&id)?;
+                if let Some((count, unit)) = self.amount(s, roles, false)? {
+                    rows.push(Amount {
+                        id,
+                        family,
+                        kind,
+                        unit,
+                        count,
+                        in_group: false,
+                    });
+                }
+            } else if inventory && !ancestors.contains(&id) {
+                let verdict = self.classify(&id, &family, &targets[0], &ancestors)?;
+                if matches!(verdict, Verdict::Unknown | Verdict::Conflict) {
+                    self.note(
+                        false,
+                        format!("ยังไม่มีหลักฐานว่า{}อยู่ในหมวดที่ถาม", self.label(&id)),
+                    )?;
+                }
+            }
+        }
+        if !inventory {
+            for id in targets.iter().collect::<BTreeSet<_>>() {
+                if !keys.contains(&Roles {
+                    owner: owner.clone(),
+                    item: id.0.clone(),
+                }) {
+                    self.note(false, format!("ยังไม่มีรายงานจำนวน{}", self.label(id)))?;
+                }
+            }
+        }
+        self.consistency(owner, &rows)?;
+        Ok(rows)
+    }
+
+    fn reported(&self, row: &Amount) -> String {
+        let label = self.label(&row.id);
+        match row.count {
+            Some(0) => format!("ไม่มี{label} (0 {})", self.unit(&row.unit)),
+            Some(n) => format!("มี{label} {n} {}", self.unit(&row.unit)),
+            None => format!("มี{label}โดยไม่ระบุจำนวน"),
+        }
+    }
+
+    fn violation(
+        &mut self,
+        owner: &Entity,
+        parent: &Amount,
+        children: &[&Amount],
+        minimum: Option<u64>,
+    ) -> Checked<()> {
+        let who = if *owner == Entity::Speaker {
+            ""
+        } else {
+            self.engine.entity_label(owner)
+        };
+        let group = self.label(&parent.id);
+        let details = children
+            .iter()
+            .map(|c| self.reported(c))
+            .collect::<Vec<_>>()
+            .join(" และ");
+        let reason = match minimum {
+            Some(n) if children.len() > 1 => format!(
+                "กลุ่มย่อยที่แยกกันมีรวมอย่างน้อย {n} {} ซึ่งเกินจำนวน{group}",
+                self.unit(&parent.unit)
+            ),
+            Some(_) => format!("จำนวนในกลุ่มย่อยเกินจำนวน{group}"),
+            None => format!("การมีสมาชิกในกลุ่มย่อยขัดกับการไม่มี{group}"),
+        };
+        self.out.verdict = Verdict::Conflict;
+        self.note(
+            false,
+            format!(
+                "คุณเคยรายงานว่า{who}{} และ{details} แต่{reason}",
+                self.reported(parent)
+            ),
+        )
+    }
+
+    fn consistency(&mut self, owner: &Entity, rows: &[Amount]) -> Checked<()> {
+        for parent in rows {
+            let Some(maximum) = parent.count else {
+                continue;
+            };
+            let mut children = vec![];
+            for child in rows {
+                self.rule()?;
+                if !child.in_group
+                    || child.id == parent.id
+                    || !child.compatible(parent)
+                    || !child.family.contains(&parent.id)
+                {
+                    continue;
+                }
+                match child.count {
+                    None if maximum == 0 => {
+                        self.proof(Proof::PresenceConflict {
+                            parent: parent.id.clone(),
+                            child: child.id.clone(),
+                        })?;
+                        self.violation(owner, parent, &[child], None)?;
+                    }
+                    Some(n) if n > maximum => {
+                        self.proof(Proof::CountBound {
+                            parent: parent.id.clone(),
+                            children: vec![child.id.clone()],
+                            maximum,
+                            minimum: u64::from(n),
+                        })?;
+                        self.violation(owner, parent, &[child], Some(u64::from(n)))?;
+                    }
+                    Some(n) if n > 0 => children.push((child, n)),
+                    _ => {}
+                }
+            }
+            if children.len() > 1 {
+                self.aggregate_bound(owner, parent, maximum, &mut children)?
+            }
+        }
+        Ok(())
+    }
+
+    // เริ่มจากลูกทีละตัว เติมเฉพาะกลุ่มที่พิสูจน์ว่าแยกกับทุกตัวที่เลือกแล้ว
+    // เรียงจำนวนมากก่อนและใช้ลำดับ Concept เมื่อเท่ากัน ไม่ค้นทุกชุดย่อย
+    fn aggregate_bound(
+        &mut self,
+        owner: &Entity,
+        parent: &Amount,
+        maximum: u32,
+        children: &mut [(&Amount, u32)],
+    ) -> Checked<()> {
+        children.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+        for (seed, &(first, n)) in children.iter().enumerate() {
+            let mut selected = vec![first];
+            let mut minimum = u64::from(n);
+            'candidate: for (index, &(child, count)) in children.iter().enumerate() {
+                if index == seed {
+                    continue;
+                }
+                for prior in &selected {
+                    self.rule()?;
+                    if !self.separate(&child.family, &prior.family)? {
+                        continue 'candidate;
+                    }
+                }
+                self.rule()?;
+                minimum = minimum
+                    .checked_add(u64::from(count))
+                    .ok_or("limit.minimum")?;
+                selected.push(child);
+                if minimum > u64::from(maximum) {
+                    self.proof(Proof::CountBound {
+                        parent: parent.id.clone(),
+                        children: selected.iter().map(|a| a.id.clone()).collect(),
+                        maximum,
+                        minimum,
+                    })?;
+                    return self.violation(owner, parent, &selected, Some(minimum));
+                }
+            }
+            if selected.len() == children.len() {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    fn more(&mut self, s: &Session, owner: Entity, left: Concept, right: Concept) -> Checked<()> {
+        let targets = [left, right];
+        let rows = self.quantities(s, &owner, &targets)?;
+        if self.out.verdict == Verdict::Conflict {
+            return Ok(());
+        }
+        let exact = |id: &Concept| {
+            rows.iter()
+                .find(|a| a.id == *id)
+                .and_then(|a| Some((a, a.count?)))
+        };
+        if let (Some((a, i)), Some((b, j))) = (exact(&targets[0]), exact(&targets[1])) {
+            self.rule()?;
+            if !a.compatible(b) {
+                return self.note(false, "หน่วยหรือชนิดต่างกัน จึงเปรียบเทียบไม่ได้".into());
+            }
+            let delta = i.abs_diff(j);
+            self.proof(Proof::Difference(i, j, delta))?;
+            let result = if i == j {
+                "ทั้งสองมีจำนวนเท่ากัน".into()
+            } else {
+                format!(
+                    "{}มากกว่า {delta} {}",
+                    self.label(if i > j { &a.id } else { &b.id }),
+                    self.unit(&a.unit)
+                )
+            };
+            self.note(
+                true,
+                format!(
+                    "ตามที่คุณรายงาน {}{} และ{} จึงสรุปได้ว่า{result}",
+                    self.engine.entity_label(&owner),
+                    self.reported(a),
+                    self.reported(b)
+                ),
+            )?;
+        }
+        Ok(())
+    }
+
+    fn inventory(
+        &mut self,
+        s: &Session,
+        owner: Entity,
+        category: Concept,
+        unit: Option<Classifier>,
+    ) -> Checked<()> {
+        let kind = self.kind(&category)?;
+        if let (Some(u), Some(k)) = (&unit, &kind) {
+            self.proof(Proof::TypeUnit(category.clone(), k.clone(), u.clone()))?;
+        }
+        let rows = self.quantities(s, &owner, std::slice::from_ref(&category))?;
+        if self.out.verdict == Verdict::Conflict {
+            return Ok(());
+        }
+        let mut groups: Vec<&Amount> = vec![];
+        let mut overlap = false;
+        let mut lines = vec![];
+        let mut absent = vec![];
+        let mut numbers = vec![];
+        for row in rows.iter().filter(|a| a.in_group) {
+            let Some(n) = row.count else { continue };
+            let name = self.label(&row.id);
+            if let Some(wanted) = &unit {
+                if wanted != &row.unit {
+                    self.note(false, format!("{name}ใช้หน่วยต่างกัน"))?;
+                    continue;
+                }
+                for prior in &groups {
+                    self.rule()?;
+                    if !self.separate(&row.family, &prior.family)? {
+                        overlap = true
+                    }
+                }
+                groups.push(row);
+                numbers.push(n)
+            }
+            if n == 0 {
+                absent.push(self.reported(row));
+            } else {
+                lines.push(format!("{name} {n} {}", self.unit(&row.unit)));
+            }
+        }
+        if !lines.is_empty() || !absent.is_empty() {
+            if !lines.is_empty() {
+                absent.insert(0, format!("มี{}", lines.join(" และ ")))
+            }
+            let category = self.label(&category);
+            let who = self.engine.entity_label(&owner);
+            let mut answer = format!(
+                "จากรายการ{category}ที่คุณรายงานและระบุจำนวนได้ {who}{}",
+                absent.join(" และ")
+            );
+            if let Some(u) = unit {
+                if overlap {
+                    return self.note(false, format!("{answer} แต่รายการอาจซ้อนทับกัน จึงไม่บวกยอดรวม"));
+                }
+                let mut sum = 0u32;
+                for n in numbers {
+                    self.rule()?;
+                    let Some(next) = sum.checked_add(n) else {
+                        return self.note(false, "ผลรวมเกินขอบเขตจำนวนที่รองรับ".into());
+                    };
+                    self.proof(Proof::Add(sum, n, next))?;
+                    sum = next;
+                }
+                self.out.total = Some(sum);
+                answer.push_str(&format!(" รวม {sum} {}", self.unit(&u)));
+            }
+            self.note(true, answer)?;
+        }
+        Ok(())
+    }
+}

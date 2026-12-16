@@ -111,11 +111,9 @@ fn run(input: impl BufRead, mut out: impl Write, ui: Ui) -> io::Result<()> {
                 writeln!(out, "debug = {debug}")?;
             }
             _ => {
-                let result = engine.turn(&mut session, &line);
-                if ui.interactive {
-                    write!(out, "{ai}AI: {reset}")?;
-                }
-                writeln!(out, "{}", result.response)?;
+                let result = engine.turn_with_output(&mut session, &line, |response| {
+                    publish(&mut out, ui.interactive, ai, reset, response)
+                })?;
                 if debug {
                     if ui.interactive {
                         writeln!(out, "──── Debug ────")?;
@@ -129,6 +127,20 @@ fn run(input: impl BufRead, mut out: impl Write, ui: Ui) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+fn publish(
+    out: &mut impl Write,
+    interactive: bool,
+    ai: &str,
+    reset: &str,
+    response: &str,
+) -> io::Result<()> {
+    if interactive {
+        write!(out, "{ai}AI: {reset}")?;
+    }
+    writeln!(out, "{response}")?;
+    out.flush()
 }
 
 #[cfg(test)]
@@ -198,5 +210,118 @@ mod tests {
             text.matches("\x1b[").count(),
             2 * text.matches("\x1b[0m").count()
         );
+    }
+
+    #[derive(Default)]
+    struct Writer {
+        limit: Option<usize>,
+        fail_flush: bool,
+        bytes: Vec<u8>,
+        flushes: usize,
+    }
+    impl Write for Writer {
+        fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+            let available = self.limit.unwrap_or(usize::MAX) - self.bytes.len();
+            if available == 0 {
+                return Err(io::Error::other("เขียนไม่สำเร็จ"));
+            }
+            let n = available.min(data.len());
+            self.bytes.extend_from_slice(&data[..n]);
+            Ok(n)
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            self.flushes += 1;
+            if self.fail_flush {
+                Err(io::Error::other("ส่งไม่สำเร็จ"))
+            } else {
+                Ok(())
+            }
+        }
+    }
+    fn deliver(
+        e: &Engine,
+        s: &mut Session,
+        raw: &str,
+        w: &mut Writer,
+    ) -> io::Result<thai_rule_based_rv::Turn> {
+        e.turn_with_output(s, raw, |answer| publish(w, false, "", "", answer))
+    }
+    #[test]
+    fn publication_requires_a_complete_line_and_flush() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        let mut ok = Writer::default();
+        let t = deliver(&e, &mut s, "ผมชื่อผา", &mut ok).unwrap();
+        assert_eq!(ok.bytes, format!("{}\n", t.response).as_bytes());
+        assert_eq!(ok.flushes, 1);
+        assert_eq!(s.pending().unwrap().question, t.response);
+        e.turn(&mut s, "ใช่");
+        assert_eq!(s.revision(), 1);
+        for limit in [Some(0), Some(4), None] {
+            e.turn(&mut s, "ผมชื่อวายุ");
+            let mut writer = Writer {
+                limit,
+                fail_flush: limit.is_none(),
+                ..Default::default()
+            };
+            assert!(deliver(&e, &mut s, "ผมชื่อธาร", &mut writer).is_err());
+            if let Some(n) = limit {
+                assert_eq!(writer.bytes.len(), n);
+                assert_eq!(writer.flushes, 0)
+            } else {
+                assert_eq!(writer.bytes, "คุณชื่อธารใช่ไหมครับ\n".as_bytes());
+                assert_eq!(writer.flushes, 1)
+            }
+            assert!(s.pending().is_none());
+            e.turn(&mut s, "ใช่");
+            assert_eq!(s.revision(), 1);
+            assert!(e.turn(&mut s, "ผมชื่ออะไร").response.contains("ผา"));
+        }
+    }
+    #[test]
+    fn failed_reasoning_invalidates_old_proof_and_pending() {
+        let e = Engine::default();
+        for limit in [Some(0), Some(5), None] {
+            let mut s = Session::default();
+            e.turn(&mut s, "ผมมีแมวสองตัว");
+            let q = "ผมมีสัตว์รวมกี่ตัว";
+            e.turn(&mut s, q);
+            e.turn(&mut s, "ผมชื่อผา");
+            let mut w = Writer {
+                limit,
+                fail_flush: true,
+                ..Default::default()
+            };
+            assert!(deliver(&e, &mut s, q, &mut w).is_err());
+            assert!(s.pending().is_none());
+            assert!(e.turn(&mut s, "ทำไมถึงเป็นสอง").reasoning.is_none());
+            assert!(e.turn(&mut s, "รู้ได้ไง").reasoning.is_none());
+            s.reset();
+            w.bytes.clear();
+            assert!(deliver(&e, &mut s, "แมวเป็นสัตว์ไหม", &mut w).is_err());
+            assert!(e.turn(&mut s, "รู้ได้ไง").reasoning.is_none());
+        }
+    }
+    #[test]
+    fn commit_precedes_io_and_an_unrelated_failure_keeps_the_numbered_proof() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมมีแมวสองตัว");
+        let q = e.turn(&mut s, "รวมกี่ตัว");
+        let mut w = Writer {
+            fail_flush: true,
+            ..Default::default()
+        };
+        assert!(deliver(&e, &mut s, "ผมมีแมวสามตัว", &mut w).is_err());
+        assert_eq!(s.fact("speaker", "cat").unwrap().usable_count(), Some(3));
+        assert_eq!(s.revision(), 2);
+        let t = e.turn(&mut s, "ทำไมถึงเป็นสอง");
+        assert_eq!(t.proof_source, Some((q.context_after, q.revision_after)));
+        assert_eq!(t.reasoning.unwrap().total, Some(2));
+        e.turn(&mut s, "ผมชื่อผา");
+        assert!(deliver(&e, &mut s, "ใช่", &mut w).is_err());
+        assert!(s.pending().is_none());
+        assert_eq!(s.revision(), 3);
+        assert!(e.turn(&mut s, "ผมชื่ออะไร").response.contains("ผา"));
     }
 }

@@ -154,6 +154,23 @@ impl Candidate {
         matches!(self.frame, Frame::Identity { .. }) && self.scope == [Operator::Negate]
     }
     pub(super) fn slot_grounded(&self) -> bool {
+        if self.reference == Reference::Answer {
+            return self.focus_turn.is_some()
+                && self.rules.contains(&"context.answer")
+                && self.slot.is_none()
+                && match self.frame {
+                    Frame::Identity { .. } => {
+                        self.anchors.iter().any(|a| a.role == Role::Confirmation)
+                    }
+                    Frame::Interest { .. } => self.anchors.iter().any(|a| {
+                        matches!(
+                            a.role,
+                            Role::Confirmation | Role::Referent | Role::Item | Role::Object
+                        )
+                    }),
+                    _ => true,
+                };
+        }
         match &self.slot {
             Some(slot) => {
                 slot.boundary != SlotBoundary::Unverified
@@ -302,6 +319,14 @@ impl Session {
             }
         }
         let competitor = match (&key, &self.discourse.topic) {
+            (Key::Semantic(Entity::Related(..), Predicate::Identity, _), _)
+                if c.reference == Reference::Answer =>
+            {
+                self.discourse
+                    .pending
+                    .as_ref()
+                    .and_then(|p| p.competitor.clone())
+            }
             (
                 Key::Semantic(actor @ Entity::Related(..), Predicate::Identity, _),
                 Some(Topic {
@@ -486,6 +511,9 @@ impl Engine {
             }
             Content::Event(activity, argument) => {
                 let (kind, object) = match argument {
+                    Some(Argument::Activity(id)) => {
+                        (Class::Motion, self.lex.label(Class::Activity, id))
+                    }
                     Some(Argument::Destination(id)) => {
                         (Class::Motion, self.lex.label(Class::Place, id))
                     }

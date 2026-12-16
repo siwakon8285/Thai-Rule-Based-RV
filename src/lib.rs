@@ -1,3 +1,5 @@
+mod grounding;
+pub use grounding::*;
 mod knowledge;
 pub use knowledge::{Concept, SemanticType};
 mod reasoning;
@@ -9,7 +11,7 @@ mod memory;
 pub use memory::*;
 mod lexicon;
 use lexicon::Lexicon;
-pub use lexicon::{Class, Evidence};
+pub use lexicon::{Class, Evidence, Transformation};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
@@ -56,11 +58,14 @@ pub enum Attribute {
 }
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Argument {
+    Activity(String),
     Object(String),
     Destination(String),
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Frame {
+    Target(Roles),
+    Explanation(Option<u32>),
     Reason(Inquiry),
     Inquiry {
         actor: Entity,
@@ -98,6 +103,8 @@ impl Frame {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reference {
+    Continuation,
+    Answer,
     DirectSpeech,
     Explicit,
     ThirdPerson,
@@ -117,6 +124,10 @@ pub enum Degree {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Operator {
+    Can,
+    Skill,
+    Well,
+    Obligation,
     Negate,
     Desire,
     Prefer,
@@ -130,6 +141,8 @@ pub enum Operator {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
+    Specify,
+    Withdraw,
     Greet,
     Acknowledge,
     Thank,
@@ -159,6 +172,7 @@ pub enum Confirmation {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Ending {
     pub polite: bool,
+    pub rough: bool,
     pub softened: bool,
     pub confirmation: Confirmation,
     pub question_mark: bool,
@@ -219,6 +233,9 @@ pub enum Status {
 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum Plan {
+    Withdrawn,
+    Prompt(Clarification),
+    Explain,
     Reasoned(Verdict),
     Named,
     Retrieved,
@@ -292,6 +309,8 @@ pub struct Session {
 }
 #[derive(Default)]
 struct Discourse {
+    pending: Option<Pending>,
+    proof: Option<PublishedProof>,
     // การกล่าวถึงที่ยังไม่มีค่าจำนวน ใช้บอกข้อจำกัดเท่านั้น
     unquantified: BTreeMap<Roles, (Classifier, u64)>,
     topic: Option<Topic>,
@@ -315,9 +334,19 @@ impl Session {
     fn usable_fact(&self, roles: &Roles) -> Option<&Fact> {
         self.count(roles).filter(|f| f.usable_count().is_some())
     }
-    fn contradicts(&self, roles: &Roles, reason: Conflict) -> bool {
-        self.usable_fact(roles)
-            .is_some_and(|f| reason.contradicts(f.count))
+    // ใช้เงื่อนไขเดียวกันตอนวางแผนและตรวจซ้ำจากทางอ่านที่ยืนยันแล้ว
+    fn count_conflict(&self, c: &Candidate) -> Option<Conflict> {
+        let f = c.frame.possession()?;
+        let reason = match (c.act, c.scope_without_present(), &f.quantity) {
+            (Act::Assert, [], Quantity::Unspecified) => Conflict::Exists,
+            (Act::Assert, [Operator::Negate], Quantity::Exact(n)) => Conflict::Denied(*n),
+            _ => return None,
+        };
+        let old = self.usable_fact(&f.roles)?;
+        (c.fact_turn == Some(old.turn)
+            && f.classifier == old.classifier
+            && reason.contradicts(old.count))
+        .then_some(reason)
     }
     fn validate(&mut self, p: ProposedDelta) -> Option<ValidatedDelta<'_>> {
         if !Arc::ptr_eq(&self.identity, &p.identity)
@@ -327,15 +356,12 @@ impl Session {
         {
             return None;
         }
-        match (&p.change, p.source) {
-            (Change::Mention(c) | Change::Semantic(c) | Change::DenyName(c), Some(source)) => {
-                if !source.matches(self, c) {
-                    return None;
-                }
+        if let Some(source) = p.source {
+            if !source.matches(self, &p.change) {
+                return None;
             }
-            (Change::Mention(_) | Change::Semantic(_) | Change::DenyName(_), None)
-            | (_, Some(_)) => return None,
-            (_, None) => {}
+        } else if p.change.candidate().is_some() {
+            return None;
         }
         if let Change::Mention(c) = &p.change
             && !(c.act == Act::Assert
@@ -346,12 +372,36 @@ impl Session {
         {
             return None;
         }
-        if let Change::Dispute { roles, reason } = &p.change
-            && (self.revision == u64::MAX || !self.contradicts(roles, *reason))
+        if let Change::Dispute {
+            candidate,
+            roles,
+            reason,
+        } = &p.change
+            && (self.revision == u64::MAX
+                || candidate.frame.possession()?.roles != *roles
+                || self.count_conflict(candidate) != Some(*reason))
         {
             return None;
         }
-        if let Change::Report { roles, fact, act } = &p.change {
+        if let Change::Report {
+            candidate,
+            roles,
+            fact,
+            act,
+        } = &p.change
+        {
+            if candidate.act != *act
+                || !candidate.uses_current_count()
+                || fact.turn != self.discourse.turn + 1
+                || fact.status != CountStatus::Usable
+                || !candidate.frame.possession().is_some_and(|f| {
+                    f.roles == *roles
+                        && f.classifier == fact.classifier
+                        && f.quantity == Quantity::Exact(fact.count)
+                })
+            {
+                return None;
+            }
             if self.revision == u64::MAX || !matches!(act, Act::Assert | Act::Correct) {
                 return None;
             }
@@ -389,8 +439,30 @@ enum Change {
     DenyName(Box<Candidate>),
     Clear,
     Focus(Roles),
-    Dispute { roles: Roles, reason: Conflict },
-    Report { roles: Roles, act: Act, fact: Fact },
+    Dispute {
+        candidate: Box<Candidate>,
+        roles: Roles,
+        reason: Conflict,
+    },
+    Report {
+        candidate: Box<Candidate>,
+        roles: Roles,
+        act: Act,
+        fact: Fact,
+    },
+}
+impl Change {
+    // ให้การแนบและการเรียกตรวจ SelectedPath ครอบคลุมการเปลี่ยนแปลงชุดเดียวกัน
+    fn candidate(&self) -> Option<&Candidate> {
+        match self {
+            Self::Dispute { candidate, .. }
+            | Self::Report { candidate, .. }
+            | Self::Mention(candidate)
+            | Self::Semantic(candidate)
+            | Self::DenyName(candidate) => Some(candidate),
+            Self::Keep | Self::Clear | Self::Focus(_) => None,
+        }
+    }
 }
 struct ProposedDelta {
     source: Option<interpret::SelectedPath>,
@@ -436,7 +508,7 @@ impl ValidatedDelta<'_> {
                 });
                 Some(key)
             }
-            Change::Dispute { roles, reason } => {
+            Change::Dispute { roles, reason, .. } => {
                 let mut fact = s.count(&roles).expect("ตรวจรายงานแล้วก่อน commit").clone();
                 fact.status = CountStatus::Disputed {
                     turn: s.discourse.turn,
@@ -469,6 +541,7 @@ impl ValidatedDelta<'_> {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReferenceIssue {
+    CompetingIntent,
     CompetingActors,
     MissingFocus,
     NoAntecedent,
@@ -484,6 +557,16 @@ pub struct Work {
 }
 #[derive(Debug)]
 pub struct Turn {
+    referential_input: Option<Arc<interpret::ReferentialInput>>,
+    lex: Arc<Lexicon>,
+    pub proof_source: Option<(u64, u64)>,
+    pub clauses: Vec<[ClauseEvidence; 2]>,
+    pub pending: Option<Pending>,
+    pub pending_before: Option<Pending>,
+    pub referent_intents: Vec<ReferentReading>,
+    identity_context: grounding::IdentityContext,
+    pub identity_readings: Vec<IdentityReading>,
+    offers: Vec<(Clarification, Vec<usize>)>,
     pub reasoning: Option<Reasoning>,
     pub reason_work: ReasonWork,
     pub reason_limits: ReasonWork,
@@ -510,6 +593,7 @@ pub struct Turn {
     pub plan: Plan,
     pub response: String,
     pub rules: Vec<&'static str>,
+    pub variations: usize,
     pub scan_steps: usize,
     pub scan_budget: usize,
     pub edge_budget: usize,
@@ -523,12 +607,13 @@ pub struct Turn {
 const ASSISTANT_NAME: &str = "Thai-Rule-Based-RV";
 const CAPABILITIES: &str = "ผมช่วยจำชื่อและความชอบ ทวนรายงานสภาวะ กิจกรรมและแผนบางรูปแบบ ทวนหรือแก้จำนวนสิ่งของในบทสนทนานี้ ตอบเรื่องประเภทและคุณสมบัติในคลัง และรวมจำนวนที่คุณรายงานได้ครับ";
 
+#[derive(Clone)]
 pub struct Engine {
-    knowledge: knowledge::Knowledge,
+    knowledge: Arc<knowledge::Knowledge>,
     reason_limits: ReasonWork,
     memory_budget: usize,
     capacity: usize,
-    lex: Lexicon,
+    lex: Arc<Lexicon>,
     limits: Work,
     scan_budget: usize,
     edge_budget: usize,
@@ -546,8 +631,8 @@ impl Engine {
     pub fn with_knowledge(extra: &str, knowledge: &str) -> Result<Self, String> {
         let lex = Lexicon::load(extra)?;
         Ok(Self {
-            knowledge: knowledge::Knowledge::load(&lex, knowledge)?,
-            lex,
+            knowledge: Arc::new(knowledge::Knowledge::load(&lex, knowledge)?),
+            lex: Arc::new(lex),
             reason_limits: ReasonWork {
                 retrieval: 4096,
                 traversal: 8192,
@@ -591,11 +676,22 @@ impl Turn {
     fn new(
         s: &Session,
         input: String,
+        lex: Arc<Lexicon>,
         limits: Work,
         memory_budget: usize,
         capacity: usize,
     ) -> Self {
         Self {
+            lex,
+            referential_input: None,
+            proof_source: None,
+            pending: None,
+            pending_before: s.discourse.pending.clone(),
+            referent_intents: vec![],
+            identity_context: grounding::IdentityContext::default(),
+            identity_readings: vec![],
+            offers: vec![],
+            clauses: vec![],
             reasoning: None,
             reason_work: ReasonWork::default(),
             reason_limits: ReasonWork::default(),
@@ -622,6 +718,7 @@ impl Turn {
             plan: Plan::Decline,
             response: String::new(),
             rules: vec![],
+            variations: 0,
             scan_steps: 0,
             scan_budget: 0,
             edge_budget: 0,
@@ -638,6 +735,10 @@ impl Turn {
 impl Engine {
     fn analyze(&self, s: &Session, input: &str) -> Turn {
         let mut t = Turn {
+            referential_input: s
+                .pending()
+                .filter(|p| p.asks_person() && input.len() <= 1024)
+                .map(|p| Arc::new(interpret::ReferentialInput::new(self, input, p))),
             reason_limits: self.reason_limits,
             scan_budget: self.scan_budget,
             edge_budget: self.edge_budget,
@@ -645,6 +746,7 @@ impl Engine {
             ..Turn::new(
                 s,
                 input.into(),
+                self.lex.clone(),
                 self.limits,
                 self.memory_budget,
                 self.capacity,
@@ -653,13 +755,27 @@ impl Engine {
         if input.len() > 1024 {
             t.status = Status::Incomplete;
             t.rules.push("limit.input_bytes");
-        } else if let Err(limit) = self.lex.scan(input, &mut t) {
+        } else if let Err(limit) = self
+            .lex
+            .scan(input, &mut t)
+            .and_then(|_| t.referent_edge(s))
+        {
             t.status = Status::Incomplete;
             t.rules.push(limit);
         } else {
             t.collect_unmatched();
             interpret::resolve(&mut t, s, &self.knowledge);
-            if let Err(limit) = t.consult(s).and_then(|_| self.reason(&mut t, s)) {
+            if let Err(limit) = t
+                .consult(s)
+                .and_then(|_| self.reason(&mut t, s))
+                .and_then(|_| {
+                    if t.status != Status::Incomplete {
+                        t.pending_question(s)
+                    } else {
+                        Ok(())
+                    }
+                })
+            {
                 t.status = Status::Incomplete;
                 t.rules.retain(|r| *r != "resolve.unique");
                 t.rules.push(limit);
@@ -674,6 +790,16 @@ impl Engine {
     }
 
     pub fn turn(&self, s: &mut Session, input: &str) -> Turn {
+        self.turn_with_output(s, input, |_| Ok::<_, std::convert::Infallible>(()))
+            .unwrap()
+    }
+    /// เปิดคำถามค้างหลังผู้เรียกรับข้อความสำเร็จเท่านั้น
+    pub fn turn_with_output<E>(
+        &self,
+        s: &mut Session,
+        input: &str,
+        send: impl FnOnce(&str) -> Result<(), E>,
+    ) -> Result<Turn, E> {
         let mut t = self.analyze(s, input);
         if let Some(c) = &t.chosen
             && c.slot.is_some()
@@ -686,7 +812,31 @@ impl Engine {
         }
         let (plan, delta) = prepare(&t, s);
         t.plan = plan;
-        self.finish(s, t, delta)
+        let t = self.finish(s, t, delta);
+        s.discourse.pending = None;
+        if t.status == Status::Incomplete
+            || matches!(t.plan, Plan::Reasoned(_))
+            || s.discourse
+                .proof
+                .as_ref()
+                .is_some_and(|p| s.discourse.turn.saturating_sub(p.turn) >= 3)
+        {
+            s.discourse.proof = None
+        }
+        send(&t.response)?;
+        if let Plan::Reasoned(_) = t.plan
+            && let Some(r) = &t.reasoning
+            && r.trace.len() <= 256
+            && r.findings.len() + r.limitations.len() <= 128
+        {
+            s.discourse.proof = Some(PublishedProof {
+                turn: s.discourse.turn,
+                revision: s.revision,
+                reasoning: r.clone(),
+            });
+        }
+        s.discourse.pending = t.pending.clone();
+        Ok(t)
     }
     fn finish(&self, s: &mut Session, mut t: Turn, delta: ProposedDelta) -> Turn {
         let target = t.chosen.as_ref().and_then(|c| c.frame.possession());
@@ -699,6 +849,9 @@ impl Engine {
                 t.rules.push("memory.semantic_report");
             }
             t.rules.push(match t.plan {
+                Plan::Withdrawn => "intent.withdraw",
+                Plan::Prompt(_) => "context.prompt",
+                Plan::Explain => "reason.previous",
                 Plan::Reasoned(_) => "reason.read_only",
                 Plan::NameDenied => "identity.denied",
                 Plan::NameUncertain => "identity.uncertain",
@@ -723,6 +876,7 @@ impl Engine {
                 Plan::Decline => "memory.unsupported",
             });
         } else {
+            t.pending = None;
             t.plan = Plan::Retry;
             t.rules.push("memory.rejected");
             t.response = self.realize(&t);
@@ -781,11 +935,31 @@ impl Engine {
         for op in c.scope.iter().rev() {
             let prefix = match op {
                 Temporal(_) => {
+                    if c.anchors
+                        .iter()
+                        .any(|a| a.role == Role::Time && t.evidence[a.edge].class == Class::Motion)
+                    {
+                        content.push_str("มา");
+                        continue;
+                    }
                     when = c
                         .anchors
                         .iter()
                         .find(|a| a.role == Role::Time)
-                        .map_or("", |a| t.evidence[a.edge].surface.as_str());
+                        .map(|a| t.evidence[a.edge].surface.as_str())
+                        .or_else(|| {
+                            t.pending_before
+                                .as_ref()
+                                .filter(|p| {
+                                    c.reference == Reference::Answer
+                                        && p.kind == Clarification::Experiencer
+                                })?
+                                .words
+                                .iter()
+                                .find(|w| w.class == Class::Time)
+                                .map(|w| w.surface.as_str())
+                        })
+                        .unwrap_or("");
                     continue;
                 }
                 Intensity(level) => {
@@ -796,6 +970,15 @@ impl Engine {
                     continue;
                 }
                 Negate | NegatePossession => "ไม่",
+                Can | Skill | Well => {
+                    content.push_str(match op {
+                        Can => "ได้",
+                        Skill => "เป็น",
+                        _ => "ดี",
+                    });
+                    continue;
+                }
+                Obligation => "ต้อง",
                 Desire => "อยาก",
                 Prefer => "ชอบ",
                 Intend => "ตั้งใจ",
@@ -812,7 +995,7 @@ impl Engine {
             return format!("คุณกล่าวถึงช่วง «{when}» จึงยังไม่เปลี่ยนจำนวนที่บันทึกไว้ครับ");
         }
         if c.scope.contains(&Prefer) || c.scope.contains(&Desire) {
-            return format!("เข้าใจว่า{when}{name}{content}ครับ อยากเล่าเหตุผลเพิ่มเติมไหมครับ");
+            return format!("เข้าใจว่า{when}{name}{content}ครับ");
         }
         if matches!(c.scope.as_slice(), [Intend, ..] | [Temporal(_), Intend, ..]) {
             return format!("รับทราบแผนของ{name}ครับ {when}{name}{content}");
@@ -820,6 +1003,38 @@ impl Engine {
         format!("เข้าใจว่า{when}{name}{content}ครับ")
     }
     fn realize(&self, t: &Turn) -> String {
+        if let Some(p) = &t.pending {
+            return p.question.clone();
+        }
+        if t.chosen
+            .as_ref()
+            .is_some_and(|c| c.reference == Reference::Answer)
+        {
+            if t.plan == Plan::Acknowledge {
+                return "ยกเลิกข้อเสนอแล้วครับ".into();
+            }
+            if let Some(Frame::Identity {
+                actor: Entity::Speaker,
+                label: Some(name),
+                ..
+            }) = t.chosen.as_ref().map(|c| &c.frame)
+                && t.plan == Plan::Named
+            {
+                return format!("ยินดีที่ได้รู้จักครับ คุณ{name}");
+            }
+        }
+        if t.status == Status::Partial
+            && t.plan != Plan::Retry
+            && let [pair] = t.clauses.as_slice()
+            && pair[0].domain != Domain::Assistant
+        {
+            let part = |c: &ClauseEvidence| &t.input[c.span.clone()];
+            return format!(
+                "เข้าใจสองส่วน คือ «{}» และ «{}» ยังไม่ได้บันทึก กรุณาบอกทีละเรื่องครับ",
+                part(&pair[0]),
+                part(&pair[1])
+            );
+        }
         let report = |count: Option<u32>| {
             let frame = t
                 .chosen
@@ -836,6 +1051,12 @@ impl Engine {
             }
         };
         match t.plan {
+            Plan::Withdrawn => "รับทราบครับ ผมจะไม่ตอบคำถามนั้น".into(),
+            Plan::Prompt(_) => unreachable!("ตรวจคำถามค้างแล้ว"),
+            Plan::Explain => match (&t.reasoning, t.proof_source) {
+                (Some(r), Some((turn, _))) => r.explain(turn),
+                _ => "หมายถึงข้อสรุปไหนครับ ช่วยระบุคำถามเดิมอีกครั้งได้ไหมครับ".into(),
+            },
             Plan::Reasoned(_) => t.reasoning.as_ref().unwrap().render(),
             Plan::NameUncertain => "ชื่อปัจจุบันยังไม่ชัดเจน กรุณาบอกชื่ออีกครั้งครับ".into(),
             Plan::NameDenied => "รับทราบว่าชื่อนี้ไม่ถูกต้องครับ".into(),
@@ -872,9 +1093,25 @@ impl Engine {
             {
                 "ยังไม่มีข้อมูลพอที่จะตอบเรื่องนี้ครับ".into()
             }
+            Plan::Unknown if t.rules.contains(&"context.outside_scope") => "บุคคลนี้อยู่นอกกลุ่มที่ถามถึงครับ จึงไม่ได้บันทึก".into(),
+            Plan::Unknown if t.rules.contains(&"context.unknown_person") => {
+                "ยังระบุไม่ได้ว่าชื่อนี้หมายถึงใครในคำถามก่อนหน้าครับ".into()
+            }
             Plan::Unknown => "ยังไม่มีข้อมูลจำนวนนี้".into(),
             Plan::Conditional => "เข้าใจว่าเป็นเรื่องสมมติ จึงยังไม่บันทึก".into(),
             Plan::AskMissing(ref request) => match request {
+                Request::AnswerPart(attribute) => format!(
+                    "{} {}",
+                    match attribute {
+                        Attribute::Name => format!("ผมชื่อ {ASSISTANT_NAME} ครับ"),
+                        Attribute::Capabilities => CAPABILITIES.into(),
+                    },
+                    if t.partials[0].unexplained.is_empty() {
+                        "ส่วนเรื่องถัดมายังไม่ได้บันทึก กรุณาบอกแยกอีกครั้งครับ"
+                    } else {
+                        "ส่วนข้อความถัดมายังไม่ชัดเจน ช่วยบอกแยกอีกครั้งได้ไหมครับ"
+                    }
+                ),
                 Request::BoundLabel => "ยังไม่แน่ใจว่าชื่อจบตรงไหน กรุณาบอกอีกครั้งโดยใส่ชื่อใน « » ครับ".into(),
                 Request::Supply(Role::Actor) if t.partials[0].domain == Domain::Event => {
                     "ใครเป็นคนทำกิจกรรมนี้ครับ".into()
@@ -889,7 +1126,9 @@ impl Engine {
                 Request::Supply(Role::Object) => "หมายถึงทำกิจกรรมนี้กับอะไรครับ".into(),
                 Request::Supply(Role::Destination) => "จุดหมายคือที่ไหนครับ".into(),
                 Request::Supply(Role::Actor) => "ใครเป็นเจ้าของครับ".into(),
-                Request::Supply(Role::Experiencer) => "กำลังพูดถึงความรู้สึกของใครครับ".into(),
+                Request::Supply(Role::Experiencer) => {
+                    "กำลังพูดถึงความรู้สึกของใครครับ กรุณาบอกทั้งบุคคลและสภาวะอีกครั้ง".into()
+                }
                 Request::Supply(Role::Item) => "หมายถึงสิ่งของอะไรครับ".into(),
                 Request::Supply(Role::Condition) => "รู้สึกอย่างไรครับ".into(),
                 Request::Explain(span) => {
@@ -907,6 +1146,31 @@ impl Engine {
                             }
                         })
                         .collect::<String>();
+                    if let Some(Gap {
+                        kind: GapKind::UncertainBoundary(i),
+                        span: uncertain,
+                    }) = t.partials[0].unexplained.first()
+                        && uncertain.end == span.start
+                    {
+                        return format!(
+                            "ยังไม่แน่ใจว่า «{}» กับ «{gap}» เป็นคำเดียวกันหรือแยกกันครับ",
+                            t.evidence[*i].surface
+                        );
+                    }
+                    if t.partials[0].domain == Domain::Possession
+                        && t.partials[0].missing.contains(&Role::Item)
+                        && gap.starts_with([';', ',', '，', '；', '!', '.'])
+                    {
+                        return "ในส่วนแรกหมายถึงมีอะไรครับ".into();
+                    }
+                    if t.partials[0].domain == Domain::Interest
+                        && t.partials[0]
+                            .anchors
+                            .iter()
+                            .any(|a| t.evidence[a.edge].concept == "prefer")
+                    {
+                        return format!("เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «{gap}» หมายถึงอะไรครับ");
+                    }
                     if let Some(a) = topic {
                         format!(
                             "ผมจับคำว่า «{}» ได้ แต่ยังไม่แน่ใจว่า «{gap}» เกี่ยวข้องอย่างไรครับ",
@@ -918,8 +1182,38 @@ impl Engine {
                 }
                 _ => "ช่วยระบุรายละเอียดเพิ่มเติมได้ไหมครับ".into(),
             },
+            Plan::Clarify
+                if let Some(Frame::Target(roles)) = t.chosen.as_ref().map(|c| &c.frame) =>
+            {
+                format!(
+                    "เข้าใจว่าหมายถึง{}ของ{} ยังไม่ได้แก้จำนวน กรุณาบอกเจ้าของ สิ่งของ และจำนวนใหม่พร้อมลักษณนามในประโยคเดียวครับ",
+                    self.lex.label(Class::Noun, &roles.item),
+                    self.entity_label(&roles.owner)
+                )
+            }
+            Plan::Clarify if t.rules.contains(&"context.same_name") => {
+                "มีหลายคนชื่อนี้ครับ ยังระบุไม่ได้ว่าหมายถึงคนไหน จึงไม่ได้บันทึก".into()
+            }
+            Plan::Clarify if t.issues.contains(&ReferenceIssue::CompetingIntent) => {
+                "ยังไม่แน่ใจว่ากำลังระบุบุคคลหรือมีเจตนาอื่น จึงไม่ได้บันทึกครับ กรุณาเริ่มรายงานเรื่องเดิมใหม่ ถ้าระบบถามว่าใคร ให้ตอบชื่อใน « » ในรอบถัดไป".into()
+            }
+            Plan::Clarify
+                if t.pending_before.as_ref().is_some_and(Pending::asks_person)
+                    && t.candidates
+                        .iter()
+                        .any(|c| c.reference == Reference::Answer) =>
+            {
+                "ยังแยกชื่อกับส่วนอื่นของข้อความไม่ได้ จึงไม่ได้บันทึกครับ กรุณาบอกเรื่องเดิมอีกครั้งโดยระบุบุคคลให้ชัดเจน"
+                    .into()
+            }
+            Plan::Clarify if t.rules.contains(&"context.no_people") => {
+                "หมายถึงใครครับ ยังไม่มีชื่อให้เลือก กรุณาแนะนำบุคคลก่อน แล้วบอกความชอบอีกครั้งครับ".into()
+            }
             Plan::Clarify if t.issues.contains(&ReferenceIssue::CompetingActors) => {
                 "หมายถึงใครครับ ช่วยระบุบุคคลอีกครั้ง".into()
+            }
+            Plan::Clarify if t.partials.iter().any(|p| p.domain == Domain::Assistant) => {
+                "ยังไม่แน่ใจว่าต้องการให้ตอบส่วนไหน กรุณาถามใหม่ให้ครบครับ".into()
             }
             Plan::Clarify if !t.partials.is_empty() => {
                 "ส่วนที่เข้าใจยังตีความได้หลายแบบ ช่วยระบุว่าใครเกี่ยวข้องกับเรื่องใดครับ".into()
@@ -960,7 +1254,7 @@ impl Engine {
             {
                 "หมายถึงใคร กรุณาระบุชื่อเจ้าของอีกครั้ง".into()
             }
-            Plan::Clarify => "หมายถึงสิ่งของใดของใคร กรุณาระบุอีกครั้ง".into(),
+            Plan::Clarify => "กรุณาบอกเจ้าของ สิ่งของ และจำนวนใหม่พร้อมลักษณนามในประโยคเดียวครับ".into(),
             Plan::Decline => "ยังไม่เข้าใจข้อความนี้".into(),
             Plan::Retry if t.status == Status::Incomplete => "ยังวิเคราะห์ไม่ครบ จึงไม่ได้บันทึกข้อมูล".into(),
             Plan::Retry => "บันทึกไม่สำเร็จ กรุณาลองใหม่".into(),
@@ -968,31 +1262,49 @@ impl Engine {
     }
 }
 fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
-    let proposal = |change| ProposedDelta {
-        source: match &change {
-            Change::Mention(_) | Change::Semantic(_) | Change::DenyName(_) => {
-                interpret::SelectedPath::capture(t)
-            }
-            _ => None,
-        },
+    let proposal = |change: Change| ProposedDelta {
+        source: change
+            .candidate()
+            .and_then(|_| interpret::SelectedPath::capture(t)),
         identity: s.identity.clone(),
         base: s.revision,
         context: s.discourse.turn,
         change,
     };
     let Some(c) = &t.chosen else {
+        if let Some(p) = &t.pending {
+            let plan = if p.kind == Clarification::CountTarget {
+                Plan::Clarify
+            } else {
+                Plan::Prompt(p.kind.clone())
+            };
+            return (plan, proposal(Change::Clear));
+        }
         let plan = match t.status {
             Status::Incomplete => Plan::Retry,
             Status::Partial => match &t.partials[0].request {
+                Request::Review(ClauseRelation::Withdrawal) => Plan::Withdrawn,
+                Request::Review(_) => Plan::Clarify,
                 Request::Supply(Role::Classifier) => Plan::NeedClassifier,
                 request => Plan::AskMissing(request.clone()),
             },
             Status::Ambiguous => Plan::Clarify,
+            _ if t.rules.contains(&"context.unknown_person")
+                || t.rules.contains(&"context.outside_scope") =>
+            {
+                Plan::Unknown
+            }
             _ if !t.issues.is_empty() => Plan::Clarify,
             _ => Plan::Decline,
         };
         return (plan, proposal(Change::Clear));
     };
+    if matches!(c.frame, Frame::Target(_)) {
+        return (Plan::Clarify, proposal(Change::Clear));
+    }
+    if matches!(c.frame, Frame::Explanation(_)) {
+        return (Plan::Explain, proposal(Change::Clear));
+    }
     if let Some(r) = &t.reasoning {
         return (Plan::Reasoned(r.verdict), proposal(Change::Clear));
     }
@@ -1022,19 +1334,11 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
         let (plan, change) = memory::semantic_plan(t, c, plan);
         return (plan, proposal(change));
     };
-    // เฉพาะคำยืนยันในขอบเขตปัจจุบันจึงโต้แย้งรายงานเดิมได้
-    let scope = c.scope_without_present();
-    let constraint = match (c.act, scope, &f.quantity) {
-        (Act::Assert, [], Quantity::Unspecified) => Some(Conflict::Exists),
-        (Act::Assert, [Operator::Negate], Quantity::Exact(n)) => Some(Conflict::Denied(*n)),
-        _ => None,
-    };
-    if let Some(reason) = constraint
-        && s.contradicts(&f.roles, reason)
-    {
+    if let Some(reason) = s.count_conflict(c) {
         return (
             Plan::Dispute,
             proposal(Change::Dispute {
+                candidate: Box::new(c.clone()),
                 roles: f.roles.clone(),
                 reason,
             }),
@@ -1060,6 +1364,7 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
         (Act::Assert | Act::Correct, Quantity::Exact(n)) => (
             Plan::Recorded(*n),
             Change::Report {
+                candidate: Box::new(c.clone()),
                 roles: f.roles.clone(),
                 act: c.act,
                 fact: Fact {
@@ -1119,6 +1424,288 @@ mod tests {
         assert!(s.validate(old).is_none());
         assert!(s.discourse.unquantified.is_empty());
         assert_eq!(s.revision(), 0);
+    }
+
+    fn equal_counts(e: &Engine) -> Session {
+        let mut s = Session::default();
+        for raw in ["ผมมีแมวสองตัว", "มาลีมีแมวสองตัว", "ผมมีหมาสองตัว", "มาลีมีหมาสองตัว"]
+        {
+            assert_eq!(e.turn(&mut s, raw).plan, Plan::Recorded(2));
+        }
+        s
+    }
+
+    fn reject_dispute(e: &Engine, s: &mut Session, mut t: Turn, p: ProposedDelta) {
+        let snapshot = |s: &Session| {
+            s.memory()
+                .map(|(k, v)| (k.clone(), v.current.clone(), v.previous.clone()))
+                .collect::<Vec<_>>()
+        };
+        let before = snapshot(s);
+        let topic = s.discourse.topic.clone();
+        let focus = s.discourse.focus.clone();
+        let revisions = (s.revision, s.discourse.turn);
+        assert!(matches!(p.change, Change::Dispute { .. }));
+        t.plan = Plan::Dispute;
+        let result = e.finish(s, t, p);
+        assert_eq!(result.plan, Plan::Retry);
+        assert!(result.rules.contains(&"memory.rejected"));
+        assert!(result.pending.is_none() && !result.response.contains("บันทึกแล้ว"));
+        assert_eq!(result.count_before, result.count_after);
+        assert_eq!((s.revision, s.discourse.turn), revisions);
+        assert_eq!(s.discourse.focus, focus);
+        assert_eq!(s.discourse.topic, topic);
+        assert_eq!(snapshot(s), before);
+    }
+
+    #[test]
+    fn dispute_cannot_suspend_another_owners_equal_report() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมมีแมวสองตัว");
+        e.turn(&mut s, "มาลีมีแมวสองตัว");
+        let t = e.analyze(&s, "ผมไม่มีแมวสองตัว");
+        let mut p = prepare(&t, &s).1;
+        let Change::Dispute { roles, .. } = &mut p.change else {
+            panic!()
+        };
+        roles.owner = Entity::Person("malee".into());
+        reject_dispute(&e, &mut s, t, p);
+    }
+
+    #[test]
+    fn dispute_existing_zero_needs_no_new_mention_slot() {
+        let e = Engine::default().with_memory_limits(1024, 1);
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมไม่มีแมว");
+        e.turn(&mut s, "ผมมีหมา");
+        assert_eq!(s.discourse.unquantified.len(), 1);
+        let t = e.turn(&mut s, "ผมมีแมว");
+        assert_eq!(t.plan, Plan::Dispute);
+        assert_eq!(
+            t.count_after,
+            Some(CountStatus::Disputed {
+                turn: 3,
+                reason: Conflict::Exists
+            })
+        );
+    }
+
+    #[test]
+    fn dispute_rejects_equal_count_redirects() {
+        let e = Engine::default();
+        let mut accepted = vec![];
+        for (owner, item) in [("malee", "cat"), ("speaker", "dog"), ("malee", "dog")] {
+            let mut s = equal_counts(&e);
+            let t = e.analyze(&s, "ผมไม่มีแมวสองตัว");
+            let (plan, mut p) = prepare(&t, &s);
+            assert_eq!(plan, Plan::Dispute);
+            let Change::Dispute { roles, reason, .. } = &mut p.change else {
+                panic!()
+            };
+            assert_eq!(roles.owner, Entity::Speaker);
+            assert_eq!(roles.item, "cat");
+            assert_eq!(*reason, Conflict::Denied(2));
+            roles.owner = Entity::named(owner);
+            roles.item = item.into();
+            assert!(reason.contradicts(s.usable_fact(roles).unwrap().count));
+            if s.validate(p).is_some() {
+                accepted.push((owner, item));
+            }
+            assert_eq!((s.revision, s.discourse.turn), (4, 4));
+        }
+        assert!(accepted.is_empty(), "ยอมรับเป้าหมายผิด {accepted:?}");
+    }
+
+    #[test]
+    fn dispute_reason_must_follow_the_utterance_even_for_zero() {
+        let e = Engine::default();
+        for (raw, replacement) in [
+            ("ผมมีแมว", Conflict::Denied(0)),
+            ("ผมไม่มีแมว0ตัว", Conflict::Exists),
+        ] {
+            let mut s = Session::default();
+            e.turn(&mut s, "ผมไม่มีแมว");
+            let t = e.analyze(&s, raw);
+            let mut p = prepare(&t, &s).1;
+            let Change::Dispute { roles, reason, .. } = &mut p.change else {
+                panic!()
+            };
+            assert_ne!(*reason, replacement);
+            *reason = replacement;
+            assert!(reason.contradicts(s.usable_fact(roles).unwrap().count));
+            reject_dispute(&e, &mut s, t, p);
+        }
+    }
+
+    #[test]
+    fn dispute_requires_intact_source_and_selected_meaning() {
+        let e = Engine::default();
+        for defect in 0..8 {
+            let mut s = equal_counts(&e);
+            let mut t = e.analyze(&s, "ผมไม่มีแมวสองตัว");
+            let c = t.chosen.as_ref().unwrap();
+            let number = c
+                .edges
+                .iter()
+                .copied()
+                .find(|&i| t.evidence[i].class == Class::Number)
+                .unwrap();
+            match defect {
+                0 => t.evidence[number].span.end -= 3,
+                1 => t.evidence[number].concept = "3".into(),
+                2 => t.evidence[c.edges[1]].class = Class::Condition,
+                3 => t.evidence[c.edges[0]].concept = "malee".into(),
+                4 => t.evidence[*c.edges.last().unwrap()].concept = "book".into(),
+                5 => t
+                    .input
+                    .replace_range(t.evidence[number].span.clone(), "สาม"),
+                _ => {}
+            }
+            let mut p = prepare(&t, &s).1;
+            match defect {
+                6 => p.source = None,
+                7 => p.source = prepare(&e.analyze(&s, "มาลีไม่มีแมวสองตัว"), &s).1.source,
+                _ => {}
+            }
+            reject_dispute(&e, &mut s, t, p);
+        }
+    }
+
+    #[test]
+    fn dispute_candidate_must_match_roles_and_scope() {
+        let e = Engine::default();
+        for defect in 0..9 {
+            let mut s = equal_counts(&e);
+            let t = e.analyze(&s, "ผมไม่มีแมวสองตัว");
+            let mut p = prepare(&t, &s).1;
+            let Change::Dispute {
+                candidate: c,
+                roles,
+                ..
+            } = &mut p.change
+            else {
+                panic!()
+            };
+            let Frame::Possession(f) = &mut c.frame else {
+                panic!()
+            };
+            match defect {
+                0 => c.act = Act::AskWhether,
+                1 => c.scope.clear(),
+                2 => c.scope.insert(0, Operator::Temporal(Time::Past)),
+                3 => f.quantity = Quantity::Exact(3),
+                4 => f.classifier = Classifier("book".into()),
+                5 => c.fact_turn = Some(2),
+                6 => c.reference = Reference::ThirdPerson,
+                7 => c.edges.swap(0, 3),
+                _ => {
+                    roles.owner = Entity::Person("malee".into());
+                    f.roles = roles.clone();
+                    c.fact_turn = Some(2);
+                    assert_eq!(s.count_conflict(c), Some(Conflict::Denied(2)));
+                }
+            }
+            reject_dispute(&e, &mut s, t, p);
+        }
+    }
+
+    #[test]
+    fn dispute_rejects_coordinated_owner_concept_and_target_changes() {
+        let e = Engine::default();
+        let mut failures = vec![];
+        for raw in ["ผมไม่มีแมวสองตัว", "ผมมีแมวสามตัว", "ผมไม่ได้ชื่อ«นที»"]
+        {
+            let mut s = equal_counts(&e);
+            e.turn(&mut s, "ผมชื่อ«นที»");
+            e.turn(&mut s, "มาลีชื่อ«นที»");
+            let mut t = e.analyze(&s, raw);
+            // จำลองการแทนรหัส Owner และเป้าหมายพร้อมกัน โดย RAW ยังเป็นคำของผู้พูด
+            let first = t.chosen.as_ref().unwrap().edges[0];
+            assert_eq!(t.evidence[first].surface, "ผม");
+            t.evidence[first].concept = "malee".into();
+            let mut p = prepare(&t, &s).1;
+            let other = Entity::Person("malee".into());
+            match &mut p.change {
+                Change::Dispute {
+                    candidate, roles, ..
+                }
+                | Change::Report {
+                    candidate, roles, ..
+                } => {
+                    roles.owner = other;
+                    let Frame::Possession(f) = &mut candidate.frame else {
+                        panic!()
+                    };
+                    f.roles = roles.clone();
+                    candidate.fact_turn = Some(2);
+                }
+                Change::DenyName(c) => {
+                    let Frame::Identity { actor, .. } = &mut c.frame else {
+                        panic!()
+                    };
+                    *actor = other;
+                    c.fact_turn = Some(6);
+                }
+                _ => panic!(),
+            }
+            if s.validate(p).is_some() {
+                failures.push(raw);
+            }
+        }
+        assert!(failures.is_empty(), "ยอมรับรหัสไม่ตรงกับ RAW {failures:?}");
+    }
+
+    #[test]
+    fn dispute_replay_with_live_person_question() {
+        let e = Engine::default();
+        for ask in ["เหนื่อยมาก", "เขาชอบชา"] {
+            let mut s = Session::default();
+            for raw in ["ผมมีแมวสองตัว", "เพื่อนผมชื่อ«มาลีจริงดิ»", "น้องผมชื่อ«แก้ว»", ask]
+            {
+                e.turn(&mut s, raw);
+            }
+            let original = s.pending().unwrap().clone();
+            assert!(original.asks_person());
+            let raw = "ผมไม่มีแมวสองตัว";
+            let p = prepare(&e.analyze(&s, raw), &s).1;
+            assert!(matches!(p.change, Change::Dispute { .. }));
+            s.discourse.pending = None;
+            assert!(s.validate(p).is_none());
+            s.discourse.pending = Some(original);
+            let t = e.turn(&mut s, raw);
+            assert_eq!(t.plan, Plan::Dispute);
+            assert_eq!((t.revision_before, t.revision_after), (3, 4));
+            assert_eq!((t.context_before, t.context_after), (4, 5));
+            assert_eq!(s.pending().unwrap().kind, Clarification::DisputedCount);
+            assert_eq!(e.turn(&mut s, "สามตัว").plan, Plan::Recorded(3));
+        }
+    }
+
+    #[test]
+    fn dispute_lifetime_with_identical_reports() {
+        let e = Engine::default();
+        let mut s = equal_counts(&e);
+        let propose = |s: &Session| prepare(&e.analyze(s, "ผมไม่มีแมวสองตัว"), s).1;
+        let mut other = equal_counts(&e);
+        assert!(other.validate(propose(&s)).is_none());
+        let old = propose(&s);
+        s.reset();
+        for raw in ["ผมมีแมวสองตัว", "มาลีมีแมวสองตัว", "ผมมีหมาสองตัว", "มาลีมีหมาสองตัว"]
+        {
+            e.turn(&mut s, raw);
+        }
+        assert!(s.validate(old).is_none());
+        let stale = propose(&s);
+        e.turn(&mut s, "มาลีมีหมากี่ตัว");
+        assert!(s.validate(stale).is_none());
+        let mut wrong_revision = propose(&s);
+        wrong_revision.base -= 1;
+        assert!(s.validate(wrong_revision).is_none());
+        let replay = propose(&s);
+        assert_eq!(e.turn(&mut s, "ผมไม่มีแมวสองตัว").plan, Plan::Dispute);
+        assert!(s.validate(replay).is_none());
+        assert_eq!((s.revision, s.discourse.turn), (5, 6));
     }
 
     #[test]

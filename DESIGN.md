@@ -391,7 +391,10 @@ Motion รับกิจกรรมเป็น Argument ได้ «มา» 
 - **RV-003 MERGED** ผ่าน [PR #3](https://github.com/siwakon8285/Thai-Rule-Based-RV/pull/3) จาก `7e61e48dbaaf4ba828822927aa5b39c31cd9ffe0` ที่ main `1631c1762e18c74ac8df8f9fe1501db2311306e5` ตามหลักฐานที่ Owner แจ้ง [PR CI](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/49626471408) และ [Main CI](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/49626777229) ผ่าน 67/67
 - **RV-004 MERGED** ผ่าน [PR #4](https://github.com/siwakon8285/Thai-Rule-Based-RV/pull/4) จาก `0a7a384ea3fd17cdb912147e655efcb60156a0e4` ที่ main `d72513c00d4086feeac436a6300adfe88727b38d` ตามหลักฐานที่ Owner แจ้งว่า ChatGPT ตรวจยืนยัน [PR CI](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/49750860819) และ [Main CI](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/49751288622) ผ่าน โดย Main CI ผ่าน 99/99
 - **RV-005 MERGED** ผ่าน [PR #5](https://github.com/siwakon8285/Thai-Rule-Based-RV/pull/5) จาก `5737a93354c5695b01cf722328e3c5b18ac7de8b` ที่ main `1ab3cf22d75086655d89ed53907c8da62a3a47fb` ตามหลักฐานที่ Owner แจ้งว่า ChatGPT ตรวจ log จริงของ [PR CI](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/49766742077) และ [Main CI](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/49766886950) แล้ว Main CI ผ่าน 136/136
-- **RV-006 OPEN** บน `feat/conversational-understanding` กำหนดส่ง 31 มกราคม 2570 รอ Owner Evaluation, Independent QA, Remote CI และ merge
+- **RV-006 MERGED** ผ่าน [PR #6](https://github.com/siwakon8285/Thai-Rule-Based-RV/pull/6) จาก `25a6dba9ba8d5cc777614fbe0dfa5ced95930c1d` ที่ main `80da995eb3e34043c5df3aebd5866b6e5bceed34` วันที่ 16 ธันวาคม 2569 เวลา 22:35 น. ICT ตามหลักฐานที่ Owner แจ้งว่า ChatGPT ตรวจโดยตรง [PR CI 49834348564](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/49834348564), [Main CI 49834661888](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/49834661888) และ [Job 153551667499](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/49834661888/job/153551667499) สำเร็จ Main CI ผ่าน 255/255 วิธี รวมทั้ง build, formatting และ Clippy ผ่าน
+- **RV-007 OPEN** บน `feat/stabilization-generalization` ดู [ผลตรวจ RV-007-A](#rv-007-a) [ผลแก้ G01 ใน RV-007-B](#rv-007-b) และ [หลักฐาน RV-007-C](#rv-007-c) กำหนดส่ง 31 มกราคม 2570
+
+สถานะ OPEN และรายการที่รอการประเมินในบันทึก RV-006 ด้านล่างเป็นสถานะ ณ เวลาตรวจแต่ละรอบ เก็บไว้พร้อมผล QA และข้อจำกัดเดิม
 
 ### การตรวจ RV-006
 
@@ -776,3 +779,3014 @@ RV-002 เปลี่ยนผลเดิมของ «สวัสดี» �
 ## แหล่งอ้างอิง
 
 ใช้ข้อกำหนด RV-001, RV-001-R1, RV-002, RV-002-R1 RV-003 RV-003-R1 RV-004 RV-004-R1 RV-004-R2 RV-005 และ RV-005-R1 ของ Owner เป็นเกณฑ์ [โครงการ Rust](https://github.com/siwakon8285/Thai-Rule-Based-RV) เป็นระบบปัจจุบัน [ต้นแบบ Python ที่ตรึงไว้](https://github.com/siwakon8285/thai-anti-scam-ai/tree/3cf186d8c389297e979d104995ed37ebaf76cba8) เป็นข้อมูลประวัติเท่านั้น ไม่กู้ checkout หรือใช้เป็นต้นฉบับโค้ด แหล่งข้อมูล Unicode ข้างต้นใช้ประกอบการตัดสินใจที่เลื่อนออกไป
+
+## RV-007-A
+
+**RV-007-A READY FOR ARCHITECTURE REVIEW** งาน Foundation & Evidence Flow Audit เปลี่ยนจาก AUDIT IN PROGRESS เป็นพร้อมทบทวนหลังตรวจฐาน RV-001 ถึง RV-006 MERGED แล้ว RV-007 ยังคง OPEN และยังไม่เริ่มพัฒนาระยะถัดไป
+
+### 1. ฐานตรวจและข้อสรุปสำหรับตัดสินใจ
+
+ก่อนแก้ `git branch --show-current` และ `git status --short --branch` ให้ `feat/stabilization-generalization` ไม่มีไฟล์เปลี่ยนหรือไฟล์ใหม่ที่ Git รายงาน `git log -1` ให้ HEAD ตรง merge ข้างต้น parent แรกตรง main ของ RV-005 และ parent ที่สองตรง head ของ PR #6 เวลา 22:35:26 +0700 แยกการตรวจ local นี้จากหลักฐาน GitHub ที่ได้รับ ไม่ได้รัน CI ใหม่
+
+**ข้อเสนอแรกคือแก้การอ้างรุ่นของชื่อในคำตอบ** พบคำตอบบอกว่าชื่อปัจจุบันไม่ชัดทั้งที่ค่าปัจจุบันใช้ได้ (G01) จากนั้นจึงขยายการตั้งคำถามต่อข้อมูลเดิม การถามชื่อเดิม สภาวะ และคุณสมบัติชี้ให้เห็นปัญหาคนละชั้น ตั้งแต่สร้างคำถามไม่ได้ ไปจนถึงเลือกข้อมูลถูกแต่บอกผู้ใช้ผิดรุ่น ส่วนการให้สิ่งของยังขาดแบบจำลองบทบาทก่อนจะพิจารณาผลต่อจำนวน
+
+### 2. องค์ประกอบที่ทำงานจริง
+
+ไฟล์ในตารางอยู่ใต้ `src/` ชื่อการทดสอบค้นได้ใน `tests/*.rs` หรือชุดภายในโมดูล การทดสอบแสดงขอบเขตที่คุ้มครอง ช่องว่างท้ายแถวอาจอยู่นอกขอบเขตนั้น
+
+```mermaid
+flowchart TD
+    CLI["main::run รับบรรทัดสนทนา"] --> T["Engine::turn_with_output"]
+    API["Engine::turn ใช้ send ที่คืน Ok"] --> T
+    T --> A["analyze สร้าง Turn และเก็บ RAW"]
+    L["Lexicon::load และ Trie"] --> S["scan และ open_slots"]
+    A -->|ภายในงบ| S
+    A -->|เกินงบ| I["Incomplete ไม่มี chosen"]
+    S --> E["referent_edge แล้ว collect_unmatched"]
+    D["Session ก่อนรอบ"] --> E
+    E --> W["resolve เดินทางเต็มและ compose"]
+    D --> W
+    W --> C["check_types"]
+    K["Knowledge::load"] --> C
+    C -->|เข้าเงื่อนไขค้นบางส่วน| P["walk true และ inspect_path"]
+    C -->|ทางอื่น| G["group_equivalent และตรวจคู่แข่ง"]
+    P --> G
+    G --> R["เลือกสถานะและ chosen ถ้ามี"]
+    R --> M["consult → reason → pending_question ตามเงื่อนไข"]
+    K --> M
+    D --> M
+    S -->|เกินงบ| I
+    E -->|เกินงบ| I
+    R -->|ค้นไม่ครบ| I
+    M -->|เกินงบ| I
+    I --> F["prepare สร้าง Plan และ ProposedDelta"]
+    M --> F
+    F --> V["finish → Session::validate"]
+    V -->|ผ่าน| Y["realize แล้ว commit"]
+    V -->|ไม่ผ่าน| N["ล้าง pending ของ Turn และ realize Retry"]
+    Y --> O["ล้าง pending เก่า จัดอายุ proof แล้ว send"]
+    N --> O
+    O -->|สำเร็จ| H["เก็บ pending และ proof ที่เข้าเกณฑ์ คืน Turn"]
+    O -->|ล้มเหลว| X["คืน Err โดยไม่ย้อน commit"]
+    H --> B["CLI แสดง Debug ถ้าเปิด"]
+```
+
+ภาพย่อทางออกเมื่อเกินงบ ใน `analyze` ถ้า `resolve` คืน Incomplete ยังเรียก consult และ reason ซึ่งไม่มี chosen ให้ใช้ และข้าม pending_question ส่วนการตรวจซ้ำใน validate ไม่เรียกส่งข้อความ
+
+| องค์ประกอบและจุดเรียก | ข้อมูลเข้า → ผลและหลักฐานที่ส่งต่อ | ข้อจำกัดและช่องว่าง | หลักฐานทดสอบ |
+|---|---|---|---|
+| main.rs `main, run` → lib.rs `analyze, Turn::new` | stdin → String ต่อบรรทัด → input และภาพบริบทก่อนรอบ | ไม่เห็นอักขระก่อน stdin และอ่านทั้งบรรทัดก่อนจำกัดไบต์ G12 | debug_and_engine_use_only_the_current_raw_line |
+| lexicon.rs `Lexicon::load, scan` | thai.txt และ extra → rows, nodes → Evidence ตาม char_indices เก็บ surface, span, class, concept, compatibility, transformation | รูปแปรตามชนิดที่อนุญาต ไม่มี NFC หรือแก้สะกดเสรี G04 | index_keeps_overlaps_and_ignores_unrelated_prefixes, surface_and_force |
+| lexicon.rs `open_slots`, grounding.rs `referent_edge` | ขอบชื่อในข้อความและชื่อใช้ได้จาก session → Label เพิ่มเฉพาะรอบ เรียงตามจุดเริ่ม Quoted มาจาก scan | ชื่อเปล่าและคำตอบชื่อมีเกณฑ์ต่างกัน ชื่อชนยังต้องแยกคน G07 | opaque_labels_are_single_edges, boundary_person_and_transfer |
+| interpret.rs `Search::walk` | lattice → กอง offset และดัชนีขอบทุกเส้นที่ไปต่อได้ → compose เมื่อเต็ม | ทางที่เดินไม่ถึงท้ายไม่มี Candidate ไม่เก็บ log ทุกกิ่ง G13 | edge_exhaustion_cannot_hide_a_competing_reading |
+| anchors.rs `collect_unmatched, inspect_path, competing_fragments` | ขอบรวมและทางเฉพาะ → unmatched, Anchor, Gap, missing, blocked, Request | ต้องมีแกนพอสร้าง Partial ทางย่อยอาจชี้คนละ Predicate G05/G08 | gaps_preserve_order_and_block_correction |
+| interpret.rs `Search::compose, Clause::read_with_actor` | ทางเต็มหลังอ่าน Ending → actor, scope เรียงลำดับ, core และข้อจำกัด Feel | เวลาเป็นหมวด ตำแหน่งตัวขยายจำกัด G05 | negation_scopes_over_desire_or_event |
+| interpret.rs `compose_content, finish_candidate`, anchors.rs `role` | core และ compatibility → Frame, Argument, Roles, Anchor ผูก edge ปรับบทบาทตามกรอบ | Event มีส่วนเติมเต็มเดียว ไม่มีผู้รับหรือสถานที่ของสภาวะ G08/G09 | author_data_extends_predicates_and_roles |
+| interpret.rs `clause_pair, clause_evidence`, anchors.rs `independent_question, question_tail` | จุดแบ่ง → คู่ span, edges, domain, actor, scope และ act/relation เมื่อระบุได้ | รองรับ join/contrast/pair บางแบบและคำถามระบบหน้าเครื่องหมายแบ่ง ไม่เขียนสองส่วน G10 | clauses_keep_separate_scopes, withdrawal_controls_the_question_across_domains |
+| interpret.rs `Ending::read, conversation, add_possession, finish_candidate` | คำท้ายและกรอบ → polar, confirmation, polite, softened, rough, question_mark → Act หรือสองเจตนา | Social และคำถามระบบจำกัดรูป คำสุภาพอย่างเดียวตัดสินไม่ได้ G04 | uncertain_endings_preserve_both_acts_and_original_paths |
+| interpret.rs `resolve, group_equivalent, Candidate::select` | candidates, issues, partials และคู่แข่ง → alternatives, Decision, Status, chosen | ตรวจเทียบผลตามฟิลด์ที่ระบุใน §3 การไม่มี chosen มีหลายเหตุ G13 | ambiguity_survives_equivalence, incomplete_composition_keeps_competitors_for_debug |
+| interpret.rs `resolve_target, compose`, lib.rs `ValidatedDelta::commit` | บุคคล สิ่งของ topic และ focus → Reference, focus_turn, fact_turn หรือ ReferenceIssue | ใช้หน่วยตรวจหลังระบุเป้าหมาย การต่อเรื่องจำกัดรอบและชนิด G07 | classifier_cannot_recover_an_older_owner, continuation_needs_live_report_and_distinct_new_item |
+| grounding.rs `identity_context, resolve_identity, check_referent_force` | ป้าย บุคคล รายงาน และเจตนาที่ขอบ → identity_readings พร้อม authorized และ referent_intents | Person รับ Related เท่านั้น ต่างจาก Experiencer บางทางคัดค้านได้อย่างเดียว G07 | completeness_authority_preserves_evidence |
+| grounding.rs `offer, pending_question, Pending::live, answer` | ทางเต็มและผลค้น → ข้อเสนอเดียวพร้อม RAW/words/choices → คำตอบรอบติดกันใช้ Reference::Answer | คำถามกลับทั่วไปไม่เปิดสิทธิ์ตอบสั้นทุกกรณี G07/G10 | cancel_expire_replace_and_fail_delivery, missing_object |
+| memory.rs `semantic_key, consult, semantic_plan, store` | chosen และ facts → reports, แผน, current/previous ผ่าน commit | การค้นรายการจำกัด Preference การเปลี่ยนสถานะใช้พื้นที่ประวัติหนึ่งรุ่น G01–03 | historical_states_and_scoped_events_are_distinct |
+| knowledge.rs `Knowledge::load` → reasoning.rs `check_types` | knowledge.txt และ extra ตรวจ Noun, unit, กราฟ → nodes/attributes/units → กรอง Inventory ที่ผิดหน่วย | ไม่กรองชนิดทั่วไปทุก Frame ไม่มีนิยามทุกโหนด G06 | loader_rejects_bad_references_duplicates_and_cycles, competing_senses_and_type_constraints |
+| interpret.rs `inquiry` → reasoning.rs `Engine::reason, Reasoner::run` | Reason หรือ Explanation → Verdict, findings, limitations, trace, total หรือ proof_source | กฎเฉพาะ Inquiry ที่มี การหาขอบล่างไม่ครบทุกชุด G06/G11 | taxonomy, minimum_requires_three_disjoint_groups_and_complete_trace |
+| lib.rs `prepare, Session::validate`, interpret.rs `SelectedPath::capture, matches` | ภาพอ่านอย่างเดียว → delta พร้อมรุ่นและหลักฐานตาม Change → ValidatedDelta หรือปฏิเสธ | ระดับตรวจต่างกันตามหลักฐานที่มีผล G13 | dispute_rejects_equal_count_redirects, completeness_replay_force |
+| lib.rs `finish, realize, describe`, memory.rs `render_memory`, reasoning.rs `render, explain` | Plan และหลักฐาน → response พร้อมสถานะก่อนและหลัง | บางแผนใช้ข้อความเดียวข้ามรุ่นหรือขาดนัยของคำ G01/G05 | realization_respects_whole_scope, rejected_proposal_never_realizes_success |
+| lib.rs `turn_with_output`, main.rs `publish` | response → เขียนบรรทัดและ flush → เผยแพร่ Pending และ PublishedProof ตามเกณฑ์ | ส่งล้มเหลวหลัง commit ได้ ไม่มีธุรกรรมร่วมกับ stdout | publication_requires_a_complete_line_and_flush, commit_precedes_io_and_an_unrelated_failure_keeps_the_numbered_proof |
+| lib.rs `Session::reset, validate` | Default ใหม่เปลี่ยน identity ล้าง facts/people/discourse และรุ่น | อายุเฉพาะ session ไม่มีการกู้ข้อมูลเดิม | reject_foreign_stale_and_pre_reset_proposals, references_and_sessions |
+| lib.rs `with_knowledge, analyze` และตัวนับใน §8 | เพดาน → Work, ReasonWork, rules และ Incomplete | ไม่วัดเวลาและหน่วยความจำจริง G14 | budgets_are_exact_and_independent, scope_and_budget_checks |
+
+### 3. เส้นทางหลักฐานและจุดที่ความหมายเปลี่ยน
+
+**หลักที่ใช้ตรวจจาก R5 และ R5.1** ต้องย้อนรูปคำไปยัง RAW ได้ แยกผู้ที่ตรงจากผู้ที่มีสิทธิ์ เก็บคู่แข่งที่เปลี่ยนเป้าหมาย เจตนา หรือผลต่อสถานะจนตัดสินได้ ตรวจอายุและที่มาของข้อเสนอ และงดเลือกเมื่อค้นไม่ครบ ความครบถ้วนนี้พิจารณาตามผลที่จะอนุญาตในแต่ละชั้น
+
+| จุดตรวจ | การคัดหรือย่อที่มีเหตุผล | ความเสี่ยงหรือสิ่งที่ตามต่อไม่ได้ |
+|---|---|---|
+| RAW → Evidence | ช่วงไบต์ [start,end) ตัดได้ตรง surface เว้น whitespace ระหว่างขอบ เก็บเลขยาวสุดและแปลงเป็นรหัสฐานสิบ ข้ามภายใน Quoted ที่ปิดครบ | unmatched คือส่วนที่ไม่มีขอบใดคลุม แม้เป็นค่าว่างก็อาจไม่มีทางเต็ม เช่น ดีครับ ไม่ใช่ตัววัดความเข้าใจ |
+| ทางเต็ม → บางส่วน | walk(false) ก่อน ตรวจชนิด แล้ว walk(true) เฉพาะไม่มี candidate, issue, partial และไม่มี classifier.incompatible ทางบางส่วนข้ามช่องที่ไม่มีขอบโดยเก็บ Gap ทาง Social บางส่วนถูกกันออก การขาดหน่วยเรียก inspect_path ได้ตั้งแต่ทางเต็ม | partial ใช้เลือกคำถามเท่านั้น คำย่อยของ มาลี อาจเป็นแกนอีกแบบ ตัวแทนที่มี anchor มากกว่าไม่รับสิทธิ์เขียน |
+| ชั้นคำ → บทบาทและขอบเขต | เก็บเลขขอบใน anchors แยก Owner ในชื่อจาก actor และ Motion ท้ายกิจกรรมจากกริยา แยก NegatePossession เป็นศูนย์จาก Negate จำนวนเฉพาะ ย้าย Intensity หน้า Prefer ตามขอบเขต | Feel ตรวจว่าตามด้วย State แต่ไม่เกิดตัวดำเนินการแยกใน semantic_key สำนวนรู้สึกไม่ดีจึงออกเป็น คุณไม่ดี (G05) |
+| อนุประโยค → act | question_tail ตรวจด้านขวาทั้งส่วน ถอนคำถามได้เฉพาะหลักฐานรองรับ Independent/Withdrawal ที่มี act ล้าง gaps ที่อธิบายแล้ว แต่ยังมี clauses แยกสองส่วน | ClauseEvidence เป็นข้อมูลบางส่วน บางกรณี actor หรือ relation ว่าง ไม่เพียงพอสำหรับการเขียนหลายรายการ |
+| ตรวจชนิด → รวมกลุ่ม | check_types ตัด Inventory ที่ทราบว่าหน่วยผิด เหลือ rules และขอบเดิม ไม่ตัดเพียงเพราะชนิดไม่ทราบ group_equivalent เทียบ slot, frame, act, ending, scope, reference, focus_turn, fact_turn และ rules | ไม่เก็บ Candidate ที่ถูกกรองทั้งตัว ไม่เทียบ anchors แยกโดยตรง ทางรองเก็บดัชนี edges ไม่เก็บชุดบทบาทสำเร็จ ควรตรวจเมื่อเพิ่มบทบาทที่เปลี่ยนสิทธิ์ G13 |
+| ระบุคน → อนุญาต | ค้นชื่อปัจจุบันและ exact_owners ตรวจสิทธิ์ตามชนิด Pending และเจตนาคู่แข่งแม้ผู้ตรงอยู่นอกสิทธิ์ Quoted กันการแยกคำภายในแต่ยังตรวจเจตนาภายนอก | ป้ายเดียวกันไม่แยกหลายคน เมื่อจบรอบไม่มีการถือคำถามเดิมเพื่อพยายามเลือกซ้ำ |
+| ความจำ → แผน | consult ส่ง reports และ fact_turn เมื่อระบุรายงานเดียวที่ไม่ Disputed จำนวนอ่าน usable_fact แยกจากรายงานดิบ count_before/after เป็นสถานะ ต้องดูค่าจาก frame, plan, Fact หรือถามซ้ำ | Report เก็บขั้วหรือชื่อ scope แหล่งและรอบ ไม่เก็บ RAW ทุก Turn รุ่นที่อ่านแยกได้ใน Identity.former แต่แผน NameUncertain ไม่แยก G01 |
+| ความรู้ → คำตอบ | Proof ผูกความสัมพันธ์ รายงานและขั้นคำนวณกับ Verdict และข้อจำกัด คำตอบย่อ trace ถามย้อนอ้างชุดที่ส่งจริง | ไม่ใช่ทุกแผนมี Reasoning การทวนชื่อ/จำนวนตรงไม่มี PublishedProof ของตัวเอง ขนาดเกินเกณฑ์ไม่เก็บย้อนหลัง |
+
+**การตรวจสิทธิ์เปลี่ยนสถานะ** `prepare` เป็นการอ่าน แม้กรณีตรวจว่าต้องถาม DisputedCount ซึ่งเรียก prepare อีกครั้ง เกณฑ์ร่วมใน validate คือ Arc::ptr_eq, Fact Revision, Context Revision และป้องกันเลขรอบล้น การเพิ่มรุ่นความรู้ตรวจ u64 ตามทางเขียน การปฏิเสธให้ Retry และไม่ commit ส่วน Incomplete ที่ผ่านการตรวจ Change::Clear ยังเดินรอบบริบท
+
+| ข้อเสนอ | พิสูจน์ซ้ำจากอะไร | สิ่งที่ไม่ควรอนุมานเกินหลักฐาน |
+|---|---|---|
+| Keep, Clear, Focus | ตรวจ session และรุ่น ไม่มี Change::candidate จึงไม่แนบ SelectedPath เป้าหมายมาจาก prepare | Focus ตั้งจากคำถามได้แม้ไม่มีจำนวน แต่ Correct ต้องมี fact ใช้ได้และหน่วยตรงอีกครั้ง ช่องว่างการตรวจ context ภายในยังต้องทดลอง G13 |
+| Mention, Semantic รวมคำถามเชิงความจำ | capture ต้องมี Selected เดียวตรง chosen ตรวจ coverage รวมช่องว่างและค่า Label/Quoted ประกอบทางเดิมกับ snapshot ผ่าน compose คำนวณสิทธิ์และตรวจความจุ เทียบกรอบ act scope ending reference focus_turn decision slot anchors rules | นอกคำถามบุคคลไม่มี scan ใหม่ในกลุ่มนี้ ไม่เทียบ alternatives หรือ fact_turn ในผลเปรียบเทียบท้าย matches การย้ายค่าเชิงประสานภายในเป็นโจทย์ mutation ยังไม่มีหลักฐานว่าเกิดจาก CLI |
+| Report, Dispute, DenyName | เพิ่มการ scan RAW ด้วยคลังและงบเดิม เทียบขอบที่ดัชนีเดิมก่อนประกอบทางเดียว ตรวจเป้าหมาย ค่าที่เสนอ หรือเหตุขัดแย้งกับสถานะจริง เช่น count_conflict ตรวจรอบรายงานเก่าด้วย | การสแกนตรวจหลักฐานคำที่เลือก ไม่มีการตัดสินทุกทางใหม่ ใช้หลักฐาน R5.1 เฉพาะขอบเขตที่ทดสอบ |
+| ทุกข้อเสนอที่แนบทางอ่านระหว่างถาม Person/Experiencer | เมื่อมี referential_input หรือ snapshot ยังถามคน ต้องมีต้นทางตรง pending ที่ live จากนั้น analyze ซ้ำด้วย engine ต้นทาง เทียบ evidence ทั้งชุด referent_intents, identity_readings, chosen และคำที่เลือก | จำเป็นเพราะทางที่ไม่ได้เลือกอาจคัดค้านสิทธิ์ได้ ไม่เรียก validate ซ้อน ไม่ขยายข้อกำหนด replay ให้การอ่านทุกประเภท |
+| หลัง commit → การเผยแพร่ | ล้าง pending เก่าเสมอ เก็บของใหม่หลัง send สำเร็จเท่านั้น ล้าง Proof เก่าก่อนส่งเมื่อ Reasoned ใหม่, Incomplete หรือครบอายุ | การล้มเหลวของรอบอื่นอาจยังเหลือ proof ระบุยอดที่ยังไม่หมดอายุ ดู failed_reasoning_invalidates_old_proof_and_pending |
+
+**หลักฐาน Debug ที่เชื่อมหลายชั้น** ตัวเลข F และ C ต่อไปนี้หมายถึง Fact และ Context Revision ของ session เดียวกัน
+
+- `ผมมีแมวสองตัวนะครับ` ได้ scan_steps 43, steps 10, expansion 2, grouping 1 ทางหลัก [0,1,2,3,4,5,7] และทางรอง [0,1,2,3,4,6] เป็น polite และ softened เหมือนกัน ได้ Assert เดียว เทียบกับ `นะคะ` ที่ยังมี Assert และ AskWhether ไม่มี chosen
+- `วันนี้เหนื่อยมากเลยอะ` → `มาลีครับ` ได้ Reference::Answer, context.answer, Experiencer ขอบ 1 และ Ending ขอบ 2 ใช้ Today และ High จากคำถามเดิม ได้ Person(malee) และ F 2→3 ในชุดทดลองที่มีชื่อและกิจกรรมก่อนหน้า ถาม `วันนี้มาลีเหนื่อยไหม` ทวนรายงานโดยไม่ยืนยันปัจจุบัน
+- เริ่มใหม่ `ผมมีแมวสองตัว` → `หมาอีกสามตัว` → `รวมกี่ตัว` ได้ Inventory(Speaker, animal) จากหัวข้อรอบ 2 มี TypeUnit, IsA, Classified, Report สองรายการ UserReported รอบ 1 และ 2, Disjoint และ Add(0,2,2), Add(2,3,5) ได้ Entailed ที่ C3/F2 เมื่อ `ผมมีหมาสี่ตัว` แล้วถาม `ทำไมถึงเป็นห้า` ได้ proof_source=(3,2) ที่ C4→5/F3 อธิบาย 2+3=5 ส่วน `ผมมีสัตว์รวมกี่ตัว` คิดใหม่ได้ 6
+
+### 4. Knowledge Utilization Matrix
+
+อ่านคอลัมน์จากซ้ายไปขวา เครื่องหมาย — คือไม่มีขั้นนั้นโดยตรงในเส้นทางที่ระบุ ตัวอย่างใช้คลังปริยายใน CLI ไฟล์ `tests/transfer.txt` เช่น รถยนต์และจักรยาน ใช้ผ่านคลังเสริมในการทดสอบเท่านั้น
+
+| ชนิดและแหล่ง | เข้าถึง → ประกอบ | ตัดสินเจตนา | ใช้เหตุผล → ตอบจริง | ขอบที่ไปไม่ถึง |
+|---|---|---|---|---|
+| Lexical · thai.txt | Trie → Social, State, Link, How ฯลฯ | conversation รับ Social เดี่ยวหลังแยก Ending | — → สวัสดีคับ ได้ Greet | good+polite และ called+how ไม่มี Contact แม้มีขอบ |
+| Morphological / surface | load กำกับ Short, Colloquial, Typo, Elongated → ขอบพร้อมรูปเดิม | Particle และ Question ส่งแรงถามต่างกัน | — → หวัดดีค้าบบ ทักได้ คับ ต่อรายงานเขียนได้ | ไม่มีตัววิเคราะห์หน่วยคำสร้างรูปอิสระ typo จำกัด Social |
+| Semantic class / concept | สุนัขและหมาใช้ dog ส่วน หนังสือ มีทั้ง Noun และ Object | Verb เลือกสิ่งของ Transitive เลือกกรรม | Key ตามรหัส → ยอดใช้ป้าย สุนัข | คำว่า เลี้ยงสัตว์ เป็น Activity เดียว ไม่แยก เลี้ยง+กรรม |
+| Compatibility | readable/audio, noun–classifier และ type–unit → compose_content/check_types | ปิดทางที่บทบาทผิดก่อนเลือก | อ่านนิยายและฟังเพลงได้ อ่านเพลง เป็น Partial แมวรวมกี่เล่มตัดหน่วย | ไม่มีเกณฑ์ผู้รับสิ่งของหรือสถานที่เกิดเหตุ |
+| World knowledge | Knowledge.nodes ผูกกับ Noun → Define | Noun Copula What | run อ่านแม่โดยตรง → หนังสือคืออะไร ได้ Unknown แม้รู้ publication/volume | ชนิดภายในไม่ได้เป็นคำนิยาม ไม่มีความรู้สภาพอากาศ |
+| Taxonomy / relations | parents และ excludes → IsA | ต้องมีหลักฐานถามในรูป Noun Copula Noun | family/classify/separate → แมวเป็นสัตว์ไหม ได้ใช่ ปลาวาฬเป็นปลาไหม ได้ไม่ใช่ | ไม่มีทางบอก isa เพื่อเพิ่มกราฟในบทสนทนา การขาดเส้นทางไม่ยืนยันปฏิเสธ |
+| Attributes / properties | values และ inherit/local → Properties หรือ Compare | ถามชุดคุณสมบัติหรือเทียบคู่ | properties → แมวมีคุณสมบัติอะไร ได้การเลี้ยงลูก เสียง และการทำความสะอาดขน | voice=เมี้ยว อยู่ในกราฟ แต่ แมวร้องอย่างไร ไม่ถึง inquiry ป้ายคุณสมบัติเป็นข้อความแสดงผล |
+| Session memory | semantic_key/count → รายงานตรงหรือรายการ | AskWhether, AskInfo, AskCount | amount ใช้จำนวนเท่านั้น → ถามตรงหรือรวม | อยากวิ่งไหม ตอบได้เมื่อระบุผู้พูด แต่ ผมอยากทำอะไร ไม่ถึงการค้นรายการ |
+| Conversation context | discourse.topic/focus/pending/proof → ต่อเรื่อง เลือกคน หรือคำตอบ | จำกัด Reference และ act ตามคำถามจริง | inventory_topic หา root เดียว → รวมกี่ตัว หรือ Explain จากหลักฐานเดิม | หมาอีกสามตัว หลังถามจำนวนใช้ไม่ได้ ต้องต่อรายงานที่เข้าเกณฑ์ |
+| Reasoning rules | Inquiry → quantities/consistency, more/inventory | ต้องเลือก Frame::Reason ก่อนคำนวณ | ขัดแย้งให้ Conflict ซ้อนทับงดบวก ล้นให้ข้อจำกัด | ไม่ใช้ Desire/State สร้างจำนวน ไม่พิสูจน์ทุกชุดกลุ่มย่อย |
+
+**การตรวจสิ่งที่มีแต่ไม่ถูกใช้** แยกทรัพยากรทดสอบที่ไม่เข้า default ออกจากความรู้ที่ใช้เพียงด้านเดียว เช่น Manner มีผลต่อ Extension ใน question_tail แต่ไม่มีแผนปฏิบัติตามคำขอทั่วไป Modifier ช่วยกันขอบคำโดยไม่ยืนยันแนวคิดใหม่ Caution คัดค้านการอ้างชื่อได้แต่ไม่เป็นคำถามทั่วไป ไม่พบหลักฐานพอจะประกาศว่าแถวใดในคลังปริยายใช้ไม่ได้ทุกบริบท ยังไม่ได้วัดการเข้าถึงทุกแถวกับทุก construction
+
+### 5. ระดับภาษาและคู่เปรียบต่าง
+
+| ระดับและตัวอย่าง | รู้จัก | ประกอบ | เจตนา | ข้อมูลพอตอบ | สิทธิ์เปลี่ยน Fact |
+|---|---|---|---|---|---|
+| อักขระและรูปคำ · ผมมีแมว ๒ ตัว | เลขไทยและช่องว่างคง RAW | Exact(2) ตรงกับ 2 และ สอง | Assert | ทวน 2 ได้ | ได้เมื่อผ่าน validate ค่าซ้ำไม่เพิ่ม F |
+| รูปภาษาพูด · สวสดี / ผมมีแมวสองตัวสวสดี | Typo ของ Social | แรกเป็น Contact หลังไม่ครบ | Greet / ไม่เลือก | ทักได้เฉพาะแรก | ทั้งคู่ไม่เขียน ต่างจาก Particle คับ หรือ ค้าบบ ที่ไม่ตัดสิทธิ์รายงานชัด |
+| คำและวลี · ปลาวาฬ / แมวป่า / ชื่อใน « » | มีคำย่อย ปลา และ แมว | ปลาวาฬเป็น whale ในคำถาม ส่วน แมว ติด Modifier เป็นขอบไม่แน่ใจ ป้ายกำกับชื่อทึบ | ต้องอาศัยกรอบรอบนอก | ถามประเภทวาฬได้ ยังต้องถามขอบแมวป่า | ป้ายปิดครบยังต้องตรวจผู้พูดและ Ending |
+| อนุประโยค · ผมอ่าน / นิยาย | Transitive และ Object ต่างรอบ | เติม readable ผ่าน Pending | รายงานเมื่อกรรมตรง | ถาม ผมอ่านนิยายไหม ได้ | รอบแรกไม่เขียน รอบตอบเขียน Event ได้ ส่วน เพลง ไม่ตรง |
+| ความหมาย · ผมมีแมวสองตัว ตามด้วย คะ / นะคะ / นะครับ | ทุกแบบมีขอบ | กรอบเดียว ความแน่นอนต่างกัน | ถาม / สองเจตนา / บอก | ถามต้องมีข้อมูลเดิม กำกวมต้องถามกลับ | เฉพาะแบบบอกเมื่อเลือกได้ |
+| บทสนทนา · ผมชื่อผา → ใช่คับ หรือแทรก สวัสดี ก่อน ใช่ | Label และ Reply | ต้องมี Name ที่ยัง live | ตอบรับ / หลุดบริบท | ยืนยันชื่อได้เฉพาะติดกัน | F 0→1 หรือคง 0 การตอบ ยกเลิก ระงับข้อเสนอ |
+| คำตอบ · คุณชื่ออะไร ตามด้วย `;` และส่วนขวา | รู้คำถามระบบ | แยก Withdrawal, Extension หรือ Independent | ไม่ต้องตอบ / ตอบสั้นๆ / ผมมีแมวสองตัว | ถอน / ขอถามใหม่ / ตอบชื่อระบบเท่านั้น | ไม่เขียนทั้งสามแบบ แม้ส่วนท้ายมีจำนวนครบ |
+
+คู่ควบคุมเพิ่มเติมจาก CLI เปลี่ยนทีละมิติในส่วนที่ระบุ การดู F อย่างเดียวตรวจไม่พบการเปลี่ยน topic หรือ pending
+
+- **Actor และ Object** รายงาน `ผมมีแมวสองตัว` → `มาลีมีแมวสองตัว` → `มาลีมีหมาสองตัว` ได้สามกุญแจ F 1,2,3 ตามลำดับ เมื่อ `มาลีไม่มีหมา` ได้ศูนย์ F4 ทวนแมวผู้พูดยัง 2
+- **Predicate และกรรม** `ผมอ่านนิยาย` → `ผมอ่านเพลง` → `ผมฟังเพลง` ได้ Describe, Partial, Describe ค่า F 6,6,7 ใน session ที่มีรายงานก่อนหน้า ข้อความกลางถามความหมายของเพลงแม้รู้ว่าเป็น audio
+- **Time และ Negation** `ผมเหนื่อยมาก` → `ผมไม่เหนื่อยมาก` → `เมื่อวานผมเหนื่อยมาก` ได้ F 1,2,3 คำถาม `ผมเหนื่อยไหม` กับ `เมื่อวานผมเหนื่อยไหม` ทวนต่างขั้ว คงระดับและข้อจำกัด ส่วน `เมื่อวานมาลีมีหมาสองตัว` หลังจำนวนศูนย์ไม่ทับปัจจุบัน
+- **Intent และสิทธิ์** `ผมมีแมวสองตัวคับ` → `ผมมีแมวสองตัวไหม` → `ถ้าผมมีแมวสามตัว` → `ผมมีแมวกี่ตัว` ได้ Recorded, Matches, Conditional, Recall(2) คง F1 หลังรายงานครั้งแรก การแก้ `แก้เป็นสามตัว` หลังคำถามตรงได้ F2 การปฏิเสธ `ผมไม่มีแมวสามตัว` ได้ Dispute F3 ตอบ `สี่ตัว` ทันทีได้ F4
+
+### 6. ความจำและบริบท
+
+`Session::memory` เปิดให้อ่าน Entry ไม่ได้กรองให้ทุกค่าตอบได้ `store` ย้าย current ไป previous หนึ่งช่องแล้วเพิ่ม F การเขียนซ้ำที่ค่าและสถานะเท่าเดิมตามเกณฑ์ของชนิดนั้นคงรอบหลักฐานเดิม การเพิ่ม C เกิดทุก commit แม้คำถามหรือข้อความที่ยังไม่เข้าใจ
+
+| ประเภท | บันทึก แทนค่า และโต้แย้ง | ถามคืนและอ้างข้ามรอบ | ใช้ร่วมกับเหตุผลและข้อจำกัด |
+|---|---|---|---|
+| Identity | Label ต่อ Entity ใน Present เปลี่ยนชื่อได้ DenyName พักเฉพาะชื่อปัจจุบันที่ตรง | ถามชื่อปัจจุบัน คำถาม Former อ่าน previous การถามเขาต้องมีหัวข้อเหมาะสม | ชื่อ Usable ช่วยระบุคน ไม่มีประวัติไม่จำกัด G01/G02 |
+| Possession | Count ต่อเจ้าของและสิ่งของ Report/Correct แทนจำนวน Dispute พักค่าเดิม Mention อยู่ใน unquantified แยก | ถามจำนวนหรือยืนยันค่าปัจจุบัน แก้ผ่าน focus หรือ DisputedCount เมื่อถามจริง ไม่เรียก previous ทางภาษา | รวม เปรียบเทียบ ตรวจขัดแย้ง Mention ไม่มีตัวเลข เช่น ผมมีแมว แล้ว ผมมีแมวไหม ได้ Unknown แต่ถามรายการสัตว์แจ้งว่าไม่ระบุจำนวน |
+| Preference | Polarity ต่อ Item หรือ Event เปลี่ยนขั้วเฉพาะรายการ ไม่สร้าง Disputed | ชอบชาและกาแฟ แล้วไม่ชอบชา ถามชอบอะไรบ้างเหลือกาแฟ ถามชอบทำอะไรบ้างแยกกิจกรรม | กรองตามผู้พูด เวลา ขั้ว ไม่มีการอนุมานว่าเกิดกิจกรรมจริง |
+| State | Historical ต่อ condition และ Time แทนรายงานด้วยขั้วหรือระดับใหม่ | ทวนเมื่อถามบุคคลและสภาวะตรง หรือเติม Experiencer ไม่ค้นย้อนจากสภาวะไปหาทุกคน | ไม่ยืนยันปัจจุบัน ไม่ใช้เป็นจำนวนหรือชื่อ Usable |
+| Desire | Desire(content) แยกจาก Prefer ปฏิเสธด้านนอกได้ ไม่มีสถานะโต้แย้งเฉพาะ | ผมอยากวิ่ง → ผมอยากวิ่งไหม ตรง ถามรายการยัง Partial | ไม่ยืนยันการวิ่ง |
+| Plan | Intend, Intend+Prospective หรือ Prospective ตามขอบเขตที่รับ ใช้ Plan(content) เดียวต่อเวลา ขอบเขตเปลี่ยนแทนรายงาน | ผมตั้งใจวิ่ง → ผมจะวิ่งไหม ได้ Unknown แต่ ผมตั้งใจวิ่งไหม ตรง ไม่มีคำสั่งยกเลิกแผนทั่วไป | ไม่สร้าง Event จากแผน |
+| Event | กิจกรรมพร้อม Argument ตามเวลา ยอมรับขั้วตาม semantic_key ไม่เก็บทุกครั้ง ไม่บันทึกเหตุการณ์จริง Future | ผมไปบ้าน → ผมไปบ้านไหม ใช้ได้ ผมวิ่งไหม หลังบอกเพียงแผนได้ Unknown | ไม่มีผลโอนจำนวนอัตโนมัติ Skill/Can/Well สะท้อนได้โดยไม่ลง Event |
+| Relationship | Related(kind, รอบที่แนะนำ) เป็นตัวบุคคลในกุญแจ Identity ไม่มี Predicate ความสัมพันธ์ทั่วไป แนะนำซ้ำได้คนละรหัส | เพื่อนผมชื่อ«หยก» → เขาชอบชา → เขาชอบอะไรบ้าง → เขาชื่ออะไร ใช้ได้ แนะนำเพื่อนชื่อหยกอีกคนแล้ว เขาชอบกาแฟ → หยก ยัง Ambiguous | ช่วยเลือกบุคคล ไม่อนุมานเครือญาติหรือรวมชื่อ |
+| Topic, focus และ pending | Discourse แยกจาก Fact เก็บ key, turn, question, competitor ตามกรณี Keep คง topic แต่ล้าง focus | คำถามจำนวนตั้ง Focus ได้ คำทักทายคั่นทำให้ แก้เป็นสามตัว ต้องถามเป้าหมายใหม่ ตอบเป้าหมายอย่างเดียวไม่แก้จำนวน | ต่อรายการและยอดตามเงื่อนไข Pending มีอายุรอบถัดไป Proof มีอายุแยก |
+
+ตรวจ CLI `ผมชื่อผา` → `/reset` → `ใช่` → `ผมชื่ออะไร` ได้ Decline แล้ว Unknown ที่ F0 รายงานแมวสองตัวแล้ว reset ถามใหม่ได้ Unknown ที่ C1/F0 การข้าม session และการใช้ delta เก่าตรวจด้วยชุดภายใน `reject_foreign_stale_and_pre_reset_proposals` และ `semantic_proposals_require_the_original_snapshot` การยืนยันที่ส่งไม่สำเร็จตรวจด้วยชุด CLI ภายใน ไม่ได้ทำให้ Terminal จริงล้มเหลว
+
+### 7. ผลทำซ้ำ Owner Findings และ RAW
+
+ใช้ binary จาก build ในเครื่องผ่าน pipe เปิด `/debug` ตัวอย่างเป็น Public Development และ Owner Exploratory ในเอกสารเดิม แยกจากการประเมินของคน สัญลักษณ์ U คือ Unsupported / Decline ตอบ “ยังไม่เข้าใจข้อความนี้” ทุกแถวในตารางไม่มี chosen และไม่เปลี่ยน F แต่ C เดินต่อ
+
+| ข้อความ | บริบทและ F ก่อน→หลัง | หลักฐานสุดท้ายและผล |
+|---|---|---|
+| ดีครับ | เริ่มใหม่ 0→0 | good 0..6 และ polite/ack 6..18 ไม่มี social act ของคำแรก U |
+| ดีคับ | ต่อจากข้างบน 0→0 | Colloquial สองขอบท้าย ยังไม่มี Contact U |
+| ว่าไง | ต่อกัน 0→0 | Link(called), How และ Label ที่เกิดหลัง Link ไม่มีกรอบทัก U |
+| จำชื่อผมได้ไหม | บอก ผมดีครับ ตั้งชื่อ ต้น เปลี่ยนเป็น ผา ทวนทั้งสองชื่อแล้ว 3→3 | name/speaker/can/polar มีขอบ ขาด จำ และกรอบถามการจำ U |
+| ชื่อเก่าผมชื่ออะไร | ชุดชื่อเดิม 3→3 | มี name/speaker/name/what ไม่มี Former และลำดับที่รับ U |
+| ชื่อก่อนหน้าผมชื่ออะไร | ชุดเดียวกัน 3→3 | ก่อนหน้า ไม่ถึง Former เช่นกัน U เทียบ ผมชื่อเดิมอะไร ได้ ต้น |
+| ใครเหนื่อยครับ | เริ่มใหม่ ผมเหนื่อย → มาลีเหนื่อย 2→2 | Who+tired+คำท้าย ไม่มีช่องตัวแปรผู้ประสบ U |
+| ใครเหนื่อยบ้าง | ต่อกัน 2→2 | List ไม่สร้างการค้นข้ามคน U ถาม มาลีเหนื่อยไหม ได้ Historical |
+| ผมรู้สึกไม่ค่อยดี | ต่อจากถามมาลี 2→2 | Partial ทางหลัก ไม่ เป็น Unbound 24..33 และ ค่อย เป็น Unknown 33..45 ถามถึง ไม่ค่อย ไม่มีสิทธิ์ลงขั้ว |
+| คุณเข้าใจที่ผมพูดไหม | หลังควบคุม ผมรู้สึกไม่ดี 3→3 | assistant/speaker/polar ไม่มีคำหลักและกรอบถามความเข้าใจ U |
+| บ้านผมฝนตกหนัก | ชุดเดียวกัน 3→3 | home/speaker ขาดภาคแสดงสภาพอากาศและสถานที่ของเหตุการณ์ U |
+| บ้านมาลีร้อนมาก | ชุดเดียวกัน 3→3 | home/malee/high มี มา ซ้อน ขาด ร้อน และการผูกเจ้าของบ้าน U |
+| บ้านผมเลี้ยงแมวสองตัว | ชุดเดียวกัน 3→3 | home/speaker/cat/2/animal ไม่มี เลี้ยง แยกจาก เลี้ยงสัตว์ U |
+| ผมให้มาลีไป 5 ตัว | เริ่มใหม่ ผมมีแมวเจ็ดตัว 1→1 | Ambiguous / Clarify ทาง Event ขาด Destination และ Fragment ขาด Predicate ถามว่าใครเกี่ยวข้องกับเรื่องใด |
+| ผมให้แมวมาลีไป 5 ตัว | ทวน 7 แล้วรายงาน 7 ซ้ำเพื่อคืนหัวข้อ 1→1 | Partial / AskMissing ถามว่า ให้แมว หมายถึงอะไร ยังอ่านแมวผู้พูด 7 ส่วนมาลี Unknown |
+
+**กรณีให้สิ่งของ** ทั้งคู่มี Unknown ที่ ให้ 6..15 แบบละกรรมมีทาง มา 15..21 แข่งกับ มาลี 15..27 และเลข 5 กับหน่วยไม่ถูกผูก แบบระบุกรรมมี UncertainBoundary ที่ แมว 15..24 ทาง Partial ใช้ มา เป็น Predicate ไม่ใช่หลักฐานผู้รับ ไม่มี Frame ที่รวมผู้ให้ ผู้รับ กรรม และจำนวน การมีหัวข้อแมวเพียงรายการเดียวไม่พิสูจน์กรรมของการให้ ลองทั้งคู่เมื่อมีเพียง 2 ตัวก็ยังทวน 2 จึงยังไม่ได้ทดสอบกฎยอดไม่พอในระบบโอน ไม่มีการสร้างกฎหรือธุรกรรมดังกล่าว
+
+**กรณี RAW** ดูตารางต้นฉบับ RV-006-R3 ประกอบ หน้าจอและการป้อนจาก Terminal อยู่ก่อนข้อมูลที่โปรแกรมอ่าน `main` ใช้ stdin ที่ล็อกไว้ → `run` ใช้ BufRead::lines ตัด LF หรือ CRLF และคืนข้อผิดพลาดหากอ่านเป็น UTF-8 ไม่ได้ → trim เฉพาะตรวจคำสั่งและบรรทัดว่างโหมดโต้ตอบ → ส่ง &line เดิมให้ turn_with_output → Turn.input → scan ใช้ตำแหน่งไบต์ของข้อความนั้น Debug อาจ escape Unicode บางตัว ต้องเทียบค่าที่ถอดแล้ว
+
+ส่งทั้งคู่ผ่าน pipe แยกบรรทัด ได้แก่ ใช่คับ/ใช่คคับ, เพื่อนผมอีกคนชื่อต้น/เพพื่อนผมอีกคนชื่อต้น และ หมายถึงเพื่อน/เหมายถึงเพื่อน พบ input ตรงกับแต่ละค่าที่ส่ง การทดลองนี้ไม่มีภาพหน้าจอและไบต์ stdin ของรอบ Owner เดียวกัน **ยังไม่ทราบต้นเหตุ** ของตัวเพิ่ม ส่วน **Whitespace NOT REPRODUCED** ชุด whitespace_matrix_preserves_raw_edges_and_cli_debug ผ่านซ้ำ และ `มาลีมีหมา ๒ ตัว ` ได้ 2 ขณะที่เติม ส จริงใน `มาลีมีหมาส2ตัว ` ได้ Partial ที่ขอบ หมา/ส ไม่แก้ UI หรือยุบอักขระซ้ำ
+
+### 8. งบและแผนวัดประสิทธิภาพ
+
+ค่าเริ่มต้นจาก `Engine::with_knowledge` และจุดตรวจในแต่ละโมดูล ตัวนับเป็นหน่วยงานเชิงตรรกะ ใช้ with_lexical_limits, with_budget, with_work_limits, with_memory_limits และ with_reasoning_limits เปลี่ยนเพดานบางกลุ่มได้
+
+| ขอบเขต | เพดานและสิ่งที่นับ | เมื่อชนขอบหรือข้อจำกัด |
+|---|---|---|
+| Input และค่า | 1,024 ไบต์ UTF-8 ต่อข้อความ เลขเต็มชุด u32 ใช้ checked_mul/add | เกินไบต์ได้ limit.input_bytes ก่อน scan แต่ String ถูกสร้างแล้ว เลขล้นไม่ให้ขอบจำนวน ไม่ใช่ Incomplete โดยอัตโนมัติ |
+| Scan และ Evidence | 4,096 scan_steps รวมจุดเริ่ม อักขระต่อ เลข การตรวจป้าย รูปยืด การไล่ขอบชื่อและท้ายชื่อ 512 edges รวมคำซ้อนและขอบเสริม | limit.scan และ limit.edges แยกกัน ไม่คิดทุกการ sort, trim หรือ clone |
+| Transformation และป้าย | 64 ขอบ non-Direct รวมทุกความหมาย Elongated(0..=6) ต่อรูปฐาน ข้อความภายใน « » สูงสุด 128 ไบต์ Label จาก open_slots สูงสุด 32 scalar | limit.variations / limit.elongation เมื่อยังต้องขยาย ป้ายเกินเกณฑ์ไม่ได้ขอบแบบนั้น ชื่อจากรายงานใน referent_edge ใช้เกณฑ์ของตน |
+| Search และ composition | 1,024 steps ต่อการ pop ทางเต็ม 256 expansion รวม candidate ก่อนยุบ Partial และการคิด 2 ต่อ clause_pair หรือ 3 ต่อ independent_question ที่ถึงจุดคิด | limit.search / limit.expansion การเพิ่มคู่แข่งเจตนาถามคิดแยก ไม่มีเพดานเวลาต่อ compose |
+| Partial และ grouping | 2,048 partial รวม pop ทางบางส่วน inspect_path และ ungrounded_label อีก 2,048 grouping ต่อการเทียบกลุ่มและส่วนย่อย | limit.partial / limit.group แยกกัน ไม่ใช่ผลคูณจำนวนคำ |
+| Clause และข้อเสนอ | 16 คู่ clauses และ 16 offers ต่อ Turn | limit.clauses / limit.offers อาจใช้ expansion หมดก่อน มี Pending เผยแพร่ได้ครั้งละหนึ่ง |
+| Memory และ Identity | 1,024 memory_steps รวมการเดินกุญแจ บริบท ค้นชื่อ exact_owners รายอักขระและแถว การกรองความจำเพื่อให้เหตุผล MAX_PEOPLE 32 ชื่อปัจจุบันใน context และ 32 ผู้ตรงต่อการ resolve_identity | limit.memory / limit.people ไม่ใช่เพดานทะเบียนคนทั้ง session หรือการนับทุก get ใน validate |
+| Session | facts รวม 256 กุญแจ current และ previous อย่างละหนึ่ง unquantified แยกได้อีก 256 คู่ ไม่มีเพดานตัวเลขแยกสำหรับ people ใน commit | limit.capacity / limit.mentions ตรวจตอนเพิ่มกุญแจใหม่ แทนค่าเดิมได้ รอบและรุ่นเป็น u64 |
+| ReasonWork | retrieval 4,096, traversal 8,192, rules 4,096, evidence 1,024, conclusions 1,024, trace 2,048 | รวมตรวจชนิดและหา root ระหว่างประกอบ เดินกราฟซ้ำคิดเมื่อเดินจริง Proof แยกหลักฐานกับข้อสรุป note คิด conclusions ด้วย อธิบายย้อนหลังคิด memory และ trace ตามชุดเดิม |
+| คำนวณและเผยแพร่ | รวมยอด u32 แบบ checked ขอบล่าง u64 แบบ checked หนึ่ง PublishedProof ไม่เกิน 256 ขั้นและ findings รวม limitations ไม่เกิน 128 รายการ | ยอดล้นงดสรุป ขอบล่างล้น limit.minimum ชุดใหญ่เกินเก็บยังดู Turn ได้ ถามไม่ระบุยอดได้รอบติดกัน ระบุยอดตรงได้สามรอบถัดไป ไม่ต่ออายุ |
+| โหลดทรัพยากร | knowledge.rs ตรวจฟิลด์ไม่เกิน 128 ไบต์ อ้างอิง หน่วย ซ้ำ และวงจร lexicon.rs ตรวจ schema รหัส รูปแปรและ compatibility | ไม่พบ quota รวมจำนวนแถวเสริมหรือหน่วยความจำตอนโหลด แอปใช้คลังฝัง ไม่มีการโหลดชุดข้อมูลภายนอกในการตรวจนี้ |
+
+**ต้นทุนตรวจซ้ำ** scan_steps ของรอบหลักรวมการตรวจขอบใน check_referent_force ส่วน `SelectedPath::matches` สร้าง Turn อื่นสำหรับการประกอบซ้ำ จึงไม่รวมงานนั้นใน Work เดิม การ scan ใหม่ของ Report/Dispute/DenyName ใช้ scan_budget และ edge_budget เดิมแยกครั้ง ส่วน replay กรณีถามบุคคลใช้ analyze ใหม่ทั้งรอบพร้อมงบของ Engine เดิม ไม่สะสมลงตัวนับแรก ทั้งสองกรณีไม่เห็นต้นทุนเก็บสำเนา เปรียบเทียบทุกฟิลด์ หรือการส่ง Debug จากตัวเลขแรก
+
+**ตัวอย่างตรวจขอบ** ก 342 ตัวคิดเป็น 1,026 ไบต์หลังรายงานแมว 2 ได้ Incomplete/Retry F1 แก้สั้นต่อไม่ได้ ทวนยัง 2 เลข 4294967296 ไม่ได้จำนวน ขณะที่ 4294967295 กับหมา 1 รวมแล้วแจ้งผลเกินขอบเขต `รวมกี่ตัว` ใน §3 มี ReasonWork ตามลำดับในตาราง 34/21/13/7/5/11 ไม่ใช่ไมโครวินาที
+
+**แผนวัดภายหลังอนุมัติ** ใช้ release แบบ locked/offline และเครื่องเดิม เก็บรุ่น Rust, OS, CPU, ขนาดคลังและจำนวนกุญแจที่ใช้ บันทึกเฉพาะสถิติในรายงาน ไม่เก็บบทสนทนาจริง
+
+1. วัดการเริ่มโปรแกรมแยกจากรอบอุ่น ใช้ชุดข้อความสาธารณะคงที่ในหน่วยความจำ เปรียบเทียบ CLI ผ่าน pipe เมื่อปิดและเปิด Debug ด้วย `/usr/bin/time -l` บน macOS ตรวจ wall/user/system และ peak RSS ต่อ process แยกค่าของ I/O ออกจากการเรียกไลบรารี
+2. หากอนุมัติชุดวัด ใช้ std::time::Instant และ std::hint::black_box กับ Engine เดิม อุ่น 10 ชุด วัดอย่างน้อย 30 ชุดต่อรูปงาน รายงาน median, p95, ค่าสูงสุดและจำนวนรอบต่อชุด ตั้งต้น session เหมือนกันนอกช่วงจับเวลา แยก query, Semantic, Report, Dispute และคำตอบบุคคล ใช้ตัวจับเวลาย่อยเฉพาะเมื่ออนุมัติให้แยกต้นทุน validate ออกจาก analyze ห้ามสรุปเวลา replay จากผลต่างสองประโยค
+3. เปลี่ยนทีละปัจจัย ได้แก่ ความยาวก่อน/พอดี/เกินงบ คำซ้อน ทางที่รวมได้กับกำกวม จำนวนชื่อ 1/32/33 กุญแจ 1/ใกล้เต็ม/เต็ม การวนกราฟและยอดซ้อน ตรวจ status, chosen, F/C, proof และคำตอบควบคู่ แยก Incomplete จากงานสำเร็จ เปรียบเทียบซ้ำภายใต้เงื่อนไขเดียวกันก่อนเสนอปรับความเร็ว ยังไม่ได้วัด latency หรือ RSS ในรอบนี้
+
+### 9. Foundation Gap Register
+
+P0 คือความเสียหายร้ายแรง P1 คือผิดสัญญาความหมายหรือสถานะสำคัญ P2 คือข้อจำกัดร่วมหลายโครงสร้าง P3 คือข้อจำกัดเฉพาะด้าน VERIFIED ยืนยันอาการตามขอบเขตที่ระบุ INFERRED คือความเสี่ยงจากซอร์สที่ยังไม่ยืนยันผล PROPOSED คือคำถามหรือการตรวจที่เสนอ กลไกแก้ทั้งหมดรออนุมัติ เริ่ม session ว่างถ้าไม่ระบุบริบท
+
+**G01 · P1 · VERIFIED · Contract Defect ด้านความหมายในคำตอบ** แจ้ง Owner ระหว่างตรวจ ไม่พบหลักฐานว่า Fact เสียหาย และไม่พบ P0 ในขอบเขตนี้
+
+| C | ข้อความ | หลักฐานและคำตอบ | F |
+|---|---|---|---|
+| 1 | ผมชื่อ«ต้น» | Named | 0→1 |
+| 2 | ผมไม่ได้ชื่อ«ต้น» | NameUncertain พักชื่อที่ตรง | 1→2 |
+| 3 | ผมชื่อ«ดิน» | Named ค่าปัจจุบันใหม่ | 2→3 |
+| 4 | ผมชื่อเดิมอะไร | Identity.former=true, reports มี ต้น จากรอบ 1 Disputed(2), fact_turn=None แต่ตอบ “ชื่อปัจจุบันยังไม่ชัดเจน กรุณาบอกชื่ออีกครั้งครับ” | 3→3 |
+| 5 | ผมชื่ออะไร | former=false, ดิน Usable จากรอบ 3, fact_turn=Some(3) ตอบ “ตามที่คุณบอก คุณชื่อ ดิน ครับ” | 3→3 |
+
+`memory.rs::consult` เลือกรุ่นถูก แต่ `semantic_plan` รวมรายงาน Disputed เมื่อถามเป็น NameUncertain และ `lib.rs::realize` อ้างปัจจุบันตายตัว ทำให้ผู้ใช้ได้รับข้อมูลขัดกันเกี่ยวกับสถานะชื่อแม้ระบุรุ่นชัด สัญญาคือคำตอบต้องกล่าวถึงรุ่นที่เลือกและห้ามใช้ค่าพักเป็นชื่อที่ยืนยัน เสนอส่งรุ่นและเหตุที่ตอบไม่ได้ถึงแผนตอบโดยไม่เปลี่ยน store เสี่ยงกระทบการปฏิเสธชื่อปัจจุบัน ทดสอบสลับลำดับคำถาม ข้ามคน ไม่มี previous และแก้สองครั้ง ตรวจทั้งข้อความ reports สองรุ่น F/C และ focus งานแรกไม่ขึ้นกับการขยายไวยากรณ์
+
+| ID · ระดับ · สถานะ · ประเภท | ระบบ อาการและวิธีทำซ้ำ | ต้นเหตุและความรู้ที่ใช้ไม่ถึง | ผลกระทบ สัญญา และความเสี่ยงถดถอย | กลไกเสนอ การทดสอบ และงานที่ต้องมาก่อน |
+|---|---|---|---|---|
+| G02 P2 VERIFIED Coverage Gap | Identity ตั้ง ต้น เปลี่ยน ผา ถามชื่อเก่าหรือจำชื่อใน §7 | compose รับ Owner+Former+What เท่านั้นในทางถามเดิม ไม่มีตัวบ่งรุ่นบางรูป แต่ previous มีอยู่ | เรียกค่าที่จำไม่ได้ เสี่ยงสลับผู้พูดกับระบบและรุ่น | ผูกเจ้าของกับรุ่นในคำถามร่วม ทดสอบสลับเจ้าของและชื่อเดียวกัน หลัง G01 |
+| G03 P2 VERIFIED Coverage Gap | State/Desire บอกสองคนเหนื่อยแล้วถามใคร หรืออยากวิ่งแล้วถามอยากทำอะไร | Clause ต้องการ actor และ consult เปิดค้นรายการเฉพาะ Preference ไม่ถึง Historical หรือ Desire แบบหลายค่า | เสี่ยงยืนยันสภาวะปัจจุบันแทนรายงาน หรือเดาว่าการไม่พบคือปฏิเสธ | เพิ่มช่องตัวแปรคำถามและตัวกรองสถานะ ทดสอบเวลา ขั้ว งบ และหลายคน หลังแยกผลค้น G01 |
+| G04 P3 VERIFIED Coverage Gap | Contact/Assistant ดีคับ ว่าไง คุณเข้าใจที่ผมพูดไหม และ ช่วยตอบสั้นๆ | conversation มี Social/Attribute จำกัด Link, How, State และ Manner ใช้หน้าที่อื่น | ตอบไม่ได้ เสี่ยงตีสภาวะเป็นทักหรืออ้างว่าเข้าใจเกินจริง | แยกหน้าที่สื่อสารจากเนื้อหา ทดสอบ ผมดีครับ เทียบคำทักและคำถามระบบ หลังตรวจคู่แข่ง G13 |
+| G05 P2 VERIFIED Coverage Gap | Scope/realize ผมรู้สึกไม่ค่อยดี เทียบ ผมรู้สึกไม่ดี และ ผมไม่ดี | ค่อย ไม่มีขอบ ส่วน Feel มี Anchor แต่ describe สร้างจาก State+Negate จึงได้ “เข้าใจว่าคุณไม่ดีครับ” | เสียนัยความรู้สึก อาจฟังเป็นการตัดสินบุคคล เสี่ยงเปลี่ยนขั้วหรือระดับ | รักษาบทบาท Feel ถึงคำตอบและกำหนดขอบเขตตัวลดระดับ ทดสอบสลับ State เวลาและ negation หลัง G13 |
+| G06 P2 VERIFIED Coverage Gap | KB แมวมีคุณสมบัติอะไร เทียบ แมวร้องอย่างไร | properties มี voice แต่ inquiry ไม่มีการผูกลักษณะเฉพาะจากคำกริยา | ใช้ความรู้รายข้อไม่ได้ เสี่ยงให้ค่าท้องถิ่นสืบทอดหรือแปล Unknown ว่าไม่มี | ผูกคำกับ attribute ตามทรัพยากร ทดสอบ local/inherit ขัดแย้งและไม่มีค่า หลัง G03 |
+| G07 P2 VERIFIED Coverage Gap | Referent วันนี้เหนื่อยมากเลยอะ → หมายถึงมาลีครับ เทียบ มาลีครับ และเพื่อนชื่อซ้ำ §6 | answer ให้ Refer+Owner คัดค้านแต่ไม่สร้างคำตอบโดยลำพัง ชื่อซ้ำไม่มีการถามหลายขั้น | ต้องเริ่มใหม่ กฎเดิมป้องกันเลือกผิดคน เสี่ยงเพิ่มสิทธิ์จากตำแหน่งคำ | แยกข้อเสนอระบุบทบาทจากการยืนยัน ทดสอบคนซ้ำ ผู้ไม่มีสิทธิ์ เจตนาซ้อนและ expiry หลัง G13 และอนุมัติขอบสิทธิ์ |
+| G08 P2 VERIFIED Coverage Gap | Event มีแมว 7 แล้วให้ทั้งสองแบบ §7 | ไม่มี ให้ และไม่มี recipient ใน Argument ตัวเลข หน่วย หัวข้อไม่รวมเป็นเหตุการณ์ | อธิบายบทบาทไม่ได้ เสี่ยงโอนผิดคนหรือเดากรรม | ออกแบบบทบาทเหตุการณ์แบบอ่านอย่างเดียว ทดสอบสลับผู้ให้ ผู้รับ ละกรรม และจำนวนเกิน หลัง G05/G07 ห้ามโอน |
+| G09 P2 VERIFIED Knowledge Gap | Place บ้านผมฝนตกหนัก บ้านมาลีร้อนมาก บ้านผมเลี้ยงแมวสองตัว | ขาด predicate อากาศและเลี้ยงแบบรับกรรม มี home เป็น Destination แต่ไม่มีผู้ครองสถานที่ในกรอบ | ขาดทั้งคำและโครงสร้าง เสี่ยงถือเจ้าของบ้านเป็นผู้กระทำ | แยกสถานที่กับเจ้าของและบทบาทเหตุการณ์ ทดสอบ บ้าน/สวน เทียบ มาลีไปบ้าน หลัง G08 |
+| G10 P2 VERIFIED Coverage Gap | Clause ผมมีแมวสองตัวกับหมาสามตัว หรือ คุณชื่ออะไร; ตอบสั้นๆ | clause_pair ให้หลักฐานสองฝั่ง ไม่มี delta หลายรายการ Extension ไม่ให้ตอบส่วนแรก | งดเขียนถูกสัญญา แต่ยังถามต่อได้จำกัด เสี่ยงเขียนครึ่งเดียวหรือข้ามการถอน | ขยายการแสดงส่วนที่ขาดก่อน ทดสอบคำถอนกับส่วนอิสระและการปฏิเสธแยกฝั่ง หลัง G05 ไม่เปิด multi-write |
+| G11 P3 INFERRED Research Question | Reasoning แม่มีจำนวนจำกัดและลูกหลายกลุ่มที่พิสูจน์แยกกันบางคู่ | aggregate_bound เริ่มทีละ seed แล้วเลือกตามจำนวน ไม่แจกแจงทุกชุด หลักฐาน disjoint อาจถูกใช้ไม่ครบ | อาจพลาดขั้นต่ำที่เกินแม่ ยังไม่มีตัวอย่างยืนยันในคลังปริยาย เสี่ยงงานค้นเพิ่ม | เสนอคลังทดสอบแม่ 10 ลูก 4+4+4 แยกกัน และตัวแทรก 5 สองตัวต่อ seed ที่เข้ากับ seed แต่ขัดกับลูกอื่น เทียบการแจกแจงชุดเล็ก ตรวจงบก่อนเปลี่ยนกฎ หลัง G14 |
+| G12 P3 PROPOSED Research Question | RAW คู่หน้าจอ/Debug ของ Owner ใน §7 | ยืนยันตัวเพิ่มในบันทึกเดิม แต่ไม่มี stdin ต้นทางพร้อมหน้าจอ pipe ไม่ทำซ้ำความต่าง | ระบุชั้นที่เกิดไม่ได้ เสี่ยงลบอักขระจริงและทำ span ผิด | เทียบหน้าจอ ไบต์ที่ส่ง และ Debug รอบเดียวในสภาพควบคุมโดย Owner เทียบ pipe และ whitespace แยก ไม่ขึ้นกับงานอื่น ไม่เพิ่ม logging |
+| G13 P2 INFERRED Research Question | Validation ใช้ ผมมีแมวสองตัวนะครับ แล้วถาม ผมมีแมวกี่ตัว หรือรายงาน ผมชอบชา เป็นฐาน mutation | ทางรองมี edges แต่ไม่ได้เทียบ anchors ทั้งชุด Focus ไม่มี SelectedPath และ Semantic ปกติไม่ scan ใหม่ | ยังไม่พบการเขียนผิดจากอินพุตนี้ เสี่ยงหากบทบาทใหม่เปลี่ยนสิทธิ์หรือการตรวจเข้มเกินปิดทางเดิม | แยก mutation ของ focus, alternative และ concept พร้อมเป้าหมาย ตรวจผลจริงก่อนเลือกมาตรการเฉพาะทาง ทำก่อนขยายบทบาท |
+| G14 P2 VERIFIED Coverage Gap | การวัด รายงานจำนวนเทียบคำตอบ มาลีครับ ใน §3 | ตัวนับเดิมไม่รวม Turn ตรวจซ้ำ แม้มีงบรายครั้ง | ประเมินต้นทุนต่ำหากอ่านตัวนับเป็นงานทั้งหมด เสี่ยงลดงบจนตัดคู่แข่ง | วัดตาม §8 ตรวจผลก่อน/หลังและงานใกล้เพดาน ไม่ต้องรอภาษาใหม่ |
+| G15 P3 VERIFIED Knowledge Gap | นิยาม หนังสือคืออะไร | มีชนิดและหน่วย แต่ Define อ่าน parents และไม่มีแม่ของ book | Unknown ถูกตามข้อมูลที่มี เสี่ยงสร้างข้อเท็จจริงจากชื่อชนิด | ทดลองทรัพยากรมีแม่/ไม่มีแม่/หลายแม่ ตรวจ trace ผ่าน loader เดิม ไม่ขึ้นกับ grammar ใหม่ |
+| G16 P3 VERIFIED Coverage Gap | คำถามการมี ผมมีแมว → ผมมีแมวไหม → ผมมีสัตว์อะไรบ้าง | prepare ใช้ known จาก usable_fact ส่วน amount เห็น unquantified | ถามตรงได้ Unknown แม้รายการเห็นการกล่าวถึง เสี่ยงยกการกล่าวถึงเป็นจำนวนหรือข้อเท็จจริงปัจจุบัน | ให้ Owner กำหนดถ้อยคำทวนรายงานที่ไม่มีจำนวนก่อน ทดสอบศูนย์ Disputed และจำนวนเดิม หลัง G03 |
+
+การเปลี่ยนสถานะชื่อก็กินหนึ่งรุ่น เช่น ตั้ง ต้น แล้วปฏิเสธทันที คำถามชื่อเดิมอาจทวน ต้น ในฐานะค่าก่อนพัก ต้องตกลงความหมาย “รุ่นก่อนหน้า” กับ “ชื่ออื่นล่าสุดที่เคยใช้ได้” ก่อนขยาย G02 การตรวจนี้ไม่เสนอให้ขุดค่าที่ไม่มีอยู่ใน Entry
+
+### 10. ลำดับงานที่เสนอหลังการทบทวนสถาปัตยกรรม
+
+ทุกแถวเป็นข้อเสนอให้ Owner เลือกและอนุมัติ ใช้เส้นทาง Engine เดิมจากข้อความถึงคำตอบและสถานะ ไม่มีการเริ่มพัฒนาใน A จัด B ก่อน แล้ว C เป็นฐานก่อนขยาย D–F ส่วน G–H ให้เลือกตามเวลาจริง งานที่ไม่พร้อมก่อน 25 มกราคมให้เลื่อนออกจากช่วงรักษาเสถียรภาพ
+
+| ช่วงและงานก่อนหน้า | เป้าหมาย กลไก และสัญญา | คู่ควบคุม ความเสี่ยง และการถ่ายโอนผ่านทรัพยากร | เกณฑ์เฉพาะส่ง Owner และ Dot |
+|---|---|---|---|
+| B หลังอนุมัติ · G01 | ส่งรุ่นและเหตุที่ชื่อใช้ไม่ได้จาก consult ถึงแผนและคำตอบ คง store เดิม | current/previous × ใช้ได้/พัก/ไม่มี ทดสอบสลับคนและเพิ่ม Owner ผ่าน extra ระวังคืนชื่อที่พัก | Owner อ่านรู้ว่ารุ่นใดไม่แน่ชัด Dot ตรวจ RED เดิมที่รอบ 4 และเทียบ current/previous, topic, F/C ก่อนหลัง |
+| C หลัง B · G13/G14 และแยกติดตาม G12 | ทวนสิทธิ์ของทางรองและ focus วัดต้นทุน §8 เปลี่ยนการตรวจเฉพาะเมื่อมีหลักฐานละเมิด | สลับหน่วย คน intent ทางรวมกับทางแข่ง เพิ่ม alias และ Owner ชื่อชนผ่านคลังแยก เสี่ยง replay เกินจำเป็น | Owner เห็นต้นทุนและขอบสิทธิ์ Dot ทำซ้ำ mutation และงบพอดี/ขาดหนึ่ง แยก RAW ที่ยังไม่ทราบสาเหตุ |
+| D หลัง B/C · G02/G03/G16 | สร้างคำถามตามช่องที่ขาด เจ้าของ รุ่น และ Predicate เริ่ม Identity/State แล้วจึงพิจารณา Desire และการทวน Mention ผ่าน consult เดิม อ่านอย่างเดียวต่อ Fact | ระบุคน/ถามใคร คนเดียว/หลายคน อดีต/วันนี้ ขั้วบวก/ลบ ศูนย์/ไม่ระบุ เพิ่ม State และ Owner ด้วย extra เสี่ยงใช้ Historical เป็นปัจจุบัน | Owner ตัดสินความหมายชื่อเดิมและวิธีอ้างรายงาน Dot ตรวจหลักฐานทุกรายการ การไม่พบและงบไม่ครบโดยไม่คืนบางรายการ |
+| E หลัง C · G05/G04/G10 | รักษาบทบาทและขอบเขตจากคำขยายถึง describe แยกการทัก สภาวะ คำขอและการถอน ขยายทีละหน้าที่ ไม่เขียนหลายส่วน | รู้สึก/ไม่มี Feel ปฏิเสธก่อนและหลังตัวขยาย สลับส่วนอิสระ/ถอน เพิ่มรูป State, Social, Manner ในคลังทดสอบ เสี่ยงคำทักเขียนสถานะ | Owner อ่านถ้อยคำและจุดถามกลับ Dot ตรวจ scope, act, clauses และผลต่อ focus กับข้อมูลเดิม |
+| F หลัง D/C · G06/G15/G11 | ผูกคำถามคุณสมบัติกับรหัส attribute แยกจากคำตอบข้อความ คงกฎเปิดรับ Unknown ตรวจขอบล่างด้วยชุดเล็กก่อนขยาย | มีแม่/ไม่มีแม่ local/inherit ขาด/ขัดแย้ง เพิ่ม Noun, isa, property และกลุ่ม disjoint ผ่าน with_knowledge เสี่ยงสืบทอดผิดและใช้งบเกิน | Owner เห็นที่มาคำตอบ Dot ไล่ Proof ถึง origin ตรวจผลเทียบชุดเล็กและการไม่อนุมานเกิน |
+| G หลัง C และนโยบายบุคคล · G07 | ทบทวน Refer และการถามแยกชื่อโดยผูกคำถามที่ส่งจริง คงอายุหนึ่งรอบต่อข้อเสนอ | ชื่อเปล่า/กำกับ ตรงคนเดียว/ชื่อชน ยืนยัน/ถอน เพิ่ม alias ชนกับชื่อรายงานผ่าน extra เสี่ยงข้ามสิทธิ์ | Owner ยืนยันบทบาทที่อนุญาต Dot ตรวจคู่แข่งเต็ม การใช้ซ้ำ ข้าม session, reset และส่งล้มเหลว |
+| H หลัง E/G · G08/G09 | ทดลองกรอบเหตุการณ์ผู้ให้ ผู้รับ กรรม จำนวน และสถานที่เพื่อถามช่องที่ขาดเท่านั้น ไม่โอนหรือเขียนหลาย Fact | ระบุ/ละกรรม สลับผู้ให้ผู้รับ เจ้าของสถานที่/ผู้กระทำ เพิ่มคำกริยาและสถานที่ผ่าน schema บทบาทที่อนุมัติแล้ว เสี่ยงอนุมานเจ้าของจากหน่วย | Owner ยืนยันความหมายกรอบ Dot ตรวจทุกคู่มีหลักฐานบทบาทหรือถามเฉพาะส่วนที่ขาด ยอดทั้งสองคนและ F คงเดิม |
+
+เกณฑ์ร่วมก่อนส่งแต่ละงานคือให้ Owner เห็นบทสนทนาสาธารณะและข้อจำกัด ให้ Dot ตรวจอิสระแบบอ่านอย่างเดียวจาก Debug และ regression ทั้งทางยอมรับ/ปฏิเสธ คงผลเดิมเว้นแต่มีการอนุมัตินโยบายใหม่ การถ่ายโอนต้องเปลี่ยนเฉพาะข้อมูลหลังตรึงกฎของงานนั้น ห้ามใช้ประโยคเต็มเป็นกฎ **25–31 มกราคม 2570 สงวนสำหรับ stabilization** ตรวจซ้ำเรื่องหลักฐาน งบ session และ CLI งดคุณสมบัติใหม่ขนาดใหญ่ กำหนดส่ง **31 มกราคม 2570**
+
+### 11. ผลตรวจทางวิศวกรรม
+
+- เครื่อง local ใช้ rustc และ Cargo 1.98.0 ผ่าน `cargo build --locked --offline`, `cargo test --locked --offline`, `cargo fmt --check`, `cargo clippy --locked --offline --all-targets -- -D warnings` และ `git diff --check`
+- Regression เดิม **255/255 วิธี** แยก lib 35, main 5, cli 6, composition 19, consistency 7, conversation 13, grounding 90, language 22, memory 23 และ reasoning 35 ไม่มี ignored หรือ failed และไม่มี doc test ไม่ได้นับกรณีย่อยหรือรอบ CLI เพิ่ม
+- Dev ใช้ตัวอย่างคู่มือและกรณีเปิดใน DESIGN เดิม Exploratory ใช้ CLI จริงผ่าน `target/debug/thai-rule-based-rv` ส่ง `/debug` ก่อนข้อความทีละบรรทัด แยก process หรือ reset เมื่อเริ่มชุดใหม่ ดู input, evidence, partials, clauses, candidates, chosen, reports, reasoning, rules, plan และ revision เทียบคำตอบ ผล G01 เป็นข้อพบเพิ่มเติมนอกชุด regression ที่ผ่าน ไม่มีการเพิ่ม expected result หรือปรับข้อสอบ
+
+### 12. ขอบเขตที่ยังไม่ยืนยัน
+
+ไม่มี Human Evaluation หรือ Independent QA รอบใหม่ในงานนี้ ไม่เปิดชุดปิดหรือส่วนตัว ไม่อ้างผลวิศวกรรมเป็นคะแนนความแม่นยำหรือ Formal Benchmark การประเมินวิจัยเป็นหน้าที่ทีม Owner ไม่ได้ตรวจ GitHub ซ้ำด้วยตนเอง ไม่ได้ทดสอบทุกทางผสมของคลัง ไม่ได้สร้าง mutation ใหม่ ไม่ได้วัดเวลาจริงหรือหน่วยความจำ และไม่ได้จับคู่หน้าจอ Terminal กับ stdin ของรอบที่ Owner พบอาการ ไม่สรุปความปลอดภัยของทุกทางจากการผ่านชุดเดิม
+
+### 13. เอกสารที่เปลี่ยน
+
+แก้ `DESIGN.md` เพื่อยืนยันสถานะรวมงาน รักษาบันทึก QA และเพิ่มผลตรวจนี้ แก้ `AGENTS.md` เฉพาะสถานะและขอบเขตที่ Owner อนุมัติ คง README เป็นคู่มือเดิม ไม่มีการแก้ซอร์ส ชุดทดสอบ คลังคำ Terminal UI หรือ workflow ไม่มี dependency ใหม่ และไม่เปลี่ยนสถานะ Git ด้วยคำสั่งเขียน
+
+## RV-007-B
+
+**สถานะล่าสุดจากหลักฐานที่ Owner แจ้งใน C** Independent QA โดย Dot ให้ **READY FOR OWNER APPROVAL** ตรวจผ่าน 261/261 วิธีจาก 10 test harnesses บน Mac ไม่พบ Merge Blocker ใหม่ ไม่มีคู่ SHA ของซอร์สและ artifact ที่บันทึกตอน build ของ Dot ผลทดลองของ Owner เรื่อง RAW และชื่อเดิมอยู่ใน C §9 ไม่มีหลักฐานการอนุมัติขั้นสุดท้ายหรือผล Remote CI ของรอบนี้ บันทึกด้านล่างเป็นสถานะตอนส่ง B
+
+**Semantic Response Integrity · READY FOR OWNER EVALUATION AND INDEPENDENT QA**
+
+**G01 (P1) แก้แล้วในเครื่อง รอ Owner และ Dot ตรวจยืนยัน** คงผลตรวจเดิมทั้ง 16 รายการใน RV-007-A เป็นหลักฐานก่อนแก้ RV-007 ยัง OPEN ไม่เริ่ม C ถึง H
+
+### หลักฐานก่อนแก้และต้นเหตุ
+
+ตรวจ branch `feat/stabilization-generalization` ที่ HEAD `80da995eb3e34043c5df3aebd5866b6e5bceed34` มีการแก้ AGENTS.md และ DESIGN.md จาก A อยู่ก่อนแล้ว รัน `cargo test --locked --offline` ผ่าน 255/255 วิธี ก่อนแก้ Runtime ทำซ้ำ CLI เปิด /debug ตามลำดับ G01 และเทียบหลักฐานใน Turn กับ Entry ผ่าน Session::memory ในการทดสอบ
+
+| C หลังรอบ | ข้อความ | current หลังรอบ | previous หลังรอบ | Plan ก่อนแก้ → หลังแก้ | F หลังรอบ |
+|---|---|---|---|---|---|
+| 1 | ผมชื่อ«ต้น» | ต้น Usable รอบ 1 | ไม่มี | Named คงเดิม | 1 |
+| 2 | ผมไม่ได้ชื่อ«ต้น» | ต้น รอบ 1 Disputed(2) | ต้น Usable รอบ 1 | NameUncertain คงเดิม | 2 |
+| 3 | ผมชื่อ«ดิน» | ดิน Usable รอบ 3 | ต้น รอบ 1 Disputed(2) | Named คงเดิม | 3 |
+| 4 | ผมชื่อเดิมอะไร | ดิน Usable รอบ 3 | ต้น รอบ 1 Disputed(2) | NameUncertain → PreviousNameDisputed | 3 |
+| 5 | ผมชื่ออะไร | ดิน Usable รอบ 3 | ต้น รอบ 1 Disputed(2) | Retrieved คงเดิม | 3 |
+
+ทั้งสองคำถามได้ Act::AskInfo, Frame::Identity ของ Speaker, label=None และ scope ว่าง กุญแจเป็น Semantic(Speaker, Identity, Present) แหล่ง UserReported รอบ 4 มี former=true ได้ Label(ต้น) จากรอบ 1 พร้อม Disputed(2) และ fact_turn=None รอบ 5 มี former=false ได้ Label(ดิน) จากรอบ 3 พร้อม Usable และ fact_turn=Some(3) ทั้งก่อนและหลังแก้
+
+เดิม `Turn::consult` เลือกรายงานตรงรุ่นแล้ว แต่ `memory::semantic_plan` ส่งรายงานที่ถูกโต้แย้งทุกครั้งที่ถามไปยัง NameUncertain ก่อนแยกรุ่น และ `Engine::realize` ผูกแผนนี้กับคำว่า “ชื่อปัจจุบันยังไม่ชัดเจน” เสมอ กรณีไม่มีรายงานทั้งสองรุ่นถูกยุบเป็น Unknown ที่ตอบกว้างเกินไป ค่าที่เก็บและค่าที่ค้นคืนไม่เสียหาย
+
+### สัญญาความหมายจากการค้นถึงคำตอบ
+
+1. `Candidate::requests_previous_name` ตรวจ AskInfo กับ Identity.former ร่วมกันใน consult และ semantic_plan ใช้กุญแจบุคคล Predicate และ Time เดิม อ่านช่องเดียวโดยไม่ย้อนอีกช่องแทนเมื่อไม่พบ ไม่ค้นความจำซ้ำตอนสร้างคำตอบ
+2. แผนระบุผลของคำถามรุ่นก่อนหน้าเป็น PreviousName, NoPreviousName หรือ PreviousNameDisputed แยกจาก Retrieved, Unknown และ NameUncertain ของชื่อปัจจุบัน เก็บชื่อ ที่มา รอบรายงาน รอบโต้แย้ง และ scope ใน Turn.reports ตามเดิม แผนระบุวิธีใช้หลักฐานโดยไม่คัดลอกประวัติเพิ่ม Debug แสดง identity.previous, identity.previous_missing หรือ identity.previous_disputed
+3. `Engine::realize` ใช้ `render_memory` เดิมร่วมกัน ใช้ actor จากกรอบที่เลือก คำตอบเมื่อพบชื่ออ้างเพียงสิ่งที่ผู้ใช้รายงาน การกล่าวว่าภายหลังผู้ใช้ปฏิเสธอาศัยหลักฐาน Disputed ของ Identity ซึ่งเกิดผ่าน DenyName ที่ตรวจว่าตรงชื่อ Usable เดิมเท่านั้น ไม่อ้างว่าชื่อนั้นเคยเป็นจริง ไม่ระบุเหตุผลหรือลำดับเหตุการณ์อื่น
+4. คำถามที่พบ Disputed ยังคง Change::Clear กรณีรายงานใช้ได้หรือไม่มีข้อมูลในคำถามชื่อตรงยังใช้ Change::Semantic ที่ตรวจ SelectedPath และรุ่นตามเดิม คำถามไม่ผ่านเกณฑ์ writes จึงเปลี่ยนได้เฉพาะบริบท ไม่สร้างสิทธิ์แก้จำนวน ไม่มีการแก้ validate, store, deny_name, ขนาดประวัติ หรือการเผยแพร่
+5. สถานะ Historical ระบุข้อจำกัดการอ้างสภาวะ ไม่บอกรุ่นของ Entry การถามสภาวะในอดีตเลือก current ของกุญแจ Past ได้ ตรวจซอร์สแล้วมีเพียง Identity ที่ Grammar ปัจจุบันเรียก previous โดยตรง ความชอบ รายงานเหตุการณ์ แผน ความต้องการและจำนวนไม่เพิ่มทางอ่านเดิมย้อนหลัง การถามย้อน Proof ใช้ PublishedProof แยกจาก Entry
+
+**คำตอบจริงหลังแก้** รอบ 4 “คุณเคยบอกว่าคุณชื่อ ต้น แต่ภายหลังคุณปฏิเสธชื่อนี้ จึงยังยืนยันชื่อเดิมของคุณไม่ได้ครับ” รอบ 5 “ตามที่คุณบอก คุณชื่อ ดิน ครับ” F คง 3 ทั้งคู่ C เดิน 3→4→5 ไม่มี Correction Focus หรือ Pending ใหม่
+
+### Controlled Contrast Matrix
+
+ทุกแถวที่เข้าถึงได้ทดสอบทั้งสองคำถามผ่าน Engine และตรวจ CLI ด้วยผู้พูดหรือมาลี ตัวอักษร A และ B แทนป้ายชื่อที่ป้อนผ่าน « »
+
+| current | previous | วิธีสร้างใน session ใหม่ | ถามปัจจุบัน | ถามก่อนหน้า |
+|---|---|---|---|---|
+| ไม่มี | ไม่มี | ก่อนรายงานหรือหลัง reset | Unknown ระบุยังไม่มีข้อมูลชื่อปัจจุบัน | NoPreviousName ไม่มีรายงานก่อนหน้า |
+| Usable | ไม่มี | บอก A | Retrieved A | NoPreviousName ไม่ทวน A |
+| Usable | Usable | บอก A เปลี่ยนเป็น B | Retrieved B | PreviousName ทวนว่าเคยบอก A |
+| Usable | Disputed | บอก A ปฏิเสธ A บอก B | Retrieved B | PreviousNameDisputed ระบุรายงาน A และการปฏิเสธ งดยืนยัน |
+| Disputed | Usable | บอก A ปฏิเสธ A | NameUncertain ไม่ใช้ previous ยืนยันชื่อ | PreviousName ทวนเฉพาะรายงาน A ก่อนพัก |
+| Disputed | Disputed | เข้าถึงไม่ได้ตามนโยบายเดิม | ไม่สร้างสถานะเทียม | can_deny ต้องพบ current ที่ Usable ก่อน store ย้ายค่านั้นไป previous การปฏิเสธซ้ำไม่เลื่อนรุ่น |
+
+การรายงาน A ซ้ำหลังปฏิเสธ A ทำให้ป้ายเหมือนกันทั้งสองช่องแต่สถานะต่างกัน ระบบตอบตามรุ่น การรายงานค่าเดิมซ้ำในสถานะ Usable คงรอบที่มาเดิม คำว่า “ก่อนหน้า” ยังหมายถึงหนึ่งรุ่นก่อนการเปลี่ยนค่า **หรือสถานะ** เท่านั้น ไม่มีการสืบค้นชื่ออื่นย้อนหลังหลายครั้ง
+
+### Behavioral RED และผลตรวจซ้ำ
+
+ชุดแรก 2 วิธีใน tests/memory.rs คอมไพล์ผ่านและล้มเหลวจริงที่คำตอบชื่อปัจจุบันเมื่อถามชื่อเดิมที่ถูกพัก และ “ยังไม่มีข้อมูลพอที่จะตอบเรื่องนี้ครับ” เมื่อไม่มีรายงานก่อนหน้า เมื่อเพิ่มเป็น 5 วิธีก่อนแก้ Runtime คอมไพล์ผ่านทั้งหมด มี 4 วิธี RED รวมกรณีถ่ายโอนที่ตรวจถ้อยคำอ้างรายงานเดิม และกรณีมาลีที่ไม่ทวนรายงานถูกพัก อีก 1 วิธีควบคุม Historical ผ่าน ไม่มี Compile Error ที่นับเป็น RED ภายหลังเพิ่มการตรวจแผนและกฎตรงรุ่น และวิธีที่ 6 ตรวจการยืนยันชื่อเดิมซ้ำพร้อมงบไม่พอ
+
+ระหว่างตรวจหลังแก้ครั้งแรก `semantic_memory_survives_topic_changes_until_reset` ล้มเหลวเพราะคำตอบหลัง reset ใช้ “ยังไม่มีรายงาน” จนขาด “ยังไม่มีข้อมูล” ที่ทดสอบไว้ จึงแก้ถ้อยคำใน Runtime เป็น “ยังไม่มีข้อมูลชื่อปัจจุบันของคุณครับ” รักษา assertion เดิมทั้งหมด
+
+| กลุ่มทดสอบใหม่ | วิธี | กรณีย่อยนับตามรอบคำถามที่ตรวจ |
+|---|---:|---:|
+| G01 ชื่อที่ถูกพักและชื่อปัจจุบัน | 1 | 2 |
+| ไม่มีประวัติก่อนและหลังมีชื่อแรก | 1 | 4 |
+| สลับรุ่นและชื่อผ่านทรัพยากร 3 บุคคล × 2 คู่ชื่อ × 2 ลำดับ × 2 สถานะคู่ × 2 คำถาม | 1 | 48 |
+| เปลี่ยนชื่อหลายครั้ง รายงานซ้ำ แยกผู้พูด/มาลี และ reset | 1 | 6 |
+| สภาวะ Historical ต่างเวลา | 1 | 2 |
+| ยืนยันป้ายเดียวกันหลังปฏิเสธ รวมคำถามเมื่องบเป็นศูนย์ | 1 | 3 |
+| รวม | 6 | 65 |
+
+ไม่นับรอบสร้างข้อมูล การลองแก้จำนวน หรือ assertion เป็นกรณีเพิ่ม ตรวจภาพ current/previous ทุกกุญแจก่อนและหลังถาม ชุดชื่อที่ค้นครบตรวจ Frame, Act, กุญแจ, Report, แหล่ง, scope, fact_turn, Plan, rules, topic, F/C, focus และ pending ทดสอบชื่อไทยและละตินนอกคลังและเพิ่มเฉพาะ `ลลิน owner lalin -` ผ่าน with_resources ในชุดทดสอบ ไม่มีการแก้คลังปริยาย
+
+ผล local **261/261 วิธี** รวม 255 วิธีเดิมและ 6 วิธีใหม่ ผ่าน `cargo build --locked --offline`, `cargo test --locked --offline`, `cargo fmt --check`, `cargo clippy --locked --offline --all-targets -- -D warnings` และ `git diff --check` รวม regression R5/R5.1, disputed grounding, session/reset, pending, count dispute/correction, RAW validation และ proof retention
+
+CLI เปิด Debug ตรวจซ้ำว่า “ชื่อเก่าผมชื่ออะไร” “ชื่อก่อนหน้าผมชื่ออะไร” “จำชื่อผมได้ไหม” และ “ใครเหนื่อยบ้าง” ยังคง Unsupported / Decline ไม่เปลี่ยน F ไม่มีการเพิ่ม Grammar ขอบเขตของ G02–G16 คงตาม Audit เดิม การเพิ่มตัวเลือกใน enum Plan ทำให้ผู้เรียกที่ match ครบทุก variant ต้องรองรับสามกรณีใหม่ ผลในเครื่องยังไม่แทน Owner Evaluation, Independent QA หรือ Remote CI
+
+## RV-007-C
+
+**RV-007-C READY FOR ARCHITECTURE REVIEW** · Evidence Contract & Engineering Performance Profiling
+
+ผลที่มีผลต่อการตัดสินใจมากที่สุดคือการตรวจที่มาของ Focus และความครบถ้วนของทางเลือกก่อนอนุญาตให้เขียน พบผลผิดเป้าหมายเมื่อจำลองความเสียหายในข้อมูล private แต่ยังไม่พบวิธีทำให้เกิดผลเดียวกันด้วยข้อความปกติ การวัดพบงานซ้ำใน validate และต้นทุนของกรณีค้นจนหมดงบ จึงควรพิจารณาความเสี่ยงรายเส้นทางก่อนเพิ่มการวิเคราะห์ซ้ำ
+
+### 1. ฐานตรวจและคู่หลักฐาน build ของ C
+
+ตรวจด้วย git status, branch --show-current, log และ diff แบบอ่านอย่างเดียว สาขา feat/stabilization-generalization ที่ HEAD `80da995eb3e34043c5df3aebd5866b6e5bceed34` ก่อนเริ่มมี AGENTS.md, DESIGN.md, src/lib.rs, src/memory.rs และ tests/memory.rs จาก A/B ค้างอยู่ ตรวจ 261/261 ใน 10 harnesses ก่อนวัด ใช้ไฟล์จริงใน working tree เพื่อรวม B ที่ยังไม่ commit
+
+ก่อน build ใช้ `LC_ALL=C shasum -a 256 Cargo.toml Cargo.lock src/*.rs resources/*.txt tests/*.rs tests/transfer.txt | LC_ALL=C sort -k2` จากรากโครงการ คิด SHA-256 ของ stdout รวม newline เป็น fingerprint 22 ไฟล์ ไม่รวมเอกสาร สร้างใน target-dir ใหม่ภายนอกด้วย `cargo build --release --locked --offline --target-dir "$D/build"` ตรวจ shasum -c กับรายการเดิมหลังวัด
+
+| วัตถุ | SHA-256 |
+|---|---|
+| รายการซอร์ส ทรัพยากร และชุดทดสอบ | `abddd1e81f8846a25f834d4a02a23f9d974c3311844840a3301ee0143b245ea8` |
+| release/libthai_rule_based_rv.rlib | `d5d479c1b35119bd1e75d601a6a489b60a5632a0f55b3471d350a553b2434aa9` |
+| release/thai-rule-based-rv | `838ff73e448bd2cf344c4d4fad33535bf819ab6a8247d80d30bafce7a206cd3b` |
+| executable ของ harness ที่ link rlib ข้างต้น | `b0df184a5c437211a14abe213a9746ffbb88f2936e909f5f5e74e981048a69d0` |
+
+หลักฐานนี้ผูกกับการรัน C ในเครื่องเท่านั้น ไม่ใช้แทนคู่ SHA ที่ขาดในรอบ Dot และไม่ใช่ผล Remote CI
+
+### 2. Evidence Contract Inventory
+
+ทุกทางจากข้อความใช้ `Engine::turn_with_output` → `analyze` เก็บ input, scan, referent_edge, collect_unmatched แล้ว `interpret::resolve` ตรวจคำท้าย ทางเต็ม ทางบางส่วนเมื่อเข้าเงื่อนไข ชนิด และคู่แข่ง ก่อน consult → reason → pending_question ดูแผนภาพ A ประกอบ ตารางนี้ระบุสิ่งเพิ่มเฉพาะทาง ชุดตัวอักษรในคอลัมน์แรกเชื่อมกับ workload §6 ส่วนรหัสการตรวจอยู่ใน §3
+
+| เส้นทางและจุดเรียก | RAW ต้นทาง → Candidate, Act และ Scope | การอนุญาตและผลที่วางแผนใน prepare |
+|---|---|---|
+| Direct Report B1 · compose_content, add_possession | ผมมีแมวสองตัว → Owner/Verb/Noun/Number/Classifier → Possession(Speaker,cat,2,animal), Assert, scope ว่าง | Report ตรวจหน่วยและ Exact ปัจจุบัน ตั้ง focus และ topic หากค่าเดิมเหมือนกันไม่เพิ่ม F |
+| Mention · consult | ผมมีแมว → Possession, Assert, Unspecified | เมื่อยังไม่มี count ให้ Mention เก็บหน่วยและรอบใน unquantified ไม่บันทึกจำนวน กรณีขัดกับศูนย์ไป Dispute |
+| Semantic Report B2 · semantic_key, writes | ผมชอบชา → Interest(Speaker,tea), Assert, Prefer | Semantic ตรวจขอบและบทบาท → commit_semantic เก็บ Preference ขั้วบวก กรอบ State เก็บ Historical ตามนโยบาย |
+| Count Correction D2 · resolve_target | หลัง B1 แก้เป็นสามตัว → Possession, Correct, Reference::Focus มี focus_turn และ fact_turn | Report ต้องตรง focus ที่มี usable_fact และหน่วยเดียวกัน ยืนยันเป้าหมายอีกครั้งใน validate |
+| Change::Dispute D1 · count_conflict | หลัง B1 ผมไม่มีแมวสองตัว → Assert, Negate, Exact(2) ต่างจากบอกว่าไม่มีโดยไม่ระบุเลข | ตรวจ roles, fact_turn, classifier และ Denied(2) หรือ Exists เมื่อขัดกับศูนย์ก่อนพักค่า เก็บ previous ล้าง focus อาจถาม DisputedCount |
+| DenyName · semantic_plan, can_deny | ผมชื่อ«ต้น» แล้ว ผมไม่ได้ชื่อ«ต้น» → Identity, Assert, Negate มีขอบป้าย | ตรวจชื่อ Usable ตรงค่าที่ปฏิเสธและสิทธิ์ช่อง → DenyName เปลี่ยนสถานะเป็น Disputed พร้อมรอบ |
+| Pending Name E1/E2 · offer, pending_question, answer | ผมชื่อผา มี Label ที่ยังไม่ยืนยัน → Partial แล้ว ใช่ครับ ขอบ Reply และ Ending → Identity, Assert, Answer | ถาม Name ด้วย Clear ก่อน เมื่อเผยแพร่แล้วใช้ชื่อจาก words เดิมและ Confirmation รอบถัดไป → Semantic |
+| Person F2 · resolve_identity | หลังแนะนำเพื่อนสองคน เขาชอบชา → ถามคน ตอบ หยก → Interest(Related,tea), Assert, Prefer | Semantic เฉพาะ Related ที่มีสิทธิ์เดียว ตรวจกับชื่อใช้งานและผู้คัดค้านนอกสิทธิ์ |
+| Experiencer F1 · completed_state | วันนี้เหนื่อยมากเลยอะ → มาลีครับ → State(Person(malee),tired), Assert, Today และ High จากรอบเดิม | Semantic รับผู้พูด บุคคลหรือ Related ที่ระบุได้เพียงหนึ่ง เก็บรายงาน Historical |
+| DisputedCount D3 · answer | หลัง D1 ตอบ สามตัว → Number/Classifier ของรอบตอบ และ noun/actor จากคำถาม → Possession, Assert, Answer | Report คืนค่า Usable เมื่อหน่วยตรงและคำถามยัง live ข้อเสนอ CountTarget ที่เพียงระบุสิ่งของไม่มีสิทธิ์นี้ |
+| Contextual Report · Search::compose | หลัง B1 หมาอีกสามตัว → Possession, Assert, Continuation, ไม่มีตัวดำเนินการ | Report ต้องต่อ topic รายงานรอบติดกันของเจ้าของเดิม มีค่าเดิมใช้ได้และเป็นสิ่งของใหม่ที่ไม่มี count หรือ mention |
+| Memory Retrieval C1/C2 · consult | คำถามชื่อปัจจุบัน/เดิม → Identity, AskInfo, Present, former ต่างกัน ใช้ Report พร้อมสถานะและรอบ | C1 Semantic เปลี่ยนหัวข้อเท่านั้น C2 ที่ถูกพัก Clear คง F ถามจำนวนปกติอาจ Focus จาก AskCount/AskWhether ส่วนไม่ทราบหรือถูกพักใช้กฎ prepare |
+| Knowledge Reasoning G/H · inquiry, check_types, reason | แมวเป็นสัตว์ไหม → Reason(IsA), AskWhether หรือ Inventory/More, AskInfo มี TypeUnit, Report และ Proof ตามกฎ | Clear ส่ง Reasoned พร้อม verdict และข้อจำกัด ไม่แปลงผลเป็นรายงาน ไม่เลือกทางชนิดผิดหน่วย |
+| Proof Retention H3 · reason, explain | รู้ได้ไง → Explanation(None), AskInfo หรือถามยอดเดิมตรงตัวในอายุที่กำหนด | Clear ใช้ PublishedProof เดิมพร้อม proof_source และ limitations ไม่อ่านจำนวนปัจจุบันมาแทน ไม่ต่ออายุ |
+| Publication · finish, publish | response จาก Plan หลัง validate ไม่มี Candidate เพิ่ม | commit ก่อนส่ง ล้าง pending เก่า จัดอายุ proof แล้ว send สำเร็จจึงคัดลอก pending หรือ proof ตามเงื่อนไข Debug ออกภายหลัง |
+
+### 3. Validation Coverage Matrix
+
+ทุกข้อเสนอรวม Clear/Keep/Focus ตรวจ Arc::ptr_eq ของ session, base ตรง Fact Revision (F), context ตรง discourse.turn (C) และป้องกัน C ล้นใน `Session::validate` กรณีจะเพิ่ม F ตรวจขอบ u64 ด้วย เมื่อผ่านจึง realize → ValidatedDelta::commit เดิน C แล้วเผยแพร่ตาม §2 หาก validate ไม่ผ่าน `finish` ให้ Retry, memory.rejected, ทิ้ง pending ของ Turn ไม่ commit และไม่เพิ่ม C/F รอบนั้น ส่วน Incomplete จากงบปกติผ่าน Clear ได้ จึงเดิน C โดยไม่มีผลเขียน Fact
+
+**สัญลักษณ์** S คือ SelectedPath::capture และ matches ตรวจทางเดียวที่เลือก ดัชนี ผิวคำ ช่วง RAW และช่องว่าง R คือ scan ใหม่แล้วเทียบทุกขอบที่เลือก M คือ Search::compose ทางเดิม ตรวจ Frame, Act, Scope, Ending, Reference, focus_turn, Decision, Slot, Anchor และ rules X คือ analyze ใหม่จาก ReferentialInput เทียบ RAW, lex, Pending ทั้งชุด, evidence, referent_intents, identity_readings และ chosen พร้อมคำที่เลือก ทุกทางมีการตรวจคู่แข่งใน resolve รอบแรก คอลัมน์คู่แข่งหมายถึงตอน validate เท่านั้น
+
+| Change หรือผล | ค่า สถานะ และสิทธิ์เฉพาะ | S | R | M | X และคู่แข่ง | Pending ที่ตรวจซ้ำ | งบเพิ่มเติม |
+|---|---|---|---|---|---|---|---|
+| Report ตรง/ต่อเรื่อง/Correct | จำนวน หน่วย act รอบถัดไป สถานะ usable, focus เมื่อ Correct | มี | มี | มี | ไม่เดินคู่แข่งใหม่ | ใช้ snapshot ขณะ compose | scan, edges, variations, การประกอบและ memory ตามที่เรียก |
+| Dispute / DenyName | สาเหตุและรายงานตรง / ชื่อใช้งานตรง | มี | มี | มี | ไม่เดินคู่แข่งใหม่ | ตาม snapshot | เช่นเดียวกับ Report |
+| Mention / Semantic ปกติ | ไม่มี count / semantic_key, act, สิทธิ์เขียนและความจุ | มี | ไม่มี | มี | ไม่เดินคู่แข่งใหม่ | ตาม snapshot | ประกอบทางเดียว ไม่ใช้ steps ของ walk |
+| Name และคำตอบเติม Object, Destination, Preference | Answer, focus_turn, บทบาทที่ขาดและชนิดตามคำถาม | มี | ไม่มี | มี | ไม่เดินคู่แข่งใหม่ | answer อ่าน Pending::live จาก session | ประกอบทางเดียว |
+| DisputedCount | Answer, จำนวนและหน่วยจากคำตอบ | มี | มี เฉพาะ RAW รอบตอบ | มี | ไม่เดินคู่แข่งใหม่ | live และ words รอบถาม | แบบ Report |
+| Person/Experiencer รวมข้อเสนอชนิดอื่นที่มี S ระหว่างถามคน | ตรวจบทบาทและคู่แข่งที่ขัดสิทธิ์ | มี | ใน X | ใน X | X เต็ม | ตรง snapshot ต้นทางและ live | ใช้งบ analyze แยกอีกครั้ง |
+| คำถามที่ใช้ Semantic | กุญแจและ act ไม่เขียนรายงาน | มี | ไม่มี | มี | ปกติไม่เดินใหม่ | ตาม snapshot | ไม่ consult ซ้ำทั้งชุด |
+| Focus / Keep / Clear รวมผล Reasoned, Explain, Prompt | ตรวจ session และรุ่น ไม่ตรวจค่า Focus หรือ Proof ซ้ำใน validate | ไม่มี | ไม่มี | ไม่มี | ไม่มี | ไม่มีใน validate | ไม่มีการเดินทางอ่านเพิ่ม |
+
+ทุกแถวใช้กติกาส่งเดียวกัน CLI ต้องเขียนบรรทัดและ flush ผ่าน ส่วน Engine::turn ใช้ callback ที่คืน Ok ทันที เมื่อ send ล้มเหลวคืน Err ไม่มีการย้อน commit ไม่เผยแพร่คำถามหรือ proof ใหม่ Proof เก่าอาจคงอยู่ถ้าเป็นรอบไม่เกี่ยวข้องและยังมีอายุ ตรวจด้วย publication_requires_a_complete_line_and_flush, failed_reasoning_invalidates_old_proof_and_pending และ commit_precedes_io_and_an_unrelated_failure_keeps_the_numbered_proof
+
+### 4. การทดลองดัดแปลงและขอบเขตความเชื่อถือ
+
+ใช้ harness ภายนอกเรียกฟังก์ชัน private ด้วย include! ของซอร์สเดิมใน executable แยก ข้อมูลทดลองอยู่ใน RAM เท่านั้น ไม่มีช่องให้ผู้ใช้ CLI ส่ง ProposedDelta หรือแก้ Turn ระหว่าง analyze กับ commit ผ่าน API ปกติ ผู้เรียกได้ Turn หลังประมวลผลแล้ว การทดลองนี้จำลองข้อผิดพลาดภายในที่อาจเกิดจากการเปลี่ยนโค้ด ไม่ได้พิสูจน์ว่าคนป้อนข้อความสามารถทำให้เกิดการเขียนผิด
+
+| การทดลอง | ผลจริงและเหตุผลจากซอร์ส | ผลกระทบ |
+|---|---|---|
+| ตัด source จาก Report, Semantic, Mention ทีละกรณี หรือเปลี่ยนเฉพาะ RAW แมวเป็นหมา | ปฏิเสธทั้ง 4 กรณี validate ไม่ลดระดับเมื่อ change.candidate() ยังมี และ covers_input ตรวจผิวคำ | คงสัญญาหลักฐานที่เลือก |
+| ตัด referential_input ในคำตอบ มาลีครับ ขณะ Pending ยังถามคน หรือลบ Pending ชื่อหลังสร้างข้อเสนอ ใช่ครับ | ปฏิเสธทั้งสอง กิ่ง X ใช้เงื่อนไข OR และทางชื่อประกอบ Answer เดิมไม่ได้เมื่อไม่มีคำถาม | ไม่พบ fallback เป็นการเขียนที่อ่อนลงในสองกรณีนี้ |
+| เปลี่ยนเฉพาะ Change::Focus หลัง prepare ของ ผมมีแมวกี่ตัว ให้ owner=Person(malee) | จาก ผมมีแมวสองตัว → มาลีมีแมวสี่ตัว ได้ Recall(2) แต่ focus_after เป็นมาลี C3/F2 พิมพ์ แก้เป็นสามตัว แล้ว Recorded(3) ที่มาลี C4/F3 ผู้พูดยัง 2 ส่วน CLI ควบคุมได้ผู้พูด 3 มาลี 4 | G17 จุดรับรองบริบทใน lib.rs Change::candidate และ validate ไม่มี S สำหรับ Focus การแก้ภายหลังเชื่อตาม focus ที่ commit แล้ว |
+| ใน Turn ก่อน prepare เปลี่ยน concept และ frame ทั้ง candidates[0] กับ chosen พร้อมกัน คง RAW | ผมชอบชา เปลี่ยน tea→coffee และ ผมมีแมว เปลี่ยน cat→dog ได้ validate Some ทั้งคู่ ขณะที่ ผมมีแมวสองตัว เปลี่ยน cat→dog ถูกปฏิเสธ | G18 ใน interpret.rs SelectedPath::matches การประกอบทางเดียวเชื่อ concept ที่ส่งมาเมื่อไม่มี R ทดลองถึง validate ไม่ commit สองค่านี้ |
+| ตัด alternatives ของ นะครับ ที่เทียบเท่าออกทั้งสองสำเนา | ยอมรับเมื่อทางหลักยังตรง การเทียบ M ไม่เทียบ alternatives หรือ fact_turn โดยตรง บาง Change ตรวจ fact_turn ภายหลัง | สูญรายละเอียดทางรองได้ในการจำลอง ไม่พบผลความหมายต่างในคู่เทียบเท่านี้ |
+| เพิ่มทรัพยากรเฉพาะ harness แยกกัน `ชา object other drink` และ `แมว noun kitten animal` | ผมชอบชา และ ผมมีแมวสองตัว เดิม Ambiguous ไม่มี chosen มีสอง candidate ตัดให้เหลือหนึ่ง บังคับ Selected, chosen และ Understood ก่อน prepare ได้ validate Some ทั้งคู่ แม้ Report มี R | G19 การตรวจคำที่เลือกถูกต้องไม่ยืนยันว่าไม่มีทางแข่ง การเลือกเทียมต้องเปลี่ยนผล resolve ภายในหลายฟิลด์ |
+| เปลี่ยนเฉพาะ Pending.question เป็นข้อความอื่นหลัง prepare คำตอบชื่อ | validate Some เมื่อ words และชนิดยังเดิม Pending::live ตรวจ session, F/C, RAW ของ words และ Label แต่ไม่เปรียบเทียบข้อความที่ส่งซ้ำในกลุ่มนี้ | G20 ไม่พบการเลือกชื่ออื่นจากการเปลี่ยนข้อความอย่างเดียว การส่งจริงใช้คำถามที่สร้างและเก็บในขั้นเดียวกัน |
+| สร้าง Turn และข้อเสนอใหม่ครบชุดจาก ผมมีหมาสองตัว บน snapshot เดิม | ยอมรับตามข้อความใหม่ การแทนที่ทุกส่วนรวมต้นทางขาดหลักฐานภายนอกอิสระให้เทียบ | ไม่ถือเป็นการพิสูจน์ว่า RAW เดิมถูกเปลี่ยนได้จาก CLI และไม่อ้างว่าการ replay ป้องกันการแทนที่ทั้งระบบ |
+
+ข้อสรุป G13 แยกการขาดหลักฐานที่จำเป็นออกจากการได้รับหลักฐานที่ดูสอดคล้องกันแต่ไม่ครบ ใน C ไม่มีการเพิ่ม R หรือ X ให้ทางใด หลักฐานเดิม R5/R5.1 เช่น completeness_replay_outside_scope, intent_validation_replays_competing_paths และ dispute_rejects_coordinated_owner_concept_and_target_changes ยังอยู่ครบ
+
+### 5. วิธีวัดและข้อจำกัดทางสถิติ
+
+- เครื่อง Mac Apple M4 arm64, 10 logical CPU, RAM 16 GiB, macOS 27.3 (26C62), rustc 1.98.0 (88d9e12ae), LLVM 22.1.8, Cargo 1.98.0, aarch64-apple-darwin, edition 2024 ใช้ release ตาม Cargo.toml ปริยาย ไม่มีการตั้ง RUSTFLAGS หรือ CARGO_PROFILE_* ที่ตรวจพบ ไม่ตั้ง affinity ไม่ควบคุมความถี่ CPU ภาระเบื้องหลัง อุณหภูมิ หรือ cache
+- คลังปริยาย thai.txt 202 แถว 6,478 ไบต์ knowledge.txt 29 แถว 1,067 ไบต์ ไม่ใช้คลังเสริมในค่าประสิทธิภาพ ทรัพยากรที่จำลองคำซ้ำอยู่เฉพาะการทดสอบ §4
+- ใช้ rustc --edition=2024 -C opt-level=3 สำหรับ harness ชั่วคราวภายนอก ชุดหลัก link release rlib ผ่าน --extern ใช้ std::time::Instant และ std::hint::black_box เริ่มจับก่อนเรียก turn และหยุดเมื่อได้ Turn รวม commit และ callback สำเร็จในหน่วยความจำ ไม่รวมการสร้าง session, setup, การตรวจผลและการ drop ของ Turn ที่คืนมา สร้าง Session ใหม่ทุกตัวอย่าง ใช้ Engine เดิมภายใน process ยกเว้นแถวสร้าง Engine
+- ตารางหลักวัดตามลำดับแถวใน 3 process แต่ละครั้งอุ่น 100 และเก็บ 1,000 ตัวอย่างต่อแถว ตรวจ status, plan, ΔF และ C ทุกครั้ง ตรวจไม่มี chosen ในกรณีไม่ Understood แถว L ตรวจจำนวนกุญแจก่อนวัด ค่า P50/P95/P99 ตามอันดับ 500/950/990 หลังเรียง แยกราย process ไม่เฉลี่ย percentile ไม่ตัด outlier P99 มีเพียง 10 ตัวอย่างที่อยู่เหนืออันดับนั้นต่อชุด ไม่รับรองหางแจกแจงหรือ SLA
+- ชุดแยกขั้นเรียกซอร์สเดิมผ่าน include! ใน harness ที่คอมไพล์แยก ไม่แก้ไฟล์โครงการและไม่แทรกจุดจับเวลาใน Runtime เรียกเมธอดจริงบน input และ snapshot ที่เตรียมเหมือนกัน ตรวจ chosen, reports และ trace เทียบ analyze และเทียบแผนกับคำตอบจาก turn เวลาส่วนย่อยมีผลจาก codegen, ลำดับการเรียก, allocator และ cache จึงห้ามบวก percentile หรือหักลบเพื่อสรุปเวลาแฝง
+- ไม่มีการใช้เวลา build เป็นเวลา Runtime ไม่ได้ติดตั้งเครื่องมือ เปิด telemetry หรือเก็บบทสนทนาของผู้ใช้ การทดสอบเป็น Public Development เพื่อวัดงานวิศวกรรม ไม่ใช่ Formal Benchmark ด้านความแม่นยำ
+
+### 6. Workload และผลเวลา
+
+**ตารางหลัก หน่วย ns ต่อการเรียก แต่ละช่องเป็น P50/P95/P99** คอลัมน์สถานะแสดงจำนวน Turn ทั้ง session รวม setup · จำนวนกุญแจก่อน→หลัง · F ก่อน→หลัง เวลาวัดเฉพาะรอบสุดท้าย ไม่รวม setup
+
+ชุดชื่อคือ ผมชื่อ«ต้น» → ผมไม่ได้ชื่อ«ต้น» → ผมชื่อ«ดิน» ชุดเพื่อนคือ เพื่อนผมชื่อ«หยก» → เพื่อนผมชื่อ«แพร» → เขาชอบชา ชุดสัตว์คือ ผมมีแมวสองตัว → หมาอีกสามตัว ส่วน H2 ใช้ ผมมีสัตว์หนึ่งตัว → ผมมีวาฬสองตัว → ผมมีสัตว์กับวาฬอะไรมากกว่า แถว L เตรียม `ผมชอบ«x0»` ถึง x(N−1) ทีละกุญแจ ใช้ `ผมชอบอะไรบ้าง` หรือ `ผมชอบชา` ใน session แยกที่ N เท่ากัน
+
+| กลุ่ม | ข้อความและผล | รอบ · keys · F | ชุด 1 | ชุด 2 | ชุด 3 |
+|---|---|---|---|---|---|
+| Engine | Engine::default สร้างคลังใหม่พร้อม Engine | — | 46833/86291/88291 | 36209/45541/47958 | 39291/39958/42084 |
+| A | สวัสดีครับ → Greet | 1 · 0→0 · 0→0 | 1083/1125/1125 | 1000/1042/1084 | 1042/1125/1125 |
+| B1 | ผมมีแมวสองตัว → Recorded(2) | 1 · 0→1 · 0→1 | 3333/3417/3459 | 3125/3500/4416 | 3333/3417/3459 |
+| B2 | ผมชอบชา → Describe | 1 · 0→1 · 0→1 | 2375/2458/2459 | 2125/3000/3125 | 2375/2417/2500 |
+| C1 | ชุดชื่อ → ผมชื่ออะไร → Retrieved | 4 · 1→1 · 3→3 | 1916/2042/2500 | 1791/1959/2042 | 1917/2042/2459 |
+| C2 | ชุดชื่อ → ผมชื่อเดิมอะไร → PreviousNameDisputed | 4 · 1→1 · 3→3 | 1334/1417/1500 | 1333/1459/1541 | 1458/1542/1583 |
+| D1 | B1 → ผมไม่มีแมวสองตัว → Dispute | 2 · 1→1 · 1→2 | 4167/4625/4667 | 4166/4583/4625 | 4584/4709/4791 |
+| D2 | B1 → แก้เป็นสามตัว → Recorded(3) | 2 · 1→1 · 1→2 | 2625/2875/2917 | 2625/3250/3667 | 2833/2917/3542 |
+| D3 | B1 แล้ว D1 → สามตัว → Recorded(3) | 3 · 1→1 · 2→3 | 2333/2584/3250 | 2292/2542/3125 | 2500/2583/2625 |
+| E1 | ผมชื่อผา → Partial / Prompt(Name) | 1 · 0→0 · 0→0 | 1167/1250/1292 | 1125/1250/1333 | 1209/1292/1292 |
+| E2 | E1 → ใช่ครับ → Named | 2 · 0→1 · 0→1 | 1917/2125/2125 | 1875/2083/2166 | 2042/2125/2167 |
+| F1 | วันนี้เหนื่อยมากเลยอะ → มาลีครับ → Describe | 2 · 0→1 · 0→1 | 4459/4958/5041 | 4417/4834/4917 | 4875/5042/6000 |
+| F2 | ชุดเพื่อน → หยก → Describe | 4 · 2→3 · 2→3 | 4042/4500/5625 | 3958/4375/5375 | 4375/4500/4625 |
+| G | แมวเป็นสัตว์ไหม → Entailed | 1 · 0→0 · 0→0 | 2583/2834/2875 | 2750/3209/3625 | 2834/2917/2959 |
+| H1 | ชุดสัตว์ → รวมกี่ตัว → Entailed (5) | 3 · 2→2 · 2→2 | 3875/4292/4333 | 3792/4167/4334 | 4250/4375/4417 |
+| H2 | สัตว์ 1 วาฬ 2 → เปรียบเทียบ → Conflict | 3 · 2→2 · 2→2 | 3917/4333/4375 | 3875/5250/7584 | 4250/4333/5208 |
+| H3 | ชุดสัตว์แล้วรวมกี่ตัว → รู้ได้ไง → Explain | 4 · 2→2 · 2→2 | 1334/1500/1542 | 1250/1417/1791 | 1417/1500/1500 |
+| I1 | ผมรู้สึกไม่ค่อยดี → Partial / AskMissing | 1 · 0→0 · 0→0 | 3459/3834/3875 | 3375/4500/4791 | 3708/3792/3834 |
+| I2 | ดีครับ → Unsupported / Decline | 1 · 0→0 · 0→0 | 875/958/959 | 833/916/917 | 917/959/1000 |
+| J | ผมมีแมวสองตัวนะคะ → Ambiguous / Clarify | 1 · 0→0 · 0→0 | 2250/2500/2542 | 2166/2416/2417 | 2458/2500/2542 |
+| K1 | ก 342 ตัว → limit.input_bytes / Retry | 1 · 0→0 · 0→0 | 208/209/250 | 208/209/250 | 208/209/250 |
+| K2 | ครับ 80 คำติดกัน → limit.search / Retry | 1 · 0→0 · 0→0 | 1052167/1082917/1107625 | 1055416/1091875/1124250 | 1080833/1107709/1125375 |
+| L-read | Unknown | 1 · 0→0 · 0→0 | 2000/2542/2625 | 1916/1959/2000 | 2000/2084/2167 |
+| L-add | Describe | 1 · 0→1 · 0→1 | 2208/2291/2292 | 2125/2167/2250 | 2208/2291/2334 |
+| L-read | Retrieved | 65 · 64→64 · 64→64 | 14417/14667/17500 | 14209/14542/16750 | 14416/14625/16625 |
+| L-add | Describe | 65 · 64→65 · 64→65 | 2500/2625/3125 | 2459/2542/2709 | 2500/2583/2708 |
+| L-read | Retrieved | 193 · 192→192 · 192→192 | 37209/38250/43167 | 37417/40500/86666 | 37541/38333/43833 |
+| L-add | Describe | 193 · 192→193 · 192→193 | 2625/2709/3167 | 2583/2667/3000 | 2625/2709/2833 |
+| L-read | Retrieved | 256 · 255→255 · 255→255 | 48625/51417/59667 | 48083/49250/55959 | 48208/50375/56667 |
+| L-add | Describe | 256 · 255→256 · 255→256 | 2625/2750/3042 | 2625/2709/2833 | 2625/2750/2834 |
+| L-read | Retrieved | 257 · 256→256 · 256→256 | 48584/51000/56917 | 48625/49250/53667 | 48708/49959/55750 |
+| L-add | limit.capacity / Retry | 257 · 256→256 · 256→256 | 1292/1334/1541 | 1250/1334/1584 | 1292/1375/1583 |
+
+แยก L-read ว่างที่ได้ Unknown จากกรณีคืน N รายงาน งานเดียวกันเมื่อ N=64 ใช้ memory_steps 65 และเมื่อ N=256 ใช้ 257 รวมการสร้างคำตอบตามจำนวนรายการ ส่วน L-add ที่เต็มเป็น Incomplete แม้มี candidate ใน Debug จึงไม่นำเวลาไปตีความเป็นความเร็วเขียนสำเร็จ K2 ยาว 960 ไบต์ มี 160 edges ใช้ scan_steps 719 และ steps ครบ 1,024 ใช้เวลาประมาณ 1.05–1.08 ms ที่ P50 แม้ไม่มีการเขียน ต่างจาก K1 ที่หยุดก่อน scan
+
+#### แยกขั้นภายในด้วยการเรียกเมธอดเดิม
+
+ชุดแยกขั้นอุ่น 100 และเก็บ 1,000 ครั้งต่อช่อง หน่วย ns รูปแบบ P50/P95/P99 ค่าควบคุมจับเวลากับ black_box จำนวนเต็ม 41/42/42 จึงไม่ตีความ 0 หรือค่าระดับหนึ่ง tick ว่าไม่มีต้นทุน `Lexicon::load("")` ได้ 42667/75834/91875 ส่วน `Knowledge::load` บน lexicon ที่สร้างไว้แล้วได้ 5375/5583/5625 ทั้งคู่ประมวลผลข้อมูลฝัง ไม่ได้เปิดไฟล์ทุก turn
+
+| กรณี | analyze รวม | scan | referent_edge | resolve | consult | reason | prepare | validate | realize |
+|---|---|---|---|---|---|---|---|---|---|
+| B1 | 1375/1584/1625 | 375/416/417 | 0/42/42 | 792/834/875 | 84/125/125 | 0/42/42 | 375/417/459 | 1125/1167/1209 | 125/167/167 |
+| B2 | 959/1041/1042 | 167/209/209 | 0/42/42 | 583/625/666 | 125/125/125 | 0/42/42 | 250/250/292 | 542/584/625 | 208/209/250 |
+| C1 | 917/959/1000 | 292/334/334 | 0/42/42 | 459/500/542 | 83/125/125 | 0/42/42 | 208/209/250 | 417/459/459 | 41/42/42 |
+| D1 | 2167/2209/2250 | 416/459/459 | 0/42/42 | 834/917/958 | 83/125/125 | 0/42/42 | 375/375/417 | 1167/1292/1333 | 0/42/42 |
+| E2 | 958/1042/1042 | 167/209/209 | 0/42/42 | 541/583/584 | 83/84/125 | 0/42/42 | 167/208/209 | 458/500/500 | 41/42/42 |
+| F1 | 1625/1708/1709 | 208/250/250 | 42/84/84 | 917/959/1000 | 125/167/167 | 0/42/42 | 292/333/334 | 2166/2250/2291 | 125/125/166 |
+| F2 | 1292/1625/1709 | 41/42/42 | 250/250/292 | 500/542/542 | 166/167/208 | 0/42/42 | 208/250/250 | 1833/1917/1958 | 250/250/250 |
+| F32 | 4208/4292/4333 | 42/84/84 | 2125/2208/2209 | 500/583/584 | 208/209/209 | 0/42/42 | 209/250/250 | 5709/5833/5875 | 166/167/167 |
+| H1 | 3500/3583/3625 | 208/209/250 | 0/42/42 | 625/667/709 | 83/84/84 | 2458/2500/2542 | 0/42/42 | 41/42/42 | 83/84/125 |
+
+F32 เพิ่มเพื่อน 32 คนด้วย `เพื่อนผมชื่อ«Name0»` ถึง Name31 ถามผู้ประสบแบบ F1 แล้วตอบ «Name9» ในรอบ 34 ก่อนตอบมี 32 กุญแจ หลังตอบมี State เพิ่มหนึ่ง ใช้ memory_steps 98 ใน analyze แรก ส่วน F1 ใช้ 7 และ F2 ใช้ 9 การอ่านบริบทกระจายอยู่ใน referent_edge, resolve และ consult จึงไม่มีเวลา context ทั้งหมดที่แยกอิสระจากขั้นอื่น ค่า reason ของกรณีไม่มี Inquiry เป็นการเรียกที่ออกทันที H1 มี trace 11 และรวมการคิดเลขใน reason
+
+#### RAW re-scan และ referential replay
+
+วัดเพิ่มด้วย harness แยกอีกสาม process อุ่น 100 และเก็บ 1,000 ครั้งต่อช่องต่อ process แสดง **ตรวจซ้ำ · capture · validate** แต่ละส่วนเป็น ns P50/P95/P99 ตัวแรกเป็นการเรียก scan ครั้งที่สองบน Turn ใหม่ที่กำหนดงบเดิมแล้วตรวจดัชนีที่เลือกหลังจับเวลา หรือกรณี F เป็นการเรียก analyze ครั้งที่สองบน snapshot เดิมแล้วเทียบ chosen, evidence, intents และ identities หลังจับเวลา ตัวกลางคือ SelectedPath::capture รวมการ clone หลักฐาน ตัวท้ายคือ Session::validate จริงรับ delta ที่เตรียมไว้แล้ว รวมทั้งการตรวจซ้ำภายใน ไม่ commit ในการจับเวลานี้
+
+| กรณี | ขอบเลือก/ทั้งหมด | ชุด 1 | ชุด 2 | ชุด 3 |
+|---|---|---|---|---|
+| B1 | 5/5 | 1083/1542/1833 · 667/1000/1166 · 3167/4459/5333 | 500/625/666 · 334/417/417 · 1833/2125/2208 | 333/417/417 · 209/291/292 · 1167/1375/1417 |
+| D1 | 6/6 | 1000/1167/1333 · 584/667/792 · 2958/3458/4417 | 583/625/667 · 375/417/458 · 2042/2209/2250 | 375/500/583 · 250/333/375 · 1417/1792/2000 |
+| D2 | 3/5 | 958/1042/1084 · 416/500/542 · 2458/2625/2667 | 459/500/542 · 208/250/250 · 1292/1417/1458 | 375/417/500 · 166/167/209 · 916/1084/1334 |
+| D3 | 2/2 | 333/375/375 · 250/334/375 · 1750/1834/1875 | 167/209/209 · 166/167/208 · 1083/1125/1167 | 125/167/167 · 125/125/167 · 709/792/1000 |
+| Deny | 4/6 | 875/1041/1084 · 375/458/500 · 2334/2791/2833 | 542/584/625 · 208/250/250 · 1584/1667/1708 | 417/459/500 · 167/208/209 · 1125/1167/1208 |
+| Cont | 4/5 | 625/667/708 · 334/417/417 · 1667/1750/1875 | 375/417/417 · 208/209/250 · 1084/1167/1167 | 292/334/334 · 167/208/209 · 792/834/875 |
+| F1 | 2/4 | 3000/3208/3292 · 375/417/458 · 4000/4209/4375 | 2042/2209/2291 · 209/250/250 · 2834/3042/3125 | 1625/1750/1833 · 208/250/250 · 2167/2375/2417 |
+| F2 | 1/1 | 1875/2083/2125 · 208/209/250 · 2708/3000/3084 | 1458/1542/1583 · 125/167/167 · 2208/2292/2334 | 1250/1417/1708 · 125/167/167 · 1792/2042/2542 |
+
+Deny ใช้สองรอบแรกของชุดชื่อ Cont ใช้สองรอบของชุดสัตว์ ความผันผวนเห็นชัดใน B1 ที่ validate มี P50 3167, 1833 และ 1167 ns จึงไม่แปลส่วนต่างเป็นผลจากโค้ด ค่า scan/analyze ซ้ำเป็นการวัดเมธอดแยกจาก validate ไม่ใช่เวลาเฉพาะบรรทัดใน matches การวัดภายใน call เดียวจริงต้องขออนุมัติก่อนเพิ่มจุดจับเวลาตาม §12
+
+#### CLI และการเริ่ม process
+
+ใช้ Python มาตรฐาน perf_counter_ns ส่ง `สวัสดีครับ` ผ่าน pipe ให้ release CLI ตรวจคำตอบบรรทัดแรกตรงทุกครั้ง วัด process ใหม่ 20 ครั้งอุ่นแล้ว 1,000 process ครั้งละหนึ่ง turn จับตั้งแต่ก่อน Popen ถึงอ่านคำตอบแรกได้ ไม่รวมรอ process จบ ส่วน warm ใช้ process แยกต่อโหมด 1,100 turn ใน session เดียว ตัด 100 รอบแรกออก F คง 0 ไม่มีเวลารอผู้ใช้
+
+| ระยะ | P50 ns | P95 ns | P99 ns |
+|---|---:|---:|---:|
+| process ใหม่ถึงคำตอบแรก รวม spawn, loader, init, turn และ pipe | 1624167 | 1829459 | 1952250 |
+| warm ปิด Debug ถึงบรรทัดตอบ | 8500 | 9416 | 11291 |
+| warm เปิด Debug ถึงบรรทัดตอบ | 9458 | 11500 | 13833 |
+| warm เปิด Debug จนอ่านจบ Turn ทั้งก้อน | 98584 | 111083 | 119875 |
+
+process ใหม่ยังใช้ OS cache ได้ ไม่ใช่การบูตเครื่องเย็น การอ่าน Debug รวมการจัดรูป การส่งผ่าน pipe และการอ่านทีละบรรทัดฝั่งผู้วัด (รอบสุดท้าย 4,495 ไบต์เฉพาะ Debug) ไม่วัดความเร็วการวาดจอ Terminal หรือ syscall ล้วน
+
+### 7. หน่วยความจำจริง
+
+ใช้ `/usr/bin/time -l` ของ macOS วัด maximum resident set size ของ executable ชุดหลักที่ link release rlib แปลงไบต์เป็น KiB หาร 1,024 แยก process ต่อกรณี รอบแรกอุ่น 1 ครั้งแล้ววัด 30 process ต่อแถว P50 อันดับ 15 และ P95 อันดับ 29 ไม่รายงาน P99 จาก 30 ตัวอย่างเพราะจะเท่ากับค่าสูงสุด
+
+| สถานะก่อนจบ process | ต่ำสุด | P50 | P95 | สูงสุด (KiB) |
+|---|---:|---:|---:|---:|
+| Session ว่าง ยังไม่สร้าง Engine | 1648 | 1648 | 1648 | 1648 |
+| Engine และ Session ว่าง | 2192 | 2224 | 2224 | 2240 |
+| 64 current | 2624 | 2640 | 2688 | 2704 |
+| 192 current | 2704 | 2736 | 2752 | 2752 |
+| 255 current | 2720 | 2736 | 2768 | 2800 |
+| 256 current | 2720 | 2752 | 2768 | 2768 |
+| 256 current + 256 previous | 2752 | 2800 | 2848 | 2848 |
+| 256 current แล้วอ่าน 256 รายงาน | 2832 | 2864 | 2880 | 2880 |
+| 256 คู่แล้ว reset | 2752 | 2800 | 2832 | 2832 |
+| 32 ชื่อและ Pending ผู้ประสบ | 2560 | 2608 | 2656 | 2672 |
+| 32 ชื่อแล้วตอบและ replay | 2608 | 2640 | 2688 | 2704 |
+| รวมยอดพร้อม PublishedProof | 2448 | 2464 | 2496 | 2496 |
+| K2 มี 160 edges และ 0 candidates | 2736 | 2752 | 2800 | 2800 |
+
+แถว current ใช้ setup ของ L แถวที่มี previous ใช้ ไม่ชอบ แล้ว ชอบ ต่อป้ายเดียวกันรวม 512 รอบ ตรวจผ่าน memory() ครบ 256 คู่ แถว reset ตรวจเหลือศูนย์กุญแจ แถว Pending ตรวจ choices 32 รายการ F32 มี identity_context ชั่วคราวและหลักฐานสำหรับ replay แถวรวมยอด H1 ตรวจ total=5 และ trace 11 ในชุดหลัก เมื่อเผยแพร่มีสำเนาอีกชุดใน session
+
+RSS รวม code, stack, heap, allocator และงานของ harness ทั้ง process ช่วงเริ่มใช้ Engine และช่วงประมวลผลจริงอาจแตะหน้าหน่วยความจำต่างกัน ไม่แปลงผลต่างเป็นขนาดต่อกุญแจหรือขนาดของ clone ไม่มีตัวนับแยก heap ต่อ Candidate หรือ Proof การจับเวลา capture ใน §6 วัดต้นทุนสร้างสำเนา แต่ไม่ได้ระบุจำนวนไบต์ Peak RSS เป็นค่าสูงสุดตลอด process จึงไม่ใช้สรุปว่า reset แล้วหน่วยความจำยังค้างหรือเกิด leak
+
+### 8. Budget Accounting
+
+ค่าจาก Engine::with_knowledge และจุดตรวจจริง ใช้ค่า default ในตารางเวลา ไม่มีการลดเพดานเพื่อให้เวลาเร็วขึ้น งบขั้นวิเคราะห์ที่เกินให้ Incomplete/Retry ไม่คืน chosen หรือเขียน Fact ผลด้านขวาที่ต่างจากนี้ระบุแยก
+
+| ชนิดและค่า | จุดคิดและหน่วยงาน | เส้นทาง/ผลเมื่อเกิน | ต้นทุนที่ไม่ครอบคลุม |
+|---|---|---|---|
+| input 1,024 ไบต์ | analyze ตรวจ input.len() | ทุกทาง limit.input_bytes | stdin และการสร้าง String ก่อนตรวจ |
+| scan 4,096 | scan_step ที่ scan, open_slots, referent_edge, check_referent_force นับตำแหน่ง อักขระที่ลองและการตรวจท้ายคำ | ทางคำและการอ้างชื่อ limit.scan | การเทียบสตริง sort, trim, clone และการเดินคอลเลกชันบางส่วน |
+| evidence 512 | edge_slot และตรวจ len ตอนเพิ่ม Label นับขอบรวมทุกความหมาย | limit.edges | ขนาด surface, ชุดดัชนีทางอ่านและสำเนา |
+| variations 64 และ elongation 0–6 | scan นับทุกขอบ non-Direct และอักขระที่ยืดจากฐาน | limit.variations / limit.elongation | ไม่วัดจำนวนไบต์ที่คัดลอก |
+| ป้ายและจำนวน | scan จำกัด Quoted ภายใน 128 ไบต์ open_slots จำกัด 32 scalar ตัวเลขยาวสุดใช้ checked u32 | ไม่สร้างขอบนั้นเมื่อผิดขอบเขต ไม่แปลเลขล้นเป็นช่องว่าง | ชื่อที่มีรายงานใน referent_edge ใช้เกณฑ์ของตน |
+| search 1,024 | Search::walk(false) หนึ่งต่อ pop รวมทางเริ่ม | limit.search | clone ทางก่อน push และงานภายใน compose |
+| partial 2,048 | walk(true) ต่อ pop และ inspect_path, ungrounded_label ต่อการเรียก | limit.partial | งานหาขอบ/ช่องว่างภายในทาง |
+| expansion 256 | charge_candidate ก่อนรวม candidate, PartialReading, clause_pair คิด 2 และ independent_question คิด 3 เมื่อถึงจุดตรวจ | limit.expansion | จำนวนข้อมูลในแต่ละกรอบ |
+| grouping 2,048 | Work::compare ใน group_equivalent และ competing_fragments ต่อการเทียบ | limit.group | ต้นทุนเทียบรายการภายในแต่ละครั้ง |
+| clauses 16 คู่ และ offers 16 | clause_pair, independent_question และ offer ตรวจ len | limit.clauses / limit.offers | การคัดลอกทางและข้อความถาม |
+| memory 1,024 | memory_step ใน compose, consult, identity_context, exact_owners, resolve_identity, reason, quantities, amount และทางบริบท | กุญแจที่ตรวจ การเทียบป้าย/อักขระและแถวที่ค้น limit.memory | ไม่คิดทุก get ใน prepare, validate และ commit |
+| identity 32 ชื่อและ 32 ผู้ตรง | identity_context ก่อนเพิ่มชื่อ และ resolve_identity หลังสร้างชุดต่อป้าย | limit.people เมื่อเกิน แยกจากทะเบียน people | การรวบรวมผู้ตรงก่อนตรวจขนาดและการคัดลอก choices |
+| capacity 256+256 | consult ตรวจจำนวนกุญแจ facts รวม และ unquantified แยก ตรวจซ้ำตาม Change ใน matches | limit.capacity / limit.mentions เมื่อเพิ่มรายการใหม่ current กับ previous อย่างละหนึ่งต่อกุญแจ | ขนาดของค่าแต่ละชนิด ไม่พบเพดานแยกสำหรับทะเบียน people |
+| retrieval 4,096 และ traversal 8,192 | lookup และ check_types อ่านชนิด/โหนด/นโยบาย family, separate, inventory_topic คิดขอบที่เดินซ้ำ | limit.knowledge / limit.graph | การค้นป้ายคำตอบและงานภายใน set/map |
+| rules 4,096 | check_types และ Reasoner::rule ตอนจำแนก เปรียบเทียบ ตรวจ consistency และคำนวณ | limit.rules | ไม่ใช่จำนวนคำสั่ง CPU หรือทุกเงื่อนไข Rust |
+| evidence ด้านเหตุผล 1,024, conclusions 1,024, trace 2,048 | proof แยกหลักฐานจากข้อสรุปก่อนคิด trace, note คิด conclusions, reason คิด trace เมื่อทวน | limit.reason_evidence / limit.conclusions / limit.trace | ขนาดข้อความและการ clone trace |
+| เลขและรุ่น | inventory บวก u32, aggregate_bound บวก u64 แบบ checked, validate ป้องกัน C/F ล้น | ยอดล้นคืนข้อจำกัด ขอบล่างล้น limit.minimum รุ่นล้นปฏิเสธตามชนิด change | ไม่ใช่เพดานทรัพยากรระบบ |
+| อายุและขนาดเผยแพร่ | turn_with_output เก็บ Pending หนึ่งรอบถัดไปและ PublishedProof ล่าสุดหนึ่งชุด trace ≤256, findings+limitations ≤128 | เกินขนาดไม่เก็บย้อนหลัง ถามไม่ระบุยอดได้รอบติดกัน ระบุยอดตรงได้สามรอบ | เวลา format, write, flush และ Debug |
+| โหลดคลัง | Knowledge::load จำกัด 128 ไบต์ต่อฟิลด์ ตรวจหน่วย อ้างอิงและวงจร Lexicon::load ตรวจ schema และ alias | คืน Err เมื่อทรัพยากรผิด ไม่มีเพดานแถวเสริมรวมในตัวนับรอบ | ค่าเริ่มต้นของ Engine และการสร้าง Trie |
+| งานตรวจซ้ำ | matches สร้าง Turn ใหม่สำหรับ S/M ใช้ scan/edges เดิมเมื่อ R ส่วน X ใช้ analyze ด้วย engine เดิมอีกครั้ง | ตรวจไม่ผ่านคืน false → validate ปฏิเสธ → Retry ไม่ใช่การส่ง Incomplete ของ Turn ย่อย | ไม่มีการบวก counter ของ Turn ย่อยกลับเข้า Turn แรก รวมถึงการเทียบผลและสร้างสำเนา |
+
+**ตรวจไม่รับผลจากทางที่ค้นยังไม่ครบ** นอกตารางเวลา ทดลอง with_budget(8) เฉพาะชุดควบคุม J ที่ปกติใช้ 9 steps พบ candidate 2 ตัวแล้วแต่ยัง Incomplete, chosen=None, F0 ขณะที่เดินครบได้ Ambiguous อีกชุดแนะนำเพื่อน 33 คนผ่านคำบอกชื่อกำกับแล้วส่ง เหนื่อยมาก ได้ limit.people, Retry, ไม่มี Pending และ F คง 33 ตัวนับที่เห็นใน Debug อธิบายงานเฉพาะจุด ไม่จำกัด wall time, RSS หรือจำนวนคำสั่งจริง
+
+### 9. RAW Input และข้อสังเกต Owner ของ B
+
+**กรณีใหม่** หน้าจอที่ Owner รายงานแสดง `ผมชื่อเดิมอะไร` แต่ Debug มี `ชื่อ ผมชื่อเดิมอะไร` ได้ Unsupported และ F 0→0 ต่างกันที่คำนำหน้า `ชื่อ ` 13 ไบต์ UTF-8 ตรวจ release CLI ด้วย pipe แยก session เปิด /debug และเทียบ input หลังถอด Unicode escape รวมทั้ง surface กับช่วงไบต์ที่ตัดจากข้อมูลส่งจริง
+
+| ค่าส่งผ่าน pipe | ไบต์ | ผลและ F |
+|---|---:|---|
+| ผมชื่อเดิมอะไร | 42 | Understood / NoPreviousName 0→0 |
+| ชื่อ ผมชื่อเดิมอะไร | 55 | Unsupported / Decline 0→0 |
+| ใช่คับ / ใช่คคับ | 18 / 21 | ทั้งคู่ Unsupported เมื่อไม่มี Pending 0→0 |
+| เพื่อนผมอีกคนชื่อต้น / เพพื่อนผมอีกคนชื่อต้น | 60 / 63 | ทั้งคู่ Partial 0→0 |
+| หมายถึงเพื่อน / เหมายถึงเพื่อน | 39 / 42 | ทั้งคู่ Unsupported 0→0 |
+
+ทั้ง 8 ค่าถึง Turn.input ตรงตามที่ส่ง คำนำหน้ามีไบต์ `e0 b8 8a e0 b8 b7 e0 b9 88 e0 b8 ad 20` ทำซ้ำ **ผลจาก RAW ที่มีคำนำหน้า** ได้ แต่ยังทำซ้ำ **การเกิดคำนำหน้าเอง** ไม่ได้ ใน main.rs stdin.lock → run → BufRead::lines เอา LF หรือ CRLF ออก trim ใช้เลือกคำสั่งและบรรทัดว่างแบบโต้ตอบเท่านั้น ส่ง &line เดิมเข้า turn_with_output โดยตรง ส่วน Engine::turn เป็น wrapper ของทางเดียวกัน analyze ส่ง input.into() เข้า Turn::new ก่อน scan ไม่พบทางในซอร์สที่ต่อคำจากรอบก่อนหรือเติมตัวอักษรก่อนเข้า Engine
+
+ควบคุมเพิ่ม 16 แบบจาก LF/CRLF × 2/๒ × ว่าง/U+0020/TAB/NBSP ที่ต้นบรรทัด ระหว่างหมากับเลข และท้ายบรรทัดของ มาลีมีหมา2ตัว ได้ Recorded(2) ทุกแบบ ชุดเดิม whitespace_matrix_preserves_raw_edges_and_cli_debug ผ่านด้วย **Whitespace NOT REPRODUCED** สาเหตุ RAW ที่ Owner พบยังไม่ทราบ ขาดภาพกับไบต์ stdin และ Debug ของเหตุการณ์เดียวกัน ไม่ระบุว่าเกิดจาก IME, Terminal, ผู้ป้อน หรือ Engine และไม่เพิ่มการลบคำซ้ำ
+
+**ข้อพิจารณาสำหรับ D** ทำซ้ำ `ผมชื่อ«ภู»` → `ผมชื่อ«ฟ้า»` → `ผมไม่ได้ชื่อ«ฟ้า»` → `ผมชื่อเดิมอะไร` ได้ “ในรายงานก่อนหน้า คุณเคยบอกว่าคุณชื่อ ฟ้า ครับ” ถามปัจจุบันได้ชื่อยังไม่ชัดเจน ตรงกับข้อสังเกต Owner และนโยบายที่ Dot ตรวจ
+
+| มิติ | ความหมายในตัวอย่าง |
+|---|---|
+| Report Version | store ครั้งที่สามย้ายรายงาน ฟ้า ที่ใช้ได้ไป previous ส่วน current เป็น ฟ้า ที่ถูกพัก |
+| Previous Distinct Value | ถ้าถามหาป้ายก่อนหน้าที่ต่างจาก ฟ้า จะต้องใช้ ภู ซึ่งหลุดจากสองช่องแล้ว ไม่สามารถกู้จาก Entry นี้ได้ |
+| Temporal Scope | กุญแจชื่อใช้ Present ทั้งสองช่อง การเปลี่ยนรุ่นไม่แปลว่า Time::Past |
+| Knowledge Status | current เป็น Disputed(3) ส่วน previous เป็น Usable ของรายงานรอบ 2 การทวนรายงานไม่ยืนยันชื่อจริง และ Historical ของ State เป็นอีกสถานะหนึ่ง |
+
+ก่อน D ให้ Owner ตัดสินว่าจะถามถึงรุ่นรายงานหรือชื่อที่ต่างกัน และยอมรับการตอบว่าไม่มีข้อมูลที่เก็บพอในกรณีใด C ไม่เปลี่ยนนโยบายหรือเพิ่มประวัติ
+
+### 10. Foundation Gap Register ฉบับทบทวนหลัง C
+
+ให้อ่านคู่กับรายละเอียดและชุดทำซ้ำเดิมใน A §9 และผลทดลอง C §4 ระดับ P เป็นการจัดลำดับงานในขอบเขตที่พิสูจน์ได้ VERIFIED ระบุสิ่งที่ทำซ้ำได้เท่านั้น ผลกระทบต่อผู้ใช้จากการเปลี่ยนข้อมูล private ยังเป็นข้อสมมติ ไม่พบ P0 หรือ P1 ใหม่จาก API ปกติที่ทดสอบ การจัดระดับและข้อเสนอแก้ใหม่รอ Owner พิจารณา
+
+| ID | ระดับและสถานะหลักฐาน | ผลตรวจและสิ่งที่ต้องตัดสิน |
+|---|---|---|
+| G01 | P1 VERIFIED · แก้ใน B | คำตอบชื่อที่ถูกพักตรงรุ่นแล้ว Dot ให้ READY FOR OWNER APPROVAL รอ Owner ไม่ใช่ผล merge |
+| G02 | P2 VERIFIED | รูปถามชื่อเก่าและความจำยังจำกัด แยกความหมายรุ่นก่อนหน้ากับค่าก่อนหน้าที่ต่างกันตาม §9 ก่อน D |
+| G03 | P2 VERIFIED | ไม่มีการค้นรายการตามผู้ประสบหรือ Desire ทั้งที่มีรายงาน ตรวจงบค้นและสถานะรายแถวก่อนขยาย |
+| G04 | P3 VERIFIED | คำทักย่อและคำถามระบบบางรูปยังไม่ถึง Contact/Assistant เช่น ดีครับ ใน I2 |
+| G05 | P2 VERIFIED | ตัวลดระดับและบทบาท Feel ยังไปไม่ถึงความหมายและการสื่อสารครบ เช่น I1 |
+| G06 | P2 VERIFIED | คลังมี property แต่คำถามรายคุณสมบัติบางแบบยังเรียกใช้ไม่ได้ |
+| G07 | P2 VERIFIED | Refer+Owner และชื่อซ้ำมีข้อจำกัด รักษาการคัดค้านนอกสิทธิ์และ replay ใน F1/F2 |
+| G08 | P2 VERIFIED | การให้ยังไม่มีบทบาทผู้รับและกรรมร่วมกับจำนวน งดโอน |
+| G09 | P2 VERIFIED | ขาด predicate สภาพอากาศและบทบาทเจ้าของสถานที่ ยังไม่แก้คลัง |
+| G10 | P2 VERIFIED | การตอบหลายส่วนและคำขอยังจำกัด การงดเขียนหลาย Fact เป็นนโยบายเดิม |
+| G11 | P3 INFERRED | การเลือกชุดย่อยใน aggregate_bound อาจพลาดบางชุด H2 พิสูจน์เพียงกรณีลูกเกินแม่ ไม่ได้ทดสอบตัวอย่างโต้แย้งครบทุกชุด |
+| G12 | P3 PROPOSED · ยังไม่ทราบต้นเหตุ | ยืนยันความต่างที่ Owner บันทึกและผลเมื่อส่ง RAW นั้นทาง pipe ยังขาดหลักฐาน stdin ของเหตุการณ์จริง ไม่แก้การรับข้อความ |
+| G13 | P2 VERIFIED เฉพาะการจำลองภายใน | ทดสอบจริงแล้วว่า Focus, ความแท้ของขอบ และความครบของคู่แข่งมีขอบเขตต่างกัน แยกรายละเอียด G17–G20 |
+| G14 | P2 VERIFIED · มีฐานวัดแล้ว | เวลาซ้ำและ RSS ใน §6–7 วัดได้ระดับเมธอดและ process ตัวนับเดิมไม่รวม Turn ย่อย ต้องขออนุมัติก่อนแยกใน call จริง |
+| G15 | P3 VERIFIED | นิยามโหนดไร้แม่ยัง Unknown แม้มีชนิดและหน่วย ไม่อนุมานจากชื่อชนิด |
+| G16 | P3 VERIFIED | การกล่าวถึงโดยไม่ระบุจำนวนใช้ในรายการได้บางส่วน คำถามตรงยังอาศัยจำนวนที่ใช้ได้ รอนโยบาย D |
+| G17 | P2 VERIFIED ภายใน · Context | เปลี่ยน Focus ภายในแล้วแก้ผิดคนในรอบถัดไปได้ เงื่อนไขและผล C/F อยู่ §4 |
+| G18 | P2 VERIFIED ภายใน · Evidence | เปลี่ยนรหัสแนวคิดพร้อมกรอบ Semantic/Mention แล้วผ่านการตรวจทางเดียวได้ |
+| G19 | P2 VERIFIED ภายใน · Resolution | การบังคับเลือกหลังตัดคู่แข่งผ่าน S หรือ R ได้ การสูญเสียทางเทียบเท่าเป็นกรณีควบคุมคนละผล |
+| G20 | P3 VERIFIED ภายใน · Pending | เปลี่ยนข้อความคำถาม Name ใน snapshot ภายในโดยไม่เปลี่ยน words แล้ว validate ยังยอมรับ ยังไม่พบผลเปลี่ยนชื่อที่เลือก |
+
+G17–G20 แยกจากข้อสงสัยเดิม G13 เพื่อให้ติดตามขอบเขตการตัดสินใจได้ ไม่บวกจำนวนนี้เป็นจำนวนบั๊กที่ผู้ใช้ทำซ้ำได้
+
+| งานและสัญญา | กลไกที่เสนอและความเสี่ยงถดถอย | เงื่อนไขก่อนเริ่มและหลักฐานส่งตรวจ |
+|---|---|---|
+| G17 เป้าหมายที่ตอบต้องตรงเป้าหมายที่เปิดให้แก้ | ผูก Focus กับ Roles, act และคำถามที่เลือกตอน validate ระวังห้ามตั้งหัวข้อใหม่ที่ยังไม่มีจำนวนโดยไม่ตั้งใจ | ก่อนเพิ่ม query ที่ตั้งหัวข้อใน D เทียบสองเจ้าของหน่วยเดียวกัน ไม่มีข้อมูล Disputed และคำถามเปลี่ยนเรื่อง ตรวจ C/F และ correction รอบถัดไป |
+| G18 ขอบที่อนุญาตเขียนต้องตรงแหล่งกำเนิด | ประเมินตรวจขอบเทียบ lex เดิมเฉพาะบทบาทที่มีผล เทียบกับต้นทุน R ระวัง Label, Quoted และคำตอบข้ามรอบ | ก่อนขยายสิทธิ์เขียน กำหนดขอบเขตความเชื่อถือกับ Owner ใช้คู่ mutation §4 และคำโอนผ่านคลัง ตรวจความจุและการไม่เขียนผิด |
+| G19 ผลเลือกต้องมาจากการค้นครบ | พิจารณาจำกัดการสร้างผลเลือกให้อยู่ใน resolve และตรวจคู่แข่งซ้ำเฉพาะกรณีมีเหตุ ระวังแยกทางที่เทียบเท่าหรือเพิ่มเวลาโดยไม่จำเป็น | ก่อนเพิ่มความกำกวมใน E/G ทดสอบแถวซ้ำ คำลงท้ายร่วม การขาดหนึ่งขั้นและคู่แข่งสุดท้ายก่อนพิจารณา replay |
+| G20 ผูกข้อเสนอที่ใช้ได้กับคำถามที่เผยแพร่ | ทบทวนว่าข้อความหรือข้อเสนอเชิงความหมายเป็นขอบสัญญา ป้องกันแก้ snapshot หลังส่งหากจำเป็น ระวังการบังคับเทียบข้อความจนผูกกับสำนวน | ก่อนเปลี่ยน pending ใน G เทียบเปลี่ยนข้อความอย่างเดียวกับเปลี่ยน kind/words, ส่งล้มเหลว, ใช้ซ้ำและข้าม session |
+
+### 11. ข้อเสนอจัดลำดับ D–H
+
+1. **ความปลอดภัยของสถานะ** ให้ Owner ตัดสิน G17 ก่อนขยายสิทธิ์ตั้งหัวข้อ และเลือกระดับการรับรอง G18–G20 ตาม trust boundary ใช้ผลผิดเป้าหมายกับชุดควบคุมจริงเป็นเกณฑ์ ไม่เพิ่ม replay ทุกเส้นทาง
+2. **D ความหมายของการค้นคืน** กำหนดสัญญาของ G02/G03/G16 ก่อนเพิ่มรูปถาม คงความแตกต่างสี่มิติใน §9 ตรวจการค้นไม่ครบและการแยกผู้รายงาน ใช้ L-read เป็นฐานเปรียบเทียบงานที่คืนหลายค่า
+3. **E และ F** ให้ E รักษาขอบเขตปฏิเสธ ระดับ เจตนาและขอบคำ (G05/G10/G04) ก่อนเพิ่มรูปใหม่ ส่วน F ให้เข้าถึงความรู้เดิม G06/G15 และพิสูจน์กรณี G11 ด้วยชุดเล็กก่อนเปลี่ยนกฎ การประเมินต้องดู Proof และข้อจำกัดควบคู่เวลา
+4. **G และ H** ให้ G รักษาชื่อคู่แข่งและสิทธิ์ข้ามรอบ G07/G19/G20 เทียบ F1/F2/F32 แล้วจึงพิจารณากรอบเหตุการณ์ G08/G09 ของ H แบบอ่านอย่างเดียว ไม่มีการอนุมัติให้โอนจำนวน
+5. **ประสิทธิภาพและ RAW** ใช้ G14 เปรียบเทียบกรณีเดียวกันบนเครื่องเดิมทุกครั้ง โดยแยก K2 และ Debug ออกจากงานปกติ G12 ติดตามแยกเมื่อมีหลักฐานจากเหตุการณ์เดียวกัน ไม่ลดงบหรือปรับรูปคำอัตโนมัติ สงวน 25–31 มกราคม 2570 สำหรับรักษาเสถียรภาพ กำหนดส่ง 31 มกราคม 2570
+
+### 12. ข้อจำกัดและการส่งตรวจ
+
+- ไม่ได้วัด CPU instructions รายชั้น, live heap, จำนวน allocation ต่อ clone, เวลารอผู้ใช้หรือวาดจอจริง ไม่ได้ควบคุมเครื่องหลายรุ่นหรือภาระงานพร้อมกัน ไม่สรุปการรั่วของหน่วยความจำหรือกำหนดเกณฑ์ตัดสินจากเครื่องเดียว
+- หากต้องวัดช่วงซ้อนใน call เดียว เสนอให้ Owner พิจารณาจุดจับเวลาเฉพาะชุดวัดใน src/lib.rs รอบ analyze/prepare/finish, src/interpret.rs ภายใน SelectedPath::matches รอบ scan, compose และ replay และ src/main.rs รอบ publish/Debug การจับเวลาทำให้เกิด overhead และเปลี่ยน codegen ต้องเทียบกับ build ที่ไม่จับเวลา ไม่ได้เพิ่ม instrumentation หรือ harness ถาวรใน C
+- ข้อสรุปเรื่อง validation ใช้ซอร์ส ชุดทดสอบเดิม และ mutation เฉพาะที่แสดง ไม่ใช่การตรวจทุกสถานะหรือการประเมินจากชุดปิด ไม่มีการแก้ runtime, tests, resources, README, CI หรือ Terminal UI ของ B เปลี่ยนเฉพาะ DESIGN.md และ AGENTS.md ในรอบนี้
+- ผล local หลังตรวจผ่าน `cargo build --locked --offline`, `cargo test --locked --offline` **261/261 วิธีจาก 10 harnesses** ไม่ข้ามวิธีทดสอบ ผ่าน `cargo fmt --check`, `cargo clippy --locked --offline --all-targets -- -D warnings` และ `git diff --check` ตรวจ SHA-256 ซ้ำตรง 22/22 ไฟล์ ไม่รวมการทดลองชั่วคราวในจำนวนวิธีทดสอบ ไม่อ้างผล Remote CI สถานะ RV-007 OPEN รอทบทวนก่อนเริ่มงานถัดไป
+
+## RV-007-C.1 — Evidence & Authority Integrity
+
+**RV-007-C.1 READY FOR ARCHITECTURE REVIEW AND INDEPENDENT QA** · RV-007 OPEN
+
+ตรวจบน `feat/stabilization-generalization` ที่ HEAD `80da995eb3e34043c5df3aebd5866b6e5bceed34` รวมงาน A–C ที่ยังอยู่ใน working tree ก่อนแก้ผ่าน 261/261 วิธีใน 10 harnesses และ manifest ตรงกับ C เก็บตาราง C เป็นผล ณ เวลานั้น ใช้สถานะต่อไปนี้ประกอบการอ่าน G13 และ G17–G20 ส่วน G01–G16 ยังไม่มีการตัดสินใจใหม่ในรอบนี้
+
+### ขอบเขตที่เชื่อถือและสิทธิ์
+
+| องค์ประกอบ | หลักฐานที่ใช้และสิ่งที่ต้องพิสูจน์ |
+|---|---|
+| RAW, Lexicon, Engine configuration | เชื่อข้อความที่ส่งเข้า Engine และคลัง กฎ งบที่ใช้วิเคราะห์ใน process นี้ การตรวจเริ่มหลังรับข้อความ ไม่พิสูจน์อักขระก่อน stdin ประเด็น G12 ยังไม่ทราบต้นเหตุ |
+| Evidence และ Source Span | ผลจากการสแกน เก็บรูปคำ แนวคิด ชั้นคำ ความเข้ากันได้ transformation และช่วงไบต์ UTF-8 ตรวจขอบที่เลือกกับ RAW จากคลังเดิมตามดัชนี ตรวจช่องว่างและการครอบคลุมเต็มก่อนประกอบ |
+| Candidate, Frame และทางแข่งขัน | เชื่อผลของการค้นครบ ณ สิ้น Engine::analyze เก็บ Selection เฉพาะ Understood ที่มี chosen จับคู่ RAW, Arc ของคลังและ session, F/C, ลำดับขอบและรายการ alternatives กับผลนี้ ไม่ให้ผู้วางแผนสร้างผลเลือกจากสถานะที่ถูกแก้ภายหลัง |
+| ProposedDelta | เป็นข้อเสนอเท่านั้น Engine::finish ตรวจว่า SelectedPath มาจาก Selection ของ Turn เดียวกันและ candidate ตรงกับ chosen จากนั้น Session::validate ตรวจ session ด้วย Arc::ptr_eq, Fact Revision (F), Context Revision (C), ขอบและการประกอบ ตลอดจนเงื่อนไขของ Change นั้น ไม่มี source สำหรับ Change ที่ต้องพก candidate ต้องปฏิเสธ Clear/Keep ไม่ให้สิทธิ์เขียน Fact |
+| Topic, Focus และ Fact | Topic ใช้อ้างเรื่องที่สนทนา การแก้จำนวนต้องมี focus ตรงเจ้าของและสิ่งของ มี Fact ที่ใช้ได้และลักษณนามตรง การมีหัวข้อหรือมี Fact อีกคนหนึ่งอย่างเดียวไม่พอ Report ตรวจทั้ง Fact ใหม่และการอ้างรอบเก่า ก่อน ValidatedDelta::commit |
+| Pending และ Publication | ข้อเสนอชื่อที่ยังขาดการยืนยันเป็น Partial ตรวจ candidate กับคำต้นทางก่อนสร้างคำถาม การส่งสำเร็จตาม callback เท่านั้นจึงวางหลักฐานที่ใช้ยืนยันใน Discourse รอบถัดไป ตรวจ PENDING ด้วย Pending::live ทั้งตอนตอบและประกอบซ้ำ คำตอบต้องมีหลักฐานยืนยันของรอบใหม่ด้วย |
+
+ขอบเขตนี้ครอบคลุมความผิดพลาดระหว่างชั้นที่จำลองได้เมื่อยังมีต้นทางให้เทียบ ผู้เรียก API ไม่สามารถยื่น ProposedDelta เอง การแทนที่ RAW ก่อนวิเคราะห์ การเปลี่ยนกฎหรือสถานะจริงพร้อมหลักฐานส่วนตัวทุกชุด การแก้ผลก่อนสร้าง Selection และ callback ที่รายงานผลส่งผิดอยู่นอกหลักประกัน ไม่รับรองการป้องกันการดัดแปลงทุกชนิด ไม่มีการเพิ่มระบบเข้ารหัส
+
+### ผลก่อนแก้และ Gap Register หลังแก้
+
+เพิ่มชุดภายใน `src/lib.rs::authority_tests` ก่อนแก้ runtime ล็อตแรกคอมไพล์ผ่าน 11 วิธี พบ Behavioral RED 10 วิธี อีก 1 วิธีควบคุมถ้อยคำหลังส่งผ่านอยู่แล้ว ระหว่างพัฒนาพบ compile error จากการย้าย name_offer ออกจาก Turn ที่ยังไม่ได้ประกาศ mutable แก้ก่อนรันทดสอบ ไม่นับเป็น RED การเปลี่ยน scope หรือ act บางแบบก่อน prepare ไปทาง Clear จึงฉีดค่าในข้อเสนอหลัง prepare เพื่อตรวจถึง validate โดยตรง เพิ่มอีกสองวิธีเพื่อตรวจการสลับข้อเสนอทั้งชุดและการเปลี่ยน candidate ชื่อ ไม่มีการลดความเข้มชุดเดิม
+
+| Gap | ทำซ้ำและผลกระทบภายใน | กลไกและผลหลังแก้ |
+|---|---|---|
+| G17 P2 · VERIFIED / IMPLEMENTED | ผมมีแมวสองตัว → มาลีมีแมวสี่ตัว → ผมมีแมวกี่ตัว เปลี่ยนเฉพาะ owner ใน Change::Focus เป็นมาลี ก่อนแก้ Recall(2) แล้ว แก้เป็นสามตัว เขียนมาลีเป็น 3 ที่ F3 เพราะ Focus ไม่มี candidate และไม่ได้ตรวจ SelectedPath อีกกรณีที่พบระหว่างพัฒนา สลับ delta ครบชุดระหว่างคำถามสองคนที่มี 2 เท่ากันใน snapshot เดียว ผ่านการตรวจแยกแต่ละชุดและได้ Recall(2) | Change::candidate รวม Focus แล้ว ตรวจต้นทางของ Turn, roles, AskCount + Requested หรือ AskWhether + Exact, scope ปัจจุบัน, reference, focus_turn และ fact_turn เทียบรายงานที่ใช้ได้ การสลับทั้งชุดถูกปฏิเสธที่ finish กรณีแรกได้ Retry C2/F2 แล้ว Clarify C3/F2 ค่าคง 2 และ 4 ไม่มีสิทธิ์แก้ผิดคน |
+| G18 P2 · VERIFIED / IMPLEMENTED | เปลี่ยน concept พร้อม chosen และ candidates[0] เช่น ชา→coffee, แมว→dog ภายใต้ RAW เดิม การประกอบทางเดียวเคยเชื่อขอบที่ส่งมา จึงได้ Describe และเขียนความหมายอื่นได้ หรือบันทึกการกล่าวถึงผิดสิ่ง | SelectedPath::matches ใช้ Lexicon::scan เดิมตรวจทุกทางที่ต้องมี candidate นอกแขนง replay รวม Semantic ทั้งรายงานและคำถามที่ตั้งหัวข้อ, Mention และ Focus จากนั้น Search::compose ทางเดียว ตรวจ Frame, entity, predicate/argument, act, scope, ending, anchors, slot และที่มา กรณีคู่ผิดได้ Retry, memory.rejected, C0/F0 ไม่มี Fact หรือ unquantified ใหม่ |
+| G19 P2 · VERIFIED ภายใน / IMPLEMENTED บางส่วน | เติม `ชา object other drink` หรือ `แมว noun kitten animal` แยกคลัง ผลปกติ Ambiguous มีสอง candidate การตัดเหลือหนึ่งและปลอม Selected + chosen + Understood ผ่านได้แม้ขอบที่เลือกตรง RAW อีกกรณีลบ alternatives ของ ผมมีแมวสองตัวนะครับ โดยค่าคงเดิม | Selection::capture และ SelectedPath::capture/matches ตรวจต้นทางจากการค้นและรายการดัชนี ปฏิเสธทั้งผลปลอมจาก Ambiguous, Incomplete ที่ขาดหนึ่งขั้น และการลบทางเทียบเท่าหลังเลือก ทางเดิมที่มี alternative ยังผ่าน ตรวจ Person/Experiencer ด้วย Referential Replay เดิม |
+| G20 ระดับเดิม P3 สำหรับข้อความ · VERIFIED / IMPLEMENTED เสนอ P2 สำหรับการสลับสิทธิ์ภายใน | หลังส่ง เปลี่ยน question อย่างเดียวแล้วยืนยันยังเขียนชื่อเดิม ก่อนส่ง แก้ question ให้ถาม ธาร ทั้งที่หลักฐานคือ ผา เคยส่งข้อความผิดได้ อีกกรณีแทน Pending ทั้งชุดใน session และ F/C เดียวกันด้วยข้อเสนอ ธาร ที่ไม่ได้ส่ง แล้ว ใช่ครับ เคยได้ Named F1 | Turn::validate_name_prompt ตรวจแผน Partial, RejectedUngrounded, Assert, scope, คำ, รอบและ Frame โดยใช้ Pending::name_frame ร่วมกับ answer สร้าง question จากหลักฐานอีกครั้งก่อน realize เปลี่ยน candidate ไม่ผ่าน เมื่อส่งสำเร็จย้าย NameOffer ไป published_name เก็บ RAW, words และ competitor แยกจากข้อความแสดงผล สลับชื่อหรือผู้ถูกตั้งชื่อเป็นเพื่อนแล้วตอบรับไม่เขียน F0 |
+
+- **Evidence-to-Value, Focus และ Authority** ตรวจ fact_turn ของ Possession จากการประกอบซ้ำ รวม Report, Correct และ Continuation ไม่บังคับให้ทุก construction มีรอบเดิม หากไม่เคยมีจำนวน คำถามยังตั้งหัวข้อแล้วตอบ Unknown ได้แม้ความจุ Fact เต็ม แต่แก้ต่อไม่ได้ กรณี disputed ไม่เปิด Focus ส่วน Mention เก็บเฉพาะการกล่าวถึงเมื่อไม่มีจำนวน ไม่เพิ่ม F
+- **Session and Revision Integrity** ปฏิเสธการเตรียมจาก Turn ต่าง session แม้ F/C เท่ากัน รวมการใช้หลัง reset, stale และ replay หลัง commit เมื่อ finish ปฏิเสธข้อเสนอ Focus ที่ตรง session และ F/C ปัจจุบัน ล้างเฉพาะสิทธิ์ focus เดิมเพื่อไม่ให้คำแก้ถัดไปตกไปยังเจ้าของก่อนคำถาม (ใน G17 คือมาลี) ไม่ขยับ C/F ไม่เขียน Topic ใหม่ ไม่ย้อน Fact หรือ Current/Previous การเรียก validate อย่างเดียวไม่ commit
+- **Semantic Equivalence และ No Write on Incomplete Evidence** group_equivalent ยังคงเกณฑ์เดิม ไม่มีการเลือกจาก prefix เมื่อหมดงบ การตรวจดัชนีทางเทียบเท่ารักษารายการเดิม แยกจากการพิสูจน์ว่าผู้ค้นพบทุกคู่แข่งตั้งแต่แรก การสูญเสียคู่แข่งจนตัดสินผิดผ่านการใช้งานปกติ **NOT REPRODUCED** ในชุดนี้ การคำนวณทุกทางซ้ำหรือรับรองเนื้อหาของทุกขอบที่ไม่ได้เลือก **DEFERRED** เพราะจะเพิ่มการค้น จัดกลุ่ม และอ่านบริบทอีกครั้งโดยยังไม่มีผลผิดปกติผ่าน API ในกรณีที่ตรวจ ให้ทบทวนหาก G เปลี่ยนแหล่งคู่แข่ง
+- **Publication-to-Pending Integrity** ไม่มีการเทียบประโยคตอบแบบตรงตัว การเปลี่ยนสำนวนหรือแม้แต่แก้เฉพาะข้อความที่เก็บหลังส่งให้ขัดกับที่ส่งไม่ทำให้ยืนยันชื่ออื่นได้ คำถามก่อนส่งสร้างจากข้อเสนอเดิม การแทน RAW/words แม้จะเขียนใหม่ให้มีความหมายใกล้เคียงไม่ถือเป็นหลักฐานชุดที่ส่ง ล้าง pending และ published_name ก่อน send และเมื่อ reset การส่งไม่สำเร็จไม่เปิดสิทธิ์ใหม่ ไม่ rollback การ commit ที่เกิดก่อน I/O ตรวจ write 0 ไบต์, partial 4 ไบต์และ flush failure ด้วย publication_requires_a_complete_line_and_flush การส่งสำเร็จไม่ได้ยืนยันว่ามนุษย์อ่านแล้ว การขยาย snapshot แบบชื่อไปยัง Pending ทุกชนิด **DEFERRED** ไม่ได้ประเมินว่าแต่ละชนิดต้องใช้กลไกเดียวกัน
+
+### ผลวัดเทียบ C บนเครื่องเดียวกัน
+
+วัดใหม่ทั้งสองฝั่งที่ macOS 27.3 (26C62), Apple M4 arm64 10 logical CPU, RAM 16 GiB, rustc/Cargo 1.98.0, edition 2024 ใช้ `cargo build --release --locked --offline` แยก target-dir แล้ว link rlib ด้วย rustc -C opt-level=3 ใช้ harness ชั่วคราวนอก repository ที่ปรับจาก C ไม่ติดตั้งเครื่องมือ SHA-256 ของ manifest มาจาก `LC_ALL=C shasum -a 256 Cargo.toml Cargo.lock src/*.rs resources/*.txt tests/*.rs tests/transfer.txt | LC_ALL=C sort -k2 | shasum -a 256` รวม 22 ไฟล์
+
+| SHA-256 | ก่อน | หลัง |
+|---|---|---|
+| manifest | `abddd1e81f8846a25f834d4a02a23f9d974c3311844840a3301ee0143b245ea8` | `13227ff5f37c5180487ea2dd6433dfc91dea91df64dd3ed2416f5b4467470d39` |
+| bench.rs | `c1750fb8e817217ae9c2a735953b8028c6ca77289dd789b0c06cfc32de51d0d5` | เดิม |
+| rlib | `d5d479c1b35119bd1e75d601a6a489b60a5632a0f55b3471d350a553b2434aa9` | `c24faff97e7f6e32116c924e2f439ce9c12e75ce7ba0e3a3b8785fa772768f00` |
+| executable วัด | `5548f2185262c9f463e1856c0444c64bf2dcf84e7f3fd4310c35eadc821e7b2e` | `83ad8f4cc7b57ec2bcdaaeed0a05638717d96302c8b018bb890c877338985594` |
+| CLI | `838ff73e448bd2cf344c4d4fad33535bf819ab6a8247d80d30bafce7a206cd3b` | `b55630dcf75cede1853c4e8d7b5af3884f535a8ed4d65410824fae68f23c083e` |
+
+- แต่ละตัวอย่างเริ่ม session ใหม่ ใช้ Engine ปริยายที่โหลดแล้ว ทำ setup ก่อนจับเวลา ใช้ Instant และ black_box ครอบ Engine::turn รอบสุดท้ายเท่านั้น ไม่รวม build, CLI, Debug, setup และการตรวจผล ตรวจ status, plan, ΔF, C+1 ทุกครั้งและไม่มี chosen เมื่อไม่ Understood
+- Focus, Polar, D2 และ Cont เริ่มจาก ผมมีแมวสองตัว แล้ววัด ผมมีแมวกี่ตัว, ผมมีแมวสองตัวไหม, แก้เป็นสามตัว และ หมาอีกสามตัว ตามลำดับ Missing ถามจำนวนเดียวกันใน session ว่าง Mention วัด ผมมีแมว, B1 ผมมีแมวสองตัว, B2 ผมชอบชา, Equiv ผมมีแมวสองตัวนะครับ และ J ผมมีแมวสองตัวนะคะ (Ambiguous) แต่ละแถวเริ่มว่าง
+- C1 วัด ผมชื่ออะไร หลังรายงาน «ต้น» ปฏิเสธ «ต้น» และรายงาน «ดิน» E1 วัด ผมชื่อผา จากว่าง E2 วัด ใช่ครับ หลัง E1 ส่วน F1 วัด มาลีครับ หลัง วันนี้เหนื่อยมากเลยอะ และ F2 วัด หยก หลัง เพื่อนผมชื่อ«หยก» → เพื่อนผมชื่อ«แพร» → เขาชอบชา
+- ชุดแรก 3 process ก่อนแก้และ 3 หลังแก้ จากนั้นใช้ executable เดิมรันสลับก่อน→หลัง 3 คู่ตามลำดับเดียวกัน ทุก process อุ่น 100 แล้วเก็บ 1,000 ต่อแถว รวม 180,000 ตัวอย่างที่จับเวลาหลังอุ่น ตารางหลักแสดงชุดสลับ **ns P50/P95/P99** เรียง process 1 · 2 · 3 ใช้อันดับ 500/950/990 Δ คือผลต่างมัธยฐานของ P50 สามชุด หลังลบก่อน คอลัมน์ท้ายตรวจทิศทางด้วยมัธยฐาน P50 จากชุดแรก
+- งานเรียง scan_steps / steps / memory_steps / partial / expansion / grouping / variations ค่าเดียวกันก่อนและหลัง ตรวจจากตัวอย่างแรกของแต่ละแถวทุก process รวมจำนวนขอบ candidate กุญแจ F/C และ rules ตรงกันด้วย
+
+| งาน | ตัวนับ | ก่อน (ns) | หลัง (ns) | Δ ns | ชุดแรก ns |
+|---|---|---|---|---:|---|
+| Focus | 25/6/1/0/1/0/0 | 1833/1958/2292 · 1750/1917/1959 · 1875/1959/2125 | 3458/3625/3708 · 3458/3666/3750 · 3542/3750/4542 | 1625 | 1750→3458 |
+| Polar | 34/7/1/0/1/0/0 | 1791/1875/1917 · 1875/2000/2375 · 1834/1917/2000 | 3541/4459/4625 · 3500/3625/3667 · 3250/3625/4458 | 1666 | 1792→3500 |
+| Missing | 25/6/1/0/1/0/0 | 1500/1542/1584 · 1541/1584/1917 · 1583/1625/1667 | 3000/3125/3208 · 3084/3875/4042 · 3042/3125/3208 | 1501 | 1541→3041 |
+| Mention | 14/4/1/0/1/0/0 | 2667/2750/2833 · 2666/2750/3083 · 2708/2791/2833 | 2875/3000/3625 · 2834/2958/3042 · 2875/2959/3041 | 208 | 2708→2834 |
+| B1 | 27/6/1/0/1/0/0 | 3083/3167/3250 · 3083/3166/3208 · 3125/3209/3291 | 3250/3333/3500 · 3209/3292/3375 · 3250/3417/4209 | 167 | 3083→3209 |
+| B2 | 14/4/1/0/1/0/0 | 2208/2292/2375 · 2209/2292/2416 · 2250/2333/2709 | 2542/2625/2667 · 2458/2542/2584 · 2583/2667/2708 | 333 | 2166→2541 |
+| C1 | 25/4/1/0/1/0/1 | 1875/1958/2000 · 1875/1958/2333 · 1916/2000/2375 | 2334/2916/3000 · 2333/2417/2458 · 2375/2459/2666 | 459 | 1875→2334 |
+| D2 | 30/4/1/0/1/0/0 | 2709/2833/3416 · 2750/2833/2875 · 2750/2833/2875 | 2875/2959/3625 · 2833/2917/3000 · 2792/2917/2958 | 83 | 2750→2834 |
+| Cont | 25/5/2/0/1/0/0 | 2542/2625/2667 · 2583/2666/2708 · 2625/2708/2750 | 2791/2834/2958 · 2708/2833/3459 · 2667/2750/2792 | 125 | 2625→2750 |
+| E1 | 18/4/0/1/2/0/0 | 1167/1209/1250 · 1167/1209/1250 · 1167/1209/1250 | 1458/1542/1792 · 1417/1459/1500 · 1417/1500/1541 | 250 | 1166→1417 |
+| E2 | 16/4/1/0/1/0/0 | 1917/2000/2041 · 1958/2000/2042 · 2000/2042/2084 | 2459/3084/3167 · 2458/2500/2542 · 2417/2541/2584 | 500 | 1958→2458 |
+| F1 | 20/5/7/0/1/0/0 | 4667/4792/5250 · 4667/4792/4834 · 4750/4875/5917 | 5000/5084/5208 · 4875/5000/5042 · 4875/5000/5083 | 208 | 4667→4958 |
+| F2 | 7/2/9/0/1/0/0 | 4250/4375/5375 · 4250/4416/5416 · 4250/4292/4375 | 4500/4584/4791 · 4333/4417/4459 · 4375/4500/4584 | 125 | 4250→4291 |
+| Equiv | 43/10/2/0/2/1/0 | 4833/5000/5833 · 4875/5000/5084 · 4917/5000/5042 | 5125/5292/6458 · 4959/5375/6375 · 4958/5042/5125 | 84 | 4833→4916 |
+| J | 36/9/2/0/4/4/0 | 2375/2417/2958 · 2375/2458/2500 · 2417/2500/2541 | 2375/2458/2500 · 2333/2417/2833 · 2375/2458/2500 | 0 | 2333→2375 |
+
+Focus, Polar และ Missing เพิ่มประมาณ 1.50–1.67 µs ที่ค่ากลาง เดิมไม่มีการตรวจทางเลือกใน Focus ตอนนี้เพิ่ม capture, scan และ compose ทางเดียว ส่วน Mention, B2, C1 และ E2 เพิ่ม 0.208–0.500 µs มีการสแกนเพิ่มจากที่เคยประกอบอย่างเดียว E1 เพิ่มการตรวจข้อเสนอและสร้างคำถาม B1, D2, Cont, Equiv มีการสแกนซ้ำอยู่แล้ว F1/F2 คง replay เดิม มีต้นทุนเก็บ Selection และตรวจที่มาเพิ่ม เวลาเหล่านี้รวมทั้ง turn แยกต้นทุนรายฟังก์ชันจากผลต่างไม่ได้
+
+ตัวนับ Turn หลักไม่รวม scan และ compose ใน Turn ชั่วคราว ไม่รวม clone, การเทียบ snapshot หรือ replay เช่น Focus มี scan_steps 25 ในผลหลักและเรียก scan อีกครั้งด้วย RAW และงบเดิม ไม่มีการเพิ่มเพดานหรือลดทางอ่านเพื่อชดเชยเวลา ไม่ได้วัด RSS ใหม่ ไม่มีการควบคุมความถี่ CPU หรือภาระเบื้องหลัง P99 เหลือ 10 ค่าที่สูงกว่าต่อชุด ไม่กำหนด SLA หรือสรุปความต่างเล็กน้อยว่าเร็วขึ้น
+
+### Regression และการส่งตรวจ
+
+- 277/277 วิธีใน 10 harnesses รวมเดิม 261 และใหม่ 16 (ภายใน 13, Public API 2, CLI 1) ตัวอย่างกรณีย่อยในวิธีใหม่มี Focus 2 รูปถาม × 8 การดัดแปลง, รายงาน/แก้ไข/ต่อเนื่อง 3 แบบ, เปลี่ยน concept คู่กรอบ 5 แบบ, Semantic/Mention × 5, ผลบังคับเลือก 2 คลัง × 2 สถานะ, สลับข้อเสนอชื่อ 2 แบบและเปลี่ยนสำนวนหลังส่ง 2 แบบ แยกจากจำนวนวิธี
+- Public API เปรียบเทียบแมวกับกระทิงที่เพิ่มเฉพาะคลังทดสอบ × 3 รูปถามรวมเขา คุมเจ้าของสองคนและหมาของผู้พูดที่จำนวนเท่ากัน อีก 4 กรณีตรวจไม่มีข้อมูลเมื่อเต็มความจุ เปลี่ยนเรื่องและหมดงบ ชุดเดิมครอบคลุมการโต้แย้ง หลักฐาน RAW, pending หมดอายุ, reset, การแยก session, proof และการส่งล้มเหลว
+- CLI release ผ่าน pipe UTF-8 พร้อม /debug ทั้งก่อนและหลัง คำตอบ แผนและ C/F ในชุดควบคุมตรงกัน หลังถามและแก้ ผู้พูด 3 มาลี 4 ที่ C6/F3 ถามยืนยัน ผา C7/F3 ตอบรับ Named C8/F4 หลัง /reset ตอบรับไม่ได้และถามชื่อได้ Unknown C2/F0 ไม่อ้างว่า Debug ทุกฟิลด์เหมือนเดิมเพราะเพิ่มหลักฐานภายใน
+- ผ่าน local build/test แบบ locked offline, fmt --check, clippy --locked --offline --all-targets -- -D warnings และ git diff --check ไม่มีผล Remote CI หรือ Independent QA ของ C.1 ในรายงานนี้ ยังรอ Owner และ Dot ตรวจขอบเขตและต้นทุน ไม่ได้เริ่ม D–H ไม่เปลี่ยนนโยบายเก็บข้อมูล ทรัพยากร ไวยากรณ์ README หรือ Terminal UI
+
+## RV-007-D — Compositional Semantic Query & Memory Utilization
+
+**RV-007-D READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA** · RV-007 OPEN
+
+### ฐานการตรวจและสถานะ C.1
+
+- Branch `feat/stabilization-generalization` ณ HEAD `80da995eb3e34043c5df3aebd5866b6e5bceed34` รวมงาน A–C.1 ที่อยู่ใน working tree ก่อนแก้ตรวจ SHA-256 ตรง manifest C.1 ทั้ง 22 ไฟล์และรันผ่าน 277/277 วิธีจาก 10 harnesses
+- ตามผล Independent Final QA ที่ Owner แจ้ง Dot ให้ C.1 **READY FOR OWNER APPROVAL** ภายในขอบเขตที่ตรวจ ผ่าน 277/277 จาก 10 harnesses ตรวจ fingerprint 22 ไฟล์ตรงกับ Codex ก่อนและหลัง เปรียบเทียบซอร์สทดสอบเดิมแบบ byte-level 226/261 วิธี อีก 35 วิธีภายในไม่ได้เทียบระดับไบต์ Behavioral RED 10 จาก 11 วิธีแรก G17/G18 และ G19-A ผ่าน G19-B ยัง DEFERRED ส่วน G20 ผ่านสำหรับ Name Pending ความเสี่ยงของ Pending อื่นยังไม่ยืนยันผ่าน CLI หรือ Public API ผลนี้ไม่ใช่ QA ของ D
+- G12 Owner พบ «คัดลอกชุดทดสอบ» ทั้งใน Terminal และคำตอบของ AI และเคยเห็น `ช/reset` เมื่อป้อน `/reset` เก็บ Clipboard, Paste และ Terminal เป็นสมมติฐาน ยังไม่มีหลักฐานจับคู่หน้าจอกับไบต์ stdin จากเหตุการณ์เดียวกัน **RAW Input Anomaly ยังไม่ทราบต้นเหตุ · Whitespace NOT REPRODUCED** ไม่แก้ UI หรือเพิ่มการลบคำอัตโนมัติ
+
+### จากคำถามไปถึงรายงาน
+
+ตรวจ release CLI พร้อม /debug เทียบกับฐาน C.1 โดยตั้งชื่อ ต้น แล้ว ดิน รายงานสภาวะของผู้พูดกับมาลี และความชอบของมาลี
+
+| สิ่งที่แยกตรวจ | หลักฐานเดิม | ผล D |
+|---|---|---|
+| คำขาดและกรอบขาด G02 | จำชื่อผมได้ไหม มี Name/Owner/Modal/Question แต่ขาด จำ และการถามว่าจำได้หรือไม่ | เพิ่ม Recall อ่านวลีชื่อที่มีเจ้าของและ modal can กับ polar ได้ Identity, AskWhether, Confirmation และ Retrieved ตอบจำชื่อ ดิน ได้ F2→2 |
+| ขอบเขตชื่อและรุ่น G02 | ชื่อเก่าผมชื่ออะไร และ ชื่อก่อนหน้าผมชื่ออะไร ขาดขอบ Former สองรูปและการวางนามนำหน้าเจ้าของ | เพิ่มคำในชั้น Former เดิม ประกอบวลีเจ้าของโดยมีหรือไม่มี ของ แล้วอ่านส่วนถาม ได้ Identity.former, AskInfo, PreviousName ทวน ต้น F2→2 |
+| รู้จักคำแต่ไม่มีช่องค้น G03 | ใครเหนื่อยครับ กับ ใครเหนื่อยบ้าง มี Who/State และ Particle หรือ List แต่ Clause เดิมต้องการประธานที่ระบุแล้ว ทั้งห้าคำถามได้ Unsupported/Decline | หลังรายงาน ผมเหนื่อย, มาลีเหนื่อยมาก, สมชายไม่เหนื่อย ได้ Experiencer สองรายทั้งสองรูป ทวนเฉพาะคุณและมาลี F5→5 ถามระดับมากได้มาลี ถามปฏิเสธได้สมชาย |
+| กลับทิศการค้น G03 | มาลีชอบอะไร มี Inquiry และค้น Argument ได้ แต่ ใครชอบกาแฟ ไม่ได้ Candidate แม้มีรายงาน | หลัง มาลีชอบกาแฟ และ สมชายไม่ชอบกาแฟ ได้ Actor มาลี หรือ Argument กาแฟ จากกุญแจเดียวกัน สลับขั้วได้สมชาย F7→7 |
+| เข้าใจแต่ค้นไม่พบ | เดิมมีเส้นทางถามความชอบของคนที่ยังไม่มีรายงานอยู่แล้ว | หลัง reset ใครชอบกาแฟ ได้ Understood/Unknown F0→0 ไม่สรุปขั้วตรงข้าม |
+| ทางอ่านแข่งขัน | รายงานที่มีอยู่ไม่ใช่สิทธิ์ตัดคู่แข่ง | เพิ่ม state หรือ object ที่รูปตรงแต่คนละแนวคิด เก็บสอง candidate และ Ambiguous ไม่มี chosen แม้ความจำตรงหนึ่งทาง ชื่อ «ใครเหนื่อย» แข่งกับคำถามในรอบเติมผู้ประสบก็ไม่เขียน |
+
+G02/G03 ก่อนแก้ในตัวอย่างนี้หยุดที่คำหรือการประกอบก่อนเลือก ไม่พบว่ามี Frame คำถามที่สมบูรณ์แล้วทำรายงานหายระหว่างค้น การค้นรายการของเดิมใน Turn::consult จำกัดที่ Preference(None) จึงต้องขยายทั้งการประกอบและการกรองเพื่อรองรับช่องบุคคล
+
+```mermaid
+flowchart TD
+    R[RAW UTF-8] --> L[Lexicon.scan และ lattice]
+    L --> P[Search.walk และ compose]
+    P --> I[identity_question หรือ Identity เดิม]
+    P --> W[people_question และ Clause.read_with_actor]
+    P --> A[Inquiry ระบุเจ้าของ]
+    I --> C[Candidate พร้อม edges anchors scope และ Act]
+    W --> C
+    A --> C
+    C --> S[resolve และ group_equivalent]
+    S -->|เลือกได้ทางเดียว| Q[Turn.consult และ SemanticQuery]
+    S -->|ไม่มีผลเลือก| X[งดค้นจาก candidate ที่ถูกปฏิเสธ]
+    M[Session.facts] --> Q
+    Q -->|Identity| K[อ่าน Entry ตามรุ่น]
+    Q -->|People หรือ Inquiry| V[ตรวจ current ทีละกุญแจด้วย matches_report]
+    K --> E[reports และ contrasts]
+    V --> E
+    V -->|หมดงบ| B[Incomplete ล้างผลและ chosen]
+    E --> T[prepare และ semantic_plan]
+    B --> T
+    T --> F[finish ตรวจ delta แล้ว realize และ commit]
+```
+
+### สัญญาการค้นและสิทธิ์
+
+- `src/interpret.rs` ใช้ Ending, Clause, ทางอ่านเต็ม และ finish_candidate เดิม เพิ่ม `identity_question` และ `people_question` ไม่สร้างเจ้าของจำลอง อนุญาต Who ในช่องผู้กระทำของคำถามเฉพาะเมื่อมีแกนความหมายครบ `content` ประกอบ Item หรือ Event ที่เป็นเนื้อหาความชอบร่วมกับเส้นทางบอกเล่า ตรวจกรรมด้วย compatibility เดิม ไม่ตีความความชอบว่าเหตุการณ์เกิดขึ้นจริง
+- `src/memory.rs` สร้าง `Turn.query` จากผลเลือกของ Identity ที่ถาม, Frame::Inquiry และ Frame::People เท่านั้น `SemanticQuery` แสดง role, entity, predicate พร้อม Content, time, previous, positive, degree, list และ activities_only ลำดับ scope และขอบจริงอยู่ใน Candidate คำว่า บ้าง ระบุว่าร้องขอรายการโดยตรง หากไม่ระบุก็ไม่สุ่มเลือกคนเดียวเมื่อมีหลายคน Identity อ่านค่าเดียวตามกุญแจและรุ่น
+- `Role::Confirmation` ถามว่าจำได้หรือไม่ แยกจากการขอค่าด้วย Argument ส่วน `Predicate::person_role` ผูก Who กับ Experiencer ของ State หรือ Actor ของ Preference การขอ Argument ผูก Entity แต่เว้น Content ว่าง การหาบุคคลผูก State หรือ Content แต่เว้น Entity ว่าง ทั้งสองทิศใช้ `SemanticQuery::matches_report` และ Session เดิม ไม่มี index เพิ่ม
+- อ่าน current หนึ่งรายการต่อ Key แบบ BTreeMap จึงไม่ซ้ำสำหรับบุคคลและความหมายเดียวกัน แม้รายงานซ้ำหรือลำดับลงข้อมูลต่างกัน บุคคล Related ต่างรอบแต่ชื่อเหมือนกันยังแยกตาม Entity และแสดงรอบแนะนำ ไม่ใช้ชื่อเป็นรหัสรวมบุคคล คำถามที่ระบุเพื่อนไม่ได้คนเดียวยังคงกำกวม
+- จับคู่เวลาเดียวกัน ไม่ระบุเวลาใช้ Present ตามกุญแจเดิม แยก Today และ Past ไม่ค้นอนาคตในคำถามหาคน State รับ Historical เพื่อทวนรายงานเท่านั้น พร้อมแจ้งว่ายังยืนยันตอนนี้ไม่ได้ Preference รับ Usable ตรวจขั้วจาก Datum และระดับจาก scope คำถามระบุระดับต้องตรง ถ้าไม่ระบุรับรายงานบวกที่มีระดับได้ แต่ไม่ลด «ไม่เหนื่อยมาก» เป็น «ไม่เหนื่อย»
+- `reports` เก็บ Key, Report, turn, source, status และ scope ของผลที่ขอ ส่วน `contrasts` เก็บหลักฐานขั้วตรงข้ามในขอบเขตเดียวกันแยกออกจากคำตอบ เมื่อไม่พบผลตรงใช้ Unknown และอธิบายต่างกันตามหลักฐาน ไม่สรุปจากการไม่มีข้อมูล เมื่อมีผลเดี่ยวที่ไม่ disputed จึงใส่ fact_turn ผลหลายรายการใช้ provenance รายแถว
+- รุ่นรายงาน Current/Previous แยกจากเวลาที่กล่าวถึง, Historical, Disputed และค่าก่อนหน้าที่ต่างกัน กรณี ภู → ฟ้า → ปฏิเสธ ฟ้า ยังได้ PreviousName จาก Usable รุ่นก่อนของ ฟ้า ข้อมูล ภู หลุดจาก Entry แล้ว เมื่อ current เป็น Disputed ของป้ายและรอบรายงานเดียวกัน เก็บหลักฐานนั้นใน contrasts และต่อท้ายถ้อยคำเดิมว่าภายหลังถูกปฏิเสธ จึงยืนยันชื่อเดิมไม่ได้ ไม่เปลี่ยนรุ่นหรือ Plan ที่เลือก หากเขียน ดิน ต่อแล้ว previous เป็น Disputed ใช้ PreviousNameDisputed ของ G01 ตามเดิม ไม่มีการเพิ่มประวัติ
+- `src/lib.rs` ใช้ prepare, finish และแผนเดิม People ส่ง Change::Clear ไม่มีสิทธิ์ผูกบุคคลหนึ่งเป็นหัวข้อจากรายชื่อ ส่วนคำถามเจาะจงที่ตั้งหัวข้อใช้ Change::Semantic และ SelectedPath เดิมตาม semantic_plan คำถามไม่เขียน Fact ไม่เพิ่ม F ไม่ยืม Focus หรือ Pending มาบันทึก ข้อยกเว้นการตั้ง Focus จาก Count Query คงตาม G17
+- หน่วยความจำใช้เพดานเดิม 256 กุญแจและงบค้น 1,024 ขั้นปริยาย การอ่านตามกุญแจใช้หนึ่งขั้น การสแกนใช้หนึ่งขั้นเริ่มต้นและหนึ่งต่อกุญแจ รวมที่ไม่ใช่เป้าหมาย อาจมีงานผูกบริบทก่อน consult เมื่อหมดงบล้าง chosen, reports, contrasts และ query คืน Incomplete/Retry ไม่ส่ง prefix แม้พบผลแล้ว การสแกนใช้ O(N) ครั้ง เก็บผลตรงและขัดรวมไม่เกิน N สำหรับรายการ เวลา clone และจัดข้อความขึ้นกับขนาดข้อมูลด้วย
+
+### ทดสอบก่อนแก้และการถ่ายโอน
+
+- หกวิธีแรกใน `tests/query.rs` คอมไพล์ผ่านก่อนแก้ Runtime และ Behavioral RED 6/6 จาก Decline แทน Retrieved, Unknown หรือ NameUncertain ระหว่างพัฒนาพบ compile error จากการผูก slice แบบ mutable แก้ด้วย split_first แยกจาก RED และแยก session ด้วย reset ในชุดทดสอบใหม่ เพราะคำถามว่างสองรอบทำให้รายงานแรกอยู่รอบ 3 แทน 1 คงการตรวจรอบรายงานแรกไว้
+- เพิ่มกรณีที่ตรวจพบระหว่างทำงาน เมื่อถาม ใครชอบอ่านหนังสือ เดิมไป AskMissing แม้มีรายงาน จึงใช้การประกอบ Content ร่วมกัน ตรวจแยก อ่านหนังสือ, อ่านนิยาย, วิ่ง, ไปทะเล และ หนังสือ รวมการปฏิเสธกรรมที่ไม่เข้ากัน ไม่ขยาย Event Transfer
+- เพิ่ม 13 test methods ใน harness ใหม่ ตรวจนับการเรียก helper read ผ่านชุดชั่วคราวนอก repository ได้ 71 กรณีย่อยที่ตรวจแผน การเลือก intent ช่วงไบต์ การไม่เปิด focus/pending, C+1, F และ snapshot ของ current/previous ทุกกุญแจ แยกจากกรณีหมดงบ 9 ครั้ง (หนึ่งกรณีสามกุญแจ และ 4 ขนาด × 2 ทิศ) ทางแข่ง แนวปฏิเสธและการเตรียม session ซึ่งไม่นับใน 71
+- เพิ่มเฉพาะในคลังทดสอบ `นภา owner napa -`, `สดชื่น state fresh -`, `โกโก้ object cocoa drink` ใช้โค้ดเดิมสลับลำดับบันทึก หาคนจากสอง predicate สลับไปหาสิ่งที่ชอบ เปลี่ยนความชอบเฉพาะรายการ คุมผู้ที่รายงานตรงข้าม ตรวจแยก session และ reset ที่ 1/64/255/256 กุญแจทดสอบงบ N+1 และขาดหนึ่งขั้นทั้งผลเดี่ยวและหลายค่า
+
+### การวัด release บนเครื่องเดียวกับ C.1
+
+ใช้ macOS 27.3 (26C62), Apple M4 arm64 10 logical CPU, RAM 16 GiB, rustc/Cargo 1.98.0, edition 2024 ใช้ release ปริยาย `cargo build --release --locked --offline` และ harness ชั่วคราวภายนอก link ด้วย rustc -C opt-level=3 วัดซ้ำจาก rlib C.1 ที่ตรวจ SHA ตรงกับรอบเดิม ใช้ซอร์ส harness เดียวกันทั้งสองฝั่ง ไม่เปรียบเทียบข้ามเครื่องหรือ profile
+
+| รายการ | SHA-256 |
+|---|---|
+| manifest C.1 22 ไฟล์ | `13227ff5f37c5180487ea2dd6433dfc91dea91df64dd3ed2416f5b4467470d39` |
+| manifest D 23 ไฟล์ รวม tests/query.rs ใช้วิธีเดียวกับ C.1 | `cf4a470f99a9f587eb3312794468e8767c2e8c19182941536365e96f6ecb460c` |
+| rlib C.1 | `c24faff97e7f6e32116c924e2f439ce9c12e75ce7ba0e3a3b8785fa772768f00` |
+| rlib D | `075c91c19d1077002f7a394d877ea6733836069cc9efe9a9b35186386252f8ea` |
+| dbench.rs | `caa914ed4e5582a7977915d349fad37309adada67776278180d05a4b516e60dc` |
+| executable วัด C.1 | `fc09de5d4bc739ff4a5e2d227e78ed500a90f2a07c92ec693dbe041ba97f7b41` |
+| executable วัด D | `27350c8a3c75cafc57dbc364e92574f076414409d07e2a30be8ed77346fa5ca1` |
+| release CLI D | `eb8d496ac8203cb49be8471837c27eb1b3c4a40e10946086d54616388de666e9` |
+
+1. ทำซ้ำ 3 ชุด แต่ละชุดรัน process C.1 งานเดิม → D งานเดิม → D งานใหม่ อุ่น 100 เก็บ 1,000 ครั้งต่อแถวและ process รวม 87,000 ตัวอย่างหลังอุ่น เริ่ม session ใหม่ทุกครั้ง จับ Instant รอบ Engine::turn พร้อม black_box เฉพาะรอบท้าย ไม่รวม build, initialization, setup, พิมพ์ Debug หรือรอผู้ใช้ ตรวจ status, plan, ΔF และ C+1 ทุกครั้ง
+2. Focus และ B2 เหมือน C.1 ชุดชื่อ ต้น → ปฏิเสธ ต้น → ดิน วัด C1 ถามชื่อปัจจุบัน C2 ถาม ผมชื่อเดิมอะไร Remember ถาม จำชื่อผมได้ไหม และ Former ถาม ชื่อเก่าผมชื่ออะไร สองคำถามรุ่นก่อนหน้าใช้ PreviousNameDisputed
+3. ชุดความชอบ ผมและมาลีชอบกาแฟ สมชายไม่ชอบกาแฟ วัด Focal มาลีชอบอะไร, Prefer ใครชอบกาแฟบ้าง, Negative ใครไม่ชอบกาแฟ ส่วน Activity ถาม ใครชอบอ่านหนังสือ หลังรายงานผู้พูดหนึ่งครั้ง State ใช้สามรายงานตามตัวอย่าง CLI ถาม ใครเหนื่อยบ้าง และ Limit ใช้ข้อเดียวกันจำกัดการอ่านที่ 3 ขั้นจากที่ต้องใช้ 4
+4. L และ Who สร้าง N กุญแจจาก ผมชอบ«x0» จนถึง x(N−1) แล้ววัด ผมชอบอะไรบ้าง หรือ ใครชอบ«x0» แยกกัน ที่ N=0 ได้ Unknown ตัวเลขท้ายชื่อแถวคือ N รวม N+1 turns ต่อ session
+
+หน่วย ns ต่อ turn **P50/P95/P99** อันดับ 500/950/990 ต่อ process จุดกลางคั่น process เรียงตามลำดับรัน คอลัมน์สุดท้ายเป็นมัธยฐานของ P50 สามชุด งานเรียง scan_steps / steps / memory_steps / จำนวน reports ในตัวอย่างแรกของแต่ละชุด งานเดิมตรวจตัวนับ สถานะกุญแจ เลขรุ่น และ rules ตรงกันจากบันทึกทั้งสองฝั่ง เครื่องหมาย — ใช้กับงานใหม่ที่ C.1 ยังตอบความหมายเดียวกันไม่ได้
+
+| งาน | ตัวนับ | C.1 วัดซ้ำ | D | P50 กลาง |
+|---|---|---|---|---|
+| Focus | 25/6/1/0 | 8750/10083/10542 · 3625/3750/3792 · 3500/3667/3791 | 8667/10000/14416 · 3666/3750/3792 · 3500/3708/4458 | 3625→3666 |
+| B2 | 14/4/1/0 | 4958/5125/5250 · 2750/2833/2875 · 2625/2750/2791 | 5500/6458/6709 · 2750/2834/2917 · 2791/2875/2917 | 2750→2791 |
+| C1 | 25/4/1/1 | 3583/4125/4208 · 2375/2459/2584 · 2334/2458/2792 | 3666/4458/4583 · 2417/2583/3000 · 2416/2500/2583 | 2375→2417 |
+| C2 | 38/5/1/1 | 1792/2000/2042 · 1500/1583/1875 · 1459/1542/1833 | 1958/2125/2209 · 1417/1583/1667 · 1542/1625/1667 | 1500→1542 |
+| Focal | 23/5/4/1 | 3167/3375/3459 · 2875/3000/3042 · 2917/3042/3125 | 3291/3500/3625 · 2917/3041/3083 · 2959/3083/3125 | 2917→2959 |
+| L0 | 27/5/1/0 | 2542/2667/2792 · 2459/2542/2625 · 2500/2583/2625 | 2625/2708/2791 · 2542/2625/2667 · 2541/2666/2708 | 2500→2542 |
+| L64 | 27/5/65/64 | 14833/15250/17333 · 15292/15583/19041 · 15208/15500/19625 | 15417/16208/19500 · 15458/15666/19583 · 15542/15750/17000 | 15208→15458 |
+| L255 | 27/5/256/255 | 49458/50750/56917 · 49375/50917/56250 · 50125/51708/56084 | 50791/53416/59375 · 50000/51792/59000 · 50750/52791/56417 | 49458→50750 |
+| L256 | 27/5/257/256 | 49583/52166/56542 · 49750/51291/54917 · 50292/52208/57750 | 50833/53750/59625 · 50333/51708/56083 · 50875/52375/57042 | 49750→50833 |
+| Remember | 32/6/1/1 | — | 3083/3209/3333 · 2959/3167/3709 · 3125/3333/3375 | 3083 |
+| Former | 49/6/1/1 | — | 1708/1792/2125 · 1666/1709/1750 · 1708/1792/2167 | 1708 |
+| State | 34/4/4/2 | — | 1583/1666/1750 · 1542/1625/1666 · 1542/1625/1750 | 1542 |
+| Prefer | 31/5/4/2 | — | 1833/1875/1917 · 1833/1916/2250 · 1834/1917/1958 | 1833 |
+| Negative | 30/5/4/1 | — | 1833/1917/2000 · 1792/1875/1917 · 1833/1916/2208 | 1833 |
+| Activity | 39/6/2/1 | — | 2167/2250/2750 · 2167/2209/2250 · 2208/2250/2292 | 2167 |
+| Who0 | 19/4/1/0 | — | 1042/1125/1166 · 1042/1084/1125 · 1083/1125/1125 | 1042 |
+| Who64 | 19/4/65/1 | — | 1750/1875/1958 · 1750/1833/2250 · 1750/1833/1875 | 1750 |
+| Who255 | 19/4/256/1 | — | 2708/2875/3333 · 2667/2750/3084 · 2667/2750/3333 | 2667 |
+| Who256 | 19/4/257/1 | — | 2667/2750/3125 · 2667/2750/3000 · 2667/2791/3375 | 2667 |
+| Limit | 34/4/3/0 | — | 1292/1375/1708 · 1292/1375/1666 · 1333/1375/1458 | 1292 |
+
+- L256 เพิ่ม 1,083 ns ที่มัธยฐาน P50 การค้นตรวจสถานะและ scope พร้อมเก็บข้อมูลคำถามเพิ่ม ค่าวัดรวมการสร้างข้อความและการคัดลอกผล แยกต้นทุนของแต่ละขั้นจากผลต่างไม่ได้ Who256 อ่าน 257 ขั้นเช่นกันแต่คืนเพียงรายเดียว ห้ามใช้ความต่างของสองงานนี้สรุปว่าเร่งการค้นได้ ตัวนับหลักไม่รวมการตรวจซ้ำตาม C.1 ไม่ได้ลดงบหรือทางแข่งขัน
+- เก็บค่ารอบแรกที่ Focus สูงผิดจากอีกสองรอบไว้ทั้งสองฝั่ง ไม่ตัด outlier ไม่ได้ควบคุม affinity, ความถี่, ภาระเบื้องหลังหรืออุณหภูมิ P99 มีเพียง 10 ค่าสูงกว่าอันดับนี้ต่อชุด ไม่ถือเป็น SLA
+- วัด Peak RSS ใหม่ด้วย `/usr/bin/time -l` บน executable D แยก process ต่อครั้ง อุ่น 1 เก็บ 30 ต่อแถว KiB จาก maximum resident set size หาร 1,024 P50/P95 อันดับ 15/29 ไม่ใช้ P99 จาก 30 ตัวอย่าง
+
+| สถานะเมื่อจบงาน | ต่ำสุด | P50 | P95 | สูงสุด (KiB) |
+|---|---:|---:|---:|---:|
+| Engine และ session ว่าง | 2192 | 2208 | 2224 | 2224 |
+| ตั้งค่า 256 กุญแจ | 2800 | 2832 | 2848 | 2848 |
+| ตั้งค่าแล้วถาม Who256 | 2800 | 2848 | 2864 | 2864 |
+| ตั้งค่าแล้วถาม L256 | 2912 | 2944 | 2976 | 2976 |
+
+RSS รวมทั้ง process และการเตรียมข้อมูล ไม่ได้วัด live heap รายโครงสร้าง ไม่สรุป memory leak หรือกำหนดเกณฑ์ผ่านจากผลเครื่องเดียว
+
+### Gap Register และขอบเขตส่งตรวจ
+
+| Gap | สถานะหลัง D | เหลือให้พิจารณา |
+|---|---|---|
+| G02 P2 Coverage | IMPLEMENTED / VERIFIED ในกรอบถามชื่อที่ตรวจ | ยังไม่รองรับการค้น Previous Distinct Value, คำถามว่าจำชื่อเก่าได้หรือไม่ หรือการไล่ประวัติเกินหนึ่งรุ่น การเปลี่ยน retention ต้องขอ Owner |
+| G03 P2 Coverage | IMPLEMENTED / VERIFIED บางส่วนใน State และ Preference | ยังไม่เปิดค้นผู้กระทำของ Desire, Plan หรือ Event อิสระ ไม่แจกแจงทุกสำนวน ไม่มีการขอจำนวนคำตอบแบบกำหนดตัวเลข ไม่มีการอนุมานเวลาใกล้เคียง |
+| G01 และ G17–G20 | รักษาแผนเดิมและ regression ในขอบเขตที่ตรวจ | G19-B DEFERRED ผลเลือกไม่พิสูจน์ความครบก่อนเลือก ยังไม่มีหลักฐานให้ขยายการตรวจ Pending ชนิดอื่น |
+| G12 และ G16 | สถานะเดิม | ติดตาม RAW แยก และยังไม่เปลี่ยนการใช้ Mention แทนจำนวน |
+
+ข้อเสนอทดสอบ G17 ในอนาคต ให้เตรียม correction ที่ถูกต้องไว้ก่อน จากนั้นจำลองการปฏิเสธ Focus ที่ล้างสิทธิ์โดย C/F คงเดิม แล้ว replay correction เก่า ตรวจว่าต้องไม่มีสิทธิ์เขียนจากเลขรุ่นอย่างเดียว บันทึกเป็นข้อเสนอ ไม่เปิด C.2 หรือเพิ่ม validator ใหม่
+
+ไม่พบ Semantic Contract Defect ที่ยังทำซ้ำได้ในชุดใหม่หลังแก้ ข้อจำกัดข้างต้นเป็นขอบเขตภาษาและนโยบายเก็บข้อมูล ผู้เรียก Rust ที่ match enum แบบครบทุกกรณีต้องรองรับ Frame::People และ Class::Recall และมี query/contrasts เพิ่มใน Debug
+
+ผล local ผ่าน `cargo build --locked --offline`, `cargo test --locked --offline` **290/290 วิธีจาก 11 harnesses** รวมเดิม 277 ผ่าน `cargo fmt --check`, `cargo clippy --locked --offline --all-targets -- -D warnings` และ `git diff --check` ตรวจ CLI และ Debug ด้วย UTF-8 pipe ไม่ได้เข้าชุดปิดหรือประเมินความแม่นยำทั่วไป Formal Benchmark เป็นหน้าที่ทีมวิจัย Owner ยังไม่มีผล Remote CI, Owner Evaluation หรือ Independent QA ของ D ไม่เริ่ม E–H
+
+## RV-007-E — Compositional Scope & Dialogue Understanding
+
+**RV-007-E READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA** · RV-007 OPEN บน `feat/stabilization-generalization` ฐาน main และ HEAD `80da995eb3e34043c5df3aebd5866b6e5bceed34` รักษางาน A–D ใน working tree กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคมสำหรับ Final Stabilization
+
+### หลักฐาน D ที่ได้รับหลังรายงานเดิม
+
+Dot ให้ Independent Final QA **READY FOR OWNER APPROVAL** ผ่าน 290/290 วิธีจาก 11 harnesses ตรวจ SHA-256 manifest 23 ไฟล์ตรงก่อนและหลัง `cf4a470f99a9f587eb3312794468e8767c2e8c19182941536365e96f6ecb460c` เปรียบเทียบระดับไบต์ได้ 229/277 วิธี อีก 48 วิธีไม่ได้เทียบทุก assertion พบ Behavioral RED ชุดแรก 6/6 และ RED เพิ่มสำหรับกิจกรรมพร้อมกรรม การถ่ายโอนด้วยทรัพยากรผ่านในขอบเขตที่ตรวจ G02 ผ่าน G03 ผ่านบางส่วนสำหรับ State และ Preference ส่วน G19-B ยัง DEFERRED รอ Owner อนุมัติ ไม่มีการอ้างผล CI หรือ Merge ของ RV-007
+
+ก่อนแก้ E ตรวจ manifest ตรงกับ D และรัน local 290/290 ผ่าน การทดลอง CLI ด้วย UTF-8 pipe และ Debug บน D ให้หลักฐานดังนี้
+
+| Gap | หลักฐานเดิมและต้นเหตุ | ผลใน E |
+|---|---|---|
+| G05 P2 | ค่อย ขาดทางอ่านครบ รู้สึก มี Anchor แต่ describe ใช้เฉพาะ State กับขั้ว จึงตอบ “เข้าใจว่าคุณไม่ดีครับ” ส่วน ไม่ได้ ก่อน State ไม่เข้า deny ทางตรง แม้ ไม่เหนื่อยมาก เก็บขอบเขตได้แล้ว แต่ ไม่ชอบกาแฟมาก ได้ Describe โดยไม่เปลี่ยน Fact เพราะ semantic_key ไม่รองรับชุดตัวดำเนินการนี้ และคำถามบุคคลยังไม่รับชุดเดียวกัน | แก้การสูญเสียนัย Feel และความไม่ตรงกันของรายงานกับการค้นในรูปที่ทดสอบ เพิ่มขอบเขตลดระดับแยกจาก Low |
+| G04 P3 | ดี เป็น State ขาดบทบาทเปิดสนทนา แม้คำลงท้ายหลายรูปมีหลักฐานอยู่แล้ว ส่วน ทัก ไง และบทบาทในคำถามความเข้าใจยังไม่ครบจึง Unsupported | เพิ่มทางอ่าน Social และคำที่จำเป็นในคลังหลัก ประกอบกับ Ending และบริบทเดิม |
+| G10 P2 | clause_pair เดิมมีขอบเขตสองส่วน แต่ไม่มี Predicate และตัวเชื่อมให้เทียบครบ คู่ความชอบตกไปแข่งกับเศษคำ คู่ละประธานไม่มีกรอบด้านขวา การถอนหลัง แต่ ยังไม่ผ่านช่องแบ่งของคำถามอิสระ | เก็บสองกรอบพร้อมหลักฐานและความสัมพันธ์ ถามส่วนขาด งดเขียนทั้งคู่ ใช้การถอนเดิมเมื่อมีหลักฐานครบ |
+
+### สัญญาและเส้นทางหลักฐาน
+
+1. `resources/thai.txt` → `lexicon.rs` → lattice เดิม เก็บ RAW ตำแหน่ง UTF-8 ชั้นคำ แนวคิด รูปแปร และทางเลือก เช่น ไม่ กับ ไม่ค่อย และ ดี แบบ State/Social การเพิ่ม จ้า เป็น polite ซ้ำกับคลังทดสอบเดิมทำให้ loader ปฏิเสธ จึงใช้บทบาท friendly ของคำลงท้ายกันเองในคลังหลัก ให้ Ending รับความสุภาพร่วมกัน รักษาทางอ่าน polite จากคลังเสริมไว้
+2. `Search::compose` ใช้ `Ending::read` และ `Clause::read_with_actor` ร่วมกัน ตั้งเวลาแยกไว้หน้า scope จัด Intensity ก่อน Prefer ทั้งรายงานและคำถาม ใช้ `content` ตรวจกรรมและ `preference_slot` สำหรับช่องถามกรรม การพบ ไม่ค่อย ตามด้วย ชอบ ยังไม่พอจะตัดสินว่าคำที่ตามมาเป็นกรรม เช่น ไม่ค่อยชอบเหนื่อย ไม่ยืนยัน State เพิ่ม
+3. `people_question` กับ `clause_evidence` ใช้ `scoped_predicate` ร่วมกัน ตรวจทั้งแกนคำและลำดับตัวดำเนินการก่อนสร้าง Predicate ส่วน `Candidate::semantic_key` ผูกเจ้าของ Predicate และเวลาเดิม `SemanticQuery::matches_report` และคำถามยืนยันความชอบเรียก `compare_scope` ตรวจรายงานที่ผ่านข้อจำกัด การอ่าน Polarity(false) เพียงอย่างเดียวจะสูญเสียขอบเขต ต้องอ่านคู่กับ scope ของ Report เสมอ
+4. การเลือก Candidate การตรวจหลักฐานและ Session เดิมยังทำหน้าที่ก่อนเขียน ไม่มีการเพิ่มประวัติหรือสิทธิ์จากการถาม `describe` ใช้ Anchor ของ Feel และตัวดำเนินการ ส่วนการทวนรายงานใช้ระดับกับขั้วประกอบกัน คำว่า รู้สึก ในคำตอบลดระดับเป็นการสื่อสภาวะ ไม่ใช่การอ้างว่าจำถ้อยคำเดิมได้ทุกคำ การถาม State รายบุคคลทวนรายงานพร้อมข้อจำกัด Historical ตามเดิม ไม่ยืนยันปัจจุบันจากอดีต
+5. `conversation` ประกอบ Social กับ Particle หรือ Link กับ How ในรูปไม่ถามยืนยัน เปิดบทสนทนาด้วย ดี และคำสุภาพเป็น Greet หลังเริ่มคุยแล้วให้ Acknowledge แบบกลางตามเลขรอบ ไม่อนุมานว่าเป็นคำตอบต่อคำถามความรู้สึกโดยเฉพาะ ไม่มีการเก็บ Turn เพิ่ม เมื่อระบุผู้ประสบและสภาวะชัดจึงใช้ทางรายงาน คำถาม Address + Understand + Relative + ผู้พูด + Speech พร้อมขั้วถามเป็น Assistant(Understanding) / AskWhether ระบบระบุว่าเข้าใจคำถามรอบนี้และขอประเด็นให้ทวน ไม่รับรองข้อความก่อนหน้า
+6. `clause_pair` เก็บ `ClauseEvidence` สองฝั่งตามช่วงพร้อมเลขขอบคำ ตัวเชื่อม Ending ผู้กระทำ Predicate พร้อมกรรม เวลา ขั้ว ระดับ Act และ Contrast/Coordination หาก State ฝั่งขวาขึ้นด้วยเวลาและละผู้ประสบ ใช้ตำแหน่งไวยากรณ์เดิมเพื่ออ่านเท่านั้น actor ยังเป็น None ถามว่าใคร ความสัมพันธ์ที่อ่านครบเข้า PartialReading / Review และตรวจความต่างใน `competing_fragments` ภายใต้งบเดิม ไม่ให้ทางอ่านเศษคำกลบคู่ที่ครบ เก็บคู่แข่งจากทางเต็ม ไม่เขียนส่วนแรก ไม่เปิด Focus หรือ Pending ส่วน `independent_question` แยกการถอนคำถามผ่านตัวเชื่อมออกจากการปฏิเสธเนื้อหา
+7. `inspect_path` ใช้ Request::Scope เมื่อพบปฏิเสธซ้อนหรือระดับซ้อนที่ผูกไม่ได้ในรูปที่รู้แกนแล้ว หากมีทางอ่านปฏิเสธสองแบบของ Frame และ Act เดียวกันแต่ scope ต่างกัน ถามขอบเขตแทนการเลือกเอง ทางอ่านเต็มที่แข่งขันกันยังอยู่ใน Debug เมื่อหมดงบคืน Incomplete / Retry ไม่ยืนยันผลจากส่วนต้น
+
+### ผลเชิงความหมายที่ใช้ตัดสิน
+
+ตารางใช้ Query แบบใครในเวลาเดียวกัน เปลี่ยน X ระหว่าง เหนื่อย กับ ชอบกาแฟ โดยใช้ Session แยก แถวละหนึ่งรายงาน เครื่องหมาย ✓ คือ Match เครื่องหมาย × คือมีหลักฐานตรงข้ามใน contrasts และ ? คือข้อมูลไม่พอ
+
+| รายงาน | X | ไม่ X | X มาก | ไม่ X มาก | ไม่ค่อย X |
+|---|---|---|---|---|---|
+| X | ✓ | × | ? | ? | ? |
+| X มาก | ✓ | × | ✓ | × | ? |
+| ไม่ X | × | ✓ | ? | ? | ? |
+| ไม่ X มาก หรือ ไม่ได้ X มาก | ? | ? | × | ✓ | ? |
+| ไม่ค่อย X | ? | ? | ? | ? | ✓ |
+| ไม่มีรายงาน | ? | ? | ? | ? | ? |
+
+ตรวจคำตอบ CLI Release ตรงตารางทั้ง 70 คำถามใน 14 Session ใหม่ (2 Predicate × 7 สภาพรายงานเมื่อนับ ไม่ และ ไม่ได้ แยกกัน × 5 คำถาม) ตรวจข้อความตอบตามประเภทผล ส่วนการตรวจโครงสร้างภายในใช้ชุดทดสอบแยก `[Negate, Intensity(High)]` จำกัดเฉพาะระดับสูง `[Negate, Intensity(Attenuated)]` สื่อการลดระดับโดยไม่กำหนดคะแนน ไม่อนุมานว่าแย่มากหรือปฏิเสธทั้งหมด สำหรับความชอบมี Prefer ต่อท้าย ทั้งสองแบบไม่ปะปนกับ Low การยืนยันระดับบวกใช้ตอบคำถามกว้างได้ตาม D เวลา Past เป็นหมวด ไม่ใช่วันที่จริง รุ่นรายงาน สถานะความรู้ และแหล่ง UserReported ยังแยกกัน
+
+### Test-first และผลตรวจ
+
+- ชุดแรกใน `tests/scope.rs` คอมไพล์สำเร็จ Behavioral RED 7/8 ก่อนแก้ Runtime อีก 1 ผ่านอยู่แล้ว คือ `contrast_then_limit_clears_every_result` รายงานผู้พูดไม่เหนื่อยก่อนมาลีและสมชายที่เหนื่อย เมื่อครบใช้ 4 steps ได้ 2 matches และ 1 contrast จำกัดที่ 2 และ 3 ล้าง query, reports, contrasts และ chosen ทั้งหมด ไม่ต้องแก้การล้างผลของ D
+- การตรวจเพิ่มพบ RED ของคำตอบสั้นหลังคำถาม ขอบเขตปฏิเสธซ้อน การทวนนัยความรู้สึกในอดีต กรรมที่ไม่เข้ากัน และการถามกลับเมื่อทางอ่านขั้วแข่งขันกัน แก้ที่การประกอบและแผนสื่อสาร เก็บผลคาดหวังเดิมทุกวิธี
+- ชุด E รวม 15 วิธี มีการเรียกตัวช่วย readonly **115 รอบย่อย** นับจากสำเนาทดสอบชั่วคราวที่เพิ่มตัวนับนอก repo รวมรอบที่ใช้ตั้งคู่เปรียบต่างซ้ำ ไม่รวมทุก setup หรือทุก assertion ตรวจ Current/Previous, F คงเดิม, C เพิ่มหนึ่ง, ไม่มี Pending หรือ Focus หลังอ่าน และทุก surface ตรงช่วงไบต์ ตรวจการรายงานซ้ำ ไม่ กับ ไม่ได้ ที่เทียบเท่าไม่เพิ่ม F
+- เปลี่ยน Actor และลำดับสองส่วน สลับระดับและขั้ว เปลี่ยนชนิดจาก State เป็น Preference ทั้งการถามบุคคลและช่องกรรมที่รองรับ เลื่อนเวลา Past/Today ตรวจคำปฏิเสธเนื้อหาเทียบการถอน เปลี่ยนคำสุภาพหลักและรูปแปรหลัง reset ชื่อใน « » ที่ซ้อนเจตนาไม่ให้ยืนยันบุคคลโดยพลการ ทดสอบช่วงไม่รู้จักและการหมดงบค้น/จัดกลุ่ม/partial
+- Resource-only ผ่าน `Engine::with_resources` ด้วย อรุณ สดชื่น โกโก้ เหลือเกิน จ้ะ หวัด โดยไม่มีข้อยกเว้นเฉพาะแนวคิดใน Rust เพิ่มทางอ่าน ไม่ค่อย เป็น not ในคลังทดสอบได้สอง scope และ Ambiguous เพิ่มความหมายที่สองของ เหนื่อย ได้คู่ Clause สองชุด ไม่เลือกเขียน
+- CLI Release ผ่าน pipe เปิด /debug 19 Turn ต่อเนื่อง ได้ Understood 15 และ Partial 4 รายงาน ไม่เหนื่อยมาก กับ ไม่ได้เหนื่อยมาก ให้ F 2 เท่าเดิม หลังรายงานไม่ชอบกาแฟมาก F 6 คงเดิมตลอดคำถาม คำตอบรับ คำถามระบบ คู่สภาวะ คู่เวลา คู่ความชอบ และการถอนท้ายชุด กรณีทักใน Session ใหม่ทดสอบแยกจากชุดนี้
+
+### Performance บนเครื่องเดียวกัน
+
+macOS 27.3 (26C62), Apple M4 arm64 10 CPU, RAM 16 GiB, rustc 1.98.0 ใช้วิธี C/C.1/D และวัด D ซ้ำเป็นคู่กับ E ด้วย rlib ของแต่ละรอบ `cargo build --release --locked --offline` ลิงก์ harness ชั่วคราวนอก repo ด้วย rustc edition 2024 opt-level 3 ไม่เพิ่ม dependency หรือ telemetry
+
+| SHA-256 | ค่า |
+|---|---|
+| E manifest 24 ไฟล์ ใช้ shasum -a 256 กับ Cargo.toml, Cargo.lock, src/*.rs, resources/*.txt, tests/*.rs และ tests/transfer.txt เรียงตาม path ด้วย LC_ALL=C sort -k2 | `33045f648b332fb4d9dcc8b72ce5553181082b42e8747d2641be20130bb05633` |
+| D rlib | `075c91c19d1077002f7a394d877ea6733836069cc9efe9a9b35186386252f8ea` |
+| E rlib | `760c10c52860881032aaf68e8a0fdf03660a76bb6845f89c013d96691b87ac66` |
+| E Release CLI | `903771fc66841db801aec692e7235ec65867b52a0c015aba9c689c49054e0642` |
+| harness source | `02d50423f58ec0b98a1b065b8504eb6ebae2c59c23f484cb7017d36c67b8dfd9` |
+
+ใช้ Engine อุ่นแล้ว สร้าง Session ใหม่และทำ setup นอกเวลา วัดหนึ่ง Engine::turn ด้วย Instant และ black_box ไม่รวม Cargo, CLI, Debug, การตรวจผล และการคืนหน่วยความจำ Turn ตรวจ Status, Plan, ผลต่าง F, C +1 และการไม่เลือกเมื่อวิเคราะห์ไม่สำเร็จ ทุก workload อุ่น 100 วัด 1,000 ครั้งต่อ process ทำ 3 ชุดตามลำดับ D, E, E ใหม่ รายงานมัธยฐานของเปอร์เซ็นไทล์แบบ nearest rank รายชุด หน่วย ns ตารางแสดง P50/P95/P99 คอลัมน์งานแสดง partial/expansion/grouping/steps/scan_steps/memory_steps ตัวนับหกกรณีเดิมตรงกันทั้งสองรุ่น
+
+| งานและข้อความ | D | E | งานเชิงตรรกะ |
+|---|---|---|---|
+| สวัสดีครับ | 1292/1417/1542 | 1416/1459/1750 | 0/1/0/4/24/0 |
+| ผมไม่เหนื่อยมาก | 3791/3917/4250 | 3500/3666/3792 | 0/1/0/6/35/1 |
+| ผมชอบชา | 2875/3000/3292 | 2792/2959/3583 | 0/1/0/4/14/1 |
+| ใครเหนื่อยบ้าง | 1625/1792/1875 | 1584/1667/1916 | 0/1/0/4/34/4 |
+| ใครชอบกาแฟบ้าง | 1834/1958/2000 | 1875/1959/2333 | 0/1/0/5/31/4 |
+| ผมมีแมวสองตัวนะคะ กำกวม | 2458/2584/2791 | 2625/2709/2833 | 0/4/4/9/36/2 |
+| ผมรู้สึกไม่ค่อยดี | — | 4083/4292/4959 | 0/1/0/8/39/1 |
+| ผมไม่ได้เหนื่อยมาก | — | 4125/4458/4542 | 0/1/0/11/44/1 |
+| ผมไม่ชอบกาแฟมาก | — | 3792/3959/4625 | 0/1/0/7/32/1 |
+| ใครไม่ค่อยเหนื่อย | — | 1625/1709/2042 | 0/1/0/5/44/2 |
+| ดีค้าบบ | — | 1625/1750/1833 | 0/1/0/11/17/0 |
+| ผมเหนื่อยแต่มาลีไม่เหนื่อย | — | 1750/1875/2250 | 1/3/0/8/62/0 |
+| เมื่อวานผมเหนื่อยแต่วันนี้ไม่เหนื่อย | — | 1875/2208/2375 | 1/3/0/8/88/0 |
+| คุณชื่ออะไร แต่ไม่ต้องตอบ | — | 2084/2542/2667 | 9/5/0/8/59/0 |
+| ผมไม่ค่อยเหนื่อย มีสองทางอ่านจากคลังเสริม | — | 1708/1875/2125 | 0/2/1/7/40/0 |
+
+คำถามเดิมใช้สามรอบตั้งต้นตาม D ผู้พูดและมาลีรายงานบวก (มาลีเหนื่อยมากในชุด State) สมชายรายงานลบ คำถามใหม่ใช้ ผมไม่ค่อยเหนื่อย หนึ่งรอบก่อนค้น ที่เหลือเริ่มว่าง รายงานที่วัดเพิ่ม F หนึ่ง ส่วนอื่น F คงเดิม ค่า P50 ของคำทักเดิมเพิ่ม 124 ns และกรณีกำกวมเพิ่ม 167 ns ขณะที่รายงานปฏิเสธระดับลด 291 ns ตัวนับเดิมไม่รวมค่าจัดสรรและงานประมวลผลทุกขั้น ชุดวัดสั้นไม่ได้ควบคุม scheduler หรือความถี่ CPU จึงยังแยกเหตุของส่วนต่างไม่ได้ ไม่ตั้งเกณฑ์ใหม่หรือปรับลดงบ
+
+Peak RSS ทั้ง process จาก /usr/bin/time -l หารไบต์ด้วย 1024 ใช้ process ใหม่ อุ่นหนึ่งครั้ง วัด 30 ครั้งต่อเงื่อนไข P50/P95 KiB
+
+| เงื่อนไข | D | E |
+|---|---|---|
+| Engine และ Session ว่าง | 2208/2224 | 2192/2208 |
+| คู่ ผมเหนื่อยแต่มาลีไม่เหนื่อย เริ่มว่าง | 2432/2432 | 2416/2432 |
+| ตั้งค่า 256 กุญแจ ผมชอบ«x0» ถึง «x255» แล้วส่งคู่เดิม | 2848/2864 | 2848/2864 |
+
+RSS รวมการตั้งค่าและ allocator การอ่านคู่มีรายละเอียดทางความหมายต่างกันระหว่างรุ่น ใช้ดูยอดสูงสุดของ process เท่านั้น ไม่มีผลแยก heap ต่อ Clause หรือข้อสรุปว่าใช้ RAM ลดลง
+
+### สถานะ Gap Register เมื่อส่งตรวจ E
+
+| รายการ | ผลที่ตรวจในเครื่อง | ขอบเขตที่เหลือ |
+|---|---|---|
+| G05 P2 | IMPLEMENTED / VERIFIED ครบคู่เปรียบต่างของ State และ Preference ในตาราง แก้ Semantic Contract Defect ที่ทำให้ขอบเขตหายระหว่างการประกอบ การค้น และการสื่อสาร | Coverage Gap ยังไม่แปลการซ้อนตัวลดระดับกับระดับสูงหรือการปฏิเสธหลายชั้นเป็น Fact การถามกรรมพร้อมระดับท้าย เช่น ผมไม่ชอบอะไรมาก ยังจำกัด ไม่สรุปว่าเข้าใจทุก Scope |
+| G04 P3 | IMPLEMENTED บางส่วน ผ่านคำทัก รูปสุภาพ คำตอบรับและคำถามความเข้าใจที่ตรวจ | Coverage Gap ยังไม่จำแนกเจตนาต่อเนื่องทุกแบบ การแยกทักซ้ำกับตอบคำถามเดิมโดยไม่มีประวัติเป็น Research Question ให้ Owner พิจารณาก่อนเปลี่ยน retention |
+| G10 P2 | IMPLEMENTED บางส่วน ผ่านคู่ State/Preference การละผู้ประสบหลังเวลา และการถอนคำถามระบบในรูปที่ตรวจ | Coverage Gap ยังไม่แก้การเชื่อมหลายชั้น สรรพนามทุกชนิด หรือการละประธานทั่วไป การงดเขียนหลาย Fact เป็นข้อจำกัดตามสัญญา |
+| G19-B และงานอื่น | DEFERRED ตาม C.1 การรักษาทางหลัง Selection ยังไม่พิสูจน์ความครบถ้วนก่อน Selection เก็บข้อเสนอ replay หลังล้าง Focus ที่ F/C เท่าเดิม | ไม่เปิด C.2 ไม่เริ่ม F–H สาเหตุ RAW anomaly ยังไม่ทราบ Whitespace NOT REPRODUCED ไม่มีผลใหม่เกี่ยวกับ Terminal |
+
+ผล local ผ่าน `cargo build --locked --offline`, `cargo test --locked --offline` **305/305 วิธีจาก 12 harnesses** (290 เดิม + 15 ใหม่), `cargo fmt --check`, `cargo clippy --locked --offline --all-targets -- -D warnings` และ `git diff --check` ตรวจ manifest หลังวัดตรง 24/24 ไฟล์ ไม่เปลี่ยนผลคาดหวังเดิม ผู้ใช้ Rust ที่ match แบบ exhaustive ควรตรวจสมาชิกใหม่ของ Class, Degree, Attribute, Request, ClauseRelation และฟิลด์ ClauseEvidence ไม่มีการประเมินด้วยชุดปิด ไม่มีผล Remote CI หรือ Independent QA ของ E ผลวิศวกรรมไม่ใช่ความแม่นยำภาษาไทยทั่วไป Formal Benchmark และ Human Evaluation เชิงวิชาการเป็นหน้าที่ทีม Owner
+
+## RV-007-E.1 — Semantic Scope & Retrieval Consistency
+
+**RV-007-E.1 READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA** · RV-007 OPEN บน `feat/stabilization-generalization` · HEAD และ main baseline `80da995eb3e34043c5df3aebd5866b6e5bceed34`
+
+Independent Final QA ของ Dot ให้ E **NEEDS REVISION** จาก Semantic Contract Defect ใน G05 P2 หลังส่งรายงาน E ข้างต้น ตาราง E ทดสอบการถามหาบุคคล แต่ยังไม่ครอบคลุมการสลับเป็นคำถามยืนยัน ตรวจต้นรอบ E.1 ตรง manifest E 24/24 ไฟล์ SHA-256 `33045f648b332fb4d9dcc8b72ce5553181082b42e8747d2641be20130bb05633` ผ่าน 305/305 วิธี 12 harnesses ก่อนแก้
+
+### หลักฐาน CLI Release และ Debug
+
+แต่ละกลุ่มเริ่ม Session ว่าง รายงานหนึ่งครั้ง F 0→1 ตามด้วยคำถาม F 1→1 ทุกครั้ง
+
+| รายงาน → คำถาม | E | E.1 |
+|---|---|---|
+| ผมไม่เหนื่อยมาก → ผมไม่ค่อยเหนื่อยไหม | Historical, reports มีรายงานรอบ 1, fact_turn 1 | Unknown, reports และ contrasts ว่าง, fact_turn None |
+| ถามต่อ ใครไม่ค่อยเหนื่อย | Unknown, fact_turn None | Unknown เช่นเดิม ทั้งสองคำถามมี memory.scope_insufficient |
+| ผมไม่ค่อยเหนื่อย → ผมไม่ค่อยเหนื่อยไหม | Historical | Historical, fact_turn 1 ทวนว่าเคยบอกและยังยืนยันสภาวะตอนนี้ไม่ได้ |
+| ผมไม่ชอบกาแฟมาก → ผมไม่ค่อยชอบกาแฟไหม | Unknown แต่ reports และ fact_turn ยังอ้างรอบ 1 | Unknown ไม่มีรายงานที่ผูก ไม่มี fact_turn |
+
+### ต้นเหตุและสัญญาการรับหลักฐาน
+
+ใน E ที่ `src/memory.rs` ช่วง 341–365 เฉพาะ People และ Inquiry ใช้ SemanticQuery สำหรับการสแกนและตรวจ matches_report กับ compare_scope ส่วนคำถามยืนยันระบุเจ้าของใช้ทางตรงช่วง 394–424 ซึ่งดึง Report ตาม Key แล้วเรียก link_report_turn ทันที กุญแจมีบุคคล Predicate พร้อมกรรม และเวลา แต่ไม่มีระดับกับขั้ว ช่วง 549–556 semantic_plan เลือก Historical ทันทีที่มีรายงานสภาวะ ส่วน Preference ตรวจระดับตอนวางแผนจึงช้าเกินไปสำหรับ Debug และการผูกหลักฐาน
+
+ใน E.1 `SemanticQuery::from_candidate` รับกุญแจเดิมของ AskWhether เฉพาะ State และ Preference ที่ระบุกรรมครบเป็น Role::Confirmation ครอบคลุมความชอบกิจกรรมพร้อมกรรมด้วย `Turn::consult` ใช้การค้นตรงหนึ่งครั้งสำหรับคำถามยืนยันและสแกนตามงบเดิมสำหรับ People/Inquiry ทั้งคู่ส่งเฉพาะ Entry.current ผ่าน `SemanticQuery::matches_report` และ `compare_scope` ก่อน `link_report_turn` การตรวจรวม Entity ตามบทบาท Predicate กรรม หมวดเวลา UserReported และสถานะ Historical สำหรับ State หรือ Usable สำหรับ Preference อ่านขั้วจาก Datum คู่กับ Intensity ใน scope ที่ประกอบแล้ว ใช้กฎระดับของ E ไม่เพิ่มการอนุมานหรือเปลี่ยนความหมายของ Previous
+
+| ผลตรวจ | การผูกและการวางแผน |
+|---|---|
+| Match | เข้า reports ผูก fact_turn เมื่อมีรายงานสนับสนุนเดียว ยืนยัน State ทวนแบบ Historical, Preference ใช้ Matches(true), ถามหาคนใช้ Retrieved |
+| Contradiction | เข้า contrasts ไม่ผูกเป็นหลักฐานสนับสนุน การถามยืนยัน Preference ใช้ Matches(false) สำหรับ State คง Historical และสำเนาใน reports เพื่อทวนขั้วจริงตาม regression เดิม หลังผูกหลักฐานสนับสนุนเสร็จแล้ว จึงไม่มี fact_turn จากรายงานขัดกัน คำถามหาคนไม่รวมบุคคลนั้น |
+| Insufficient | ระดับไม่พอ ไม่ใส่ทั้งสองรายการ เมื่อไม่มีผลตรงหรือขัดหลังค้นครบ ให้ Unknown พร้อมกฎ Debug `memory.scope_insufficient` |
+| Unknown | ไม่มีรายงานที่เกี่ยวข้องและใช้ได้ ให้ Unknown โดยไม่ระบุกฎระดับไม่พอ ไม่อนุมานผลลบ |
+| Incomplete | ไม่ใช้ผลจากส่วนต้น ล้าง chosen, query, reports และ contrasts แล้ว Retry |
+
+กรณีขั้วตรงข้ามที่ระดับเทียบกันได้ยังทวนรายงาน State ตาม `historical_state_uses_current_entry_and_preserves_time` และ `historical_states_and_scoped_events_are_distinct` สถานะ Historical เพียงอย่างเดียวไม่บอกว่าหลักฐานสนับสนุนคำถาม ให้ตรวจ contrasts ด้วย ไม่มีการแก้ Memory Key, Retention, จำนวนรุ่น, วิธีเลือก Identity หรือสิทธิ์การเขียน
+
+### Behavioral RED และ Controlled Contrasts
+
+เพิ่มใน `tests/scope.rs` 5 วิธี ก่อนแก้ Runtime คอมไพล์ผ่านและ RED ทั้ง 5 วิธี การทำซ้ำของ Dot และกรณีแทนรายงานได้ Historical แทน Unknown, Preference ยังผูก Some(1) ส่วน matrix สองวิธีพบว่าไม่มี SemanticQuery สำหรับการยืนยัน จึงยังตรวจบทบาทไม่ได้
+
+กำหนดผลจากตาราง E ก่อนแก้ ใช้ X แทนสภาวะหรือความชอบพร้อมกรรม ตารางเดียวกันสำหรับการถามยืนยันและถามหาบุคคลเมื่อมีเพียงหนึ่งรายงานใน Session เครื่องหมาย + ตรง, − ขัด, ? ระดับไม่พอ, Ø ไม่มีรายงาน
+
+| รายงาน | X | ไม่ X | X มาก | ไม่ X มาก | ไม่ค่อย X |
+|---|---|---|---|---|---|
+| X | + | − | ? | ? | ? |
+| ไม่ X | − | + | ? | ? | ? |
+| X มาก | + | − | + | − | ? |
+| ไม่ X มาก | ? | ? | − | + | ? |
+| ไม่ค่อย X | ? | ? | ? | ? | + |
+| ไม่มี | Ø | Ø | Ø | Ø | Ø |
+
+- Matrix 6 สภาพ × 5 คำถาม × 2 Act × 2 Predicate × 3 บุคคล รวม **360 รอบคำถาม** ใน 36 Session แบ่งเป็น 240 รอบของผู้พูดและมาลี กับ 120 รอบ Resource-only ใช้ `Engine::with_resources` เพิ่ม อรุณ สดชื่น โกโก้ ไม่เปลี่ยนคลังหลัก ตรวจ Act, Role, Entity, Plan, provenance, สถานะ, chosen และ candidate fact_turn, reports และ contrasts
+- นอก matrix ตรวจไม่ย้อนใช้ Previous ที่ตรงกว่า Current แยก Present/Past เพิ่มข้อมูลคนอื่นและกรรมอื่น สลับ State ความชอบสิ่งของและกิจกรรมพร้อมกรรม ตรวจงบที่ขาดหนึ่งขั้นทั้งค้นตรงและสแกน พร้อม Foreign Session และ Reset ตัวช่วย readonly เทียบ Current/Previous รวมสถานะก่อนหลัง F คงเดิม C เพิ่มหนึ่ง ไม่มี Pending หรือ Correction Focus ใหม่
+- ทวนข้อสังเกตเดิมของ Dot ผ่าน CLI Debug แล้วไม่เกิดซ้ำ ผมรู้สึก → ดีครับ ได้ Acknowledge ไม่เติม State ส่วน ผมไม่ไม่เหนื่อย ได้ Partial ถามขอบเขตปฏิเสธ ทั้งสองกรณี F คงศูนย์ ชุด regression เดิมรวม G01–G04, G10 และ G17–G20 ตามขอบเขตเดิมผ่าน
+
+### ผลวัด Release เฉพาะ Retrieval
+
+macOS 27.3 Apple M4 RAM 16 GiB Rust 1.98.0 วัด rlib E เดิมกับ E.1 บนเครื่องเดียวกัน `cargo build --release --locked --offline` ใช้ harness ชั่วคราว rustc edition 2024 opt-level 3 ตรวจแผน หลักฐานและสถานะก่อนวัด สร้าง Session ใหม่ทุกตัวอย่าง ผู้พูดรายงานหนึ่งครั้งนอกเวลา มีหนึ่งกุญแจ วัด Engine::turn ของคำถามหนึ่งครั้ง F 1→1, C 1→2 ใช้ Instant และ black_box ไม่รวม CLI หรือ Debug อุ่น 100 วัด 1,000 ครั้งต่อกรณีต่อ process ทำ 3 คู่ E แล้ว E.1 รายงานมัธยฐานของ P50/P95/P99 แบบ nearest rank หน่วย ns
+
+| รายงาน → คำถาม | E | E.1 | steps/scan_steps/memory_steps ทั้งคู่ |
+|---|---|---|---|
+| ผมไม่ค่อยเหนื่อย → ผมไม่ค่อยเหนื่อยไหม | 3250/3750/3834 | 3250/3583/3667 | 6/48/1 |
+| ผมไม่ค่อยเหนื่อย → ใครไม่ค่อยเหนื่อย | 1583/1667/1709 | 1625/1708/1750 | 5/44/2 |
+| ผมไม่ค่อยชอบกาแฟ → ผมไม่ค่อยชอบกาแฟไหม | 3417/3750/4417 | 3500/3584/3958 | 7/45/1 |
+| ผมไม่ค่อยชอบกาแฟ → ใครไม่ค่อยชอบกาแฟ | 1833/1917/2334 | 1875/1958/1959 | 6/42/2 |
+| ผมไม่เหนื่อย → ผมเหนื่อยไหม | 2334/2458/2459 | 2375/2584/3083 | 4/29/1 |
+| ผมไม่ชอบกาแฟมาก → ผมชอบกาแฟมากไหม | 3250/3334/3375 | 3417/3583/3625 | 7/33/1 |
+| ผมไม่เหนื่อยมาก → ผมไม่ค่อยเหนื่อยไหม | 3042/3166/3208 | 3167/3292/3375 | 6/48/1 |
+| ผมไม่ชอบกาแฟมาก → ผมไม่ค่อยชอบกาแฟไหม | 3375/3625/3667 | 3417/3667/3750 | 7/45/1 |
+| ผมไม่เหนื่อยมาก → ใครไม่ค่อยเหนื่อย | 1375/1417/1458 | 1375/1458/1584 | 5/44/2 |
+
+ตัวนับ partial/expansion/grouping เท่ากับ 0/1/0 ทุกแถว P50 เปลี่ยน 0 ถึง +167 ns การสร้าง Query และการจัดหลักฐานขัดกันเพิ่มงานที่ไม่ปรากฏในจำนวนการอ่าน รายงานขัดกันหรือระดับไม่พอมีผลหลักฐานต่างกันระหว่างรุ่น โดยเฉพาะกรณี Dot เปลี่ยนแผนด้วย จึงไม่ใช้ส่วนต่างเป็นต้นทุนเฉพาะ compare_scope ไม่ควบคุมความถี่ CPU และ scheduler ไม่วัด RSS หรือ workload อื่นซ้ำ ไม่ตั้ง threshold ใหม่
+
+SHA-256 ตามวิธี manifest ของ E จำนวน 24 ไฟล์
+
+- E.1 manifest `2d4067dfef5c1b2794f66348e44ffe972ab5237840f899b1456b02263843f629`
+- E rlib `760c10c52860881032aaf68e8a0fdf03660a76bb6845f89c013d96691b87ac66`
+- E.1 rlib `63cb901a3b4c20013234f86d0c6cca6099ea1378ec196d1a8db9fa156e93f3da`
+- E.1 CLI `f8f8b81266a3064d724e3a1cc043f2eb25679256eb3e7f05316e2a422e397e52`
+- Harness source `7aee80a6161ff8e6ab48d705e3e3fb9b1deac429aa3cf234161cd0ac897d7c28`
+
+### Gap Register และข้อจำกัด
+
+- G05 P2 การรับหลักฐานผิดระดับ IMPLEMENTED / VERIFIED ในเครื่อง รอตรวจซ้ำโดย Owner และ Dot ภาษาที่มีขอบเขตซ้อนเกินรูปที่รองรับยังเป็น Coverage Gap เดิม
+- G04 บันทึก Owner Findings เป็น Language Coverage Gap สำหรับ ทักทายครับ, ทักคร้าบ, ทักงับ, ดีงับ การรับคำว่า ดีครับ หลัง ผมรู้สึก ยังเป็น Acknowledge คำถาม คุณเข้าใจที่ผมพูดไหม ยังประเมินข้อความก่อนหน้าทั้งหมดไม่ได้ ไม่ขยายบทสนทนาใน E.1
+- G10 คงขอบเขต E, G19-B ยัง DEFERRED ไม่เพิ่ม Full Replay พบ /reset ตามรายงาน Owner หนึ่งครั้งที่ระบบตอบว่าไม่เข้าใจ ไม่มี Debug RAW ของครั้งนั้น สาเหตุ RAW Input Anomaly ยังไม่ทราบ Whitespace NOT REPRODUCED
+- Local ผ่าน `cargo build --locked --offline`, `cargo test --locked --offline` **310/310 วิธี 12 harnesses** รวม 305 เดิมและ 5 ใหม่ ผ่าน `cargo fmt --check`, `cargo clippy --locked --offline --all-targets -- -D warnings` และ `git diff --check` ไม่แก้ผลคาดหวังเดิม ไม่อ้าง Remote CI, Merge หรือคะแนนความแม่นยำทั่วไป ไม่เริ่ม F–H
+
+## RV-007-F — Knowledge & Reasoning Utilization
+
+**RV-007-F READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA** · RV-007 OPEN บน `feat/stabilization-generalization` ฐาน main และ HEAD `80da995eb3e34043c5df3aebd5866b6e5bceed34` คงกำหนดส่ง 31 มกราคม 2570 และ Final Stabilization 25–31 มกราคม
+
+### หลักฐานก่อนเริ่ม F
+
+Dot ให้ E.1 Independent Final QA **READY FOR OWNER APPROVAL** ผ่าน 310/310 วิธีจาก 12 harnesses ตรวจ manifest 24 ไฟล์ตรงก่อนและหลัง SHA-256 `2d4067dfef5c1b2794f66348e44ffe972ab5237840f899b1456b02263843f629` Behavioral RED 5 วิธี แยกเป็นผลตอบหรือหลักฐาน 3 และ SemanticQuery ที่ขาด 2 วิธี ตรวจ 360 คำถามใน 36 Session โดยไม่เรียก Runtime เพื่อกำหนดผลคาดหวัง เปรียบเทียบระดับไบต์ได้ 257/305 วิธี อีก 48 วิธีไม่ได้เปรียบเทียบทุก assertion ปิด G05 P2 เฉพาะขอบเขตที่ตรวจ G04/G10 ยังรองรับบางส่วน G19-B DEFERRED
+
+ก่อนแก้ F ตรวจ manifest ในเครื่องตรง 24/24 และรัน 310/310 ผ่าน ผล Owner ที่มีคือข้อสังเกตคำทัก การตอบรับสั้น คำถามความเข้าใจและ /reset ตามบันทึก E.1 ยังไม่ได้รับคำตัดสิน Owner Evaluation เพิ่มเติม ไม่ถือผล Dot เป็นการอนุมัติของ Owner สาเหตุ RAW Input Anomaly ยังไม่ทราบ Whitespace NOT REPRODUCED ยังไม่ยืนยัน Remote CI หรือ Merge ของ RV-007
+
+### Knowledge Utilization Matrix
+
+ตรวจทั้งซอร์สและ CLI Release เปิด Debug ผ่าน UTF-8 pipe เดียวกันใน E.1 และ F ใช้ `resources/thai.txt` สำหรับขอบคำ และ `resources/knowledge.txt` สำหรับข้อยืนยันทั่วไป ไม่เพิ่มข้อความรู้ทั่วไปของสัตว์หรือสิ่งของเพื่อให้ตัวอย่างผ่าน
+
+| ความรู้ | แหล่งและทางเรียกจริง | ผลตรวจและข้อจำกัด |
+|---|---|---|
+| คำ ชนิดและชื่อพ้อง | Lexicon::load/scan → Search::compose → inquiry → Frame::Reason | Noun หมา/สุนัข ได้ dog เดียวกัน เดิมไม่มีทางถามเปรียบเทียบแบบขั้ว F รับทั้ง AskInfo และ AskWhether พร้อม Proof::SameConcept แยกหลักฐานจากคลังคำ |
+| นิยามและประเภท | Knowledge::load ตรวจ concept, unit, isa, disjoint → Reasoner::family/classify/run | แมวคืออะไร และ แมวเป็นสัตว์ไหม ใช้ได้เดิม แมวมันคืออะไรอะ เดิม Unsupported ปัจจุบันได้ Define และ trace เดียวกับรูปหลัก วาฬกับปลาใช้หลักฐานแยกกลุ่ม ไม่อนุมานผลลบจากการไม่พบเส้นทาง |
+| รายคุณสมบัติ | attribute และ property → Reasoner::values/properties | แมวมีคุณสมบัติอะไรบ้าง ได้หลายค่าตั้งแต่ E.1 เดิม แมวร้องอย่างไร ไม่ถึงคลังแม้มี voice ปัจจุบันเลือกเฉพาะ voice และไม่สร้าง Property ที่ไม่เกี่ยวข้อง |
+| เปรียบเทียบ | Inquiry::Compare → properties → Proof::Compared | แมวกับสุนัขต่างกันอย่างไร ใช้เสียงทั้งสองฝั่ง คุณสมบัติที่รู้ฝ่ายเดียวอยู่ใน limitations ถ้าไม่มีหลักฐานพอให้ Unknown ค่าที่ขัดกันในคุณสมบัติที่ใช้ให้ Conflict |
+| ความรู้บางส่วน | Define → Node.parents, Node.values, Knowledge.units | หนังสือมีชนิดและหน่วยแต่ขาดแม่ เดิมตอบ Unknown อย่างเดียว ปัจจุบันระบุหน่วยที่ทราบโดยยังไม่ยืนยันนิยาม |
+| จำนวนและการกล่าวถึง | Session::count/mention → Turn::consult, prepare หรือ Reasoner::amount | เดิมถามตรงได้ Unknown แต่รายการรู้ว่ากล่าวถึง ปัจจุบันทวนรายงานได้โดยไม่เติมจำนวน ไม่ใช้ Previous หรือ Disputed รับรองปัจจุบัน |
+| ความจำเชิงความหมาย | SemanticQuery::matches_report → compare_scope → semantic_plan | State/Preference คง E.1 รายงานที่ทวนอาจเป็น contrast จึงไม่ใช้ reports เป็นรายการบวกสำหรับการบวกยอดหรือพิสูจน์ประเภท |
+| ข้อสรุปข้ามรายงาน | quantities → consistency → aggregate_bound ก่อน inventory/more | เดิมตรวจถูกเมื่อพบพยานแต่พลาดได้แม้มี disjoint ครบ บันทึกตัวอย่างโต้แย้งและขอบเขตการแก้ด้านล่าง |
+| เหตุผลย้อนหลัง | Engine::turn_with_output → PublishedProof → Engine::reason → Reasoning::explain | คุณรู้ได้ยังไง เดิมไม่เข้า Explanation เมื่อมีคำเรียกผู้ฟัง ปัจจุบันทวน trace ที่เผยแพร่แล้วพร้อม proof_source คำตอบชื่อพ้องอ้างคลังคำ |
+
+### สัญญา G06, G15 และ G16
+
+1. `src/lexicon.rs` เพิ่มชั้น Feature สำหรับแถวสี่ช่อง เช่น `ร้อง attribute voice -` และ TopicMarker สำหรับ มัน ในรูปย้ำหัวข้อ ใช้ Particle รูปภาษาพูดสำหรับ อะ ผ่าน Ending เดิม ตรวจรหัส Feature กับ Knowledge.attributes หลังโหลดทั้งชุด ปฏิเสธรหัสที่ไม่มี นโยบายตรวจหน่วย ชนิด วงจร แถวซ้ำและความสัมพันธ์เดิมยังอยู่
+2. `src/interpret.rs::inquiry` ประกอบ Noun กับตัวบ่งหัวข้อที่ละได้ ตามด้วย Copula และช่องถามหรือเป้าหมายจำแนก หรือ Feature และ How คำถามเปิดรายคุณสมบัติเข้า Inquiry::Property(Concept, key) เก็บ Anchor, RAW, ช่วงไบต์และรูปแปรเดิม สำนวนถามความต่างใช้ Compare เดิมโดยแยก Act จาก Ending ถ้ารหัสเดียวกันให้คำอธิบายความหมายร่วม การถามความต่างได้ Contradicted การถามความเหมือนได้ Entailed ขอบเขตคือชื่อในคลัง ไม่ใช่การพิสูจน์ว่าบุคคลหรือวัตถุสองชิ้นเป็นสิ่งเดียวกัน
+3. `src/reasoning.rs` ยังค้นผ่าน family และ separate ตามเดิม กรองรหัสที่ถามก่อนออก Proof::Property เก็บต้นทางจริงของค่าที่สืบทอด local ใช้เฉพาะต้นทาง inherit ใช้ตามเส้นทางแม่ ค่าต่างกันของรหัสเดียวกันเป็น Conflict การไม่มีค่ากลับ Unknown การถามคุณสมบัติทั้งหมดและการเทียบเปิดยังใช้กลไกร่วมเดิม
+4. Define ให้ข้อค้นพบจากแม่โดยตรงเมื่อมี หากโหนดไม่มีแม่ ให้ออก TypeUnit และข้อจำกัด หากมีคุณสมบัติจริงจึงแสดงส่วนที่ทราบได้ Entailed ในกรณีนี้หมายถึงข้อค้นพบที่แสดงเท่านั้น เมื่อรู้เพียงหน่วยให้ Unknown คำที่มี Noun แต่ไม่มีโหนดไม่มี TypeUnit ส่วนช่วงคำที่ไม่รู้จักอาจยังสร้าง Inquiry ไม่ได้ ไม่เพิ่มแม่จากชื่อ SemanticType
+5. `src/memory.rs::Session::mention` ตรวจคู่เจ้าของและสิ่งของ ไม่มี Count ทับอยู่ รอบต้องเคยเกิดแล้ว ใช้ร่วมกับ amount การถามว่ามีหรือไม่มีแบบปัจจุบันตรวจหน่วยอีกครั้งใน consult คิด memory_step เมื่อค้น Mention อ้างรอบด้วย Turn.mention_turn แยกจาก fact_turn แผน Mentioned ทวนว่าเคยบอกว่ามี แต่ยังไม่ระบุจำนวน ไม่เพิ่ม Fact หรือสร้าง Proof สำหรับจำนวน หากมี Count เดิมให้ใช้สถานะปัจจุบันก่อนเสมอ การเขียนจำนวนล้าง Mention ตามเดิม
+
+| สถานะ | ถามว่ามีไหม | ถามกี่หน่วยและสิทธิ์แก้ |
+|---|---|---|
+| ไม่มีรายงาน | Unknown | ยังตอบจำนวนไม่ได้ |
+| มีแต่ Mention | Mentioned พร้อมรอบต้นทาง | Unknown แม้ตั้งหัวข้อจากคำถามจำนวนได้ แต่แก้ต่อไม่ได้เพราะ MissingFact |
+| มีจำนวนบวก / ศูนย์ | Matches(true) / Matches(false) | Recall ตามจำนวน ใช้ Focus ตาม G17 |
+| จำนวนถูกโต้แย้ง | Unknown ไม่ย้อนใช้ชื่อสิ่งของจาก Mention หรือรุ่นก่อน | บอกว่าจำนวนยังไม่ชัด งด Focus จนรายงานจำนวนชัดอีกครั้ง |
+
+การถามมีแบบบวกไม่เปิด Focus การถามไม่มีที่ประกอบเป็น NegatePossession กับ Exact(0) ยังคงเส้นทางคำถามจำนวนเดิม ไม่มีการมอบสิทธิ์แก้จำนวนจาก Mention เพียงอย่างเดียว ถ้ารายงานว่ามีหลังศูนย์ยังเข้า Dispute การถามตรงทวนรายงานเฉพาะคู่ ไม่อ้างว่าตรวจความสอดคล้องของทุกกลุ่มใน Session แล้ว
+
+### G11 จากข้อสันนิษฐานสู่ตัวอย่างโต้แย้งที่ทำซ้ำได้
+
+ตั้งแม่ animal 10 ตัว ลูก a,b,c กลุ่มละ 4 แยกกันทั้งสามคู่ และ d,e,f กลุ่มละ 5 เพิ่มเฉพาะคู่แยก a–d, b–e, c–f โดยไม่มีหลักฐานให้แยกคู่อื่น ตรวจอิสระทั้ง 64 ชุดได้มากสุด 12 จาก a,b,c วิธีเดิมเริ่มจากลูกตัวใดก็เลือกคู่ 5+4 แล้วต่อไม่ได้ คำถามรายการจึงได้ Entailed ทั้งที่มีพยาน Conflict เมื่อลบ disjoint a–c ค่าสูงสุดที่พิสูจน์ได้เหลือ 9 ห้ามใช้ 12 เป็นข้อสรุป
+
+F แก้เฉพาะการเลือกชุดใน `Reasoner::aggregate_bound` ต่อจาก quantities และ consistency เดิม
+
+- **Soundness** คัดตามเจ้าของ รายงาน Count ปัจจุบันที่ใช้ได้ ชนิด หน่วย และบรรพบุรุษ รวม alias เป็นกุญแจเดียว ใช้เฉพาะลูกจำนวนบวกที่ผ่านการตรวจ แต่ละสมาชิกใหม่ต้องแยกจากทุกตัวที่เลือกตาม separate เสมอ ใช้ u64::checked_add ออก CountBound พร้อมแม่ ลูก และขอบเขตเมื่อเกินเพดาน แล้วงด total, Add และ Difference ของคำตอบที่ขัดกัน การมีโดยไม่ระบุจำนวนกับแม่ศูนย์ใช้ PresenceConflict เดิม ไม่มีการแปลง Mention เป็นหนึ่ง
+- **Completeness ในขอบเขต** เรียงจำนวนมากก่อน ใช้ดัชนีของชุดที่เลือกเป็นกองย้อนทางโดยไม่เรียกซ้ำ ลองรวมเมื่อพิสูจน์แยกได้ หากไปต่อไม่ได้ให้ถอดตัวล่าสุดแล้วลองทางที่ไม่รวมตัวนั้น การข้ามสมาชิกที่ไม่แยกกับชุดเดิมปลอดภัยตราบที่ชุดเดิมยังอยู่ ตัดกิ่งเมื่อยอดที่เลือกบวกผลรวมลูกที่เหลือทุกตัวไม่เกินเพดาน ผลรวมหลังนี้เป็นขอบบนสำหรับตัดกิ่งเท่านั้น ไม่ใช้เป็นหลักฐาน ขั้นตอนค้นว่ามีพยานเกินแม่หรือไม่ ไม่จำเป็นต้องคำนวณค่าสูงสุดเมื่อพบแล้ว
+- **ต้นทุน** จำนวนชุดที่เป็นไปได้เพิ่มแบบเอ็กซ์โพเนนเชียล จำกัดด้วยงบเดิม คิด rules ในการสะสมขอบบน เดินทางเลือก เทียบคู่และบวก เก็บผล separate ตามดัชนีคู่ชั่วคราวต่อแม่หนึ่งตัวในรอบเดียว จำนวนคู่ไม่เกิน n(n−1)/2 และถูกจำกัดด้วยงานเทียบที่จ่ายงบแล้ว ไม่คัดลอกเป็นคลังใหม่ ไม่เขียนผลอนุมานลง Session เมื่อหมดงบให้ Incomplete / Retry ไม่มี chosen หรือ Reasoning บางส่วน
+- **ข้อจำกัด** การไม่พบพยานเมื่อค้นครบหมายถึงไม่มีชุดจากลูกที่เข้าเงื่อนไขของคำถามนี้พิสูจน์เกินเพดานตามความรู้ที่มี ไม่รับรองความสอดคล้องทั่วกราฟ ไม่รวมพี่น้องนอกหมวดโดยพลการ ไม่อนุมานการแยกจากการต่างชื่อ และไม่หาจำนวนขั้นต่ำร่วมจากหลาย Mention
+
+### Test-first, การถ่ายโอนและ Proof
+
+- ก่อนแก้ Runtime ชุดแรกคอมไพล์ผ่าน Behavioral RED 5/5 วิธี ครอบคลุมกราฟ G11, Mention, Root, คำถามเสียง และนิยามย้ำหัวข้อ อีกวิธีล้มเหลวตอนโหลดแถวคำรายคุณสมบัติที่ยังไม่รองรับ แยกจาก Compile Error ของ Rust ภายหลังพบ RED ของการถามไม่มีหลัง Mention, คำอธิบายชื่อพ้องที่อ้างคุณสมบัติผิดแหล่ง และกราฟหนาแน่นที่เดินขอบซ้ำ
+- แก้สมมติฐานของชุดทดสอบใหม่ที่เคยคาดว่าแก้จำนวนได้หลังมีเพียง Mention ตรวจ CLI E.1 และสัญญา G17 แล้วต้อง Clarify / MissingFact จึงเพิ่มการตรวจปฏิเสธและตั้งจำนวนจริงก่อนทดสอบแก้สำเร็จ ไม่เปลี่ยน Baseline 310 วิธี ข้อความ 839 บรรทัดแรกของ tests/reasoning.rs มี SHA-256 ตรงไฟล์ E.1
+- พบ Regression ใน `contextual_read_needs_one_supported_actor` เมื่อ อะ เพิ่มทางอ่าน อะ + ไร แข่งกับ อะไร ใน ชอบอะไร ทางที่ผูกกรรมไม่ได้เคยไปเพิ่ม CompetingActors แก้ให้ตรวจ content ก่อนค้นผู้กระทำในสาขาสรรพนามความชอบ เก็บขอบคำทั้งสองทางและผลคาดหวังเดิม
+- Resource-only ใช้ `Engine::with_knowledge` ทดสอบ นก นกแก้ว เจ้านกแก้ว กับแม่และไม่มีแม่ ผิวที่สืบทอด เสียงเฉพาะต้นทาง ค่าขัดกัน และรหัสคุณสมบัติขาด ทดสอบสลับลำดับคลัง คำรายงานและลบ disjoint ในกราฟ 6 ลูก รวม 8 คำถามหลัก (สองกราฟ × สองลำดับ × รายการ/ยอด) และ 8 กรณีลดงบกฎหนึ่งขั้น
+- กราฟลูก 4 กลุ่มน้ำหนัก 2,3,4,5 มี 6 คู่ จึงตรวจครบ 64 รูปแบบ disjoint แต่ละรูปแจกแจง 15 ชุดไม่ว่างด้วยตารางคู่ที่ไม่เรียก Runtime แล้วตั้งเพดานเท่าค่าสูงสุดและต่ำกว่าหนึ่ง รวม **128 คำถาม** ตรวจ ID ไม่ซ้ำ ทุกคู่แยกได้ และผลบวกของพยานตรงจริง ทวนชุดเดิมสำหรับหลายแม่ ชนิดและหน่วยต่างกัน alias ศูนย์ จำนวนที่โต้แย้ง และการล้น u32
+- ลดงบทีละตัวทั้ง 6 สำหรับคำถามเสียง ตรวจการส่งล้มเหลวไม่ให้ถามย้อน Proof ที่ไม่เผยแพร่ ถามยอด 2 แล้วเปลี่ยนข้อมูลเป็น 4 ก่อนถามเหตุผลของ 2 ยังใช้ trace และรอบ/รุ่นเดิม ไม่สร้างคำอธิบายจากยอดใหม่ ถามชื่อพ้องใช้ SameConcept และอ้างคลังคำ นโยบายเดิมเก็บหนึ่งคำตอบ หลังส่งสำเร็จเมื่อ trace ไม่เกิน 256 และ findings รวม limitations ไม่เกิน 128 ถามย้อนหลังทันทีหรือระบุยอดในช่วงเดิม
+- CLI Release ผ่าน pipe /debug 13 Turn ต่อเนื่อง F คงศูนย์ทั้งชุด คำถามเสียงได้เฉพาะเมี้ยว คำถามเหตุผลรอบ 8 อ้างรอบ 7 รุ่น 0 หนังสือได้ข้อจำกัดพร้อมหน่วยเล่ม รายงานมีแมวรอบ 10 → ถามมีไหมได้ Mentioned อ้างรอบ 10 → ถามกี่ตัวได้ Unknown → รายการสัตว์ระบุข้อจำกัดเรื่องจำนวน
+
+### Performance และ Budget
+
+วัด macOS 27.3 Apple M4 RAM 16 GiB Rust 1.98.0 ใช้ rlib Release E.1 เดิมและ F จาก `cargo build --release --locked --offline` ลิงก์ harness ชั่วคราวนอก repo ด้วย rustc edition 2024 opt-level 3 ใช้ cfg current สำหรับแผน Mentioned เฉพาะ F แก้ชื่อ Unknown ที่ซ้ำระหว่าง Plan กับ Verdict ใน harness ก่อนวัด ไม่ใช่ Behavioral RED
+
+Engine อุ่นแล้ว สร้าง Session ใหม่และรายงานตั้งต้นนอกเวลา วัด Engine::turn หนึ่งคำถามด้วย Instant/black_box ไม่รวม Build, CLI, Debug และการตรวจคำตอบ ตรวจ Plan, Verdict เมื่อมี, total ในกรณีบวก, F คงที่ C เพิ่มหนึ่ง และไม่มีผลบางส่วนเมื่อ Retry อุ่น 100 วัด 1,000 ครั้งต่อ workload ทำ 3 ชุด E.1 → F → งานใหม่ F ค่ามัธยฐานของ P50/P95/P99 แบบ nearest rank หน่วย ns คอลัมน์งาน F เรียง retrieval/traversal/rules/evidence/conclusions/trace และ M คือ memory_steps
+
+| งาน | E.1 | F | งาน F | M |
+|---|---|---|---|---|
+| แมวเป็นสัตว์ไหม | 3125/3417/3459 | 2917/3209/3333 | 14/9/3/2/2/3 | 0 |
+| แมวมีคุณสมบัติอะไรบ้าง | 3167/3292/3416 | 3750/3917/4000 | 16/5/8/5/3/5 | 0 |
+| แมวกับสุนัขต่างกันอย่างไร | 4375/4500/4583 | 4500/4625/4667 | 27/10/10/8/7/12 | 0 |
+| แมวคืออะไร | 1708/1792/2125 | 2167/2250/2667 | 7/5/2/2/1/2 | 0 |
+| หนังสือคืออะไร | 1708/1792/2208 | 2667/2750/2833 | 4/0/1/1/1/1 | 0 |
+| ทวนแมว 2 ตัว | 3458/4333/5458 | 3459/3625/4375 | 0/0/0/0/0/0 | 1 |
+| รวมสัตว์ แมว 2 หมา 3 | 4333/4500/5583 | 4416/4541/5500 | 30/19/13/7/5/11 | 4 |
+| รายการสัตว์ แม่ 4 แมว 2 หมา 3 | 4916/5042/5666 | 5500/5625/6375 | 33/19/23/7/5/11 | 6 |
+| ถามประเภท จำกัด trace ที่ 1 | 1792/1875/1916 | 1834/1917/1958 | 2/2/1/2/0/1 | 0 |
+| กราฟหนาแน่น 12 ลูก | 106625/108416/114292 | 39833/40500/43334 | 236/912/1853/85/14/98 | 26 |
+| กราฟหนาแน่น 16 ลูก ค้นไม่ครบ | 159917/162166/170791 | 68625/69333/73041 | 348/1948/4096/131/17/148 | 34 |
+| แมวร้องอย่างไร | — | 2167/2333/2500 | 16/5/8/3/1/3 | 0 |
+| หมากับสุนัขต่างกันไหม | — | 1709/1875/1917 | 0/0/1/0/2/1 | 0 |
+| แมวมันคืออะไรอะ | — | 2542/2625/2709 | 7/5/2/2/1/2 | 0 |
+| ผมมีแมว → ผมมีแมวไหม | — | 1541/1667/1709 | 0/0/0/0/0/0 | 2 |
+
+- คงเพดาน retrieval 4,096, traversal 8,192, rules 4,096, evidence 1,024, conclusions 1,024, trace 2,048 และ memory_steps 1,024 ตามตาราง RV-005 ประจุงานเมื่ออ่านโหนด/นโยบาย เดินขอบ ตรวจเงื่อนไข เพิ่มหลักฐาน ข้อสรุปหรือข้อความ และบันทึก Proof ตามลำดับ เมื่อหมดงบก่อนจบไม่เผยแพร่ผลจาก prefix
+- กราฟหนาแน่นสังเคราะห์มีลูกจำนวนหนึ่งตัวต่อกลุ่ม แบ่งเป็นคู่ ทุกกลุ่มแยกจากสมาชิกของคู่อื่น แต่ไม่มีข้อมูลแยกภายในคู่ เพดานแม่เท่าจำนวนคู่ ทดสอบ 6 ถึง 18 ลูกทีละ 2 กลุ่ม ก่อนเก็บผลคู่ซ้ำ F ชน traversal ที่ 12 ลูก หลังปรับค้นครบที่ 12 ลูก ใช้ traversal 912 เทียบ E.1 ที่ 4,572 แต่ rules เพิ่มจาก 688 เป็น 1,853 ที่ 14–18 ลูกทั้งสองรุ่น Retry โดย E.1 หมดงบกราฟ ส่วน F หมดงบกฎ นี่เป็นกรณีหนักจนถึงเพดานที่ทดลอง ไม่ได้พิสูจน์เวลาสูงสุดของทุกกราฟ
+- Peak RSS ทั้ง process กรณี 16 ลูกและแม่หนึ่งกลุ่ม รวมการโหลด ตั้งค่า และคำถาม ใช้ /usr/bin/time -l หารไบต์ด้วย 1,024 อุ่นหนึ่ง process แล้ววัด 30 process ต่อรุ่น P50/P95 ของ E.1 เท่ากับ 3,216/3,248 KiB ของ F เท่ากับ 3,248/3,248 KiB ไม่แยก heap ของคู่ที่ตรวจหรือสรุปการรั่ว
+- รูป อะ เพิ่มทางอ่าน เช่น steps ของนิยามแมว 4→6 และรายการคุณสมบัติ 7→10 กรณีหนังสือเพิ่ม TypeUnit และข้อจำกัด จึงมีงานต่างจากเดิม ไม่แปลส่วนต่างเวลาเป็นต้นทุนของกฎใดกฎหนึ่ง ไม่ควบคุม scheduler หรือความถี่ CPU ไม่มี threshold ใหม่หรือการลดงบ
+
+SHA-256 ใช้ manifest วิธีเดียวกับ E.1
+
+| รายการ | ค่า |
+|---|---|
+| F manifest 24 ไฟล์ | `5c493bfb6351a746a987cab8e8abc5a10a96a2a31c74ccc31152c608211cbd22` |
+| E.1 rlib | `63cb901a3b4c20013234f86d0c6cca6099ea1378ec196d1a8db9fa156e93f3da` |
+| F rlib | `9206afcd9df43ca2879e72880fe40c171cb77ab1a4679e039a8570f455c2313a` |
+| F Release CLI | `3c87bd68ba2d316e5b41a4ecdd59d4156709a804e9b85197fb313de5346f6574` |
+| Harness source | `e56e2f3cc4a283fbc67d819872337cf375693044ec19d7fd3cab2e996b918eb3` |
+
+### Gap Register และผลส่งตรวจ
+
+| Gap | สถานะ F ในเครื่อง | ข้อจำกัดที่เหลือ |
+|---|---|---|
+| G06 P2 Language Coverage Gap | IMPLEMENTED / VERIFIED บางส่วน เข้าถึงคุณสมบัติรายรหัส ชื่อพ้อง คำถามเปรียบเทียบและถามย้อน | ยังต้องมีคำผูกกับรหัสและรูปประโยคที่รองรับ ไม่รองรับการถามความสัมพันธ์ทั่วไปทุกแบบ |
+| G11 เดิม P3 INFERRED | VERIFIED พบข้อบกพร่องด้านความครบถ้วนในกราฟควบคุม แก้และทวนพยานในขอบเขตข้างต้น รอทบทวนระดับผลกระทบ | Research Question เรื่องต้นทุนกราฟใหญ่และความสอดคล้องนอกกลุ่มที่ถามยังเปิด ไม่พบหลักฐานว่าคลังปริยายสร้างกราฟตัวแทรกนี้ |
+| G15 P3 Knowledge Gap | IMPLEMENTED การทวนความรู้บางส่วนเมื่อไม่มีแม่ | ข้อมูลนิยามหนังสือและแนวคิดอื่นที่ยังไม่มีแม่ยังขาดอยู่ ไม่แต่งความรู้เพิ่ม |
+| G16 P3 Coverage Gap | IMPLEMENTED / VERIFIED การถามมีและไม่มีแบบตรงตามรายงานที่ไม่ระบุจำนวน | ไม่รับรองการครอบครองจริงในปัจจุบัน ไม่สร้างจำนวนเพื่อใช้คำนวณ ไม่เปลี่ยนนโยบายความจำ |
+| G01–G05, G10, G17–G20 | Regression เดิมผ่านในขอบเขตเดิม G19-B DEFERRED | ยังไม่เริ่ม G/H ไม่มีการเปลี่ยน Terminal หรือเพิ่มการเก็บประวัติ |
+
+ผ่าน local `cargo build --locked --offline`, `cargo test --locked --offline` **321/321 วิธีจาก 12 harnesses** (310 เดิม + 11 ใหม่ใน tests/reasoning.rs), `cargo fmt --check`, `cargo clippy --locked --offline --all-targets -- -D warnings` และ `git diff --check` กรณีย่อยข้างต้นอยู่ภายในวิธีทดสอบ ไม่บวกเป็นจำนวนวิธี ผู้ใช้ Rust ที่ match แบบ exhaustive ต้องตรวจ Class, Inquiry, Proof, Plan และฟิลด์ Turn.mention_turn เพิ่มเติม ยังไม่มีผล Independent QA หรือ Owner Evaluation สำหรับ F ไม่เข้าชุดปิด ผลวิศวกรรมไม่ใช้วัดความแม่นยำภาษาไทยทั่วไป Formal Benchmark และ Human Evaluation เชิงวิชาการยังเป็นหน้าที่ทีม Owner
+
+## RV-007-G — Referential Grounding & Semantic Competition
+
+### ฐานงานและผล Independent Final QA ของ F
+
+ตามข้อมูล Owner สาขา `feat/stabilization-generalization` ฐาน main `80da995eb3e34043c5df3aebd5866b6e5bceed34` งาน A–F อยู่ใน working tree ก่อนแก้ ตรวจ manifest วิธีเดียวกับ F ตรง SHA-256 `5c493bfb6351a746a987cab8e8abc5a10a96a2a31c74ccc31152c608211cbd22` และรัน 321/321 วิธีใน 12 harnesses ก่อนแก้ Runtime ไม่ใช้ Git ตรวจสถานะ ไม่อ้าง Remote CI หรือ Merge
+
+Dot ให้ F **READY FOR OWNER APPROVAL** ตามรายงานที่ Owner ส่งมา ผ่าน 321/321 วิธีใน 12 harnesses ตรวจ manifest 24 ไฟล์ตรงก่อนและหลัง Behavioral RED ชุดแรก 5/5 เปรียบเทียบฐานระดับไบต์ได้ 262/310 วิธี อีก 48 วิธีไม่ได้เปรียบเทียบทุก assertion ผล G11 ผ่านกราฟตัวแทรก 8 คำถามและลดงบ 8 กรณี ตัวตรวจอิสระผ่าน 64 กราฟสี่ลูก รวม 128 คำถาม ไม่รับรองความสอดคล้องของทั้งกราฟนอกคำถาม G06/G15 IMPLEMENTED บางส่วน G16 ผ่านในขอบเขตที่ตรวจ G19-B DEFERRED
+
+ข้อจำกัด Source–Artifact Linkage ยังคงอยู่ การตรวจ manifest ยืนยันเนื้อหาไฟล์ตามรายการ ส่วน hash ของ binary ระบุ artifact ที่วัด การตรงกันก่อนและหลังไม่พิสูจน์โดยลำพังว่า artifact ทุกชิ้นที่ใช้ตรวจสร้างจากไฟล์เหล่านั้นอย่างไร ไม่มีการรับรอง build ย้อนหลังจาก hash หรือการอนุมานผล QA ของ G จาก F
+
+### Owner Findings และการแยกคำถามจำนวน
+
+Owner ทดลองเข้าถึงนิยาม การจัดประเภท การค้นคุณสมบัติ การเปรียบเทียบและการอธิบายชื่อพ้อง ทวน Mention และเปลี่ยน Count เป็นศูนย์ได้ ตรวจพบ Conflict เมื่อรายงานสัตว์ 10 แมว 6 หมา 5 และเมื่อแก้หมาเป็น 4 พบ Unknown เรื่องกลุ่มทับซ้อนแทน Conflict ในการถามยอดทั้งหมด ส่วน Disputed Count และ Proof หลังเปลี่ยนจำนวนยังไม่ได้ทดลองสำเร็จในชุดนั้น เพราะรูปปฏิเสธและคำถามยอดรวมที่ลองไม่เข้าสู่กลไกเป้าหมาย ผลดังกล่าวแยกจาก Independent QA ของ F
+
+**VERIFIED** ตรวจ CLI และ /debug ทั้งก่อนและหลังแก้ ใช้ `src/interpret.rs::inquiry`, `Search::compose_content`, `src/reasoning.rs` ฟังก์ชัน `quantities`, `consistency`, `aggregate_bound`, `inventory` และ `tests/query.rs::grounding_inventory_evidence_belongs_to_one_owner` สลับเป็นมาลีโดยใส่แมวของผู้พูดอีกคนไว้ด้วย
+
+| เงื่อนไขและคำถาม | ทางอ่านและหลักฐาน | ผล |
+|---|---|---|
+| สัตว์ 10 แมว 6 หมา 5 ถาม ผมมีสัตว์ทั้งหมดกี่ตัว | Inventory ของ Speaker หมวด animal หน่วย animal มี Report ของเจ้าของเดียวกันและ CountBound ขั้นต่ำ 11 เกิน 10 | Conflict ไม่มี total หรือ findings เชิงบวก |
+| แก้หมาเป็น 4 แล้วถาม ผมมีสัตว์กี่ตัว | Possession / AskCount จาก Key::Count ของแม่ ผูก fact_turn กับรอบรายงานสัตว์ ไม่มี Inquiry | Recall(10) |
+| ข้อมูลเดียวกัน ถาม ผมมีสัตว์ทั้งหมดกี่ตัว หรือ ผมมีสัตว์รวมกี่ตัว | Inventory รวมแม่และลูกสามรายการ หมาอ้างรอบแก้ ไม่ใช้ 5 เดิม ไม่มีพยานว่ากลุ่มแม่แยกจากลูก | Unknown, findings ว่าง มี limitations เรื่องซ้อนทับ ไม่มี total |
+| เริ่มใหม่ รายงานแมว 6 หมา 4 เท่านั้น ถาม ผมมีสัตว์รวมกี่ตัว | Inventory มีสอง Report แยกกลุ่มได้ มี Add และ findings | Entailed รวม 10 ไม่มีการสร้าง Fact ของแม่ |
+
+**INFERRED** ความต่างเกิดจากความหมายของ Total กับการทวนจำนวนโดยตรงตามสัญญาเดิม ไม่พบ Semantic Contract Defect ของการบวกในกรณีนี้ ผลบวกเท่าแม่ไม่ได้พิสูจน์ว่าทุกแถวแยกจากกัน การเลือกบวกเฉพาะลูกขณะที่มีรายงานแม่อยู่ด้วยยังเป็น Language Coverage Gap ตัวอย่างแถวสุดท้ายแยก session เพื่อควบคุมข้อมูล
+
+| รูปที่ Owner ทดลอง | VERIFIED จาก Debug และโครงสร้าง | คู่เปรียบต่างที่ใช้ได้ |
+|---|---|---|
+| คุณใช้ข้อมูลอะไรตอบ | Unsupported มี Address นำหน้า Use Data What Answer ที่ `inquiry` ยังไม่รับ | หลัง แมวคืออะไร ถาม ใช้ข้อมูลอะไรตอบ หรือ คุณรู้ได้ยังไง ได้ Explain |
+| ผมไม่ได้มีแมวสองตัว | Partial ตัวดำเนินการ deny ใน `Clause::read_with_actor` ไม่รับ Verb การครอบครอง ทางแยก ไม่ + ได้ เหลือ Modal ไม่ผูก จำนวนเดิมยัง 2 | ผมมีแมวสองตัว → ผมไม่มีแมวสองตัว ได้ Dispute |
+| จริงๆผมมีหมา 4ตัว | Partial มี จริงๆ นอกกรอบที่ประกอบได้ | ผมมีหมา 4ตัว ได้ Recorded(4) |
+| แก้เป็นหมาสี่ตัว | Unsupported ทางแก้ด้วย Focus รับ Correction Number Classifier ไม่มี Noun คั่น | ผมมีหมา 3ตัว → แก้เป็นสี่ตัว ได้ Recorded(4) |
+| ผมมีแมวกับหมารวมกันกี่ตัว | Partial แม้มี Pair แต่ Inventory รับหมวดเดียว คำว่า กัน ไม่มีขอบเดี่ยวที่ใช้ในรูปนี้ | ผมมีหมากับแมวอย่างไหนมากกว่า เข้า More การตัด กัน อย่างเดียวยังไม่ทำให้เข้าทางรวม |
+| ผมมีหมาและแมวรวมกันกี่ตัว และ ผมมีหมาและแมวรวมกันทั้งหมดกี่ตัว | Partial คำว่า และ เป็น Boundary การประสานรายการและ Total ซ้อนยังไม่เข้า Inventory | เมื่อบอกเฉพาะสองกลุ่มแล้วถาม ผมมีสัตว์รวมกี่ตัว |
+| ผมมีสัตวทั้งหมดกี่ตัว | Partial ไม่มีขอบ noun ของ สัตว ตรงช่วง | เติม ์ เป็น สัตว์ แล้วเข้า Inventory |
+
+**PROPOSED** รอ Owner อนุมัติแยกเรื่องขอบเขต Address ของคำถามหลักฐาน คำเกริ่น การปฏิเสธ possession การแก้แบบระบุสิ่งของ การรวมรายชื่อและการสะกดผิด ห้ามเดาการแก้รูปเพื่อเขียนข้อมูล ไม่มีการขยาย Reasoner หรือเพิ่มกฎตอบประโยคตัวอย่าง
+
+วิธีลองซ้ำที่ตรวจด้วย CLI จริง อ้าง `tests/reasoning.rs` วิธี `total`, `disputes_and_mentions_are_not_numbers` และ `tests/grounding.rs` วิธี `disputed_quantity_and_competing_force`, `previous_proof`
+
+1. /reset → ผมมีหมาสามตัว → ผมไม่มีหมาสามตัว → เมื่อถามจำนวนให้ตอบ สี่ตัว → ผมมีหมากี่ตัว ได้ 4
+2. /reset → ผมมีแมว2ตัว → ผมมีหมา3ตัว → ผมมีสัตว์รวมกี่ตัว → ผมมีหมา4ตัว → ทำไมถึงเป็นห้า ทวนรอบ 3 ได้ 2 + 3 = 5 → ผมมีสัตว์รวมกี่ตัว ได้ 6 → คุณรู้ได้ยังไง ทวนรอบ 6 ได้ 2 + 4 = 6
+
+### G07 จากหลักฐานถึงสิทธิ์
+
+**VERIFIED** ข้อจำกัดตั้งแต่ RV-004 แยกช่องชื่อจากบุคคล RV-006 R2–R5 แยกคนชื่อซ้ำ ขอบคำ เจตนาและการตรวจสองรอบ C.1 ตรวจสิ่งที่เลือกแล้ว D–E.1 กำหนดบทบาทที่ถามและความเข้ากันของเวลา ขั้ว ระดับ ต้นเหตุที่พบใน F คือชื่อจาก session เข้าทางระบุตัวบุคคลเฉพาะ Pending ส่วนประธานเต็มรับ Owner หรือ Pronoun จึงขาดคู่แข่งตั้งแต่ก่อนเลือก อีกทางหนึ่ง Refer ตามด้วย Owner เรียกค้นคนแล้วออกก่อนประกอบคำตอบ แม้ Experiencer ให้สิทธิ์อยู่ และคำถามยืนยันสภาวะรับเฉพาะ Owner
+
+| ขั้นและ Symbol | สัญญาที่ใช้ใน G |
+|---|---|
+| `src/lexicon.rs` Lexicon::scan, exact_owners, Turn::open_slots | เก็บ Evidence ตาม RAW และช่วง UTF-8 รวม Quoted ทึบ ค้นรหัส Owner ของป้ายทั้งช่วง ไม่แปลงชื่อเป็นรหัสโดยคัดลอกผิวคำ |
+| `src/grounding.rs` Turn::referent_edge, identity_context, IdentityContext::choices | สร้าง Label ชั่วคราวต้นประโยคหรือหลัง Time ก่อน State หรือ Prefer และหลัง Refer ในคำตอบที่มีสิทธิ์ ใช้ชื่อ Present ที่ UserReported และ Usable ใน session นี้ ตรวจทุกกุญแจที่อ่าน จำกัด 32 ชื่อ ตรวจชุดที่เสนอแยกจากชื่อที่คัดค้านได้ สัญลักษณ์เดิมของ identity_choices ในที่นี้คือ IdentityContext::choices |
+| Turn::owner_available, resolve_identity, IdentityReading | ตรวจ Owner ก่อน offer เพื่อไม่เปิดช่องเติมกรรมหรือ Focus จากชื่อชน รวบรวมรหัสและชื่อปัจจุบันที่ตรงกัน แยก Related ด้วยความสัมพันธ์และรอบแนะนำ ป้ายกำกับไม่ทำให้คนชื่อซ้ำกลายเป็นคนเดียว พักคู่ป้ายกับ Person ที่ตรงชื่อ Disputed หรือ previous ที่เปลี่ยนไปภายในประวัติที่มี ยังใช้ชื่ออื่นของรหัสเดียวกันได้ |
+| Turn::answer, Pending::live, Clarification::permits_person | Refer + Owner ที่ไม่ใช่บทบาทผู้พูดใช้การตรวจเดียวกับคำตอบชื่ออื่น Experiencer รองรับ Speaker, Person, Related ตามหลักฐานเดิม Person อนุญาตเฉพาะ Related ที่แนะนำแล้ว รายงานบุคคลนอกสิทธิ์คัดค้านได้ คงการตรวจ ReferentIntent, ReferentReading, check_referent_force และอายุหนึ่งรอบหลังส่งสำเร็จ |
+| `src/interpret.rs` Search::walk, compose, Clause::read_with_actor, compose_content | ประธาน Label และ Quoted ใช้กับ State และ Preference ที่มีกรอบเต็ม แยกจากช่องกรรมและชื่อที่เพิ่งเสนอ ไม่ยกให้เป็นเจ้าของจำนวนหรือ System คำสรรพนามตรงช่วงใช้บทบาทเดิม ชื่อทับคำตอบรับหรือคำเรียกระบบต้องกำกับขอบ |
+| Turn::context_person, `src/memory.rs` Session::commit_semantic | คำถามระบุ เขา ต้องมี Topic บุคคลที่ไม่ใช่ Speaker ไม่มี competitor ใน Identity, Preference หรือ State การละประธานจำกัดหัวข้อความชอบเดิม เก็บคู่แข่งข้าม State และ Preference การรายงานความชอบด้วย เขา ต้องเป็น Related จากหัวข้อ Identity หรือ Preference ที่ไม่ใช่คำถาม ไม่มีการเขียน State ด้วยสรรพนามเพียงอย่างเดียว ไม่ย้อนค้นทะเบียนเมื่อเปลี่ยนเรื่อง |
+| finish_candidate, group_equivalent, resolve | ตรวจบทบาท Actor หรือ Experiencer แยกจาก Argument, Act และ Ending เก็บ alternatives เมื่อความหมายตรงกัน ชื่อเดียวหลายคนเป็นปัญหาการระบุตัวตนได้โดยไม่ต้องสร้าง Candidate ต่อคน ทางที่ต่างขั้วหรือคนละบทบาทคงแยกกัน เมื่อไม่ครบคืน Incomplete ไม่เลือก prefix |
+| SemanticQuery::from_candidate, Turn::consult, compare_scope, link_report_turn | ใช้ Entity เดียวกับกุญแจ Predicate และกรรม ถามบุคคลแยกจากถามกรรม ตรวจ reports และ contrasts ก่อนผูก fact_turn สภาวะอาจทวนรายงานขัดกันแบบ Historical หลังตรวจแล้ว ห้ามใช้เป็นหลักฐานสนับสนุน คำถามไม่เปลี่ยน current/previous หรือสถานะ |
+| resolve_target, Engine::reason, prepare, Engine::realize | จำนวนยังใช้รหัส Owner ตาม RV-006 R3 ชื่อใช้งานหลายคนคัดค้านได้แต่ไม่เปลี่ยนเจ้าของเป็น Related การพักชื่อในทางอ้างบุคคลไม่เพิกถอนรหัสเจ้าของคำสั่งจำนวนตรง ดู boundary_disputed_lexical_label_is_local คง mention_turn แยก fact_turn ตรวจ Inquiry และ Proof ตามเจ้าของ ไม่มีการเขียนผลอนุมานหรือยก Mention เป็นจำนวน |
+| SelectedPath::capture/matches, `src/lib.rs` Session::validate, Engine::turn_with_output | สแกนและสร้างขอบชื่อจาก snapshot ซ้ำก่อนตรวจดัชนีและประกอบเฉพาะทางที่เลือก ตรวจ session, Fact Revision, Context Revision และรอบอ้างอิง เมื่อ Pending ถามคนยังใช้ ReferentialInput วิเคราะห์ซ้ำจาก RAW เทียบทั้งขอบ เจตนา ตัวตนและ chosen ก่อนยอมรับ คงสัญญาการเผยแพร่ Pending และ Proof ไม่เพิ่ม replay เต็มทุกทาง |
+
+### Behavioral RED และ G19-B
+
+ก่อนแก้ Runtime รัน `cargo test --locked --offline --test query grounding_` แดง 4/4 วิธีแรก คาดหมายและผลเดิมเรียงดังนี้
+
+- `grounding_refer_owner_uses_only_delivered_experiencer` หลัง วันนี้เหนื่อยมากเลยอะ ตอบ หมายถึงมาลีครับ ต้องผูก Answer รอบ 1 และเพิ่ม Fact เป็น 1 เดิมยัง 0 หากส่งล้มเหลวต้องคง 0
+- `grounding_session_name_query_and_scope` ถาม กานต์ชอบอะไรครับ ต้องได้รายงานของ Related รอบแนะนำ 1 เดิม Decline
+- `grounding_lexical_name_cannot_bypass_competition` เมื่อเพื่อนชื่อมาลี มาลีชอบชา ต้อง Ambiguous เดิม Understood เลือก Person จากคลัง เป็น Semantic Contract Defect ที่ยืนยันการสูญเสียทางก่อน Selection
+- `grounding_context_read_does_not_grant_report` มาลีเหนื่อย → เขาเหนื่อยไหม ต้อง Historical เดิมถามหาผู้ประสบอีกครั้ง
+
+ระหว่างพัฒนาพบ RED เพิ่มเมื่อชื่อชนยังถามต่อจาก มาลีชอบ ชื่อโต้แย้งหรือชื่อเดิมย้อนผ่าน Owner บทบาท เขา ชนชื่อเดียวกัน คำถามส่งสิทธิ์เขียนต่อได้ และคำถามไร้บุคคลกลับขอเจ้าของ แก้ตามตารางข้างต้น ครั้งหนึ่งการกันชื่อชนทำให้คำสั่งจำนวนตรงใน boundary_disputed_lexical_label_is_local ได้ Clarify แทน Recorded(2) จึงคงรหัสเจ้าของจำนวนแยกจากการพักหลักฐานชื่อ รักษา assertion เดิมทั้งหมด
+
+**VERIFIED เฉพาะชุดจำกัด** ใน `tests/query.rs` วิธี `grounding_small_lattice_keeps_both_scopes_in_either_order` เปลี่ยนลำดับทรัพยากรและรายงาน ใช้ นที owner river, สดชื่น state fresh, จ้า particle polite และ โกโก้ object cocoa โดยไม่เพิ่มเงื่อนไขเฉพาะรหัสใน Rust ทางสั้น นที + ไม่ + สดชื่น กับทางยาว นทีไม่ + สดชื่น ต่างคนและต่างขั้ว เก็บทั้งคู่จนปฏิเสธการเลือก กำกับชื่อยาวแล้วเลือกได้
+
+`grounding_identity_sets_over_bounded_lattices` ตรวจ 72 กรณีย่อยจากจำนวนเพื่อนชื่อสั้น 0–2 × ชื่อยาว 0–2 × สองลำดับรายงาน × สองลำดับทรัพยากร × มีหรือไม่มีคำสุภาพ บางลำดับให้ข้อความซ้ำกัน คำนวณชุดคนจากรหัสที่กำหนดและลำดับแนะนำโดยตรง ทางสั้นเลือกเป็น Candidate ได้เมื่อไม่มีเพื่อนชื่อสั้น ทางยาวได้เมื่อมีหนึ่งคนเท่านั้น เลือกเขียนได้เมื่อไม่มีเพื่อนทั้งสองชื่อ ตรวจขั้ว Ending และการไม่เปิดสิทธิ์ ตรวจอีก 8 ชื่อใน `grounding_role_collisions_require_evidence_in_position` ครอบคลุมกริยา ระดับ คำสุภาพ ชื่อที่มีคำสุภาพ คำตอบรับ คำเรียก สรรพนามและปฏิเสธ คำว่า มี หรือ มาก ที่ไม่มีบทบาทกริยาหรือระดับในตำแหน่งประธานไม่คัดค้านชื่อโดยลำพัง
+
+`grounding_exhaustion_never_uses_a_prefix` ตรวจลดงบ 5 กรณี ทั้งก่อนและหลังมี Candidate แยก scan, edges, search และ memory ส่วน `src/grounding.rs::tests::grounded_source_rechecks_selected_path_and_refer_answer` ตรวจสองทาง เปลี่ยนผู้ประสบหรือผู้กระทำ ช่วงไบต์ ข้าม session เลื่อนรอบและ reset ร่วมกับ regression เดิมของ G17–G20
+
+**Research Question** G19-A ตรวจทางที่เลือกและ alternatives ตาม C.1 ส่วน G19-B ยัง **DEFERRED** ในภาพรวม แม้แก้ตัวอย่างจริงก่อนเลือกแล้ว ชุดจำกัดไม่พิสูจน์ทุกการตัดคำ การผสมบทบาท การละประธาน อนุประโยค ทางอ่านนอกตำแหน่งที่รองรับ หรือการสูญเสียคู่แข่งทุกกรณี การป้องกัน private state ทุกชนิดอยู่นอกขอบตรวจ ไม่เพิ่มระบบคู่ขนานหรือค้นทุกเส้นทางโดยไม่จำกัดงบ
+
+### Performance และงบ
+
+macOS 27.3 arm64, rustc 1.98.0 ใช้ `cargo build --release --locked --offline` เก็บ rlib F ก่อนแก้และลิงก์ harness ชั่วคราวนอก repo ด้วย rustc edition 2024 opt-level 3 วัด Engine::turn หนึ่งรอบด้วย Instant และ black_box โหลด Engine เตรียม Session ใหม่และตรวจผลนอกเวลา ไม่รวม CLI และ Debug อุ่น 100 วัด 1,000 ต่อ workload ทำ 3 ชุด F → G รายงานค่ามัธยฐานของ P50/P95/P99 แบบ nearest rank หน่วย ns ตรวจ Plan การเปลี่ยน revision และ context ทุกแถว ตรวจรายงานและรอบสำหรับการค้น ตรวจ Related ที่เขียนในทาง replay และไม่มี chosen เมื่อแข่งขันหรือหมดงบ
+
+| งาน | F | G | scan/edges/search/partial/expansion/grouping ทั้งสองรุ่น | memory_steps F → G |
+|---|---|---|---|---|
+| มาลีชอบชา → มาลีชอบอะไร | 3625/3875/4000 | 4667/4917/5750 | 23/6/7/0/1/0 | 2 → 15 |
+| เพื่อนชื่อหยก รายงานชา → เขาชอบอะไร | 3375/3500/3583 | 3708/3834/4500 | 21/5/6/0/1/0 | 4 → 4 |
+| เพื่อนสองคนชื่อหยก ตอบ หยก | 1209/1292/1375 | 1250/1333/1417 | 7/1/2/0/0/0 | 8 → 8 |
+| ชื่อชนคำตอบรับ ใช่ | 1542/1625/1667 | 1625/1750/1958 | 9/2/3/0/1/0 | 7 → 7 |
+| ตอบ หยก พร้อม Referential Replay | 3958/4083/4959 | 4292/4375/4458 | 7/1/2/0/1/0 | 6 → 6 |
+| เพื่อน 32 ชื่อ ตอบ «คน31» พร้อม replay | 11750/12084/13875 | 11583/12042/13334 | 6/1/2/0/1/0 | 99 → 99 |
+| คำถามมาลี จำกัด search 1 | 708/750/792 | 833/875/916 | 23/6/1/0/0/0 | 0 → 1 |
+
+สี่แถวกลางที่ตอบชื่อใช้คำถามค้างจาก เหนื่อยมาก ตัวนับ Turn แสดงการวิเคราะห์ครั้งแรก เวลา turn รวมตรวจซ้ำ การตรวจชื่อจากคลังมีต้นทุนเพิ่มชัดในแถวแรก P50 เพิ่ม 1,042 ns และมีการตรวจ memory เพิ่ม 13 ขั้น ไม่ปรับเพดานปกติหรือสรุปต้นทุนรายฟังก์ชันจากเวลาโดยรวม
+
+Peak RSS ใช้ /usr/bin/time -l วัดกรณีเพื่อน 32 คนต่อ process ใหม่ อุ่น 1 วัด 30 ต่อรุ่น หารไบต์ด้วย 1,024 P50/P95 อันดับ 15/29 เท่ากับ F 2,752/2,768 KiB และ G 2,736/2,752 KiB รวมโหลดและตั้งต้น ไม่แยก live heap ไม่สรุปการรั่วหรือประหยัดหน่วยความจำจากส่วนต่างนี้ ไม่ควบคุม scheduler หรือความถี่ CPU
+
+| หลักฐาน SHA-256 | ค่า |
+|---|---|
+| F rlib ที่ใช้เปรียบเทียบ | `9206afcd9df43ca2879e72880fe40c171cb77ab1a4679e039a8570f455c2313a` |
+| G manifest ตอนวัดก่อนเพิ่มวิธีทดสอบ 72 กรณี | `6c1f5aacad131de4d229e5af0303acc65268d605cc349e1767f5eb4db1d0c2a4` |
+| G manifest 24 ไฟล์สุดท้าย วิธีเดียวกับ F | `e369d6a38ed4d2ad1d8a5f81fe5575fba49e01be65d614efc364bf771580c18f` |
+| G rlib | `37b80e062cd651a7259cc58aeaa15235f436afd1630425fb46903db9a978d85c` |
+| G Release CLI | `658233254e9fa9caa3dc8812b7f9e95444397c50a9b4c1421c0bbaef198acc31` |
+| Harness วัดเวลา | `66010cbee6bd8cd745062abed31294c0156ad365106916b751bcd3c53d9f4076` |
+
+### Gap Register และสถานะส่งตรวจ
+
+| รายการ | ผลในเครื่องและขอบเขตที่เหลือ |
+|---|---|
+| G07 P2 | IMPLEMENTED / VERIFIED บางส่วน ทั้ง Refer + Owner ใน Experiencer ชื่อที่แนะนำแล้วและการถามต่อ State / Preference แก้การเลือกชื่อก่อนเห็นคู่แข่ง ยังไม่แยกหลายคนชื่อเดียวกันด้วยคำถามหลายขั้น ไม่ขยายอายุบริบท ประวัติชื่อจำกัดเพียง current กับ previous ชื่อใน session ไม่ได้เปิดการใช้เป็นเจ้าของจำนวนใหม่ทุกชนิด |
+| G19-B | VERIFIED เฉพาะกลไกและชุดจำกัดข้างต้น ภาพรวม DEFERRED ต้องประเมินการคัดทางก่อนเลือกแยกจาก Integrity หลังเลือก |
+| G17, G18, G19-A, G20 | Regression เดิมผ่านตามขอบที่ตรวจ ไม่เพิ่มสิทธิ์จากคำถาม ไม่ขยาย Trust Boundary |
+| G06/G11/G15/G16 | คงผล F และข้อจำกัดเดิม งานภาษาเรื่องยอดรวม การปฏิเสธและรูปเพิ่มเติมข้างต้นเป็น PROPOSED เท่านั้น |
+
+ผ่าน local `cargo build --locked --offline`, `cargo test --locked --offline` **337/337 วิธีใน 12 harnesses** (321 เดิม เพิ่ม 15 ใน tests/query.rs และ 1 ใน src/grounding.rs) รวมกรณีย่อยไว้ในวิธีแล้ว ผ่าน `cargo fmt --check` และ `cargo clippy --locked --offline --all-targets -- -D warnings` ตรวจ Release CLI และ /debug ผลวิศวกรรมนี้ไม่ใช่ค่าความแม่นยำภาษาไทยทั่วไป ไม่ใช้ข้อมูลประเมินปิด ไม่เพิ่ม dependency หรือแก้ Terminal UI
+
+**RV-007-G READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA** ยังไม่มีผลตรวจอิสระหรือคำอนุมัติ G ไม่เริ่ม H สถานะ **RV-007 OPEN** กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization
+
+## RV-007-G.1 — Unified Referential Grounding & Entity Authority
+
+### ฐานและผลตรวจของ G
+
+ตามข้อมูล Owner สาขา `feat/stabilization-generalization` ฐาน main `80da995eb3e34043c5df3aebd5866b6e5bceed34` เก็บประวัติ A–G ไว้ข้างต้น ก่อนแก้ Runtime ตรวจ manifest G 24 ไฟล์ตามวิธีเดิมได้ `e369d6a38ed4d2ad1d8a5f81fe5575fba49e01be65d614efc364bf771580c18f` และรันผ่าน 337/337 วิธีจาก 12 harnesses ไม่ใช้ Git ตรวจสถานะหรือเปลี่ยนแปลงใด ๆ
+
+Independent Final QA ของ G โดย Dot ให้ **NEEDS REVISION** ผ่าน 337/337 วิธี Behavioral RED เดิม 4/4 เปรียบเทียบฐานระดับไบต์ได้ 273/321 วิธี อีก 48 วิธีไม่ได้เปรียบเทียบทุก assertion พบ P1 หนึ่งต้นเหตุ มีสองอาการที่รายงานด้านล่าง ผลทดสอบเดิมไม่ได้ครอบคลุมการข้ามกลไกนี้
+
+คงข้อจำกัด Source–Artifact Linkage ตามผลที่ได้รับ การตรวจไฟล์และ hash แยกระหว่าง manifest ซอร์สกับ artifact ที่ใช้จริง ก่อนแก้ G.1 ค่า SHA-256 ของ Release CLI และ rlib ที่เก็บไว้ตรงกับตาราง G แต่ไม่พิสูจน์กระบวนการสร้าง artifact ทุกชิ้นของการตรวจอิสระย้อนหลัง ไม่อ้าง Remote CI หรือ Merge
+
+### VERIFIED — Behavioral RED และผลหลังแก้
+
+ใช้ Release CLI และ /debug แยก session ด้วย /reset ตรวจซ้ำก่อนและหลัง รวมทั้งทดสอบ public API ใน `tests/query.rs` ตัวช่วย `blocked_owner` เทียบ snapshot ทุก Key ทั้ง current, previous, status, datum, source และรอบ ตรวจ RAW ช่วงไบต์ IdentityReading ทั้ง Person และ Related ตรวจสถานะ Candidate, chosen, response, reports, contrasts, Query, Focus, Pending, mention_turn, reasoning และ proof_source
+
+| กรณี | G ก่อนแก้ | G.1 หลังแก้ |
+|---|---|---|
+| P1.1 สมชายชื่อ«ต้น» → เพื่อนผมชื่อ«สมชาย» → สมชายชื่อ«เมฆ» → สมชายชื่ออะไร | สองรอบสุดท้าย identity_readings ว่าง Named เพิ่ม Fact Revision 2→3 แทนต้นด้วยเมฆ และ Retrieved ตอบเมฆ | ทั้งสองรอบ Ambiguous / Clarify ไม่มี chosen ชื่อเดิมยังเป็นต้น Fact Revision 2→2 ทั้งคู่ Context Revision 2→3→4 |
+| P1.1 มาลีมีแมว3ตัว → เพื่อนผมชื่อ«มาลี» → มาลีชื่อ«พลอย» | Named สร้างชื่อของ Person เพิ่ม Fact Revision 2→3 | Ambiguous / Clarify คง 2 ไม่เพิ่มชื่อ ไม่เปิดสิทธิ์แก้จำนวน Context Revision 2→3 |
+| P1.2 ผมมีแมว2ตัว → มาลีมีแมว3ตัว → เพื่อนผมชื่อ«มาลี» → ผมมีสัตว์รวมกี่ตัว → แล้วของมาลีล่ะ | รอบ 5 ไม่มี IdentityReading เลือก Person ให้ Entailed ยอด 3 และถาม รู้ได้ไง ทวน Proof รอบ 5 ได้ ขณะที่คำถามเต็ม มาลีมีสัตว์รวมกี่ตัว กำกวม | ทั้งแบบต่อและเต็ม Ambiguous / Clarify ไม่มี Candidate ที่เหลือ ไม่มี fact_turn หรือ mention_turn ไม่เข้า Reasoner ไม่เผยแพร่ Proof ใหม่ Fact Revision 3→3 Context Revision 4→5 |
+| คำถามชื่อที่ Owner อยู่กลางประโยค เช่น จำชื่อของมาลีได้ไหม | ทวนชื่อฟ้าของ Person ได้แม้ชื่อชน | เก็บทั้งสองคนและงดตอบชื่อ รวมการถามชื่อก่อนหน้า การปฏิเสธและการเปลี่ยนชื่อ |
+| มาลีอ่านนิยาย หรือ มาลีอ่าน → นิยาย เมื่อเพื่อนชื่อมาลี | Describe หรือเปิด Prompt(Object) แล้วเขียนกิจกรรมได้ | งดเขียนและงดเสนอคำถามค้างจากผู้กระทำที่กำกวม |
+| หลังถามเป้าหมายจำนวน ตอบ หมายถึงแมวของมาลี เมื่อชื่อชน | Understood / Clarify เลือก Target แม้เดิมไม่ให้สิทธิ์แก้จำนวน | Ambiguous / Clarify ไม่มี Target ไม่เปิด Focus |
+
+ก่อนแก้ Runtime ชุดแรก **RED 5/5 วิธี** ได้แก่ `authority_identity_report_never_replaces_a_namesake`, `authority_identity_acts_and_embedded_owners`, `authority_follow_up_cannot_publish_a_namesakes_proof`, `authority_event_and_pending_share_the_actor_check`, `authority_target_answer_cannot_specify_a_namesake` การ compile ตัวช่วยครั้งแรกใช้ Clone กับ Plan ที่ไม่รองรับ แก้เป็นยืมค่าแล้วจึงเก็บ Behavioral RED ไม่นับ compile error เป็น RED
+
+ระหว่างตรวจเพิ่มได้ RED อีกสองวิธี เมื่อถอด IdentityReading ก่อน prepare ยังรับข้อเสนอทางตรงได้ และข้อความที่ระบุชื่อปัจจุบันไม่ได้กล่าวถึงคำถามก่อนหน้าทั้งที่ไม่มี Pending จึงตรึงหลักฐานระหว่าง Selection กับ SelectedPath และแยกคำตอบกรณีไม่มีคำถามบุคคลเดิมใน `Engine::realize`
+
+### Root Cause และสัญญากลาง
+
+ใน G `src/interpret.rs` เดิมช่วง 857–868 เรียก owner_available เมื่อ Owner อยู่ต้นหรือหลัง Time และพบ State, Prefer หรือ Verb ในส่วนที่เหลือเท่านั้น ทาง Identity ช่วง 1259–1298 และ `identity_question` จึงสร้าง Entity จากรหัสคำได้เลย ทางถามต่อช่วง 936–948 ยืมหมวดและหน่วยจาก Proof แล้วใช้ Owner ตำแหน่งที่สามโดยตรง ยิ่งกว่านั้น `referent_edge` อาจไม่โหลด IdentityContext เมื่อ Owner อยู่นอกตำแหน่งต้นหรือท้ายข้อความพอดี การเรียกตรวจเพิ่มโดยไม่แก้การโหลดชื่อจึงยังพลาด Related ได้ ส่วน `SelectedPath::matches` เดิมช่วง 272–350 ใช้ compose เดียวกัน จึงอาจรับรองทางลัดเดิมเมื่อประกอบซ้ำ
+
+**G.1** ใช้ `Search::compose_path` ประกอบโครงสร้างชั่วคราวของทางเต็ม แล้ว `Search::compose` ตรวจ Role ที่ `Turn::finish_candidate` กำหนดเสร็จ รวมช่อง Argument ก่อนเสนอเข้าการตรวจชนิด การรวมกลุ่มและ Selection เงื่อนไขเดิมที่เดาจากคำในส่วนท้ายถูกนำออก ทางเดียวอาจแยก Assert กับ AskWhether โดยใช้ผู้กระทำเดียวกัน ตรวจครั้งเดียวต่อทาง กรอบปัจจุบันมี Owner ที่ทำหน้าที่บุคคลเป้าหมายเพียงหนึ่งตำแหน่งต่อ Candidate หากมีเพียงข้อเสนอเติมกรรมหรือปลายทาง ตรวจ Owner ของข้อเสนอก่อนเปิด Pending เช่นกัน หากไม่ผ่าน ตัดเฉพาะ Candidate และข้อเสนอที่เพิ่งสร้างจากทางนั้น เก็บ IdentityReading และข้อคัดค้านไว้ หากชนงบส่งข้อผิดพลาดให้ resolve คืน Incomplete
+
+1. **ค้น** `src/grounding.rs` ใช้ IdentityContext ชุดเดิมต่อ Turn แยกยังไม่โหลดกับโหลดแล้วไม่มีชื่อด้วย loaded เมื่อ `referent_edge` ไม่ต้องสร้าง Label แต่มีการตรวจตัวอ้างภายหลัง `resolve_identity` จะโหลดจาก snapshot เดิมและคิดงบทุกกุญแจ ใช้ Lexicon::exact_owners และชื่อปัจจุบันที่ใช้งานได้ ไม่เรียนเข้าคลัง
+2. **ตรวจบทบาทและคู่แข่ง** `owner_available` ตรวจ Owner ที่เป็น Actor หรือ Experiencer ใช้รหัสของขอบนั้นตรวจสิทธิ์หลังรวบรวมคนทั้งหมด บุคคลอื่นที่ชื่อเดียวกันยังคัดค้านได้แม้ authorized เป็น false ทาง Label หรือ Quoted ใช้ชื่อทั้งช่วง ไม่ตีความเครื่องหมายเป็นหลักฐานแยกคน
+3. **เลือก** `resolve` รับเฉพาะความหมายที่ผ่านเงื่อนไขครบ เมื่อพบหลายคนเก็บ CompetingActors และไม่เลือกจากลำดับรายงาน ลำดับทรัพยากร หรือสิทธิ์เพียงอย่างเดียว การไม่มีรายงานของคนหนึ่งไม่ได้ยืนยันว่าอีกคนเป็นเป้าหมาย
+4. **อ่าน** `Turn::consult` และ `Engine::reason` อ่านเฉพาะ chosen ตรวจ SemanticQuery, Scope และกุญแจเดิม คำถามชื่อไม่เปลี่ยนค่า Fact หลักฐานจากการถามต่อให้เพียงหมวดและหน่วย ไม่มีสิทธิ์เลือกเจ้าของใหม่แทน
+5. **เขียน** ยังต้องผ่าน Act, Frame, ขอบชื่อ, `prepare`, `Session::validate` และ `Session::commit_semantic` การยืนยันคำตอบต้องอาศัย Pending ที่ส่งจริงและยัง live เท่านั้น ไม่เปลี่ยนขอบสิทธิ์ Person หรือ Experiencer
+
+| หลักฐาน / จุดสร้าง Entity | การตรวจและขอบสิทธิ์ |
+|---|---|
+| Owner เป็นประธาน Identity ใน compose_path หรืออยู่กลาง identity_question | Entity::named เป็นข้อเสนอจากคลัง ผ่าน compose → owner_available → resolve_identity ทั้งรายงาน แก้ ปฏิเสธ ทวนและถามประวัติ |
+| Owner, Label, Quoted เป็นค่าใน Frame::Identity | label_value และ SlotEvidence ระบุ Argument ของชื่อใหม่ ไม่ใช้เป็นผู้กระทำ ทดสอบ มาลีชื่อสมชาย แม้เพื่อนชื่อสมชาย |
+| Owner ใน State, Preference, Inquiry และ Event | compose_content และทางถามกรรมใช้การตรวจ Actor / Experiencer ร่วม รวมกิจกรรมที่ไม่มี Prefer และข้อเสนอเติมกรรมเดิม |
+| Label หรือ Quoted เป็นประธาน State / Preference | resolve_identity ตามขอบและสถานะเดิม ชื่อเดิมและ Disputed ไม่กลับผ่านรหัสคำเดียวกันโดยอัตโนมัติ ไม่เพิ่มไวยากรณ์ประธานชื่อเปิดให้ Identity หรือจำนวน |
+| Owner ใน Possession, Reason และ Target | resolve_target, inquiry, ทาง Inventory ต่อเนื่อง และ Turn::answer สำหรับ CountTarget ตรวจบทบาทเจ้าของเดียวกัน คงข้อยกเว้นจำนวนตรง RV-006 R3 ที่การพักชื่อไม่ลบรหัสเจ้าของจำนวน ชื่อใช้งานหลายคนยังคัดค้านได้ ไม่ย้ายจำนวนไป Related |
+| Owner, Label, Quoted ตอบ Pending ระบุบุคคล | Turn::answer และ resolve_identity ตรวจคำถามเดิมรวม ReferentIntent และ IdentityReading โดยตรง ไม่ตรวจซ้ำเป็นการเริ่มประโยคใหม่ ชุด identity_choices ในซอร์สนี้คือ IdentityContext::choices |
+| ประธานจากคำถามค้างใน PreferenceItem, PreferenceAct, Object, Destination, DisputedCount และ Name | เจ้าของผ่านการตรวจก่อนสร้างข้อเสนอ จากนั้นใช้คำเดิมของ Pending::live ที่ผูก session, revision และรอบ Name จำกัด Speaker หรือ Relation ของ Speaker ตามกฎเดิม |
+| Speaker, Address และ Relation | Speaker อ้างผู้พูดตามบทบาท Address ใช้ใน conversation ของระบบ การแนะนำญาติหรือเพื่อนสร้าง Related ตามรอบหลังเลือก การถามตามความสัมพันธ์ตรวจจำนวนผู้เข้าเกณฑ์ ไม่รวมตัวตนจากชื่อ |
+| Pronoun, ประธานละไว้, Topic และ Focus | context_person หรือทางถามชื่ออ่าน Topic และ competitor ตาม G การต่อจำนวนใช้ resolve_target หรือ Topic จำนวนเดิมตามสิทธิ์ การต่อยอดจาก Inventory ไม่ย้ายเจ้าของเดิมมารับรอง Owner ที่ระบุใหม่ |
+| ClauseEvidence และ Partial ใน interpret.rs และ anchors.rs | เก็บบทบาทประกอบการอธิบายข้อจำกัด ยังไม่ใช่เจ้าของที่มีสิทธิ์เขียนหลายข้อเท็จจริง ส่วน Session::fact เป็นการค้นด้วยรหัสโดยตรงของผู้เรียก API ไม่ใช่การตีความ RAW |
+
+### Validation, Publication และการถ่ายโอน
+
+- `Selection::capture` ตรึง IdentityReading พร้อม RAW, indices, alternatives, session, Fact Revision และ Context Revision ย้ายชุดหลักฐานบุคคลจาก ReferentialEvidence มาใช้ร่วม `SelectedPath::capture` ปฏิเสธเมื่อรายการเปลี่ยน `SelectedPath::matches` สแกนขอบจาก RAW และประกอบทางเดิมด้วย compose ที่ผ่านการตรวจร่วม เปรียบเทียบ Frame, Entity, Anchor, Slot, Act, Scope, Ending, Reference และ focus_turn ทาง Pending บุคคลยัง replay จาก ReferentialInput และเปรียบเทียบทั้งชุด ไม่เพิ่ม Full Replay ทุกรอบ
+- `src/grounding.rs::tests::authority_validation_rebuilds_competing_names_from_snapshot` จำลองพลาดคู่แข่งในรอบวิเคราะห์แล้วคืนหลักฐานก่อน validate โดยคง session และเลขรุ่นเดิม ปฏิเสธทั้งรายงานชื่อ การปฏิเสธชื่อ การทวนชื่อและกิจกรรม `authority_selected_owner_requires_intact_readings` ตรวจลบรายชื่อ เปลี่ยนสิทธิ์ ตัวตนและดัชนีในสองรูปประโยค
+- Inquiry ที่ให้ผล Reasoned ใช้ Change::Clear ไม่มีการอ้างว่า SelectedPath ตรวจ Proof โดยตรง การป้องกันอยู่ก่อน Selection และก่อนเข้า Engine::reason จากนั้น `Engine::turn_with_output` เผยแพร่ PublishedProof เมื่อส่งสำเร็จตามข้อจำกัดเดิม หลังคำถามกำกวมรอบ 5 ถาม ทำไมถึงเป็นสอง ยังได้ trace รอบ 4 revision 3 ส่วน ทำไมถึงเป็นสาม และ รู้ได้ไง ไม่ได้ Proof ใหม่ แยก session ต่อคำถาม การหมดงบ Incomplete ยังคงล้าง Proof ตามสัญญาเดิม
+- `tests/query.rs::authority_transfer_orders_and_dialogue_acts` เปลี่ยนเฉพาะทรัพยากร นที owner river และ อิง owner ink สลับลำดับสองแถว × สองคน × สองลำดับรายงาน รวม 8 ชุด แต่ละชุดตรวจ 7 รูปที่ประธานชน รวม 56 กรณี เพิ่มถามต่อ 8 กรณีและตรวจชื่อไม่ชนหลัง reset เปลี่ยนค่าชื่อใหม่สองค่า ถามชื่อ ถามสภาวะ รายงานความชอบ บอกและถามจำนวน ผลคาดหวังระบุรหัสและรอบล่วงหน้า ไม่เรียก Resolver สร้างคำตอบคาดหวัง
+- Positive Controls ตรวจ Owner ในช่องชื่อ ชื่อกำกับ ประวัติเดิม การปฏิเสธ การเติมกรรมสำเร็จ Speaker กับเพื่อนชื่อเดียวกัน และการถามยอดเต็มเทียบถามต่อเมื่อชื่อเดียว ตรวจส่ง Proof ล้มเหลว ทดสอบจำกัด memory ก่อนพบคู่แข่งสองแบบและ search หลังพบทั้งสองคน ยังคง 72 กรณีของ lattice เดิม ไม่มีการเปลี่ยน Expected Results เดิม
+
+### Owner Findings ของ G และ Controlled Contrasts
+
+Owner รายงานว่า Contextual State และ Preference ผ่านในรูปที่ทดลอง ชื่อซ้ำทั้งเปล่าและกำกับ « » ไม่เขียน Preference หลัง reset ไม่ดึงข้อมูลกานต์เดิม แก้จำนวนหมาที่โต้แย้งจาก 3 เป็น 4 ได้ ทวน Proof 2 + 3 = 5 และคำนวณยอดใหม่ 2 + 4 = 6 ได้
+
+**VERIFIED ในเครื่อง** เมื่อ มาลีชอบชา → สมชายชอบกาแฟ → เขาชอบอะไร ระบบขอให้ระบุคน เมื่อแทรก สมชายชอบอะไร ก่อนถาม เขาชอบอะไร ระบบตอบความชอบของสมชาย หัวข้อและตัวคัดค้านจึงต่างกัน **INFERRED** ผลที่ Owner พบว่าเลือกคนล่าสุดเมื่อมีหลายคนอาจเกี่ยวกับการระบุหัวข้อซ้ำ ยังไม่ทราบลำดับที่ครบของตัวอย่างนั้น ความเพียงพอของ Context ยังเป็น Research Question ไม่เปลี่ยน retention หรือสรุปว่าเป็น Defect
+
+หลัง reset ในชุด Owner ไม่มีการแนะนำกานต์ใหม่ ตรวจ Release CLI ได้ Unsupported สำหรับ กานต์เขาเลี้ยงหมา และ แมวของผมและหมาของกานต์รวมกันเป็นกี่ตัว ส่วน กานต์มีหมา 5ตัว และ กานต์มีแมวห้าตัว ได้ Partial เมื่อแนะนำ เพื่อนผมชื่อ«กานต์» ใหม่แล้ว กานต์ชอบชา ใช้งานได้ แต่ กานต์มีหมา 5ตัว ยัง Partial และคำถามรวมข้ามเจ้าของยัง Unsupported การขาดหลักฐานหลัง reset แยกจากข้อจำกัดเรื่องประธานเปิดใน Possession การประกอบบทบาทของ เลี้ยง และการรวมข้ามเจ้าของ ไม่ควรนำชื่อจาก session เก่ากลับมาใช้
+
+### Release Performance
+
+macOS 27.3 arm64 Rust 1.98.0 ใช้ rlib จาก `cargo build --release --locked --offline` และ harness ชั่วคราวนอก repo ลิงก์ด้วย rustc edition 2024 opt-level 3 แยกผลคาดหวังของ G กับ G.1 สำหรับสองกรณี P1 อุ่น Engine และเตรียม Session ใหม่นอกเวลา วัด Engine::turn ด้วย Instant และ black_box ไม่รวม Build, CLI, Debug และ assertion อุ่น 100 วัด 1,000 รอบต่อแถว ทำ 3 ชุด G → G.1 ตรวจแผนและเลขรุ่นทั้งสองทุกแถว ตรวจเจ้าของและยอดในทาง Inventory ตรวจว่าไม่มี chosen และ reasoning เมื่อปฏิเสธหรือหมดงบ ตรวจบุคคลและรอบในคำตอบ Pending
+
+ค่ามัธยฐานของ P50/P95/P99 แบบ nearest rank หน่วย ns งานเรียง scan_steps / จำนวนขอบ / search / partial / expansion / grouping ซึ่งเท่ากันสองรุ่น ตัวนับท้ายเรียง memory_steps / จำนวน IdentityReading / reason_work.rules ของการวิเคราะห์ครั้งแรก เวลา turn รวมการตรวจซ้ำ
+
+| งาน | G | G.1 | งาน | ตัวนับ G → G.1 |
+|---|---|---|---|---|
+| สมชายชื่อ«ต้น» | 3000/3416/4000 | 3583/4167/5125 | 30/4/4/0/1/0 | 1/0/0 → 8/1/0 |
+| สมชายชื่อ«เมฆ» เมื่อชื่อชน | 3584/3750/4666 | 1375/1625/1917 | 30/4/4/0/1/0 | 5/0/0 → 11/2/0 |
+| แล้วของมาลีล่ะ ชื่อเดียว | 4000/4208/5250 | 4084/6292/6416 | 30/6/11/0/1/0 | 4/0/6 → 12/1/6 |
+| แล้วของมาลีล่ะ ชื่อชน | 3750/4292/4375 | 1833/2208/2459 | 30/6/11/0/1/0 | 5/0/6 → 11/2/0 |
+| มาลีชอบชา → มาลีชอบอะไร | 4000/4125/4833 | 3792/3958/4833 | 23/6/7/0/1/0 | 15/2/0 → 9/1/0 |
+| ตอบ หยก พร้อม Referential Replay | 3875/4042/4917 | 3916/4084/5041 | 7/1/2/0/1/0 | 6/1/0 → 6/1/0 |
+| เพื่อน 32 ชื่อ ตอบ «คน31» พร้อม replay | 11750/12208/14959 | 11792/12333/15083 | 6/1/2/0/1/0 | 99/1/0 → 99/1/0 |
+| มาลีชื่ออะไร จำกัด search 1 | 875/917/959 | 834/875/1041 | 32/6/1/0/0/0 | 1/0/0 → 0/0/0 |
+
+กรณีชื่อเดียวมีต้นทุนเพิ่ม P50 ของ Identity +583 ns ส่วน Inventory ต่อเนื่อง +84 ns และ P95 +2,084 ns กรณีชื่อชนเปลี่ยนจากเขียนหรือคำนวณเป็นงดสรุป จึงเทียบเป็นความเร็วของงานเดียวกันไม่ได้ การตรวจตามบทบาทลดการตรวจซ้ำในทางที่ไม่ประกอบเป็น Candidate หรือข้อเสนอ ไม่เปลี่ยนงบปกติ Peak RSS จาก /usr/bin/time -l กรณี 32 ชื่อ ใช้ process ใหม่อุ่น 1 วัด 30 ต่อรุ่น P50/P95 อันดับ 15/29 หารไบต์ด้วย 1,024 ได้ G 2,736/2,752 KiB และ G.1 2,736/2,768 KiB รวมการตั้งต้นทั้ง process ไม่ควบคุม scheduler หรือความถี่ CPU ไม่สรุป live heap หรือการรั่ว
+
+| SHA-256 | ค่า |
+|---|---|
+| G.1 manifest 24 ไฟล์ตามวิธี G | `c4d16b8be01cc63809b9a14f9a56c253fbde4c99ee834f5deda79a37838146f5` |
+| G.1 Release rlib | `d7c94e56d743c9cdd85b06c96d1e45d59847090b52de2c9fc7ced5f3f1e0970c` |
+| G.1 Release CLI | `b21d37fcbb30546097c5540b5674450979e4bb1241d511b8f4b647c083b01b2f` |
+| Harness วัดเวลา | `546b39e4ef558681bb175248f7ebef1d06b6607c87e2c3ff51eddef382c84535` |
+
+### การตรวจซ้ำด้วย artifact ของทั้งสองรุ่น
+
+ตรวจ manifest G.1 และ hash ของ CLI กับ rlib ทั้ง G และ G.1 ตรงกับตารางของแต่ละรุ่น ใช้ `rustc --test` ลิงก์ tests/query.rs ปัจจุบันกับ rlib G ที่เก็บไว้ เลือกเฉพาะห้าวิธี RED ชุดแรก ล้มเหลวครบ 5/5 บน G และผ่านทั้งห้าบน G.1 ตรวจ CLI พร้อม /debug ด้วยลำดับเดียวกันซ้ำทั้งสองรุ่น พบความต่างของ P1.1 และ P1.2 ตามตารางเดิม ผลนี้ทวนพฤติกรรมของ artifact โดยตรง ยังคงข้อจำกัด Source–Artifact Linkage ข้างต้น ใช้บันทึกการรัน 337 วิธีที่เก็บไว้ก่อนแก้ G เป็นฐานเดิม ชุดปัจจุบันผ่านซ้ำ 350/350 วิธีจาก 12 harnesses
+
+วัดซ้ำด้วย harness และวิธีเดิมทั้งแปดแถว ตัวนับงานตรงกับตารางเดิมทุกแถว P50 หน่วย ns เรียง G → G.1 สำหรับรายงานชื่อเดียว 3,000 → 3,375 ถามยอดต่อชื่อเดียว 4,042 → 4,167 และ replay ที่ 32 ชื่อ 11,875 → 11,792 ส่วน Peak RSS P50/P95 ที่ 32 ชื่อได้ 2,784/2,800 → 2,768/2,784 KiB ความต่างระหว่างการวัดสองครั้งยังไม่เพียงพอสำหรับสรุปแนวโน้มหน่วยความจำ
+
+### Gap Register และผลส่งตรวจ
+
+- **VERIFIED** G07 P1 แก้ในขอบเขต Identity และ Inventory รวม Event และการระบุ Target ที่พบเพิ่มในเครื่อง รอ Architecture Review, Owner Evaluation และ Independent QA ไม่มีการรับรองทุก Construction หรือความแม่นยำภาษาไทยทั่วไป
+- G01–G06, G10, G11 และ G15–G20 ทวนด้วย regression เดิม รวม Scope และ Evidence ของ E.1, Mention, Count, Proof ของ F, Pending, session, reset และงบของ G คงข้อจำกัดเดิม G19-B **DEFERRED** ในภาพรวม SelectedPath ตรวจเส้นทางที่เลือก ไม่พิสูจน์ความครบถ้วนก่อนเลือกทุกกรณี RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED
+- **PROPOSED** ศึกษาความเพียงพอของหัวข้อเมื่อมีหลายคน การรองรับชื่อใน session เป็นเจ้าของจำนวน และการประกอบยอดข้ามเจ้าของร่วมกับ Coverage Gap ของ F ภายหลังการอนุมัติ ไม่เพิ่มไวยากรณ์รวมยอด ไม่แก้ Aggregate Algorithm ไม่เพิ่มการถามหลายขั้น ไม่เริ่ม H
+- ผ่าน local `cargo build --locked --offline`, `cargo test --locked --offline` **350/350 วิธีจาก 12 harnesses** (337 เดิม + 11 ใน tests/query.rs + 2 ใน src/grounding.rs) กรณีย่อยไม่บวกเป็นวิธี ผ่าน `cargo fmt --check`, `cargo clippy --locked --offline --all-targets -- -D warnings` และตรวจ Release CLI กับ /debug จริง
+
+**RV-007-G.1 READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA** สถานะ **RV-007 OPEN** กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization
+
+## RV-007-G.2 — การประกอบบุคคลข้ามกรอบและการใช้ความรู้เดิม
+
+### หลักฐานเริ่มต้นและ Final QA ของ G.1
+
+ตามรายงาน Independent Final QA ของ Dot ผล G.1 เป็น **READY FOR OWNER APPROVAL** ผ่าน 350/350 วิธีจาก 12 harnesses, Authority 11/11 และทำซ้ำ Behavioral RED 5/5 เปรียบเทียบระดับไบต์ได้ 296/337 วิธี อีก 41 วิธีไม่ได้เทียบทุก assertion ปิด P1 ของ Identity และ Inventory ถามต่อในขอบเขตที่ตรวจ เหลือ P3 สองข้อเรื่องขอบชื่อกับการตอบคำถามกำกวม แยกผล QA นี้จากการทดสอบ G.2 ในเครื่อง
+
+ก่อนเปลี่ยน Runtime ตรวจ manifest 24 ไฟล์ตามวิธี G ตรงกับ G.1 `c4d16b8be01cc63809b9a14f9a56c253fbde4c99ee834f5deda79a37838146f5` และรัน cargo test --locked --offline ผ่าน 350/350 วิธี เก็บ Release CLI และ rlib ที่ hash ตรงกับตาราง G.1 ไว้ทวนผล ข้อจำกัด Source–Artifact Linkage ยังคงอยู่ ค่า digest ระบุเนื้อหาของไฟล์ที่วัด แต่ใช้ยืนยันประวัติการสร้าง artifact ทุกชิ้นของการตรวจอิสระย้อนหลังไม่ได้ อ้างเฉพาะผลในเครื่องสำหรับ G.2
+
+### VERIFIED — ผล Owner ที่ทำซ้ำด้วย Release CLI และ /debug
+
+หลัง /reset บอก `เพื่อนผมชื่อ«กานต์»` และ `กานต์ชอบชา` ได้ Named, Describe และ Fact Revision 2 ทั้งสองรุ่น
+
+| ข้อความต่อเนื่อง | G.1 | G.2 |
+|---|---|---|
+| กานต์มีหมาห้าตัว | Partial, Explain ช่วงไบต์ 0..15 ไม่มี IdentityReading | Understood, Recorded(5), Fact Revision 2 → 3 |
+| กานต์มีหมากี่ตัว | Partial ที่ช่วงเดิม | Recall(5) ตอบ “ตามที่คุณบอก กานต์มีหมา 5 ตัว” fact_turn 3 รุ่นคงที่ 3 |
+| ผมมีแมวสองตัว | Recorded(2) | Recorded(2) ของ Speaker รุ่น 4 |
+| แมวของผมและหมาของกานต์รวมกันเป็นกี่ตัว | Unsupported | Unsupported, Decline รุ่น 4 ไม่มี Inquiry หรือ Proof ใหม่ |
+
+ชื่อในรอบนี้มีหลักฐานจากการแนะนำหลัง reset ต่างจากกรณี Owner ของ G.1 ที่ไม่ได้แนะนำใหม่ ตัวอ้างที่หายหลัง reset ยังเรียกคืนจาก session เก่าไม่ได้
+
+### ต้นเหตุและสัญญาการประกอบบุคคล
+
+ใน G.1 `src/grounding.rs::Turn::referent_edge` สร้างขอบชื่อเปล่าหน้าสภาวะหรือความชอบ แต่ยังไม่สร้างหน้ากริยาครอบครอง แม้ Quoted มีขอบอยู่แล้ว `src/interpret.rs::Search::compose_path` ก็จำกัดชนิดภาคแสดงที่ส่งเข้า resolve_identity ส่วน compose_content สร้าง Mention จาก concept ของคำประธานใหม่ ชื่อที่แสดงจึงอาจถูกใช้เป็นรหัสผิดคนได้ถ้าเปิดเพียงสองด่านแรก ข้อมูลใน `Roles.owner` เป็น Entity อยู่แล้ว และ `src/memory.rs::Key::Count` ใช้ Roles ทั้งชุด จึงรองรับ Related โดยไม่เปลี่ยน schema
+
+| กรอบ | หลักฐานและบทบาท | ขอบเขต G.2 |
+|---|---|---|
+| Identity | Owner ผ่าน owner_available, Relation สร้าง Related เมื่อแนะนำ, Quoted ผ่าน resolve_identity | ประธานกำกับขอบแยกจากชื่อใหม่ที่เป็น Argument ใช้รหัสเดิมเมื่อเปลี่ยนชื่อ |
+| Preference | Owner, Label, Quoted และบริบทที่อนุญาต → Actor | รักษาขอบเขต Prefer และคำถามค้างเดิม |
+| State | หลักฐานบุคคล → Experiencer | ใช้เกณฑ์การถามตามหัวข้อเดิม การรู้ชื่อไม่ให้สิทธิ์รายงานโดยลำพัง |
+| Possession | Owner, Label, Quoted → Actor → Roles.owner หรือสรรพนามผ่าน Focus | รองรับป้ายจาก session ในรูปบอกและถามจำนวนเดิม รวมถึงชื่อปัจจุบันของ Speaker, Person และ Related |
+| Event | Actor ตาม Clause และข้อจำกัดของกิจกรรม | คงทางเดิม รวมการถามในขอบเขตความชอบ ไม่เพิ่มการโอนหรือสถานที่ |
+| Reasoning | Inquiry::Inventory มีเจ้าของเดียวจากคำถามที่รองรับหรือ inventory_topic | ถาม “รวมกี่ตัว” ต่อจากรายงานได้ ตรวจ Proof ของ Related ไม่เปิดไวยากรณ์รวมหลายเจ้าของหรือชื่อเปล่าทุกรูป |
+
+1. `Turn::referent_edge` เพิ่ม Verb ของคลังเดิมเป็นตำแหน่งภาคแสดง คง RAW ช่วงไบต์และงบเดิม `identity_context` และ `resolve_identity` ตรวจชื่อปัจจุบัน สถานะประวัติและเจ้าของในคลัง หาก Label ตรง Owner ทั้งช่วงในรูปจำนวน ให้ทาง Owner ตรวจคู่แข่งทั้งหมดตาม G.1 และรักษารหัส R3 ของ RV-006 ชื่อซ้ำหลายคนยังคัดค้านได้ เครื่องหมายระบุขอบเท่านั้น
+2. `Search::compose_path` ตรวจรูป Verb + Noun กับส่วนจำนวนและหน่วยตามที่รองรับก่อนผูกบุคคล `compose_content` ส่ง Entity เข้า `Mention::Named` และ `resolve_target` โดยตรง `Turn::finish_candidate` ผูก Actor และรักษา Scope, Act, Ending กับขอบที่เลือก สรรพนามถามจำนวนต้องมี Focus ของบุคคลอื่นและสิ่งของตรงกัน การมี Preference อย่างเดียวไม่สร้าง Focus
+3. `src/lib.rs::prepare` ใช้ CountStatus, fact_turn และ mention_turn เดิม แยกการกล่าวถึงจากศูนย์กับจำนวนแน่นอน ถามจำนวนไม่เขียน Fact คง Focus ที่ G17 อนุญาตให้แก้จำนวนเดิมได้เมื่อมีหลักฐาน ปฏิเสธจำนวนตรงค่าทำให้ Disputed ส่วน “ไม่มี” โดยไม่ระบุเลขเป็นศูนย์
+4. `Turn::pending_question` ตรวจขอบข้อเสนอ DisputedCount กับกรอบที่เลือก เก็บ Roles ที่ผูกแล้วใน Pending เฉพาะข้อโต้แย้ง `Turn::answer` ตรวจ Pending::live การส่งสำเร็จ session รุ่น รอบถัดไป หน่วย สิ่งของและรอบ Disputed ของกุญแจเดิม ไม่สร้างเจ้าของจากป้ายของรอบก่อน ไม่มีการเพิ่มขั้นถามกลับ
+5. `SelectedPath::matches` สแกน RAW และสร้างขอบชื่อใหม่จาก snapshot เดิม ตรวจ Selection, IdentityReading และประกอบทางที่เลือกซ้ำก่อน `Session::validate` ยอมรับการเปลี่ยนแปลง ตรวจ session, Fact Revision, Context Revision และรอบ คง Referential Replay เฉพาะทาง Pending บุคคลเดิม `Engine::realize` ทวนชื่อเพื่อนจาก Actor ที่ผูกแล้วเมื่อมีขอบชื่อในข้อความนั้น
+
+### P3 และผลทดสอบก่อนแก้
+
+- P3.1 เดิม Quoted สองช่วงครบแต่ประธานเข้า Identity ไม่ได้ และ `src/anchors.rs::Turn::inspect_path` ถือเครื่องหมายในช่องว่างว่าไร้ขอบ แม้มีหลักฐานครอบอยู่แล้ว ขณะนี้ตรวจเครื่องหมายที่ไม่มี Quoted ครอบจริง โดยยังขอขอบของช่องค่าใหม่ที่ไม่ยืนยันได้ `«มาลี»ชื่อ«ฟ้า»` ได้ Named เมื่อมาลีชัดเจน `«สายหมอก»ชื่อ«ฟ้า»` เมื่อไม่มีหลักฐานได้ Unknown ไม่มี Pending หรือสิทธิ์เขียน `Candidate::select` จัดรหัสใหม่เฉพาะ Related ที่ id เป็น 0
+- P3.2 เดิม Plan::Clarify ใส่ “จึงไม่ได้บันทึก” ให้ทุกกรณีชื่อซ้ำ `Search::compose` เก็บหลักฐาน Act จาก Candidate ก่อนตัดทาง Owner ที่ไม่ผ่าน `Engine::realize` ระบุการงดบันทึกเมื่อพบรายงานชัดเจน หากถามหรือยังแยกเจตนาไม่ได้ใช้ข้อความกลาง หลังสมชายและเพื่อนชื่อซ้ำ `สมชายชื่ออะไร` ได้ “มีหลายคนชื่อนี้ครับ กรุณาระบุว่าหมายถึงคนไหน” ส่วน `สมชายชื่อ«เมฆ»` แจ้งงดบันทึก ทั้งสอง Ambiguous รุ่น 2 คงเดิม
+- ก่อนแก้ Runtime ห้าวิธีแรกใน `tests/query.rs` กลุ่ม cross_frame_ คอมไพล์ผ่านและล้มเหลวทางพฤติกรรมครบ 5/5 ทั้งรายงานและทวนเพื่อน การโต้แย้ง ประธานกำกับขอบที่รู้จักและไม่รู้จัก และถ้อยคำเมื่อชื่อซ้ำ ลิงก์ห้าวิธีเดิมกับ Release rlib G.1 ซ้ำได้ RED 5/5 บน G.2 GREEN 5/5 ข้อผิดพลาด borrow E0502 ระหว่างพัฒนาในตำแหน่งตรวจงบและการยืม session ใน unit test แก้ก่อนรัน ไม่นับเป็น RED
+- พบ regression ระหว่างพัฒนาเมื่อ `มาลีชื่อ«มาลี»` ทำให้ Label และ Owner เสนอคำถามแก้จำนวนซ้ำ แม้มีกรอบที่เลือกเพียงหนึ่งเดียว `cross_frame_coincident_owner_and_label_keep_one_dispute` พบ None แทน DisputedCount ก่อนกรองข้อเสนอด้วยขอบที่เลือก หลังแก้ตอบ “สามตัว” ได้ Recorded(3) ของ Person เดิม
+- Controlled contrasts ครอบคลุมชื่อเปล่าและกำกับขอบ Speaker กับเพื่อน เพื่อนสองคนชื่อเดียวกัน ชื่อเดิม ชื่อที่ถูกโต้แย้ง การส่งคำถามล้มเหลว แยก session และ reset ตรวจ Current/Previous, Exact, Mention, Unknown, Zero, การแก้ผ่าน Focus และรอบหลักฐาน ตรวจ Proof ด้วยคำถามระบุยอดภายในอายุและหลังหมดอายุ คำถามทั่วไป “รู้ได้ไง” ต้องตามทันทีตามสัญญาเดิม
+- Resource-only transfer เพิ่ม อริน owner arin และ นาก noun otter animal ผ่าน Engine::with_resources ในการทดสอบ สลับลำดับสองแถว ลำดับแนะนำสองแบบ และคู่ชื่อกับจำนวน มีนา/3 หรือ วายุ/7 รวม 8 ชุดย่อย ตรวจการทวนแยกสามเจ้าของ เปลี่ยนจากชื่อคลังเป็นชื่อที่รายงานและจากชื่อเปล่าเป็นชื่อกำกับขอบ ไม่เปลี่ยนคลังใช้งานจริง
+- ลดงบ memory ก่อนค้นและต่ำกว่างานเต็มหนึ่งขั้น ลดงบทางอ่านและขอบ ทั้งชื่อเดียวและชื่อซ้ำ รวม 8 กรณีย่อย ได้ Incomplete ไม่มีการเขียน `src/grounding.rs::cross_frame_selected_owner_requires_live_evidence` ตรวจการขาดหรือเปลี่ยน IdentityReading ช่วง RAW บทบาท ข้าม session และบริบทเก่า
+
+### VERIFIED — ประสิทธิภาพและ regression ในเครื่อง
+
+ใช้ Release rlib แต่ละรุ่นกับ harness ชั่วคราววิธีเดียวกับ G.1 สร้าง session และเตรียมข้อมูลก่อนจับเวลา จับเฉพาะ Engine::turn ผ่าน black_box ตรวจผลและเลขรุ่นหลังวัด อุ่น 100 วัด 1,000 ครั้งต่อกรณีต่อรอบ สลับ G.1 แล้ว G.2 รวมสามคู่ ใช้มัธยฐานของอันดับ 500/950/990 แต่ละรอบ หน่วย ns คอลัมน์งานเรียง scan_steps / จำนวนขอบ / steps / partial / expansion / memory_steps / จำนวน IdentityReading ทั้ง grouping และ reason_work.rules เป็นศูนย์ทุกแถว เครื่องหมาย = หมายถึงตัวนับไม่เปลี่ยน
+
+| งานและผล G.2 | G.1 P50/P95/P99 | G.2 P50/P95/P99 | งาน G.1 | งาน G.2 |
+|---|---|---|---|---|
+| ผมมีหมาห้าตัว Recorded | 3708/3959/4042 | 3917/4084/4541 | 26/6/6/0/1/1/0 | = |
+| มาลีมีหมาห้าตัว Recorded | 4375/4500/4542 | 4792/4958/5125 | 30/7/7/0/1/7/1 | = |
+| กานต์มีหมาห้าตัว Recorded | 1750/1792/1875 | 4625/4958/5834 | 31/5/1/7/1/0/0 | 32/6/6/0/1/7/1 |
+| กานต์มีหมากี่ตัว Recall | 1708/1750/1834 | 4459/4792/5833 | 32/6/1/7/1/0/0 | 33/7/6/0/1/8/1 |
+| เพื่อนชื่อกานต์สองคน Clarify | 1708/1750/1791 | 1542/1584/1875 | 31/5/1/7/1/0/0 | 32/6/6/0/0/9/2 |
+| ตอบหยกหลังถามผู้ประสบ พร้อม replay | 3958/4083/4167 | 4083/4208/4458 | 7/1/2/0/1/6/1 | = |
+| 32 ชื่อ «คน31»มีหมาห้าตัว Recorded | 1625/1709/1833 | 6334/6500/6750 | 28/6/6/7/1/0/0 | 28/6/6/0/1/99/1 |
+| เขามีหมากี่ตัว หลังรายงานมาลี | 3958/4042/4125 | 3916/4042/4917 | 29/7/6/0/1/1/0 | = |
+| มาลีมีหมากี่ตัว Recall | 4458/4542/4583 | 4458/4583/4750 | 31/8/7/0/1/8/1 | = |
+| ลดงบทางอ่านเหลือ 1 เฉพาะกรณีทดสอบ Retry | 750/792/833 | 791/792/834 | 30/7/1/0/0/0/0 | = |
+
+กรณีแนะนำกานต์ ถามกานต์ ชื่อซ้ำ และ 32 ชื่อ เดิมได้ Partial ผลทางความหมายเปลี่ยน จึงใช้เวลาเหล่านี้อธิบายต้นทุนของงานที่ทำได้เพิ่ม กรณีเดียวกันที่เคยทำได้แล้ว P50 ของรายงาน Speaker เพิ่ม 209 ns และมาลีเพิ่ม 417 ns ไม่ปรับงบปกติ scan 4096 ขอบ 512 ทางอ่าน 1024 partial 2048 expansion 256 grouping 2048 memory 1024 ความจุ 256 วัด Peak RSS ด้วย /usr/bin/time -l กรณี 32 ชื่อ process ใหม่อุ่น 1 วัด 30 ต่อรุ่น P50/P95 อันดับ 15/29 แปลงไบต์เป็น KiB ได้ G.1 2672/2704 และ G.2 2704/2736 รวมการตั้งต้นทั้ง process ไม่ควบคุม scheduler และความถี่ CPU ไม่สรุปการรั่วจาก RSS
+
+| SHA-256 ในเครื่อง | ค่า |
+|---|---|
+| G.2 manifest 24 ไฟล์ตามวิธี G | `c09f7341927a4377b1e6eec82411a405d13a8ab494c98b9de5a138190e95b7a4` |
+| Release rlib | `7d513cabcb7173d640fdaa904637ba111fe063ae2277b0d35b30b808d19baec3` |
+| Release CLI | `8c3cbdd4186d1ea391818e4ff28f593d6acf02bbda2f95a344193d62b824cca1` |
+
+ผ่าน cargo build --locked --offline, cargo test --locked --offline **362/362 วิธีจาก 12 harnesses** (350 เดิม + 11 ใน tests/query.rs + 1 ใน src/grounding.rs) รวม Authority เดิมใน tests/query.rs 11/11 และ lattice matrix เดิม 72 กรณีย่อยในหนึ่งวิธี รักษาผลคาดหวังเดิม ผ่าน cargo fmt --check, cargo clippy --locked --offline --all-targets -- -D warnings และ cargo build --release --locked --offline ตรวจ CLI ปกติและ /debug จริง ผลทดสอบนี้ไม่ใช่การวัดความแม่นยำภาษาไทยทั่วไป
+
+### INFERRED — Foundation Gap Register และข้อจำกัด
+
+G07 Implemented บางส่วน การประกอบเจ้าของข้ามกรอบในรูปที่ตรวจเป็นปัญหาการส่งต่อหลักฐาน ชื่อที่ไม่มีอยู่หลัง reset ขาดหลักฐานคนละขั้นกับปัญหานี้ การถามรวมหลายเจ้าของเป็นช่องว่างด้านการประกอบคำถามและความหมายของยอดรวม ยังไม่มีเหตุให้แก้การคำนวณใน F คง G06/G15 บางส่วน ขอบเขต G11 ตามคำถามเดิม และ G17–G20 ตามหลักฐานที่ตรวจ G19-B ยัง **DEFERRED** ในภาพรวม การตรวจ SelectedPath หลังเลือกไม่พิสูจน์ว่าค้นทางอ่านที่เป็นไปได้ครบทุกเส้นทาง
+
+ยังไม่รับรองชื่อเปล่าทุกตำแหน่ง ประโยคหลายอนุประโยคหรือการเลือกสรรพนามทุกบริบท ตัวอย่าง `กานต์มีสัตว์รวมกี่ตัว` หลังแนะนำเพื่อนยังเป็น Partial แม้การถามยอดตามหัวข้อที่รองรับจะทำได้ คงช่องว่างไวยากรณ์จาก F ไม่ขยาย Event, Location, การเก็บความจำ หรือการถามกลับหลายขั้น RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED
+
+### PROPOSED — สัญญาคำถามรวมข้ามเจ้าของเพื่อพิจารณาเท่านั้น
+
+- ระบุก่อนว่าถามผลบวกของจำนวนตามรายงาน หรือจำนวนสิ่งของจริงที่ไม่ซ้ำ ถ้อยคำที่ยังเข้าได้ทั้งสองแบบและให้ผลต่างกันควรถามให้ชัดเจนก่อนสรุป
+- แต่ละรายการต้องมีเจ้าของที่ระบุได้ แนวคิด หน่วย เวลา ขอบเขต และหลักฐานรุ่นที่ใช้ได้ตรงกัน ตัดการอ้างซ้ำกุญแจเดียวกันผ่านชื่อพ้อง ตรวจความสอดคล้องหมวดแม่ลูกและการทับซ้อนภายในแต่ละเจ้าของ ไม่บวกหมวดแม่กับลูกที่อาจนับซ้ำ
+- ผลบวกตามรายงานของ A มีแมว 2 และ B มีแมว 3 เท่ากับ 5 ในความหมายที่นับรายเจ้าของ แมวที่ถือครองร่วมกันอาจถูกนับสองครั้ง จำนวนแมวไม่ซ้ำในสองกลุ่มจึงอยู่ระหว่าง 3 ถึง 5 เมื่อจำนวนทั้งสองถูกต้องในเวลาเดียวกัน ถ้าทราบจำนวนร่วม k จึงใช้ 5 − k ได้ การมีเจ้าของต่างกันไม่ยืนยันว่าไม่มีส่วนร่วม
+- ถ้าหมวดแยกกันได้จริงจากหลักฐาน เช่น แมวกับหมา ให้ตรวจการแยกหมวดและขอบเขตที่ถามก่อนใช้เป็นพยาน การรวมหลายกลุ่มต้องตรวจการซ้อนหลายทาง ห้ามอนุมานว่ายอดนั้นครอบคลุมสัตว์ทั้งหมดนอกกลุ่มที่ถาม
+- เมื่อขาดข้อมูล มีเพียง Mention จำนวนถูกโต้แย้ง หลักฐานขัดกัน หรือค้นไม่ครบ ให้งดยอดแน่นอนพร้อมจำแนกสาเหตุ ระบุรายงานที่ใช้และข้อจำกัดใน Proof เมื่อมีคำตอบที่เผยแพร่ได้ ห้ามเขียนผลอนุมานกลับเป็น UserReported ข้อเสนอนี้ยังไม่ได้เพิ่ม grammar หรือเปลี่ยน Reasoner
+
+**RV-007-G.2 READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA**
+
+**RV-007 OPEN** กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization ยังไม่เริ่ม H
+
+## RV-007-H.0 — Event & Location Semantics
+
+**RV-007-H.0 READY FOR ARCHITECTURE AND CONTRACT REVIEW** · RV-007 OPEN · รอบนี้ตรวจและออกแบบเท่านั้น ข้อเสนอ H.1 ยังไม่อนุมัติ กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคมสำหรับ Final Stabilization
+
+### VERIFIED — ฐานและขอบเขตการตรวจ
+
+- ตามข้อมูล Owner ใช้ `feat/stabilization-generalization` ฐาน main `80da995eb3e34043c5df3aebd5866b6e5bceed34` ไม่ใช้ Git จึงไม่ได้ยืนยัน branch หรือ HEAD ในเครื่อง ตรวจเนื้อหา working tree ด้วย manifest 24 ไฟล์ตามวิธี G ได้ SHA-256 `c09f7341927a4377b1e6eec82411a405d13a8ab494c98b9de5a138190e95b7a4` ตรงก่อนตรวจ
+- Final Independent QA ของ G.2 โดย Dot ให้ **READY FOR OWNER APPROVAL** ตามหลักฐานที่ได้รับ 362/362 วิธี, Authority 11/11, Behavioral RED → GREEN 5/5, Lattice 72 กรณี, Resource-only Transfer 8 ชุด, Budget Exhaustion 8 กรณี เทียบระดับไบต์ได้ 307/350 วิธี อีก 43 วิธีไม่ได้เทียบทุก assertion ยังมี Source–Artifact Linkage Limitation การตรวจ digest ปัจจุบันไม่พิสูจน์การจับคู่ซอร์สกับ artifact ย้อนหลังทุกชิ้น ไม่ถือเป็น Owner Approval หรือผล Remote CI
+- H.0 รัน `cargo test --locked --offline` ผ่าน 362/362 วิธีจาก 12 harnesses และ `cargo build --locked --offline` ผ่าน ใช้ target ชั่วคราวนอก repo Debug CLI SHA-256 `94d6ddd59e75c5b6207991fb84e55b043657ea78ec9ffd1eabd8585b3c0ad01c` ป้อน UTF-8 ผ่าน pipe เปิด /debug ใน process ใหม่ต่อ Session ตรวจ Turn.input ตรงข้อความที่ส่งและ Context Revision (C) เพิ่มหนึ่งทุกรอบ ใช้ Public Development เท่านั้น
+- ตรวจ 66 Session มี 96 รอบที่เลือกสังเกต และ 86 รอบตั้งต้น รวม 182 Turn แยกเป็น Understood 129, Partial 22, Ambiguous 8, Unsupported 23 ตัวเลขรวมการตั้งค่าและการทดลองซ้ำ ไม่ใช่คะแนนภาษา ไม่มีการรันข้อเสนอทดสอบ H.1 หรือประเมินชุดปิด
+
+### VERIFIED — เส้นทางหลักฐานปัจจุบัน
+
+```mermaid
+flowchart TD
+  raw["CLI / Engine::turn_with_output"] --> scan["Engine::analyze → Lexicon::scan + Turn::referent_edge"]
+  scan --> lattice["RAW, UTF-8 spans, class, concept, transformation, alternatives"]
+  lattice --> walk["interpret::resolve → Search::walk / compose_path"]
+  walk --> prior["answer / offer และบริบทที่รองรับ"]
+  walk --> iq["inquiry → Frame::Reason หรือ Explanation"]
+  walk --> clause["Ending และ Clause::read → content / compose_content"]
+  prior --> cand["finish_candidate และการตรวจบุคคลของ Search::compose"]
+  iq --> cand
+  clause --> cand
+  cand --> select["check_types, ทางบางส่วนเมื่อเข้าเงื่อนไข, group_equivalent, competing_fragments"]
+  select --> result["เลือกหนึ่งทาง หรือเก็บ Partial / Ambiguous / Unsupported"]
+  result --> consult["Turn::consult → Engine::reason → pending_question ตามเงื่อนไข"]
+  scan -. "เกินงบ" .-> retry["Incomplete → Retry งดข้อสรุปและ Fact"]
+  select -. "เกินงบ" .-> retry
+  consult -. "เกินงบ" .-> retry
+  consult --> snap["Selection::capture → prepare เลือก Plan และ ProposedDelta"]
+  snap --> validate["finish ตรวจหลักฐาน และ Session::validate"]
+  validate -->|ผ่าน| commit["realize → ValidatedDelta::commit"]
+  validate -->|ปฏิเสธ| reject["งดการเปลี่ยนแปลงที่เสนอ"]
+  commit --> send["ส่งคำตอบ"]
+  send -->|สำเร็จ| pub["เผยแพร่ Pending / หลักฐานชื่อ / PublishedProof ตามสัญญา"]
+```
+
+ภาพย่อแสดงทางปกติ การหมดงบยังผ่านขั้นจัดการรอบของ Engine ไม่แปลว่า C ถูกย้อนคืน การส่งล้มเหลวไม่ย้อนการ commit ที่เกิดก่อนส่ง SelectedPath ตรวจทางที่เลือกสำหรับข้อเสนอที่เกี่ยวข้อง ส่วน Referential Replay ใช้เฉพาะขอบเขตเดิม การตรึง Selection ไม่พิสูจน์ความครบถ้วนก่อนเลือก (G19-B)
+
+| ส่วนที่ตรวจ | สิ่งที่ใช้ร่วมได้และจุดหยุดตามซอร์ส G.2 |
+|---|---|
+| คำและชื่อ | `src/lexicon.rs::Lexicon::scan`, `open_slots` และ `src/grounding.rs::Turn::referent_edge` เก็บขอบหลายขนาด การเพิ่ม Label ของชื่อเปล่าจำกัดตำแหน่งประธานและหลักฐาน State, Verb หรือ Prefer กับคำตอบ Refer ตาม Pending ไม่ค้นชื่อในช่องผู้รับทั่วไป |
+| บุคคล | `Entity::{Speaker, Person, Related}` เป็นตัวตนบุคคล Related มีรหัสแยกแม้ชื่อซ้ำ `identity_context`, `resolve_identity`, `owner_available` ตรวจชื่อในคลัง ชื่อปัจจุบัน รุ่นก่อน และสถานะภายใน snapshot ตามบทบาท มีข้อยกเว้นรหัสเจ้าของจำนวนตาม R3 ห้ามย้ายข้อยกเว้นไปยังผู้รับ Quoted บอกขอบเท่านั้น |
+| บทบาทและข้อเสนอ | `src/anchors.rs::Role` มี Actor, Experiencer, Object, Destination, Quantity, Classifier ฯลฯ แต่ไม่มี Recipient, Source ของการเคลื่อนย้าย หรือ Location ของเหตุการณ์ การมี Anchor ไม่รับรองว่า Frame ใช้ค่านั้น `Search::compose` ตรวจ Owner ขอบแรกที่เข้า Actor/Experiencer หรือ offer ที่เข้าเกณฑ์ ยังใช้ยืนยันบุคคลอิสระหลายบทบาทพร้อมกันไม่ได้ |
+| Event | `src/interpret.rs::content` รับ Activity ลำพัง, Motion + Activity, Motion + Place หรือ Transitive + Object ที่ compatibility ตรง `compose_content` สร้าง `Frame::Event { actor, activity, argument }` มี Argument ได้หนึ่งค่าใน Activity/Object/Destination ไม่มีช่องอิสระให้กิจกรรมและปลายทางพร้อมกัน หรือผู้รับ สิ่งของและจำนวน `inspect_path` ให้หลักฐานบางส่วนเพื่อถามกลับ ไม่ใช่ทางเขียน |
+| State และ Identity | State ต้องมี experiencer เป็น Entity, condition และ scope เก็บ Historical ไม่รับรองปัจจุบัน Identity จัดชื่อด้วย Label ใน Report ของคนเดิมหรือแนะนำ Related ใหม่ ไม่มี Entity สำหรับบ้านหรือครัวเรือน `Place(home)` เป็นหลักฐานปลายทางได้ การใช้บุคคลแทนสถานที่จะเปลี่ยนความหมาย |
+| Preference, Plan, Desire | `Candidate::semantic_key` แยก Prefer, Desire, Intend/Prospective ออกจาก Event ตามลำดับ Operator ใช้ `Content::Item` หรือ `Content::Event` ร่วมกัน Plan ตรงนี้คือ Predicate ของเจตนา แยกจาก Plan สำหรับตอบ เฉพาะรูป scope ที่รองรับจึงได้กุญแจ การได้ Describe ไม่รับรองว่าเขียน |
+| Possession | `Roles { owner, item }` เป็นคู่กุญแจจำนวน `Possession` มี Classifier และ Quantity แยก Exact, Requested, Unspecified `resolve_target` ใช้ Focus ของคู่ตรงสำหรับสรรพนามจำนวน คนละสิทธิ์กับ `context_person` การเลี้ยงและการให้ไม่ใช่ Verb possess |
+| ความจำ | `Key::Count(Roles)` กับ `Key::Semantic(Entity, Predicate, Time)` อ้าง `Value::Count` หรือ `Value::Report` ใน Entry.current/previous `Report` เก็บ datum, status, scope, turn, source `Time::{Past, Present, Future, Today}` เป็นหมวด ไม่มีรหัสเหตุการณ์หรือหลักฐานจบเหตุการณ์ทั่วไป คีย์ซ้ำไม่ใช่สมุดบันทึกเหตุการณ์หลายครั้ง `Source::UserReported` คือที่มาของข้อมูล ไม่ใช่ผู้ส่งของ |
+| ค้นและตอบ | `Turn::consult`, `semantic_plan`, `prepare`, `Engine::describe/realize` แยกการเรียกคืนกับสิทธิ์เขียน `SemanticQuery::matches_report` ตรวจ State/Preference ตาม E.1 ไม่ใช้ reports ทั้งหมดเป็นพยานบวก `Engine::reason` ใช้ Inquiry ที่เลือกแล้ว `Reasoner::quantities/consistency/inventory` อ่าน Count และ Mention ของเจ้าของที่ถาม ไม่ได้อนุมานยอดจาก Event |
+
+### VERIFIED — ตัวอย่าง Owner และคู่เปรียบต่าง
+
+F ในตารางคือ Fact Revision ทุกแถวเริ่มใหม่ยกเว้นลูกศรแสดงการถามต่อ ชุด T และ L ตั้งต้นด้วย `ผมมีแมว7ตัว` และ `มาลีมีแมวสองตัว` (F=2) การมีตัวเลขใน lattice ไม่ใช่การผูก Quantity สำเร็จ
+
+| กลุ่ม | ข้อความและผลที่ทำซ้ำ | ขอบเขตหลักฐาน |
+|---|---|---|
+| T1 | ผมให้มาลีไป 5 ตัว → Ambiguous / Clarify | มีสอง PartialReading แบบ Event กับ Fragment ไม่มี chosen ไม่มี Theme ที่ยืนยันได้ แม้เคยกล่าวถึงแมว |
+| T2–3 | ผมให้แมวมาลีไป 5 ตัว และ ผมให้แมวมาลีไปห้าตัว → Partial / AskMissing | ช่วงไบต์ 6..15 คือ ให้ ไม่มีขอบ มี cat, malee, go, 5 และหน่วย แต่ไม่มีกรอบถ่ายโอน ระบบถามถึงช่วง «ให้แมว» |
+| T4–13 | มาลีให้แมวผมไปห้าตัว, ผมให้แมวสมชายไปห้าตัว และ ผมรับแมวจากมาลีห้าตัว → Unsupported เปลี่ยนเป็นหมา แปดตัว เมื่อวาน ไม่ให้ จะให้ กี่ตัว หรือ ถ้า ในรูป T3 → Partial | ทั้ง 13 รอบ F 2→2 ไม่มี chosen, Focus หรือ Pending หลังรอบ ทดลองต่อจาก T3 ด้วย แก้เป็นสามตัว ได้ Clarify แล้วถามจำนวนเต็มทั้งสองฝ่ายยังได้ 7 และ 2 |
+| E1–4 | ผมจะไปเที่ยวห้าง → Partial ขอบ Number(5) 36..45 ตรง ห้า เหลือ ง 45..48 ส่วน ผมจะไปเที่ยวสวน → Partial ทั้งที่ unmatched ว่าง | ห้างไม่มี Place ครบคำ และรูป Motion + Activity + Place ไม่เข้า content แยกถาม ผมจะไปเที่ยว กับ ผมจะไปสวน ได้ Plan ของ go กับ Activity(travel) หรือ Destination(park) ตามลำดับ F 0→1 |
+| E5–13, E16–19 | ผมไปสวน, เมื่อวานผมไปสวน, ผมไม่ไปสวน, ผมอยากไปสวน, ผมไปเที่ยวมา, ผมอ่านหนังสือ, ผมตั้งใจจะไปสวน, ผมชอบไปสวน, ผมไปบ้าน → Describe และ F 0→1 แยกรอบ | ไปเที่ยวมา มีทางเฉพาะสรุป Past จาก Motion + Activity + come ไม่ใช่หลักฐาน completion ทุกคำว่า ไป หรือ มา ส่วน ถ้าผมไปสวน → Conditional, ผมกำลังไปสวน และ ผมอ่านข้าว → Partial, ผมจะไม่ไปสวน → Describe ทั้งสี่ F 0→0 |
+| L1–5, L9–10 | บ้านผมฝนตกหนัก, บ้านมาลีร้อนมาก, บ้านผมเลี้ยงแมวสองตัว, บ้านมาลีเลี้ยงแมวสองตัว, มาลีร้อนมาก, ผมเลี้ยงแมวสองตัว, ที่นั่นร้อนมาก → Unsupported | สามกรณีแรกมีช่องไร้ขอบ 18..42, 24..36, 18..36 ตามลำดับ ไม่พบ predicate ที่ต้องการครบ การมีขอบ มาก หรือ สองตัว ไม่ทำให้เกิดกรอบ |
+| L6–8 | มาลีไปบ้าน → Describe, F 2→3 แต่ บ้านมาลีเหนื่อยมาก และ บ้านผมมีแมวสองตัว → Partial, F 2→2 | แยก Destination ออกจาก Location แม้คำท้ายเป็น State หรือ Possession ที่รองรับเมื่ออยู่ลำพัง มาลีเหนื่อยมาก เป็น positive control แยก Session |
+| ลำดับ V3, V6 | ผมจะไปสวน → ผมไปสวนไหม ได้ Unknown → ผมจะไปสวนไหม ได้ Matches(true) เพิ่ม ผมอยากไปสวน ยังไม่ยืนยัน Event เมื่อรายงาน ผมไปสวน แล้วถามได้ true หลัง ผมไม่ไปสวน ได้ false | รักษา Event แยกจากเจตนา ทดลอง ผมไป → สวน และ ผมอ่าน → หนังสือ ได้ Prompt แล้ว Describe ผ่าน Pending เดิม เพิ่ม F หลังตอบแต่ละครั้ง ต่างจาก Clarify ที่ไม่มี Pending |
+
+### VERIFIED — G.2 Owner Findings A–D
+
+ใช้ K = `เพื่อนผมชื่อ«กานต์»` → `กานต์มีหมาห้าตัว` ทำให้ Related มีจำนวน dog 5 ที่ F=2 ใช้ K แยกแต่ละกรณี
+
+| ข้อ | สิ่งที่ตรวจผ่าน Debug | ต้นเหตุ |
+|---|---|---|
+| A | ต่อ K ทันทีด้วย เขามีหมากี่ตัว → Recall(5) หากแทรก ขอบคุณ ก่อนถาม → NoAntecedent, Ambiguous, Clarify “หมายถึงใคร กรุณาระบุชื่อเจ้าของอีกครั้ง” โดย pending, topic_after และ focus_after เป็น None ต่อด้วย กานต์ หรือ หมายถึงกานต์ แยก Session ได้ Unsupported / Decline ทั้งคู่ ประโยคเต็ม กานต์มีหมากี่ตัว ยัง Recall(5) เมื่อเริ่มว่างได้ Unsupported / Clarify แทน Ambiguous | `resolve_target(ThirdPerson)` ต้องมี Focus ของสิ่งเดียวกัน ขอบคุณ ล้าง Focus แม้หัวข้ออาจยังอยู่ `resolve` แยก NoAntecedent ตาม people `realize` ขอชื่อ แต่ `Turn::offer` ไม่มีแบบ Pronoun + Verb + Noun + Query + Classifier และ CountTarget รองรับการระบุเป้าหมายแก้จำนวน ไม่ได้เก็บคำถามนี้ `answer` จึงไม่มี Pending ที่รับชื่อได้ |
+| B | กานต์มีสัตว์รวมกี่ตัว ทั้งชื่อเปล่าและ «กานต์» → Partial / AskMissing ไม่มี Inquiry ส่วน รวมกี่ตัว ทันทีหลัง K → Reasoned รวม 5 โดยใช้ Related เดิม ถาม แล้วของกานต์ล่ะ ต่อได้ Unsupported | `inquiry` รับ Owner ตรง ส่วน `compose_path` อนุญาต Label/Quoted ในรูปครอบครองที่ไม่มี Total เท่านั้น `inventory_topic` ใช้ roles.owner ของรายงานล่าสุดได้เมื่อรากตรงเพียงหนึ่ง ส่วนการเปลี่ยนเจ้าของหลัง Proof ยังรับ Owner โดยตรง |
+| C | กานต์มีสัตว์อะไรบ้าง และ «กานต์»มีสัตว์อะไรบ้าง → Ambiguous / Clarify มีสอง PartialReading ขาด Actor, candidates และ identity_readings ว่าง ชื่อเปล่ามี Label และ unmatched ว่าง แต่ขออธิบาย 0..15 | `inquiry` ยังรับ Owner เท่านั้น ทาง อะไร กับ อะ + ไร แข่งใน partial และ `inspect_path` หาประธานแบบ Owner/Pronoun ไม่ผูก Label เป็นเจ้าของที่นี่ เมื่อแนะนำเพื่อนชื่อเดียวกันอีกคน คำถามจำนวนหมาตรงมี CompetingActors จริง แต่คำถามรายการยังหยุดที่รูปเดิม |
+| D | กานต์เลี้ยงสัตว์กี่ตัว → Unsupported / Decline มี Activity(keep_pets) และคำถามจำนวน แต่ unmatched 0..15 ไม่มี Label ถาม «กานต์»เลี้ยงสัตว์ ก็ยัง Unsupported ส่วน กานต์ชอบเลี้ยงสัตว์ → Describe, Preference และ มาลีเลี้ยงสัตว์ → Describe, Event แต่ มาลีเลี้ยงสัตว์กี่ตัว → Partial | `referent_edge` ยังไม่เปิดชื่อเปล่าหน้า Activity ทั่วไป ตัวกรอง named ยังไม่รับกิจกรรมลำพัง และ content ไม่รับ Activity + Query + Classifier ขอบคำ เลี้ยงสัตว์ ทั้งก้อนไม่แยกสัตว์ที่ดูแลออกเป็น Theme |
+
+ตัวควบคุม B/C รายงาน มาลีมีหมาห้าตัว → มาลีมีสัตว์รวมกี่ตัว → มาลีมีสัตว์อะไรบ้าง ได้ Reasoned ทั้งคู่ ส่วน กานต์มีสัตว์กี่ตัว หลัง K ได้ Unknown จากกุญแจจำนวนสัตว์โดยตรงและมี Focus ตาม G17 จึงต้องแยกการถามกุญแจตรง การถามยอดรวม และการขอรายการ
+
+### งานวิจัยที่ตรวจและขอบเขตการนำมาใช้
+
+อ่านบทความต้นฉบับผ่าน ACL Anthology เพื่อเปรียบเทียบแนวคิด ไม่ได้นำคลังข้อมูลหรือกฎจากภายนอกเข้าโครงการ
+
+- [Baker, Fillmore และ Lowe (1998) The Berkeley FrameNet Project](https://aclanthology.org/C98-1013/) อธิบายบทบาทในกรอบและรูปการปรากฏของส่วนเติมเต็ม ส่วน [Palmer, Gildea และ Kingsbury (2005) The Proposition Bank](https://aclanthology.org/J05-1004/) แสดงการกำกับอาร์กิวเมนต์ตามความหมายของภาคแสดงข้ามรูปไวยากรณ์ จึงมีฐานให้ศึกษาบทบาทที่ขึ้นกับกริยา การกำกับบทบาทอย่างเดียวยังไม่บอกว่าคนในสองช่วงเป็นคนเดียวกัน
+- [Brown และคณะ (2019) VerbNet Representations §3](https://aclanthology.org/W19-3318/) แยกช่วงของเหตุการณ์ถ่ายโอนและบทบาท Source, Theme, Recipient โดยความหมาย possession ครอบคลุมการควบคุมชั่วคราวด้วย จึงต้องแยกการเคลื่อนย้ายและกรรมสิทธิ์เมื่อนำมาพิจารณา
+- [Saurí และ Pustejovsky (2012) Are You Sure That This Happened?](https://aclanthology.org/J12-2002/) วิเคราะห์ขั้วและระดับความแน่ใจของเหตุการณ์สัมพันธ์กับแหล่งทัศนะและบริบทที่ครอบเหตุการณ์อยู่ สนับสนุนการตรวจชั้นของเจตนาและการปฏิเสธ
+- [Kordjamshidi, Van Otterlo และ Moens (2010) Spatial Role Labeling](https://aclanthology.org/L10-1584/) แยกสิ่งที่ระบุตำแหน่ง จุดอ้างอิง และตัวบ่งความสัมพันธ์เชิงพื้นที่ ใช้เทียบการแยกสถานที่ที่เกิดเหตุออกจากสิ่งที่เคลื่อนที่และทิศทาง
+
+งานเหล่านี้ไม่ได้ยืนยันว่าลำดับคำไทยใดมีทางอ่านเดียวหรือให้สิทธิ์เปลี่ยนความจำ ข้อกำหนดต่อไปเป็นข้อเสนอสำหรับระบบนี้
+
+### INFERRED — วินิจฉัยและทางเลือกสถาปัตยกรรม
+
+E4 และ L7–8 แสดงว่าการเพิ่มคำอย่างเดียวไม่พอ การใช้ Argument เดียวเก็บปลายทางแทนกิจกรรมจะทำให้ ไปสวน กับ ไปเที่ยวสวน เหลือหลักฐานเหมือนกันหลังฉายลงกรอบ ส่วนการใช้ Roles.owner แทนผู้รับหรือผู้อาศัยเสี่ยงทำให้สิทธิ์แก้จำนวนผูกผิดบทบาท ยังไม่ได้พบการโอนยอดผิดผ่าน CLI ในชุดนี้
+
+| ทางเลือก PROPOSED | ข้อดี | ต้นทุนและความเสี่ยง |
+|---|---|---|
+| 1 เลือกใช้การผูก Role กับ edge ในอนุประโยคเดิมชั่วคราว | ใช้ Clause, Anchor, Grounding, การตรวจชนิดและการรวมทางเดิมได้ ตรวจหลักฐานย้อนถึง RAW ใน Turn ไม่ต้องเปลี่ยน Key/Value | ต้องให้ขั้นเปรียบเทียบทางอ่านเห็นบทบาทครบก่อนรวม มีต้นทุนตามคู่แข่ง บทบาทหลายตัวที่ยังฉายลง Frame ไม่ครบให้คงเป็นผลอ่านชั่วคราว |
+| 2 เพิ่ม Frame เฉพาะรูปกิจกรรมพร้อมปลายทาง รูปให้และรูปรับ | ตรวจชนิดแยกด้วย Rust ได้ตรงไปตรงมา | เพิ่มกรณีใน composition, selection, validation และ realization ซ้ำทุกการสลับบทบาท เสี่ยงตรวจ scope ต่างกัน |
+| 3 เก็บเหตุการณ์ด้วยรหัสและความสัมพันธ์ระยะยาว | รองรับการกล่าวถึงเหตุเดิมหลายครั้งและสถานที่ต่อเนื่องได้ในอนาคต | ต้องออกแบบอายุข้อมูล การเทียบเหตุซ้ำ การแก้ประวัติ งบค้นและสิทธิ์ใหม่ เกินขอบเขตปัจจุบัน |
+
+**เลือกเสนอ 1** ใช้รูปกริยาและชนิดส่วนเติมเต็มใน content เพื่อจำกัดบทบาทที่เป็นไปได้ ใช้หลักฐานขอบที่เลือกในอนุประโยคเดิม ไม่แยก parser ให้แต่ละกรณี หาก Anchor และผลอ่านเดิมแสดงความสัมพันธ์พร้อมกันไม่ได้ ให้ขออนุมัติส่วนขยายเฉพาะผลวิเคราะห์ชั่วคราวก่อน ไม่เสนอเปลี่ยน schema เก็บความจำ ชื่อ Role ใหม่ด้านล่างเป็นความหมายที่ต้องแยก ยังไม่มีการเพิ่มชนิดใน Rust
+
+### PROPOSED — สัญญาบทบาทและหลักฐาน
+
+กำหนดบทบาทที่จำเป็นตาม predicate และสิ่งที่ถาม เช่น อ่าน ต้องมีสิ่งที่อ่านในรูปเดิม ไป อาจมีปลายทาง และ ฝนตก ไม่ต้องมีผู้กระทำที่เป็นคน บทบาทที่ไม่ได้กล่าวถึงต่างจากช่องที่จำเป็นแต่ขาด และต่างจากช่องที่มีผู้สมัครหลายราย
+
+| มิติ | สิ่งที่ให้ผูกและเงื่อนไขที่ต้องหยุด |
+|---|---|
+| Actor / Agent, Experiencer | ผูกคนที่กระทำหรือประสบตามกรอบภายในอนุประโยค การเอ่ยชื่อในวลีสถานที่ไม่เติมประธาน การละประธานต้องมีหลักฐานอนุญาตการใช้ร่วมในขอบเขตนั้น |
+| Recipient, Source | ระบุผู้รับและต้นทางแยกจากประธาน ในรูป รับ…จาก ผู้รับอาจเป็นประธาน ในรูป ให้ ผู้กระทำอาจเป็นผู้ส่งแทนผู้อื่น ไม่อนุมานเจ้าของเดิมหรือคนรับจากตำแหน่งชื่ออย่างเดียว |
+| Theme / Patient | ผูกสิ่งที่เคลื่อนหรือได้รับผลจากขอบคำนามตามความเข้ากันได้ กรรมที่ละไว้ยังไม่ทราบแม้มีหัวข้อเดิมหรือหน่วย ตัว |
+| Destination, Location | แยกเป้าหมายการเคลื่อนออกจากจุดที่เหตุเกิดและต้นทางเชิงพื้นที่ เก็บตัวบ่งความสัมพันธ์เมื่อปรากฏ ถึงจะมีปลายทางก็ยังไม่ยืนยันการไปถึง |
+| Quantity | ตรวจจำนวน หน่วย และสิ่งที่ถูกนับพร้อมกัน เก็บ Exact รวมศูนย์, Unspecified และ Requested ให้ต่างกัน ไม่ใช้ยอดคงเหลือเติมจำนวน ไม่ถือว่าคำถามเป็นรายงาน |
+| Time, Completion | ใช้หมวดเวลาเดิมกับเหตุที่ขยาย แยกดำเนินอยู่ เสร็จตามคำรายงาน และยังไม่ระบุ คำบอกอดีตหรือ ไป ลำพังไม่ยืนยันการเสร็จ การเสร็จของการส่งไม่ยืนยันการรับ |
+| Polarity, Modality, Act | เก็บลำดับและเป้าของ Operator เช่น ไม่อยากให้ กับ อยากไม่ให้ ต้องไม่รวมกัน แยกการบอกเหตุ การถาม การปฏิเสธ แผน ความต้องการ สมมติ และคำสั่ง ไม่อนุมานเหตุจริงจากเหตุที่อยู่ใต้ operator หากยังแยกไม่ได้ให้คง Partial หรือ Ambiguous |
+
+ทุกบทบาทชี้กลับขอบคำ ช่วงไบต์ UTF-8, Concept, Class, Transformation, อนุประโยคและที่มาของตัวอ้างตามที่ใช้จริง ตรวจผู้สมัครทุกช่องบุคคลจาก snapshot เดียวด้วยหลัก G.1/G.2 รวมชื่อคลัง ชื่อใน Session และคู่แข่งในตำแหน่งที่ไม่ขึ้นต้น ตรวจสถานะชื่อและสิทธิ์ของบทบาทนั้นแยกกัน ห้ามสร้าง Person จาก Label ห้ามเลือกตามคนที่มีทรัพย์สินพอดี หากต่างกันที่ผู้รับ ขอบชื่อ สิ่งของ ขอบเขต หรือผลต่อสถานะ ต้องเก็บทางแยก รวมได้เมื่อความหมายและสิทธิ์ตรงพร้อมเก็บหลักฐานทุกทาง ค้นไม่ครบคืน Incomplete แม้พบคำตอบแรกแล้ว
+
+#### สามระดับการตัดสินใจ
+
+1. **Event Understanding** ประกอบความหมายใน Turn และตอบเฉพาะส่วนที่ผูกได้ ถ้า “ให้มาลีไป” อาจเป็นการให้คนไปทำบางอย่าง ต้องตรวจชนิดเหตุด้วย ใน “ให้แมวมาลีไปห้าตัว” ต้องพิจารณาทั้งชื่อผู้รับและชื่อที่ขยายแมวเมื่อมีหลักฐานสองทาง ยังไม่ให้สิทธิ์เลือกจากจำนวนที่ตรงหรือชื่อที่ปรากฏท้ายคำนาม ถามเฉพาะส่วนที่ขาดหรือขอประโยคเต็มโดยไม่ตั้ง Pending ใหม่
+2. **Event Report** เส้นทางเขียนเดิมยังต้องมีกรอบที่แทนความหมายได้ครบ Act รายงานที่อนุญาต การผูกบุคคล scope และการตรวจข้อเสนอพร้อม session, F, C จึงเป็น UserReported ตามรุ่นและเวลาเดิม การรับรายงานไม่พิสูจน์ว่าเหตุเกิดจริง กรอบใหม่ทั้งการเคลื่อนหลายส่วน การให้ และสถานที่ในข้อเสนอนี้อ่านอย่างเดียว ห้ามย่อให้เหลือ Event หรือ Plan เก่าบางส่วนเพื่อเขียน
+3. **State Transition** ปิดสำหรับการถ่ายโอนทั้งหมด แม้รายงานว่าทั้งสองฝ่ายส่งและรับเสร็จ ต้องพิจารณาเจตนาโอนกรรมสิทธิ์เทียบกับฝาก ดูแล ให้ยืม คืน หรือส่งแทน สิทธิ์ของผู้ส่งและเจ้าของจริง ตัวตนสองฝ่ายที่ชัดและไม่ซ้ำกัน รายการและหน่วยเดียวกัน ยอดปัจจุบันของทั้งสองฝ่ายที่ใช้ได้ ข้อขัดแย้ง จำนวนบวกที่พอหัก การล้น เหตุซ้ำและการตรวจรุ่นก่อนเปลี่ยนพร้อมกัน ปัจจุบันไม่มีสัญญารองรับการเขียนคู่นี้ แม้ครบเงื่อนไขก็ห้ามหัก เพิ่ม สร้าง mention หรือเปิดสิทธิ์แก้จำนวนจากเหตุการณ์
+
+#### สถานที่และการละส่วนประกอบ
+
+บ้านผม และ บ้านมาลี ให้หลักฐานความเกี่ยวข้องระหว่างบุคคลกับ Place เท่านั้น ความเป็นเจ้าของบ้าน การอาศัยอยู่ และสมาชิกครัวเรือนยังไม่ทราบ ใน บ้านผมฝนตกหนัก ให้ผูกสถานที่กับฝนตกและความหนักกับเหตุฝนตก ใน บ้านมาลีร้อนมาก ให้พิจารณาอุณหภูมิแวดล้อม หากยังมีทางอ่านสภาวะบุคคลที่ไม่ชัดให้ถามกลับ งดลง State ของมาลี ใน บ้านผมเลี้ยงแมวสองตัว อาจใช้สถานที่แทนครัวเรือนหรือมีประธานที่ละไว้ จำนวนขยายแมว ส่วนผู้ดูแลและเจ้าของทรัพย์สินยังไม่ยืนยัน แยกจาก ผมเลี้ยงแมวสองตัวที่บ้าน ซึ่งระบุผู้ดูแลชัดกว่า คราวถัดไป ที่นั่น ต้องมีตัวอ้างสถานที่ที่ได้รับอนุญาต ปัจจุบันไม่ยืมหัวข้อบุคคลหรือ Focus จำนวนมาเติม ให้ขอระบุสถานที่เต็ม ไม่มีพิกัดหรือข้อมูลที่อยู่จริง
+
+### PROPOSED — ลำดับ Owner Findings และ Gap Register หลัง H.0
+
+| ลำดับ | ผลกระทบและการตัดสินใจที่เสนอ | จุดคุ้มกัน |
+|---|---|---|
+| 1 A · ข้อบกพร่องในการสื่อสาร VERIFIED | คำขอชื่ออย่างเดียวชวนให้ตอบในรูปที่รับไม่ได้ กระทบการถามช่องขาดทุกชนิด ให้ขอประโยคเต็มพร้อมชื่อเมื่อไม่มี Pending | ทางเลือกที่แพงกว่าคือเก็บโครงคำถามอ่านอย่างเดียวใน Pending เดิม ต้องอนุมัติแยก ตรวจการเผยแพร่จริง snapshot, F/C, รอบถัดไปเท่านั้น ยกเลิกเมื่อเปลี่ยนเรื่อง ส่งล้มเหลว หรือ reset ห้ามยืม CountTarget หรือสร้างสิทธิ์แก้ไข |
+| 2 B · ช่องว่างการประกอบ VERIFIED | เปิดทางให้ Entity ที่ผ่านการตรวจเข้าช่อง owner ของ Inquiry::Inventory สำหรับยอดรวมเจ้าของเดียว ก่อนพิจารณาใช้กลไกเดียวกับผู้รับเหตุการณ์ | ตรวจทางเต็มใน compose_path, inquiry และการผูก Anchor ใน finish_candidate ให้รองรับ Frame::Reason ชัดเจน ตรวจ Owner แข่งกับ Label/Quoted ก่อนเลือก ห้ามแปลงชื่อเป็น Owner ปลอม ห้ามเปลี่ยน aggregate |
+| 3 C · ช่องว่างการประกอบ VERIFIED | ใช้การผูกเดียวกับ B แต่ขอรายการด้วย unit=None แทน Some(unit) แสดงตามรายการที่มีจำนวนยืนยันได้ แยกศูนย์และข้อจำกัดของข้อมูล ไม่อ้างว่าครบทุกชนิด | ทดสอบการแบ่งคำ อะไร กับ อะ + ไร แยกจากชื่อซ้ำ ตรวจ Proof เจ้าของเดียว ไม่เปิด Focus จากรายการ |
+| 4 D · รูปภาษาขาด VERIFIED และความหมายยังเป็นคำถามวิจัย | ต้องผูกผู้ดูแล Theme และ Requested Quantity แยกก่อนพิจารณาค้นจากหลักฐานการดูแล ลำดับหลังกรอบ G08 มีผลต่อ G09 โดยตรง | ห้ามตอบด้วยยอดครอบครอง แม้เป็นคนและประเภทเดียวกัน ไม่มีรายงานการดูแลที่ตรงให้ระบุว่าไม่ทราบ |
+
+ลำดับนี้เปรียบเทียบ A–D เท่านั้น ยังไม่รวมเป็นงานอนุมัติของ H.1
+
+- **G08 P2 OPEN** ยืนยันช่องว่างคำและรูปกิจกรรมหลายบทบาทจาก T/E ต้องรักษาการอ่านเดิมและทดสอบผู้รับเทียบปลายทาง การอ้างกรรมจากบริบทและการตีความว่าโอนจริงยังเป็นคำถามวิจัย
+- **G09 P2 OPEN** ยืนยันทั้งความรู้ที่ขาดและการแทนสถานที่ในเหตุการณ์จาก L การใช้บ้านแทนกลุ่มคนยัง INFERRED ต้องรอเกณฑ์ของ Owner หลังทดสอบบทบาทร่วม G08
+- **G07 รองรับบางส่วน** A–C ยังต้องแยกการระบุตัวบุคคลจากรูปถาม ไม่พบหลักฐานใหม่ว่ายอดผิดเจ้าของจากการทดลองเหล่านี้ **G19-B DEFERRED** ในภาพรวม คงข้อเสนอทดสอบ replay หลังล้าง Focus ที่ F/C เท่าเดิม RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED
+
+### PROPOSED — Public Development Test Matrix
+
+กำหนดผลคาดหวังล่วงหน้า ตารางนี้เป็นข้อกำหนดสำหรับการทดสอบในอนาคต ไม่ได้นับเป็นวิธีทดสอบที่ผ่านใน H.0 ใช้ Session ใหม่ต่อคู่เว้นแต่ระบุลำดับ ใช้ K และยอดตั้งต้น T ตามด้านบน กรณีที่ต้องใช้คำใหม่ให้ทดสอบด้วยทรัพยากรที่โครงการสร้างเองหลังอนุมัติ หากยังไม่มีหลักฐานครบให้หยุดที่ความไม่แน่ใจ ห้ามให้ผ่านด้วยการจับข้อความ
+
+| รหัสและขอบเขต | ตัวควบคุมและสิ่งที่เปลี่ยน | คาดหวังระดับความหมาย หลักฐานและผล |
+|---|---|---|
+| H01 เดิม | ผมจะไปเที่ยว / ผมจะไปสวน / มาลีไปบ้าน | คง Activity หรือ Destination เดิมตามรูป แยก Plan กับ Event รายงานเดิมเพิ่ม F หนึ่งครั้ง ถามเหตุจริงจากแผนอย่างเดียวยัง Unknown |
+| H02 H.1 | ผมจะไปเที่ยวสวน / มาลีจะไปเที่ยวสวน / เมื่อวานผมไปเที่ยวสวน | รักษา go, travel และ park พร้อมหลักฐานแยก เปลี่ยนเฉพาะผู้กระทำหรือเวลาและ modality ตามคำ ไม่มีการรับรองว่าไปถึง ไม่มีการเขียนกรอบย่อ |
+| H03 H.1 | ผมจะไปเที่ยวห้าง ก่อนและหลังเพิ่ม Place ครบคำใน resource ทดสอบ แล้วสลับเป็น Place ใหม่ | ก่อนมีคำยังไม่ผูกปลายทาง หลังเพิ่มให้ตรวจขอบเต็มพร้อมทาง ห้า + ง ห้ามใช้ 5 เป็นจำนวน ถ้าครบและไม่กำกวมต้องถ่ายโอนบทบาทปลายทางได้โดยไม่เพิ่มเงื่อนไขเฉพาะสถานที่ |
+| H04 H.1 | ผมไม่ไปเที่ยวสวน / ผมจะไม่ไปเที่ยวสวน / ถ้าผมไปเที่ยวสวน / ผมไปเที่ยวสวนไหม | แยก negation ใต้เจตนาจากปฏิเสธเหตุ สมมติและคำถาม ไม่ยืนยันเหตุบวก ไม่ตอบจากรายงาน ไปสวน ที่ขาดกิจกรรม |
+| H05 ถัดไป | ผมกำลังไปสวน / ผมไปถึงสวนแล้ว / ผมอยากไปสวน / ผมไปเที่ยวมา | แยกกำลังดำเนิน ถึงตามรายงาน ความต้องการ และ Past เดิม หลักฐานเวลาอย่างเดียวไม่เติมการเสร็จ |
+| H06 ให้และรับ | ผมให้แมวแก่มาลีห้าตัว / มาลีรับแมวจากผมห้าตัว / มาลีให้แมวแก่ผมห้าตัว | สองรูปแรกมีทิศทางตรงกันแต่ประธานต่างกัน รูปสุดท้ายสลับฝ่าย ไม่รวมเป็นเหตุเดียวโดยอัตโนมัติ ยอด 7 และ 2 คงเดิม |
+| H07 ช่องขาด | ผมให้มาลีไป 5 ตัว / ผมให้แมวมาลีไปห้าตัว / ผมให้แมวแก่มาลี / ผมให้แมวกี่ตัว | รูปแรกห้ามเติมแมวจากหัวข้อ รูปสองต้องตรวจการขยายคำนามแข่งกับผู้รับ เก็บทางที่ยังแยกไม่ได้ รูปสามไม่ทราบจำนวน รูปสี่ถามจำนวน ห้ามเติมศูนย์หรือใช้ยอดแทน |
+| H08 จำนวน | สลับ แมว/หมา, 5/ห้า/ศูนย์/แปด, ตัว/เล่ม ใน H06 | รูปเลขเท่ากันคงความหมาย เปลี่ยนชนิดต้องเปลี่ยน Theme หน่วยผิดหยุดการผูกจำนวน ยอดเกินข้อมูลเดิมไม่ให้หักหรือปฏิเสธว่าเหตุเกิดไม่ได้ |
+| H09 ขอบเขต | เมื่อวานผมให้… / ผมจะให้… / ผมไม่ได้ให้… / ผมไม่อยากให้… / ถ้าผมให้… ใช้ส่วนเติมเต็ม H06 | รักษาเวลาขั้วและลำดับ operator ไม่ใช้การปฏิเสธความต้องการสรุปว่าไม่เคยให้ ทุกทางงดโอน |
+| H10 บุคคล | หลัง K ใช้ กานต์ และ «กานต์» เป็นผู้รับ แล้วเพิ่มเพื่อนชื่อซ้ำหรือเปลี่ยนชื่อเดิม | กรณีเอกเทศต้องชี้ Related เดิมเมื่อหลักฐานครบ ชื่อซ้ำยังแข่งขันแม้มีเครื่องหมาย ชื่อเก่าหรือถูกโต้แย้งไม่ให้เลือกเอง ทดสอบซ้ำในช่องผู้กระทำ |
+| H11 สถานที่ | มาลีไปบ้าน / มาลีอยู่ที่บ้าน / บ้านมาลีร้อนมาก / มาลีรู้สึกร้อนมาก | แยก Destination, Location, อุณหภูมิแวดล้อมและ Experiencer ไม่ย้าย มาก ข้ามขอบหรือสร้าง State บุคคลจากบ้าน |
+| H12 ครัวเรือน | บ้านผมฝนตกหนัก / บ้านผมเลี้ยงแมวสองตัว / ผมเลี้ยงแมวสองตัวที่บ้าน → ที่นั่นร้อนมาก | ความหนักขยายฝน สองขยายแมว ผู้ดูแลระบุได้จากประธานชัดเท่านั้น ไม่เปิดยอดของผู้พูด ไม่อ้างสถานที่ข้ามรอบโดยไม่มีสิทธิ์ |
+| H13 A | K → ขอบคุณ → เขามีหมากี่ตัว → กานต์ เทียบกับตอบประโยคเต็ม และเทียบถามทันทีหลัง K | เมื่อไม่มี Pending ให้ขอประโยคเต็ม ชื่อลำพังไม่เขียน ประโยคเต็มและสรรพนามที่มี Focus ถูกต้องยังได้ 5 |
+| H14 B/C/D | หลัง K ถามยอดรวม รายการ และจำนวนที่เลี้ยง เทียบกับมาลีมีหมาห้าตัว | สองแบบแรกเมื่อรองรับต้องใช้ Proof ของคนที่ถามเท่านั้น ได้ 5 จากหมา กับรายการหมา 5 ตามลำดับ แบบที่สามไม่มีหลักฐานการดูแลพอ เปลี่ยนยอดคนอื่นต้องไม่กระทบผล |
+| H15 คุ้มกัน | ผมไป → สวน และ ผมอ่าน → หนังสือ เทียบกับ T3 → แก้เป็นสามตัว และเหตุที่มีช่วงไม่รู้จัก | Prompt ที่เผยแพร่เดิมยังเติมได้เพียงรอบที่มีสิทธิ์ การเข้าใจบางส่วนไม่เปิดสิทธิ์แก้ยอด ไม่เขียนเฉพาะส่วนแรก |
+| H16 งบและรอบ | ลดงบใน test fixture หลังพบทางแรกแต่ก่อนตรวจคู่แข่ง สลับลำดับ resource เพิ่มชื่อชนกัน แยก Session, reset, ส่งล้มเหลว | ค้นไม่ครบต้อง Incomplete ไม่มีผลจาก prefix เมื่อครบผลไม่ขึ้นกับลำดับ หลักฐานและสิทธิ์ไม่ข้าม Session ไม่เผยแพร่ Pending หรือ Proof ใหม่จากการส่งล้มเหลว |
+
+ทุกกรณีตรวจตั้งแต่ RAW/span, ทางเลือกและบทบาท, Frame หรือเหตุที่ยังสร้างไม่ได้, Act/scope, Selection, Plan และข้อความ จนถึงก่อนและหลังรอบ กรอบชั่วคราวใหม่ต้อง F คงเดิมทั้ง Current/Previous, status และที่มาของจำนวนทั้งสองคน ไม่มี ProposedDelta ที่เขียน Fact ไม่เปิด Focus, Pending, Topic ที่มอบสิทธิ์ใหม่ หรือ Proof จากการคาดเดา ตรวจการหมดอายุและ C ตามนโยบายเดิม ไม่ตรึงบริบทเก่าไว้โดยพลการ ถามเหตุผลต่อได้เฉพาะ PublishedProof ที่ยังมีสิทธิ์ ไม่สร้างหลักฐานย้อนหลัง
+
+### ผลกระทบและแผน H.1 ที่รอ Owner
+
+**VERIFIED** ตัวอย่างตัวนับ scan / steps / memory จาก Debug ของ T2 เท่ากับ 37/2/0, E1 และ E4 เท่ากันที่ 32/6/0, L1–3 เท่ากับ 28/3/0, 30/4/0, 46/3/0 ตามลำดับ B และ C หลัง K เท่ากับ 43/7/3 และ 42/9/3 ตัวเลขอธิบายงานเชิงตรรกะของ G.2 ไม่วัดเวลา CPU หรือพื้นที่ heap
+
+**INFERRED** การตรวจหลายคนหลายบทบาทอาจเพิ่มจำนวนการจับคู่แบบผลคูณ และการเก็บหลักฐานถึงขั้นรวมอาจเพิ่มหน่วยความจำชั่วคราว แม้ไม่มีข้อมูลถาวรเพิ่ม การไม่ส่งกรอบที่ยังไม่สมบูรณ์ไป Reasoner ป้องกันการนำยอดหรือ Proof ที่มีอยู่มาตอบคนละคำถาม
+
+**PROPOSED** คงเพดาน G.2 ทั้ง scan 4096, edges 512, search 1024, partial 2048, expansion 256, grouping 2048, memory 1024 และความจุ 256 กำกับการขยายบทบาทและการตรวจผู้สมัครด้วยงบเดิม ตรวจชนิดก่อนขยายเฉพาะกรณีที่ตัดได้ด้วยหลักฐาน วัด release ก่อนและหลังบนเครื่องเดียวกัน แยก H01 ออกจาก H02–04 และกรณีชื่อซ้ำใกล้เพดาน ตรวจความหมายก่อนจับเวลา Engine::turn แยกการตั้งต้นและ I/O อุ่น 100 วัด 1,000 รอบต่อรูปแล้วรายงาน P50/P95/P99 คู่ตัวนับ วัด Peak RSS แยก process เมื่อเปลี่ยนโครงสร้าง ยังไม่มีผลวัด H.1 ในรอบนี้
+
+**คำตัดสินที่ขอจาก Owner ก่อนเริ่ม H.1**
+
+1. อนุมัติหรือปรับขอบเขตแรกเฉพาะ Motion + Activity + Place ในอนุประโยคเดียว ใช้ Speaker และบุคคลที่ผูกได้ตามสิทธิ์เดิม ให้ตอบส่วนที่เข้าใจโดยไม่บันทึกกรอบใหม่ เลื่อนการให้ การรับ สภาพแวดล้อม และ A–D ออกจากการเปลี่ยนครั้งแรก
+2. ยืนยันว่าหากหลักฐานถูกต้องแต่ฉายลง Argument เดียวไม่ได้ ให้คงบทบาทในผลวิเคราะห์ชั่วคราวและสื่อชัดว่ายังไม่บันทึก หากต้องเพิ่มชนิดถาวรหรือเปลี่ยนสิทธิ์ให้หยุดเสนอใหม่ สำหรับ ห้าง เสนอใช้ resource ทดสอบก่อน ไม่เติมข้อมูลใช้งานจริงโดยอัตโนมัติ
+3. สำหรับงานต่อจาก H.1 ขอเลือกแนวทาง A ระหว่างขอประโยคเต็มกับการรับชื่อรอบเดียว และกำหนดว่ารูปให้ที่ละคำชี้ผู้รับกับการใช้บ้านแทนครัวเรือนควรขอข้อมูลเพิ่มเมื่อใด ค่าเริ่มต้นที่เสนอคือเก็บความไม่แน่ใจและไม่อนุมานเจ้าของ
+
+**ลำดับหลังอนุมัติเท่านั้น** เริ่มจาก RED ของ H02–04 และตัวคุม H01, H15–16 จากนั้นผูกหลักฐานผ่าน content และ Clause เดิม ตรวจการรวมทางกับ scope ส่งผลอ่านไปยัง Plan และ realize พร้อมตรวจการไม่เขียน ทวน 362 วิธีเดิม ตรวจ CLI/Debug, build/test locked offline, fmt, Clippy และผลวัดแยกรูป ส่ง Owner ประเมินการสื่อสารและ Dot ตรวจการสูญเสียบทบาท การข้ามสิทธิ์ และการถ่ายโอนด้วย resource ก่อนขยายไปผู้รับหรือสถานที่แวดล้อม ยังไม่ได้เริ่ม H.1
+
+## RV-007-H.1 — Compositional Event Understanding
+
+**READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA** · RV-007 OPEN · H.2 ยังไม่เริ่ม กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคมสำหรับ Final Stabilization
+
+### VERIFIED — ฐาน การทำซ้ำ และต้นเหตุ
+
+อ้างสาขา `feat/stabilization-generalization` และฐาน main `80da995eb3e34043c5df3aebd5866b6e5bceed34` ตาม Owner ไม่ใช้ Git จึงไม่ได้ยืนยัน branch หรือ HEAD ในเครื่อง ก่อนแก้ รัน cargo test แบบ locked/offline ผ่าน 362/362 วิธี 12 harnesses ตรวจสำเนาซอร์สก่อนวัดซ้ำตรง 24 ไฟล์ตาม G.2 เก็บประวัติ H.0 ข้างต้นไว้
+
+| หลักฐาน | SHA-256 |
+|---|---|
+| ก่อนแก้ 24 ไฟล์ | `c09f7341927a4377b1e6eec82411a405d13a8ab494c98b9de5a138190e95b7a4` |
+| หลังแก้ 25 ไฟล์ รวม tests/motion.rs | `e9e93c053a8329f030d1168e5f3403cec0509bba52b3329e69d160dca5015a95` |
+| Release CLI ที่ตรวจหลังแก้ | `2cd4f4463fa7f749851b605093955d3866c56fd6561472d343c27420d1727e3a` |
+| ซอร์ส harness วัดเวลาชั่วคราวนอก repo | `6e1622d766b818aebbac64b5c7fb99c143a00e7dfc00365a62d7cc42bbbf1e2f` |
+
+ทำซ้ำ manifest ด้วย `LC_ALL=C shasum -a 256 Cargo.toml Cargo.lock src/*.rs resources/*.txt tests/*.rs tests/transfer.txt | LC_ALL=C sort -k2 | shasum -a 256` จากรากโครงการ
+
+- Release CLI ก่อนแก้ ผมจะไปเที่ยวสวน ได้ Partial / AskMissing ช่วง 18..45 แม้ unmatched ว่าง ส่วน ผมจะไปเที่ยวห้าง ได้ Partial ช่วง 18..48 โดย ห้า ยังเป็น Number ใน 36..45 และ ง ไม่มีขอบ 45..48
+- `Clause::read` อ่าน Actor และ Prospective ได้ แต่ `content` ส่งต่อกิจกรรมหรือปลายทางเพียงอย่างเดียวใน `Content::Event(String, Option<Argument>)` ทำให้ `compose_content` ไม่สร้าง Candidate สำหรับสามส่วน จึงยังไม่ถึงการเลือกกรอบเต็มหรือการตอบจากกรอบนั้น อีกจุดคือ `inspect_path` เคยหยุดเมื่อมอง Activity ต่อจาก Motion เป็นภาคแสดงที่สอง
+- ชื่อใน Session ติดที่ `referent_edge` และข้อจำกัด Label/Quoted ใน `compose_path` ก่อนเข้า `resolve_identity` ผล Partial เดิมจึงไม่ได้บอกว่าบุคคลกำกวม
+- กำหนดเกณฑ์ H01–04, H15–16 ก่อนแก้ใน `tests/motion.rs` ชุดแรกคอมไพล์ผ่าน เกิด Behavioral RED 4/5 วิธีที่คาด Understood พร้อม Anchor ของ Motion, Activity และ Destination แต่ได้ Partial ทั้ง Speaker, มาลี, Desire และ resource ใหม่ ตัวควบคุมที่ต้องงดเขียนผ่าน 1/5 หลังแก้ผ่านทั้ง 5 วิธี เพิ่ม RED แยกเมื่อทางบางส่วนทำ Activity หาย เมื่อประธานหลัง Condition ยังไม่มี Label และเมื่อขอจุดหมายซ้ำทั้งที่มีหลักฐานแล้ว ทั้งหมด GREEN ในผลสุดท้าย ไม่มีการเปลี่ยนผลคาดหวังเดิม
+
+### VERIFIED — สัญญาและเส้นทางหลักฐาน
+
+```mermaid
+flowchart TD
+  raw["RAW → Lexicon::scan + referent_edge"] --> paths["Search::walk ทุกทางภายในงบ"]
+  paths --> clause["Ending และ Clause::read → Actor, scope, core"]
+  clause --> binding["motion_activity ตรวจ Motion + Activity + Place"]
+  binding --> person["resolve_identity สำหรับชื่อ และตรวจ Owner ใน Search::compose"]
+  person --> frame["compose_content → Frame::MotionActivity + context_statement"]
+  frame --> anchors["finish_candidate → Actor, Predicate, Argument, Destination และเวลา"]
+  anchors --> select["ตรวจคู่แข่งและรวมเฉพาะความหมายเท่ากัน"]
+  paths --> partial["inspect_path เมื่อไม่พบทางเต็มที่ใช้ได้ → AskMissing ตามหลักฐาน"]
+  select --> blocked["Ambiguous หรือ Incomplete → งดเลือกและงดเขียน"]
+  select --> one["เลือกหนึ่งกรอบ → consult → Selection::capture"]
+  one --> plan["ไม่มี semantic_key → Describe / Conditional / Unknown และ Change::Clear"]
+  plan --> check["finish → SelectedPath ตรวจ RAW และประกอบทางเดิมซ้ำ → Session::validate"]
+  check --> ok["ผ่าน → realize และ commit เฉพาะบริบท"]
+  check --> fail["ไม่ผ่าน → Retry ไม่อ้างว่าบันทึก"]
+```
+
+ภาพแสดงทางของกรอบใหม่โดยย่อ การตรวจ Owner ที่เป็นคำในคลังเกิดหลังสร้าง Candidate และก่อนรวมทาง การอ่าน Label ใช้บุคคลที่ค้นจาก snapshot ก่อนสร้างกรอบ
+
+- **Understanding** เพิ่ม `Frame::MotionActivity { actor, motion, activity, destination }` เป็นผลวิเคราะห์ชั่วคราวใน Candidate ใช้ชนิด Class และ Concept จากขอบเต็มร่วมกับ scope, Act, Ending และ alternatives เดิม ไม่เพิ่ม schema คลังคำหรือความจำ สำหรับ ผมจะไปเที่ยวสวน ได้ Speaker, go, travel, park, [Prospective], Assert โดยเก็บขอบ UTF-8 ผม 0..6 จะ 6..12 ไป 12..18 เที่ยว 18..36 สวน 36..45 บทบาทของกิจกรรมคือ Argument ของ Motion ส่วน Place คือ Destination
+- **Scope** ตรวจลำดับ Operator ที่รองรับหลังตัดส่วนหัว Conditional และเวลาออกเฉพาะตอนตรวจรูป คงลำดับทั้งหมดใน Candidate แยก Prospective จาก Intend และ Desire คำว่า จะ จึงไม่สร้างข้อยืนยันการตัดสินใจหรือการเกิดเหตุ ขอบ ไม่ได้ ใช้เป็น Negate เมื่อมีส่วนเติมเต็มครบ มาแล้ว ท้ายกรอบให้หลักฐาน Past ส่วน มา หน้ากิจกรรมยังเป็น Motion ไม่มีการสร้างสถานะถึงจุดหมาย
+- **Grounding และการเลือก** ขยายตำแหน่งค้นชื่อเปล่าเมื่อมีหลักฐานกิจกรรมและสถานที่ รวมประธานหลัง ถ้า ใช้การตรวจตัวบุคคล G.1/G.2 เดิม ตรวจรูปเต็มซ้ำก่อนยอมรับชื่อ เครื่องหมายช่วยระบุขอบ การอ่านชื่อยาวกินคำว่า จะ ยังแข่งขันกับชื่อสั้นตามด้วย Prospective เก็บทั้งสองทางถ้าต่างความหมาย
+- **Report** `Candidate::semantic_key` ไม่มีการฉายกรอบใหม่นี้ลง Event, Plan หรือ Desire เดิม จึงไม่เขียนรายงานย่อ ไม่ดึงรายงานบางส่วนมาตอบยืนยัน เส้นทางเดิม ผมจะไปสวน และ ผมจะไปเที่ยว ยังคงบันทึกได้เมื่อผ่านเงื่อนไขเดิม
+- **State transition** `Selection::valid_motion` ตรวจว่าเป็นการอ่านที่เลือกไว้และเสนอ Clear เท่านั้น ไม่มี fact_turn ใช้ `SelectedPath::capture` และ `matches_candidate` ร่วมกับเส้นทางเขียน ตรวจ session, F/C, RAW, lexicon, indices, alternatives, identity readings, ขอบและการประกอบซ้ำทางที่เลือก ใช้ Referential Replay เฉพาะเงื่อนไข Pending เดิม ไม่เพิ่ม Full Replay ทุก Turn ไม่ถือว่าตรวจการตัดคู่แข่งก่อนเลือกได้ทั้งหมด
+- **การตอบ** `Engine::describe` ใช้ชื่อที่ผูกแล้ว คำจากคลังและ Operator เดิม พร้อมแจ้งข้อจำกัดการเก็บคู่บทบาท `realize` ใช้ Conditional สำหรับสมมติและ Unknown เมื่อยืนยันไม่ได้ กรณีหลักฐานบางส่วนขอประโยคเต็มตามช่องที่ยังไม่ชัด ไม่มีการเก็บคำถามข้ามรอบเพิ่ม ไม่สรุปว่าปัจจุบันอยู่ที่ปลายทาง ไม่สร้าง Possession, Mention, Correction Focus หรือ Proof จากกรอบนี้
+
+### VERIFIED — การทดลองและการถ่ายโอน
+
+ตรวจ Release CLI แบบปกติและ /debug ด้วยข้อความชุดเดียวกัน 15 รอบต่อโหมด F เริ่มที่ 0 จบที่ 3 จากแผนเดิมหนึ่งรายการและการแนะนำเพื่อนสองคน กรอบหลายบทบาทไม่เพิ่ม F
+
+| คู่เปรียบต่าง | สิ่งที่ตรวจพบ |
+|---|---|
+| ผมจะไปสวน → ผมจะไปเที่ยวสวน → ผมจะไปเที่ยวสวนไหม | ครั้งแรกเก็บ Plan ได้ ครั้งถัดไปรักษา travel และ park พร้อมกันโดยไม่เขียน และคำถามได้ AskWhether / Unknown แม้มีรายงานปลายทางเดิม |
+| อยาก / ตั้งใจจะ / อาจจะ / จะไม่ / ไม่ได้ / ถ้า / เมื่อวาน / มาแล้ว | แยกความต้องการ เจตนา ความเป็นไปได้ ขั้ว สมมติและอดีต ตรวจ scope และถ้อยคำตามกรณี มาเที่ยวสวนมาแล้ว แยก Motion ต้นกับบทบาทเวลาท้าย |
+| ผมอยากไปเที่ยวสวนแต่ยังไม่ได้ไป | Partial เก็บกิจกรรมและสถานที่ ขอแยกส่วนที่เชื่อมไม่ได้ งดทั้งรอบ ยังไม่เข้าใจความสัมพันธ์หลายอนุประโยคครบ |
+| Speaker / มาลี / กานต์ | ตรวจ Entity จริงถึง Related(friend, 3) ในชุดที่แนะนำรอบสาม ชื่อซ้ำทั้งระหว่างคลังกับ Session และเพื่อนสองคนยังขัดขวางการเลือก ทดลองชื่อกำกับขอบ เปลี่ยน Session และ reset |
+| ผมจะไปเที่ยวห้าง | คลังปริยาย Partial ระบุ เที่ยว ได้และถามเฉพาะช่วง ห้าง 36..48 เมื่อเพิ่ม `ห้าง place mall -` ในการทดสอบได้ปลายทาง mall โดยยังเก็บขอบ Number(5) ไว้นอกทางที่เลือก ไม่เพิ่มห้างในคลังใช้งานจริงตามขอบเขต H03 |
+| Resource-only | `วาดรูป activity draw -` และ `ริมธาร place streamside -` ใช้ได้ทั้งคู่ใหม่ คู่กิจกรรมเดิมกับสถานที่ใหม่ และกิจกรรมใหม่กับสถานที่เดิม ไม่มีเงื่อนไขราย Concept ในกฎประกอบ |
+| ทางแข่งขันและงบ | เพิ่ม เที่ยวสวน เป็นทั้ง Place และ Activity สลับลำดับ 2 แบบ แต่ละแบบพบสาม Candidate รวมทางแยกคำ จบ Ambiguous ลดงบ search, grouping และ edges ใน fixture รวม 6 กรณี และงบ memory ตอนค้นชื่ออีก 1 กรณี ได้ Incomplete ไม่มี chosen |
+| ความจำและสิทธิ์ | เปรียบเทียบ Current, Previous รวมสถานะและที่มาก่อนหลังทางอ่านใหม่ ตรวจ F คงเดิม C เพิ่มหนึ่ง ไม่มี Pending หรือ Focus หลังรอบ การแก้จำนวนต่อไม่เปลี่ยนยอดแมว 7 ตัว คำถามปลายทางเดิม ผมไป → สวน ยังเติมได้เมื่อไม่มีข้อความอื่นคั่น |
+
+ผ่าน `cargo build --locked --offline`, `cargo test --locked --offline`, `cargo fmt --check`, `cargo clippy --locked --offline --all-targets -- -D warnings` และ build release แบบ locked/offline รวม **377/377 วิธี จาก 13 harnesses** คงชื่อวิธีเดิมทั้งหมด 362 วิธี ไฟล์ทดสอบเดิมใน tests ตรงระดับไบต์ รวม Authority ใน tests/query.rs 11/11 และชุดเดิม lattice 72 กรณี, G.2 resource transfer 8 ชุดและ budget 8 กรณีตามการนับใน G.2 รวมการทวน P1 Identity/Inventory, cross-frame, dispute, Pending, Proof และ reset
+
+เพิ่ม 13 วิธีใน tests/motion.rs และ 2 วิธีภายใน src/lib.rs ตัวเลขกรณีย่อยแยกจากจำนวนวิธี เช่น ขอบเขตเวลาและขั้ว 7 รูป รูปถ้อยคำ 7 กับช่องขาด 2 รูป งบ 7 กรณี การดัดแปลงภายใน 10 แบบรวมเปลี่ยน Actor, Motion, Activity, Destination, Scope, Act, RAW, span, concept พร้อมปลายทาง และ Anchor อีก 4 แบบเปลี่ยน Session, reset, C หรือทั้ง F/C หลังเลือก แม้สร้างข้อเสนอใหม่ก็ถูกปฏิเสธ การจำลองความเสียหายใน private state ไม่ใช่หลักฐานว่าเกิดผ่าน CLI ผลเหล่านี้เป็น Engineering Tests ไม่มีผล Remote CI หรือข้อสรุปความแม่นยำภาษาไทยทั่วไป
+
+### VERIFIED — Release Performance
+
+macOS 27.3 arm64, Apple M4, RAM 16 GiB, rustc 1.98.0 (88d9e12ae 2026-08-18) สร้างไลบรารี cargo release locked/offline แยก target จากสำเนา G.2 และ H.1 ใช้ harness เดียวกันจาก Rust standard library ผ่าน rustc -O ตรวจ status, plan, กรอบและ F ก่อนเทียบ สร้าง Engine หนึ่งครั้งต่อ process ใช้ Session ใหม่ทุกตัวอย่าง เตรียมเพื่อนชื่อกานต์ 1 หรือ 2 รอบตามแถว แล้ววัดเฉพาะ Engine::turn หนึ่งครั้งด้วย Instant ไม่รวม setup, I/O, Debug หรือ build อุ่น 100 วัด 1,000 ตัวอย่างต่อแถวต่อรุ่น เรียงใช้ลำดับ 500/950/990
+
+เวลาในตารางเป็น **ns P50/P95/P99** ตัวนับเป็น scan_steps/steps/memory_steps ของ Turn ก่อน → หลัง ไม่รวมงานตรวจซ้ำใน SelectedPath ตัวเลขเดียวในช่องตัวนับหมายถึงเท่ากันทั้งสองรุ่น
+
+| งานและความหมายของผล | G.2 | H.1 | ตัวนับ |
+|---|---:|---:|---|
+| ผมจะไปสวน บันทึก Plan ทั้งคู่ | 3208/3583/3667 | 3042/3417/3459 | 17/5/1 |
+| ผมจะไปเที่ยว บันทึก Plan ทั้งคู่ | 3917/4084/4375 | 3625/4042/4125 | 25/5/1 |
+| ผมจะไปเที่ยวสวน Partial → Describe | 1750/1917/1959 | 3709/4042/4084 | 32/6/0 |
+| กานต์จะไปเที่ยวสวน เพื่อนคนเดียว Partial → Describe | 1750/1792/1833 | 4333/4500/4750 | 37/1/0 → 38/6/6 |
+| กานต์ชื่อซ้ำ Partial → Ambiguous | 1791/1833/1875 | 1667/1792/1958 | 37/1/0 → 38/6/9 |
+| มาลีจะไปเที่ยวสวน Partial → Describe | 2834/3000/3708 | 4417/4875/4958 | 36/7/0 → 36/7/6 |
+| ผมจะไปเที่ยวห้าง Partial ทั้งคู่ ช่วงถามแคบลง | 1708/1792/1833 | 2042/2084/2125 | 32/6/0 |
+| เที่ยวสวน มีคำรวมสองชนิด Ambiguous ทั้งคู่ 2 → 3 Candidate | 2541/2750/2833 | 2791/3042/3084 | 35/8/0 |
+
+Peak RSS จาก /usr/bin/time -l ใช้ process ใหม่ อุ่นหนึ่ง process วัดอีก 30 ต่อกรณีต่อรุ่น แต่ละ process รันชุดเดียวกับ latency รวม Engine และ setup ตารางเป็น KiB P50/P95 ลำดับ 15/29 ไม่ใช่ heap ต่อ Turn
+
+| งาน | G.2 | H.1 |
+|---|---:|---:|
+| Speaker หลายบทบาท | 2800/2816 | 2880/2912 |
+| Related หนึ่งคน | 2880/2912 | 3040/3056 |
+| Related สองคนชื่อซ้ำ | 2944/2960 | 2960/2976 |
+| คำรวมแข่งขัน | 2832/2848 | 2848/2864 |
+
+**INFERRED** ภาระเพิ่มในแถวที่เดิมจบ Partial สอดคล้องกับการสร้างกรอบ การผูกบุคคลและการตรวจทางเดิมซ้ำก่อนตอบ ไม่ได้จับเวลาแยกแต่ละฟังก์ชัน กรณี Speaker มีตัวนับเท่าเดิมแต่ P50 เพิ่ม 1,959 ns จึงใช้ตัวนับเป็นเพดานเวลาไม่ได้ ตัวควบคุมสองกรณีแรกต่างกันเล็กน้อยในรอบวัดเดียว ไม่ควบคุม scheduler หรือความถี่ CPU ยังสรุปแนวโน้มทั่วไปหรือการรั่วจาก RSS ไม่ได้ ไม่มีการเปลี่ยนเพดานหรือกำหนดเกณฑ์ใหม่
+
+### Gap Register และข้อเสนอ
+
+- **G08 OPEN** รองรับเฉพาะการเคลื่อนที่พร้อมกิจกรรมและปลายทางในรูปที่ตรวจ การประกอบอาศัย Class ไม่ยืนยันความสมจริงของกิจกรรมทุกคู่กับสถานที่ ไม่รองรับการถ่ายโอน ผู้รับ การยืนยันว่าเสร็จจริง หรือการเรียกคืนกรอบใหม่จากความจำ
+- **G09 OPEN** ใช้ Place ในบทปลายทาง ยังไม่มี Location ของสภาพแวดล้อม ครัวเรือน ตำแหน่งปัจจุบัน หรือตัวอ้างสถานที่ข้าม Turn ห้างยังเป็นช่องว่างคลังปริยาย
+- **G07 รองรับบางส่วน** ประธานใหม่ใช้ช่องชื่อที่รองรับ ยังไม่อนุญาตสรรพนามเหตุการณ์ทั่วไปหรือการเติมคำตอบสั้นเมื่อไม่มี Pending ไม่ขยาย A–D ของ H.0 หรือเปลี่ยน Inventory การเก็บ Proof และการหมดอายุเป็นไปตามเดิม
+- **G19-B DEFERRED** การตรวจทางที่เลือกไม่พิสูจน์ทางแข่งขันก่อนเลือกทั้งหมด การทดสอบนี้ไม่รับรองการแทนสถานะภายในทั้งหมดพร้อมกัน RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED
+- **PROPOSED** หาก Owner ต้องการเรียกคืนภายหลัง ให้พิจารณาสัญญา Content แบบเก็บทั้งกิจกรรมและปลายทางในหน่วยเดียว ตรวจบทบาททุกส่วนพร้อมบุคคล ขอบเขต เวลา รุ่นและแหล่งรายงานก่อนเลือกหลักฐาน ห้ามใช้รายงานส่วนเดียวแทนกรอบเต็ม ต้องออกแบบการแยกคำถามจากสิทธิ์เขียนและประเมินผลต่อความจุก่อนแก้ schema การเพิ่ม Place ในคลังปริยายเป็นการตัดสินใจแยกจากสัญญาความจำ ยังไม่เริ่ม H.2
+
+## RV-007-H.1.1 — ส่วนหัวอนุประโยคและความครบถ้วนของการค้นบุคคล
+
+### Final Independent QA ของ H.1 และ Baseline
+
+ผลที่ได้รับจาก Dot คือ **NEEDS REVISION** ผ่าน 377/377 วิธีจาก 13 harnesses ชุดแรก Behavioral RED 4/5 เพราะตัวควบคุมการงดเขียนผ่านตั้งแต่ Baseline หลังแก้ GREEN 5/5 เทียบวิธีเดิมระดับไบต์ได้ 362/362 พบ **H1-QA-01 P2 Blocking** ทางอ่านผู้กระทำหายก่อน Selection และ **H1-QA-02 P3** การขอผู้เกี่ยวข้องโดยไม่มีสิทธิ์รับชื่อสั้น
+
+ก่อนแก้ Runtime รัน cargo test --locked --offline ผ่าน 377/377 วิธี ตรวจ manifest ซอร์ส 25 ไฟล์ตามวิธี G รวม tests/motion.rs ได้ `e9e93c053a8329f030d1168e5f3403cec0509bba52b3329e69d160dca5015a95` ตรง H.1 สร้าง Release และเก็บ artifact เทียบในเครื่อง ข้อจำกัด Source–Artifact Linkage ยังคงอยู่ SHA-256 ระบุเนื้อหาซอร์สตามรายการและ artifact ที่วัดแยกกัน ไม่พิสูจน์กระบวนการสร้าง artifact ของผู้ตรวจอิสระย้อนหลัง
+
+### VERIFIED — ทำซ้ำด้วย Release CLI และ /debug
+
+แต่ละชุดเริ่มจาก /reset การแนะนำเพื่อนสร้าง Fact Revision 1 หลังจากนั้นกรณีในตารางสองแถวแรกคงรุ่น 1 ไม่มี Pending หรือ Correction Focus และ Context Revision เดินหน้าทีละรอบ
+
+| ข้อความ | H.1 | H.1.1 |
+|---|---|---|
+| เพื่อนผมชื่อ«มาลีจะ» แล้ว ถ้าพรุ่งนี้มาลีจะไปเที่ยวสวน | Understood / Conditional เฉพาะ Person(malee) | Ambiguous / Clarify สอง Candidate, chosen = None |
+| เพื่อนผมชื่อ«กานต์» แล้ว ถ้าพรุ่งนี้กานต์จะไปเที่ยวสวน | Partial ขออธิบายช่วงกานต์ เมื่อใส่ «กานต์» จึง Understood | ทั้งสองรูป Understood / Conditional เลือก Related(friend, 1) |
+| จะไม่ไปเที่ยวสวน | Partial ถาม “ใครเป็นคนทำกิจกรรมนี้ครับ” ไม่มี Pending | Partial ขอประโยคเต็มพร้อมบุคคลและกิจกรรม ตอบ “มาลี” ต่อไม่สร้างกรอบหรือ Fact |
+
+**H1-QA-01** ใน H.1 `src/interpret.rs::Clause::read_with_actor` อ่าน Condition แล้วอ่าน Time ก่อนประธานได้ แต่ `src/grounding.rs::Turn::referent_edge` ตรวจเฉพาะขอบส่วนหัวที่เริ่มตรงตำแหน่งแรก จึงไม่พบตำแหน่งหลัง Time เมื่อมี Condition นำหน้า ชื่อจากคลังมีขอบ Owner อยู่แล้ว ส่วนชื่อใน « » ได้ขอบ Quoted จาก Lexicon::scan โดยตรง ทั้งสองจึงผ่านได้แม้ขอบ Label ของชื่อเปล่าหาย การสูญเสียเกิดก่อน Search::walk สร้าง Candidate การตรวจทางที่ถูกเลือกอย่างเดียวตรวจไม่พบคู่แข่งนี้
+
+**H1-QA-02** เดิม Engine::realize ตอบตามช่อง Actor ที่ขาดใน Domain::Event โดยใช้ถ้อยคำคล้ายมีผู้ทำกิจกรรมแล้ว แม้หลักฐานมี Prospective และ Negate ขณะนี้เมื่อไม่มี Candidate หรือ Pending และทางอ่านบางส่วนล้วนเป็น Event ที่ขาด Actor ให้ขอประโยคเต็มสำหรับแผนถาม Actor หรือ Clarify ที่เข้าเงื่อนไข คงสถานะความกำกวมของ “ไม่ได้ไปเที่ยวสวน” ตามเดิม ไม่มีการเปิดคำถามค้างใหม่
+
+### Shared Clause Boundary Contract และเส้นทางหลักฐาน
+
+1. `src/lexicon.rs::Lexicon::scan` รักษาขอบ UTF-8 ใน RAW ทั้ง Owner, Quoted, Condition, Time และ Operator ส่วน `src/interpret.rs::CLAUSE_HEADER` กำหนดลำดับส่วนหัวที่ข้ามได้เป็น Condition แล้ว Time อย่างละไม่เกินหนึ่งครั้งต่อทาง ใช้ร่วมกันใน `Turn::actor_starts`, `Clause::read_with_actor` และการหาประธานใน `Turn::finish_candidate` กฎเวลาในตำแหน่งหลังประธานหรือท้ายอนุประโยคยังอยู่ใน Clause เดิม
+2. เริ่มจากไบต์แรกหลังช่องว่าง ในแต่ละขั้นอ่านเฉพาะตำแหน่งที่ถึงได้ก่อนขั้นนั้น ขยับไปท้ายขอบที่ตรงชนิด ข้ามช่องว่างด้วย trim_start แล้วรวมกับตำแหน่งเดิม จึงเก็บทางข้ามและทางใช้ส่วนหัวโดยไม่อ่านชนิดเดียวกันซ้ำ รวมเฉพาะตำแหน่งค้นที่ตรงกัน ทางขอบจริงใน lattice ยังแยกกัน คิด scan_step ต่อขอบส่วนหัวที่ขยายและต่อขอบชื่อที่สร้าง ตำแหน่งหลัง Refer มาจาก Pending ที่ยังใช้ได้แยกต่างหาก
+3. `Turn::referent_edge` คงตัวกรองภาคแสดงเดิม ค้นชื่อจาก IdentityContext ในตำแหน่งที่ถึงได้ด้วยงบ memory และ edges เดิม `Search::walk` เดินขอบก่อน `compose_path` ตรวจ Clause บทบาทและชนิดส่วนเติมเต็ม `resolve_identity` และ `owner_available` ตรวจคู่แข่งก่อนรวมความหมาย ชื่อที่ตรงกันหลายคนยังคัดค้านการเลือกแม้กำกับขอบชื่อ
+4. ใน “ถ้าพรุ่งนี้มาลีจะไปเที่ยวสวน” ทางสั้นใช้ Person(malee) กับ [Conditional, Temporal(Future), Prospective] ทางยาวใช้ Related(friend, 1) กับ [Conditional, Temporal(Future)] ทั้งสองเป็น Hypothesis และเก็บ go, travel, park ครบ จึงคงเป็นสอง Candidate ต่างกัน ถ้าแนะนำชื่อ “พรุ่งนี้มาลีจะ” เพิ่มอีกคน พบทางที่สามมีเพียง [Conditional] โดยเวลาเป็นส่วนหนึ่งของชื่อ การสลับลำดับแนะนำยังได้สามทาง
+5. `Selection::valid_motion` และ `SelectedPath::matches_candidate` สแกนขอบใหม่จาก RAW และ snapshot เดิมผ่าน referent_edge แล้วประกอบทางที่เลือกซ้ำ ตรวจ session, Fact และ Context Revision, รอบ, IdentityReading, alternatives, บทบาทและ Scope กรอบ MotionActivity ยอมรับเฉพาะ Clear ไม่มี semantic_key หรือ fact_turn ไม่เพิ่ม Full Replay ต่อรอบ คงการวิเคราะห์ซ้ำเมื่อมี Pending บุคคลตามสัญญาเดิม เมื่อหมดงบไม่เลือกผลที่พบก่อนและไม่เขียนข้อมูล
+
+### VERIFIED — Test-first และการถ่ายโอน
+
+- ก่อนแก้ Runtime การทดสอบใน tests/motion.rs คอมไพล์ผ่านแล้วล้มเหลวทางพฤติกรรมครบ 3/3 วิธี ได้แก่ `header_competition_precedes_selection`, `header_plain_and_delimited_share_one_actor` และ `header_missing_actor_requests_full_sentence` ได้ Understood แทน Ambiguous, Partial แทน Understood และข้อความขอชื่อเดิมตามลำดับ ทวนสามวิธีจากไฟล์สุดท้ายกับ Release rlib H.1 ได้ RED 3/3 และบน H.1.1 GREEN 3/3 ไม่มี Compile Error ในชุด RED
+- `header_matrix_preserves_scopes_and_actor_boundaries` กำหนด Entity, บทบาท, Act และ Scope ล่วงหน้า รวม **224 กรณีย่อย** จากลำดับทรัพยากร 2 แบบ × ข้อมูล 2 ชุด × ส่วนหัว 4 แบบ (ไม่มี เงื่อนไข เวลา ทั้งสอง) × ขั้ว 2 แบบ × 7 รูป (แข่งขัน กำกับชื่อสั้น กำกับชื่อยาว ชื่อคลัง ชื่อ session ชื่อซ้ำเปล่า ชื่อซ้ำกำกับขอบ) ชุดแรกใช้มาลี กานต์ จะ เที่ยว สวน ถ้า พรุ่งนี้ ชุดถ่ายโอนใช้ นที หยก อยาก วาดรูป ริมธาร หาก วันหน้า เพิ่มเฉพาะ owner river, activity draw, place streamside และ time future ใน Engine::with_resources ไม่แก้คลังปริยาย
+- `header_alternatives_keep_raw_and_reject_invalid_order` ตรวจช่องว่างและ “อาจจะ” ที่มีสองเส้นทางความหมายเดียวกัน รวม Candidate พร้อม alternative ตรวจ RAW ทุกขอบ และส่วนหัวซ้ำหรือสลับผิดลำดับ 5 รูป `header_time_can_belong_to_the_name_instead` ตรวจสามทางในลำดับแนะนำ 2 แบบ
+- `header_shared_across_supported_predicates_only` ตรวจ State, Preference และ Possession สมมติของเพื่อน ชื่อที่อยู่ในตำแหน่งปลายทางและค่าชื่อใหม่ไม่ถูกเลือกเป็นผู้กระทำ ตรวจชื่อซ้ำ Speaker กับเพื่อน และ reset ไม่ขยาย Event เดิมให้รับชื่อ session ทุกรูป ทวน Identity, Event, Inventory เต็มและถามต่อ, Context, Pending Correction, Referential Replay, Current/Previous, Focus, Proof Retention และ P1 จาก G/G.1 ผ่าน regression เดิม
+- `header_budget_exhaustion_never_selects_partial_competition` ลด memory, scan, edges และ search ได้ 0 Candidate ลด expansion เหลือ 1 ได้หนึ่งทาง และลด grouping เหลือ 0 หลังพบทั้งสองทาง รวม 6 กรณี Incomplete / Retry, chosen = None ทั้งหมด `src/lib.rs::motion_tests::header_selected_motion_keeps_actor_and_header_evidence` ทดสอบลบ IdentityReading เปลี่ยนช่วงชื่อ ลบเวลา และเปลี่ยนบทบาทขอบเวลา ได้ Retry ทั้ง 4 แบบ
+- ตรวจถ้อยคำเมื่อไม่มีประธาน 6 รูป ครอบคลุมอดีต อนาคต ความต้องการและการปฏิเสธ รวมการตอบชื่อสั้นหลังแต่ละรูป ทวน Authority 11/11 ใน tests/query.rs, lattice 72 กรณี, mutation 10 แบบ, session/รุ่น 4 แบบ และงบเดิม 7 กรณีจาก H.1 ตัวเลขกรณีย่อยไม่บวกเข้า Test Methods
+- ผ่าน local cargo build --locked --offline, cargo test --locked --offline **386/386 วิธีจาก 13 harnesses**, cargo fmt --check และ cargo clippy --locked --offline --all-targets -- -D warnings เทียบรายชื่อวิธีที่ผ่านกับบันทึก Baseline ครบ 377 เดิม เพิ่ม 8 วิธีใน tests/motion.rs และ 1 ใน src/lib.rs ไม่แก้ Expected Results เดิม ผ่าน cargo build --release --locked --offline และตรวจ CLI ทั้งปกติและ /debug
+
+### VERIFIED — Release Profile
+
+ใช้ Rust harness ชั่วคราวเดียวกันกับ Release rlib สองรุ่นบนเครื่องเดียวกัน สร้าง Engine หนึ่งครั้งต่อ process ใช้ session ใหม่และแนะนำบุคคลก่อนจับเวลา วัดเฉพาะ Engine::turn ด้วย Instant และ black_box ตรวจสถานะ แผน ผู้กระทำหรือความกำกวมและเลขรุ่นหลังวัด อุ่น 100 วัด 1,000 ครั้งต่อแถวต่อรุ่น สลับ H.1 และ H.1.1 สามคู่ ตารางแสดงมัธยฐานของอันดับ 500/950/990 หน่วย ns ตัวนับงานเรียง scan_steps / edges / steps / partial / expansion / grouping / memory_steps / จำนวน IdentityReading เครื่องหมาย = หมายถึงไม่เปลี่ยน
+
+| งาน ลงท้ายด้วย ไปเที่ยวสวน | H.1 P50/P95/P99 | H.1.1 P50/P95/P99 | งาน H.1 | งาน H.1.1 |
+|---|---|---|---|---|
+| กานต์จะ | 4291/4417/4750 | 4291/4708/5958 | 38/6/6/0/1/0/6/1 | = |
+| ถ้ากานต์จะ | 4208/4333/4375 | 4375/4541/4584 | 43/7/7/0/1/0/7/1 | 44/7/7/0/1/0/7/1 |
+| พรุ่งนี้กานต์จะ | 4584/4792/5917 | 4875/5041/6125 | 56/7/7/0/1/0/7/1 | 57/7/7/0/1/0/7/1 |
+| ถ้าพรุ่งนี้กานต์จะ หนึ่งคน Partial → Conditional | 2500/2583/2625 | 4958/5083/5166 | 60/7/3/9/1/0/3/0 | 63/8/8/0/1/0/8/1 |
+| ถ้าพรุ่งนี้มาลีจะ ชื่อคลังอย่างเดียว | 4667/4792/4875 | 5125/5291/6167 | 59/9/9/0/1/0/6/1 | 61/9/9/0/1/0/6/1 |
+| ถ้าพรุ่งนี้กานต์จะ ชื่อซ้ำสองคน Partial → Ambiguous | 2542/2625/2709 | 2125/2208/2250 | 60/7/3/9/1/0/6/0 | 63/8/8/0/0/0/13/2 |
+| ถ้าพรุ่งนี้มาลีจะ มีเพื่อนชื่อมาลีจะ Conditional → Ambiguous | 4791/4958/5833 | 3541/3667/3709 | 59/9/9/0/1/0/10/1 | 62/10/13/0/2/1/17/2 |
+| ถ้าพรุ่งนี้กานต์จะ กานต์เป็นคนที่ 32 Partial → Conditional | 3750/3875/4500 | 8084/8250/8958 | 60/7/3/9/1/0/96/0 | 63/8/8/0/1/0/163/1 |
+| ถ้าพรุ่งนี้«กานต์»จะ | 4208/4375/4542 | 4375/4625/5584 | 58/8/8/0/1/0/7/1 | 60/8/8/0/1/0/8/1 |
+| ถ้ามาลีจะ มีเพื่อนชื่อมาลีจะ Ambiguous ทั้งคู่ | 2917/3041/3084 | 2958/3125/3167 | 42/9/12/0/2/1/16/2 | 43/9/12/0/2/1/16/2 |
+
+ตัวนับมาจาก Turn ที่คืนให้ผู้เรียก ไม่รวมการสแกน RAW ซ้ำ การค้นตำแหน่งประธาน ชื่อและคู่แข่ง การประกอบ Candidate ซ้ำใน Turn ชั่วคราวของ SelectedPath::matches_candidate หรือการวิเคราะห์ซ้ำของ Referential Replay เมื่อเข้าเงื่อนไข เวลาครอบคลุมการตรวจเหล่านี้เมื่อเกิดขึ้นจริง ไม่ลดเพดาน scan 4096, edges 512, search 1024, partial 2048, expansion 256, grouping 2048 และ memory 1024 แยกจากการลดงบในการทดสอบ
+
+วัด Peak RSS กรณี 32 ชื่อด้วย /usr/bin/time -l รวมการเตรียมทั้ง process ใช้ process ใหม่ อุ่น 1 วัด 30 ครั้งต่อรุ่น อันดับ 15/29 แปลงไบต์เป็น KiB ได้ P50/P95 ของ H.1 2736/2768 และ H.1.1 2736/2736 ไม่ควบคุม scheduler หรือความถี่ CPU ไม่ใช้ผลนี้สรุปแนวโน้ม heap หรือการรั่ว
+
+| SHA-256 ในเครื่อง | ค่า |
+|---|---|
+| H.1 Release CLI | `2cd4f4463fa7f749851b605093955d3866c56fd6561472d343c27420d1727e3a` |
+| H.1 Release rlib | `ae81910b87686b0248105d08528f6947c1281407c86f2e88c238235c1585372e` |
+| H.1.1 manifest 25 ไฟล์ | `42164ef0db87bf108ce0327fd31276bb3b04e89a55861bf3adb413ab2dc24c25` |
+| H.1.1 Release CLI | `1d5f520fc66c4a5db6747038c9ae8f87b1655e18ded1ffc780fd02baadfd614a` |
+| H.1.1 Release rlib | `8ce18bb0652802446226315889c9418c7ab07f6ee2b5ff658f4b94c9eaaddf06` |
+
+### Owner Findings และ Gap Register
+
+**VERIFIED** ทวนด้วย Release CLI ของทั้งสองรุ่น ยังมีข้อจำกัดต่อไปนี้
+
+| ประเภท | ขอบเขตที่พบ |
+|---|---|
+| Lexical Coverage | ห้าง ยังไม่มี Place ในคลังปริยาย |
+| การประกอบปลายทาง | ผมจะไปเที่ยวที่สวน ยังเชื่อม “ที่” ไม่ได้ แม้พบกิจกรรมกับสถานที่ |
+| Query Construction | ผมจะไปไหน, ผมจะไปทำอะไร และ ผมไปเที่ยวสวนหรือยัง ยังไม่ประกอบคำถามเป้าหมายหรือการเสร็จสิ้นตามที่ต้องการ |
+| Multi-clause Composition | ผมจะไปเที่ยวสวนแต่ยังไม่ได้ไป ยังไม่เชื่อมแผนกับข้อปฏิเสธในส่วนถัดไป |
+| Response Realization | คำตอบทั่วไปของ MotionActivity แบบ Describe ยังคงแจ้งข้อจำกัดการเก็บกิจกรรมและจุดหมายร่วมกัน การปรับความถี่หรือถ้อยคำส่วนนี้อยู่นอก P3 รอบนี้ |
+
+**INFERRED** งานที่เพิ่มเมื่อมีสองส่วนหัวและ 32 ชื่อสอดคล้องกับการค้นชื่ออีกตำแหน่งและการตรวจทางที่เลือกหลังเปลี่ยนจาก Partial เป็น Conditional ยังไม่ได้จับเวลาแยกแต่ละขั้น แถวที่เปลี่ยนความหมายใช้เปรียบเทียบความเร็วของงานชนิดเดียวกันไม่ได้ การตรวจครั้งนี้สนับสนุนข้อสรุปเฉพาะทางอ่านที่หายตาม H1-QA-01 ไม่รับรองการค้นก่อนเลือกครบทุกกรอบหรือความแม่นยำภาษาไทยทั่วไป
+
+**PROPOSED** ประเมินการเพิ่ม Place และรูปเชื่อมปลายทางแยกจากการออกแบบคำถามแผนและสถานะเสร็จสิ้น ตรวจความสัมพันธ์ระหว่างอนุประโยคก่อนพิจารณาการทวนแผน และให้ Owner ประเมินการแสดงข้อจำกัดความจำในคำตอบทั่วไป ยังไม่มีการขยายความสามารถเหล่านี้หรือเริ่ม H.2
+
+G07 **PARTIALLY SUPPORTED** · G08/G09 **OPEN** · G19-B **DEFERRED** ในภาพรวม คง Memory Schema, Retention และสิทธิ์ Pending เดิม RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED ผลทั้งหมดของ H.1.1 เป็นการตรวจในเครื่อง
+
+**RV-007-H.1.1 READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA**
+
+**RV-007 OPEN** กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization
+
+## RV-007-H.2 — การเข้าใจผู้ให้ ผู้รับ สิ่งของและจำนวน
+
+### Final QA ของ H.1.1 และหลักฐานก่อนแก้
+
+ตามผล Independent QA ของ Dot สถานะ H.1.1 คือ **READY FOR OWNER APPROVAL** ผ่าน 386/386 วิธี Behavioral RED/GREEN 3/3 ตรวจ Baseline Integrity ระดับไบต์ 377/377 วิธี และ Controlled Contrast Matrix 224 กรณีย่อย ปิด H1-QA-01 และ H1-QA-02 ในขอบเขตที่ตรวจ คงข้อจำกัด Source–Artifact Linkage การตรวจ digest ซอร์สและตัวโปรแกรมแยกกันไม่พิสูจน์ประวัติ build ของผู้ตรวจย้อนหลัง
+
+**VERIFIED** ก่อนแก้ Runtime ตรวจ manifest 25 ไฟล์ตามวิธี H.1.1 ได้ `42164ef0db87bf108ce0327fd31276bb3b04e89a55861bf3adb413ab2dc24c25` ตรงกัน รัน cargo test --locked --offline ผ่าน 386/386 วิธีจาก 13 harnesses เก็บ Release CLI และ rlib เปรียบเทียบในเครื่อง hash ตรงตาราง H.1.1
+
+### ต้นเหตุและ Transfer Semantic Contract
+
+ทำซ้ำด้วย Release CLI และ /debug หลังรายงานแมวของผู้พูด 7 ตัวและมาลี 2 ตัว “ผมให้มาลีไป 5 ตัว” เดิม Ambiguous / Clarify ส่วน “ผมให้แมวมาลีไป 5 ตัว” เดิม Partial / AskMissing ช่วง ให้ ไม่มีขอบกริยา แม้มีหลักฐาน cat, malee, go, Number และ Classifier แล้ว ในชั้นประกอบ `content` เดิมรองรับ Transitive + Object ที่เข้ากันและ Event เก็บ Argument ได้ค่าเดียว ขณะที่ MotionActivity มีปลายทางเป็นสถานที่ จึงยังขาดทั้งหลักฐานศัพท์และกรอบที่แยกคนสองฝ่ายจากสิ่งของ
+
+ใช้สัญญา H.0 ข้อ H06–H07 และแนวคิดจากงานที่บันทึกไว้ในหัวข้องานวิจัย H.0 โดยอาศัย FrameNet และ PropBank แยกบทบาทจากตำแหน่งคำ ใช้ VerbNet (Brown และคณะ) แยก Source, Theme, Recipient กับช่วงของการถ่ายโอน และใช้กรอบ factuality ของ Saurí และ Pustejovsky แยกขั้วและเจตนาจากการยืนยันผล กฎรูปภาษาไทยเป็นขอบเขตของโครงการเอง คำว่า ให้ อาจนำอนุประโยคคำสั่งหรือการอนุญาตได้ ส่วน รับ อาจมีความหมายอื่น จึงกำหนดเงื่อนไขดังนี้
+
+| ทางอ่าน | หลักฐานและผล |
+|---|---|
+| ให้ | ประธานเป็น Giver ตามที่ข้อความกล่าวถึง ตามด้วยกริยา คำนามสิ่งของ ผู้รับที่อาจมี “แก่” นำหน้า อาจมี “ไป” หลังผู้รับ แล้วจึงจำนวนกับหน่วยถ้ามี ไม่ถือว่า “ไป” รับรองผลสำเร็จ |
+| รับ | ประธานเป็น Recipient ตามด้วยกริยา คำนาม “จาก” และ Giver ในความหมายแหล่งที่มา จำนวนกับหน่วยละได้ ไม่อนุมานว่าต้นทางเป็นเจ้าของเดิม |
+| จำนวน | Exact(0) ต่างจาก Unspecified ถ้ามีเลขต้องมีหน่วยที่ตรง compatibility ของ Noun เมื่อไม่ระบุเลขไม่มีขอบหน่วยให้ยืนยัน เก็บ classifier เป็น None |
+| ช่องขาด | รูปขาด Theme ที่มีผู้เกี่ยวข้องและจำนวนเก็บขอบใน PartialReading พร้อม blocked ไม่เติมแมวจากบริบท รูปขาดฝ่ายที่สองบางรูปขอผู้รับหรือที่มา ขอประโยคเต็ม ไม่มี Pending ใหม่ |
+| ขอบเขต | Clause และ Ending รักษา Conditional, Temporal, Prospective, Desire, Intend, Possible และ Negate ในลำดับที่รองรับ Assert บอกลักษณะข้อความเท่านั้น AskWhether ไม่ตอบว่าส่งมอบแล้ว Hypothesis ไม่เป็นรายงาน |
+| อำนาจ | ระดับแรก Event Understanding ใน Turn เท่านั้น ระดับ Event Report ไม่มี semantic_key หรือการย่อลง Content เดิม ระดับ State Transition ยอมรับเฉพาะ Clear ตามรอบบริบทเดิม ไม่สร้าง Fact, Focus, Pending หรือ PublishedProof |
+
+### Evidence Flow
+
+```mermaid
+flowchart TD
+    A["RAW และช่วง UTF-8"] --> B["Lexicon::scan และ lattice"]
+    B --> C["actor_starts และ referent_edge"]
+    C --> D["Search::walk และ Clause::read"]
+    D --> E["Turn::transfer ตรวจรูปและทิศทาง"]
+    E --> F["owner_available และ resolve_identity ทั้งสองฝ่าย"]
+    F --> G["Frame::Transfer และ transfer_anchors"]
+    E --> H["PartialReading เมื่อขาดช่องที่ระบุได้"]
+    F --> H
+    G --> I["group_equivalent และ Selection"]
+    I --> J["valid_turn_event และ SelectedPath::matches_candidate"]
+    J --> K["ตรวจ Clear แล้ว realize ใน Turn"]
+    H --> L["ขอประโยคเต็มโดยไม่ให้สิทธิ์ข้ามรอบ"]
+    I --> M["Ambiguous หรือ Incomplete งดเลือก"]
+```
+
+- `resources/thai.txt` เพิ่ม 5 แถว ใช้รูปแบบสี่ช่องและชนิด transitive กับ object เดิม ไม่เปลี่ยนตัวตรวจรูปแบบไฟล์ ใน `src/lexicon.rs::Lexicon::load` กำหนดความหมายเฉพาะให้กลุ่ม compatibility ใหม่ transfer_out / transfer_in สำหรับกริยา และ transfer_to / transfer_from / transfer_check สำหรับส่วนเติมเต็มเชิงหน้าที่ แปลงเป็น Class::Transfer, PartyMarker และ TransferCheck ก่อนสร้าง trie จึงไม่เปิดให้เครื่องหมายเป็น Object ในกรอบทั่วไป ผู้เพิ่มทรัพยากรต้องใช้กลุ่มเหล่านี้ตามหน้าที่เท่านั้น
+- `src/grounding.rs::Turn::referent_edge` ใช้ตำแหน่งประธานจาก CLAUSE_HEADER และเพิ่มตำแหน่งหลังขอบกริยา คำนามและคำชี้ฝ่ายเมื่อมีหลักฐาน Transfer เก็บตำแหน่งซ้ำครั้งเดียว ตำแหน่งเสนอชื่อยังไม่ยืนยันบทบาท ตรวจรูปเต็มใน `src/interpret.rs::Turn::transfer` ตรวจ Owner หรือ Label/Quoted ทั้งสองช่องโดยใช้ snapshot เดียวกันก่อนสร้าง Candidate ไม่คูณรายชื่อทุกคนเข้าด้วยกัน ทางแบ่งคำหลายแบบยังอยู่ภายใต้งบเดิม
+- `src/anchors.rs::Role` เพิ่ม Giver, Recipient, Theme แยกจาก Quantity และ Classifier ขอบกริยาคือ Predicate เครื่องหมายกับส่วนทิศทางเป็น Argument `Turn::transfer_anchors` จัดบทบาทตามทิศทางโดยยังคง indices อ้าง RAW และการแบ่งคำเดิม
+- `src/lib.rs::Frame::Transfer` เก็บ predicate, giver, recipient, theme, quantity, classifier ใช้ scope, act และ ending จาก Candidate เดิม `Selection::valid_turn_event` ขยายการตรวจกรอบอ่านอย่างเดียวของ H.1 ตรวจ session, F/C, รอบ, RAW, ขอบ, alternatives, IdentityReading, Frame และ Anchor จากการประกอบซ้ำ ไม่มี Full Replay เพิ่มทุก Turn คง Referential Replay ของ Pending เดิม `Engine::realize` ทวนฝ่ายและสิ่งของจากขอบที่ผูกกับกรอบที่ตรวจแล้ว สื่อขอบเขตและบอกว่าไม่ยืนยันการส่งมอบหรือเปลี่ยนยอด
+
+### VERIFIED — Test-first และการตรวจความปลอดภัย
+
+สามวิธีแรกของ H.2 ใน tests/motion.rs คอมไพล์ผ่านก่อนแก้ Runtime แล้วเกิด Behavioral RED 3/3 ตรวจขอบบทบาทกับเลขจริง การละ Theme และ Scope พร้อมยอดเดิม ทวนส่วนแรกของไฟล์กับ Release rlib H.1.1 ได้ RED 3/3 เช่นเดิม บน H.2 GREEN 3/3 ข้อผิดพลาด E0382 จากการย้าย Status ใน harness วัดเวลาชั่วคราวแก้ด้วยการยืมค่าก่อนวัด ไม่นับเป็น Behavioral RED
+
+| กลุ่มทดสอบ | ผลในขอบเขตที่ตรวจ |
+|---|---|
+| ทิศทาง 4 รูป | ให้แบบมี ไป, ให้แก่, รับจาก และสลับฝ่าย ตรวจ RAW ของ Giver, Recipient, Theme, Number และ Classifier ทั้งรูป 5 และ ห้า |
+| Owner และความจำ | “ผมให้มาลีไป 5 ตัว” ได้ Partial ขอสิ่งของ “ผมให้แมวมาลีไป 5 ตัว” ได้ Understood / Describe, Speaker → Person(malee), cat, Exact(5), animal รุ่น 2 → 2 ทวนได้ 7 และ 2 ตรวจ snapshot Current/Previous พร้อมรอบ การโต้แย้งจำนวนและการหมดอายุ Pending การถาม Proof ด้วยยอดเดิมยังใช้ trace เดิม |
+| Scope | 6 รูปรายงาน อนาคต ความต้องการ ปฏิเสธ อนาคตปฏิเสธ และสมมติ แยกอีก 4 รูปไม่ระบุจำนวน ศูนย์ ถาม “หรือยัง” และ “ไหม” คงขอบ “หรือยัง” เป็น Ending ในทาง Transfer ไม่ตอบผลจริง |
+| Negative controls | ผมให้มาลีเลี้ยงแมว, ผมให้มาลีดูแมว, ผมให้แมวกินอาหาร, ผมให้มาลีไปเที่ยวสวน ได้ Partial ทั้งสี่ ไม่มี Transfer Candidate ตรวจเพิ่มหน่วยผิดและคำชี้ฝ่ายผิดทิศอีกสามรูป |
+| Resource-only | Engine::with_resources เพิ่ม นที owner river, นาก noun otter animal, มอบ transitive present_item transfer_out และ รับมอบ transitive accept_item transfer_in สลับลำดับแถว 2 × ขอบชื่อ 2 × ทิศฝ่าย 2 × กริยา 2 รวม 16 กรณีย่อย ตรวจ Past, จำนวน 3 และหน่วย |
+| การแข่งขัน | เพื่อนชื่อมาลีจะและสมชายไป ทำให้ “ถ้าพรุ่งนี้มาลีจะให้แมวสมชายไปห้าตัว” มี 4 Candidate จากขอบบุคคลทั้งสองฝ่าย Ambiguous ไม่มี chosen กำกับขอบทั้งคู่ได้ Hypothesis ตรวจชื่อที่กินคำเวลาทั้งสองตำแหน่ง ชื่อเพื่อนซ้ำทั้งแบบเปล่าและกำกับขอบ แยก session และ reset |
+| งบและการตรวจซ้ำ | ลด edges, search, memory ก่อนและใกล้จบ, expansion, grouping รวม 6 กรณี Incomplete / Retry ไม่มี chosen ใน src/lib.rs ทดสอบ mutation 11 แบบ ได้แก่ ผู้ให้ ผู้รับ สิ่งของ จำนวน ขั้ว เวลา modality หน่วย บทบาท ช่วง RAW และ IdentityReading ได้ Retry ทั้งหมด |
+
+ระหว่างพัฒนาพบว่าการใช้ “หรือยัง” เป็น Question ทั่วไปทำให้ MotionActivity เดิมเปลี่ยนผล จึงจำกัด TransferCheck ไว้ในทางที่มี Transfer และเพิ่มตัวควบคุม อีกกรณีเมื่อแนะนำคนชื่อ “กินอาหาร” ทางชื่อเคยกลบกริยาหลังคำนาม จึงขอขอบชื่อเมื่อมีหลักฐานกริยาแข่งในช่องที่ไม่มีคำชี้ฝ่าย การตรวจครั้งแรกกว้างเกินไปจน “มา” ใน “มาลี” คัดค้านชื่อและทำให้ 5 วิธีล้มเหลว แก้ให้ตรวจต่อถึง Activity หรือ Place สำหรับ Motion ที่กินเพียงต้นชื่อ ตรวจชื่อ “กินอาหาร” และ “ไปเที่ยวสวน” แบบเปล่าได้ Ambiguous กำกับขอบชัดจึงระบุบุคคลได้
+
+ผ่าน cargo build --locked --offline, cargo test --locked --offline **398/398 วิธีจาก 13 harnesses** เทียบรายชื่อผ่านครบ 386 เดิม เพิ่ม 11 วิธีใน tests/motion.rs และ 1 ใน src/lib.rs ไม่เปลี่ยนผลคาดหวังเดิม ทวน Authority 11/11, lattice 72 กรณีย่อย, matrix H.1.1 224 กรณีย่อย รวม H1-QA-01/02, G/G.1, G.2, MotionActivity, งบและการตรวจหลักฐานเดิม ผ่าน cargo fmt --check, cargo clippy --locked --offline --all-targets -- -D warnings และ cargo build --release --locked --offline ตรวจ CLI ปกติและ /debug ในเครื่อง
+
+### VERIFIED — Performance และ Artifact
+
+วัด Release rlib ทั้งสองรุ่นบนเครื่องเดียวกันด้วย Rust harness ชั่วคราว ใช้ Engine เดียวต่อ process และ session ใหม่ทุกตัวอย่าง เตรียมชื่อก่อนจับเวลา วัด Engine::turn ด้วย Instant และ black_box ตรวจ Status, chosen, รุ่นและสิทธิ์หลังวัด ตรวจฝ่ายและจำนวนของกรอบที่สำเร็จ อุ่น 100 วัด 1,000 ครั้งต่อแถว สลับสองรุ่นสามคู่ ใช้มัธยฐานของอันดับ 500/950/990 หน่วย ns ตัวนับงานเรียง scan_steps / ขอบ / steps / partial / expansion / grouping / memory_steps / IdentityReading
+
+| งาน | H.1.1 P50/P95/P99 | H.2 P50/P95/P99 | งาน H.1.1 | งาน H.2 |
+|---|---|---|---|---|
+| ผมจะไปเที่ยวสวน | 3709/4084/4167 | 3917/4209/4250 | 32/6/6/0/1/0/0/0 | 32/6/6/0/1/0/0/0 |
+| ให้แมวมาลีไปห้าตัว | 3542/3625/3709 | 4875/5041/5500 | 39/7/2/15/1/0/0/0 | 42/8/9/0/1/0/6/1 |
+| ละ Theme | 3958/4083/4417 | 1750/1834/1875 | 32/6/2/14/2/1/0/0 | 34/7/8/0/1/0/6/1 |
+| มาลีรับแมวจากผมห้าตัว | 2417/2500/2542 | 4792/5083/5208 | 39/6/3/17/0/0/0/0 | 44/8/9/0/1/0/6/1 |
+| ถามหรือยัง | 3750/3833/3917 | 5250/5375/5500 | 52/7/2/17/1/0/0/0 | 57/9/10/0/1/0/6/1 |
+| หยกให้แมวแก่ฝนสองตัว | 1292/1375/1417 | 5208/5333/5416 | 41/3/1/7/0/0/0/0 | 47/7/8/0/1/0/17/2 |
+| แข่งขันสี่ทาง | 3583/3667/3750 | 7333/7750/9000 | 73/11/6/22/0/0/0/0 | 80/14/25/0/4/6/76/8 |
+| หยกและฝนเป็นคนที่ 31 และ 32 | 1292/1375/1459 | 8833/9167/10791 | 41/3/1/7/0/0/0/0 | 47/7/8/0/1/0/227/2 |
+| ลด search เหลือ 0 เฉพาะตัวควบคุม | 666/667/709 | 1083/1125/1291 | 41/3/0/0/0/0/0/0 | 47/7/0/0/0/0/10/0 |
+
+ไม่ลดงบปกติ ตัวนับเป็นของ Turn หลัก ไม่รวม scan, referent_edge, การผูกคนและประกอบซ้ำใน Turn ชั่วคราวของ SelectedPath หรือ Referential Replay เมื่อมี Pending บุคคล เวลาที่วัดรวมการตรวจเหล่านี้เมื่อเกิดขึ้น ใช้ /usr/bin/time -l วัด Peak RSS ทั้ง process ที่ 32 ชื่อ อุ่น 1 วัด 30 process ใหม่ต่อรุ่น P50/P95 อันดับ 15/29 ได้ 2704/2736 → 2720/2736 KiB ไม่ควบคุม scheduler หรือความถี่ CPU ไม่สรุปการรั่วจาก RSS
+
+| SHA-256 | ค่า |
+|---|---|
+| H.2 manifest 25 ไฟล์ตามวิธี H.1.1 | `dcee5f7d6d2ca8c64e6b1cc70fbdd9dda937ef8cff97b6e4f8e4d63e7ddd3e2b` |
+| Release CLI | `b642de71594803134012c4b016538c1270923cae008ffe5f2fbeb6a4998a5cfa` |
+| Release rlib | `ad4f08236257422471f28e2a27d05548508b0a80dc3b4d85e1f84fa31883f7ed` |
+
+### INFERRED — Gap Register
+
+- H.1.1 หยุดที่ Partial, Ambiguous หรือ Unsupported ในงานให้และรับที่วัด ภาระที่เปลี่ยนจึงรวมความสามารถใหม่ ไม่ใช้สรุปความเร็วของงานเดียวกันทุกแถว
+- G07 PARTIALLY SUPPORTED และ G19-B DEFERRED ในภาพรวม การค้นตัวบุคคลยังจำกัดตำแหน่งและรูปชื่อ การตรวจชื่อกลบกริยาเป็นการป้องกันบางรูป อาจขอขอบเกินจำเป็นในชื่อที่ขึ้นต้นเหมือนสกรรมกริยา ยังไม่วิเคราะห์ทุกกรณีที่ชื่อขยายนามหรือคำว่าให้เป็นคำสั่ง การขออนุญาต หรือการกระทำแทน การทดสอบไม่รับรองความแม่นยำภาษาไทยทั่วไป
+- G08/G09 OPEN รองรับการอ่านให้และรับเฉพาะรูปที่ระบุ ยังไม่รองรับผู้เกี่ยวข้องหลายราย การทวน Transfer ข้ามรอบ คำถามจำนวนที่โอน การยืนยันส่งมอบจริง การอนุมานกรรมสิทธิ์ การฝากดูแลหรือการถือครองร่วม ไม่มี Count Transfer, Atomic Multi-fact Write, Environmental Location หรือ Household Semantics
+- คง Owner Findings จาก H.0 และ H.1.1 เรื่องห้าง รูป “ที่สวน” การถามจุดหมายหรือกิจกรรม “หรือยัง” นอกทาง Transfer ประโยคหลายส่วน การอธิบายข้อจำกัด Memory และ Query Construction ของบุคคลจาก session รวมทั้งข้อจำกัดการรวมข้ามเจ้าของ RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED
+
+### PROPOSED
+
+หากจะขยายภายหลัง ควรแยกหลักฐานว่าเป็นผู้รับจากการขยายนามหรือการให้บุคคลทำกิจกรรม และกำหนดหลักฐานการส่งมอบกับสิทธิ์เปลี่ยนยอดต่างหาก ต้องได้รับอนุมัติก่อนเริ่ม H.3 หรือเปลี่ยนสัญญาความจำ
+
+**RV-007-H.2 READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA**
+
+**RV-007 OPEN** กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization
+
+## RV-007-H.2.1 — การแข่งขันระหว่างชื่อผู้รับกับภาคแสดง
+
+### VERIFIED — Baseline และต้นเหตุ
+
+Final Independent QA ของ H.2 โดย Dot ให้ **NEEDS REVISION** จากทางอ่านภาคแสดงที่หายก่อน Selection ไม่มีรายงาน Blocking Defect เพิ่มเติม อีกสองประเด็นเป็น Communication Gap ตามผลที่ได้รับ ก่อนแก้รัน cargo test --locked --offline ผ่าน 398/398 วิธีจาก 13 harnesses manifest 25 ไฟล์ตรง H.2 `dcee5f7d6d2ca8c64e6b1cc70fbdd9dda937ef8cff97b6e4f8e4d63e7ddd3e2b` คงข้อจำกัด Source–Artifact Linkage ตาม H.2
+
+Release CLI และ /debug หลังแนะนำเพื่อนชื่อ “นอนพักผ่อน” พบ Label พร้อม Activity(sleep) และ Activity(rest) ใน lattice แต่ H.2 ตรวจ Activity เฉพาะขอบเดียวที่ยาวเท่าชื่อ จึงเลือก Transfer ทั้งเมื่อมีและไม่มีจำนวน ในทางกลับกันชื่อ “กินเพลง” ถูกคัดค้านจากขอบ Transitive ที่ต้นชื่อ แม้เพลงเป็นกรรมกลุ่ม audio ซึ่งไม่ตรง food ปัญหาเกิดก่อน Selection การตรวจ SelectedPath หลังเลือกยังทำหน้าที่เดิม
+
+### สัญญาและหลักฐาน
+
+- `src/interpret.rs::Search::walk` เก็บดัชนีทางเต็มที่เดินถึงแล้วซึ่งมี Transfer, Noun และจุดเริ่มภาคแสดง ใช้เฉพาะรอบค้นเต็มก่อน group_equivalent ไม่สร้างการค้นทุกทางซ้ำ ไม่เก็บเส้นทางนี้ใน session
+- `Turn::check_party_predicates` เปรียบเทียบก่อนเลือกเฉพาะผู้รับเปล่าหลังคำนาม เส้นทางต้องใช้ขอบก่อนและหลังผู้รับชุดเดียวกันทั้งหมด รวมเจ้าของบทบาท ขอบเขต จำนวน หน่วยและคำลงท้าย ขอบแรกและสุดท้ายของส่วนที่แทนชื่อต้องตรงช่วง RAW การเดิน lattice รับรองความต่อเนื่องโดยข้ามเฉพาะช่องว่าง คงการอ่านชื่อเมื่อมีเครื่องหมายกำกับหรือคำชี้ฝ่าย และตรวจชื่อซ้ำตามเดิม
+- หลักฐานคัดค้านได้แก่ลำดับ Activity ที่ครอบช่วงครบ หรือ Event ที่ผ่าน `content` เช่น Transitive กับ Object ที่ compatibility ตรงกัน หรือ Motion พร้อมส่วนเติมเต็ม รวม `motion_activity` ที่มีปลายทางด้วย เมื่อพบทางแข่งขันใช้ CompetingIntent และ context.label_force เพื่อคืน Ambiguous งดเลือก ไม่สร้าง Permission/Causative Frame ไม่สรุปว่าเกิดกิจกรรมขึ้นจริง
+- เพิ่ม `อาหาร object meal food` ใน resources/thai.txt ให้กรณี “กินอาหาร” เดิมมีหลักฐานกรรมตรงชนิดหลังยกเลิกการใช้กริยาต้นชื่ออย่างเดียว ผลข้างเคียงคือ Event ทั่วไปเดิมอ่าน “ผมกินอาหาร” ได้ด้วย ทวนผ่าน CLI แล้ว การรายงานทั่วไปนั้นใช้สิทธิ์ความจำของ Event เดิม ส่วน Transfer ยังไม่มีสิทธิ์บันทึก
+- งบ search คุมจำนวนทางที่เดินถึง คิด work.compare จากงบ grouping ต่อคู่ที่ตรวจ คืน Incomplete เมื่อหมดงบ แม้มี Transfer Candidate แล้ว ไม่ลดงบ ไม่มี Full Replay เพิ่ม
+- `src/lib.rs::Engine::realize` เมื่อ AskWhether มี TransferCheck ตอบก่อนว่ายังยืนยันการส่งมอบไม่ได้เพราะข้อมูลไม่พอ ส่วน event.unresolved_arguments และกรณีขาด Theme ที่ไม่มีจำนวนหรือคำชี้ฝ่าย เช่น “ผมให้มาลีไป” ขอประโยคเต็มอย่างเป็นกลาง กรณี “ผมให้มาลีไป 5 ตัว” ยังคงขอสิ่งของตามหลักฐานเดิม ไม่เพิ่ม Pending หรือเปลี่ยนการเก็บข้อมูล
+
+### VERIFIED — Regression และ Generalization
+
+- tests/motion.rs ชุดแรกคอมไพล์ผ่าน Behavioral RED 4/4 วิธี ครอบคลุมขอบกิจกรรมสองขอบ กริยาที่เป็นเพียงส่วนของชื่อ คำตอบส่งมอบและคำขอที่เป็นกลาง อีกหนึ่งตัวควบคุมเดิมที่ติดตัวกรองผ่านอยู่แล้ว ต่อมาเพิ่ม RED อีก 1 วิธีเมื่อไม่มีจำนวนหรือคำชี้ฝ่าย ผ่าน GREEN ทั้ง 5 วิธี ไม่มี Compile Error ในชุด RED
+- วิธีใหม่รวม 7 วิธี ครอบคลุมชื่อธรรมดา ชื่อปนกริยา กรรมผิดชนิดและส่วนเกินที่อยู่นอกช่วงภาคแสดง ตรวจชื่อเปล่า กำกับขอบ และมีคำชี้ฝ่ายใน matrix 2 ลำดับทรัพยากร × 8 ชื่อ × 3 รูป = 48 กรณีย่อย ใช้ ร้องรำ ทำครัว ชม ละคร นที นาก จากทรัพยากรทดสอบ ตรวจสมมติ เวลา modality ผู้รับและจำนวน ทวนชื่อซ้ำและการเปลี่ยนหลักฐานด้วยชุดเดิม
+- ลดงบ search, memory, edges ก่อนพบ Candidate และ grouping หลังพบ 1 Candidate รวม 4 กรณี ได้ Retry ไม่มี chosen ไม่เปลี่ยน Fact ไม่มี Focus หรือ Pending ตรวจ Release Debug กรณีหลักได้ Ambiguous รุ่น 1 → 1 เมื่อกำกับขอบหรือใช้ แก่ ได้ Understood
+- ผ่าน cargo build --locked --offline, cargo test --locked --offline **405/405 วิธีจาก 13 harnesses** เทียบรายชื่อครบ 398 เดิม ไม่เปลี่ยน Expected Results ผ่าน cargo fmt --check, cargo clippy --locked --offline --all-targets -- -D warnings และ cargo build --release --locked --offline
+
+### VERIFIED — Release Profile
+
+ใช้ harness Rust ชั่วคราววิธีเดียวกับ H.2 เตรียมชื่อใน session ใหม่ก่อนจับเวลา Engine::turn ตรวจผลหลังจับเวลา อุ่น 100 วัด 1,000 ตัวอย่างต่อแถวต่อรุ่น สลับ 3 คู่ ใช้มัธยฐาน P50/P95/P99 หน่วย ns ตัวนับเรียง scan / edges / steps / expansion / grouping / memory ของ Turn หลัก ไม่รวมงานใน Turn ชั่วคราวของ SelectedPath Replay แต่เวลารวมการตรวจที่เกิดขึ้นจริง
+
+| งาน | H.2 | H.2.1 | งาน H.2 → H.2.1 |
+|---|---|---|---|
+| มาลีห้าตัว | 4500/4667/5125 | 4500/4875/4958 | 38/7/8/1/0/6 คงเดิม |
+| นอนพักผ่อน | 4458/4750/5625 | 2417/2583/2667 | 44/6/7/1/0/9 → 44/6/7/1/1/9 |
+| กินเพลง | 1958/2042/2083 | 4541/4625/5000 | 36/6/7/0/0/9 → 36/6/7/1/1/9 |
+| กำกับขอบนอนพักผ่อน | 3500/3584/3708 | 3458/3542/4209 | 32/4/5/1/0/9 คงเดิม |
+| นอนพักผ่อนเป็นชื่อที่ 32 | 7375/7875/8916 | 3708/3917/4250 | 44/6/7/1/0/164 → 44/6/7/1/1/164 |
+| ถามหรือยัง | 4916/5042/5209 | 4667/4792/4833 | 57/9/10/1/0/6 คงเดิม |
+
+Peak RSS ที่ 32 ชื่อ วัด /usr/bin/time -l ทั้ง process อุ่น 1 วัด 30 process ต่อรุ่น P50/P95 2752/2768 → 2768/2784 KiB ซอร์ส 25 ไฟล์ SHA-256 `e932e031293e8b10e135745665381bdc253591f1e55901816ba11e733b264343` Release CLI `85ee6b884080abfc799070573bf91f4234f5916dc928cfaa1e36c56c2790f6e9` และ rlib `854a3a982fb70fe724f7f66ddc265c780e9cafdf6adb7c95435b5d94c4e32bfb`
+
+**INFERRED** กรณีเปลี่ยนระหว่าง Ambiguous กับ Understood มีงานตรวจหลังเลือกต่างกัน จึงไม่สรุปความเร็วทั่วไปจากเวลาเหล่านี้ ลำดับ Activity เป็นหลักฐานเชิงโครงสร้างที่คัดค้านได้ ยังไม่ตรวจความสมจริงทุกคู่หรือทุกภาคแสดงภาษาไทย G19-B DEFERRED ในภาพรวม G07 PARTIALLY SUPPORTED, G08/G09 OPEN คง Gap Register เดิม RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED
+
+**PROPOSED** หากต้องการแยกการอนุญาตกับคำสั่งโดยตรงต้องกำหนดหลักฐานแยกชนิดเหตุก่อนพิจารณากรอบใหม่ ยังไม่เริ่ม H.3
+
+**RV-007-H.2.1 READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA**
+
+**RV-007 OPEN** กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization
+
+## RV-007-H.2.2 — การประกอบภาคแสดงและขอบเขตร่วมกัน
+
+### Final Independent QA ของ H.2.1 และ Baseline
+
+ตามผลที่ Owner ส่งมา Dot ให้ **NEEDS REVISION** จาก P2 ใหม่ในช่องผู้รับ ผ่าน 405/405 วิธี เทียบ Baseline Integrity ระดับไบต์ 398/398 วิธี Behavioral RED/GREEN 5/5, Generalization Matrix 48 กรณี, Budget Exhaustion 4 กรณี ผ่าน Memory และ Authority Safety แก้ Communication Gap สองข้อในขอบเขตที่ตรวจ Owner ยืนยันกรณีชื่อ “นอนพักผ่อน” ผ่าน CLI แล้ว
+
+ก่อนแก้ Runtime ตรวจ SHA-256 ซอร์ส 25 ไฟล์ตามวิธี H.2.1 ได้ `e932e031293e8b10e135745665381bdc253591f1e55901816ba11e733b264343` และรัน cargo test --locked --offline ผ่าน 405/405 วิธีจาก 13 harnesses เก็บ Release CLI และ rlib ที่ hash ตรงตาราง H.2.1 ไว้เทียบในเครื่อง การตรวจ digest แยกระหว่างซอร์สและ artifact ยังไม่พิสูจน์ที่มาของ artifact ทุกชิ้นในการตรวจย้อนหลัง
+
+### VERIFIED — ต้นเหตุและสัญญา
+
+หลัง /reset และ เพื่อนผมชื่อ«อยากกินอาหาร» ตรวจ “ผมให้แมวอยากกินอาหาร” ด้วย Release CLI และ /debug พบ Label 24..60 ทับ Operator(desire) 24..36, Transitive(eat) 36..45 และ Object(meal) 45..60 ครบใน H.2.1 แต่เลือก Transfer เพียงทางเดียว
+
+1. Search::walk เดิมเก็บทางแข่งขันเมื่อขอบแรกหลัง Transfer และ Noun เป็น Activity, Motion หรือ Transitive จึงละทางที่เริ่มด้วย Operator หรือ Time ตอนนี้เก็บทางเต็มหลังตำแหน่งนั้นโดยกันขอบบุคคลและคำชี้ฝ่ายออก การตัดสินความเข้ากันได้อยู่หลังการประกอบวลี
+2. Turn::check_party_predicates เดิมส่งทั้งวลีให้ content ซึ่งรับแกนกริยาและกรรม แต่ไม่ลอก Scope ในขั้นนั้น ต่อให้เก็บทางที่ขึ้นต้นด้วย Operator ก็ยังไม่ตรงรูป Transitive + Object ตอนนี้ใช้ Clause::read_with_actor ผูกขอบคำนามเดิมเป็นประธานของทางย่อยโดยไม่มีการสร้าง Entity ใหม่ แล้วใช้ predicate_aspect, predicate_suffix และ scoped_content ร่วมกับทางหลัก
+3. การปฏิเสธต้นชื่อเดิมทำให้ context.label_force ตัดชื่อก่อนตรวจกรรม แม้ไม่ครบหรือชนิดผิด Turn::resolve_identity_for_role ให้ตรวจ Negation ในช่องผู้รับผ่านทางเต็ม คงข้อคัดค้านเจตนาอื่น เช่น “ใคร” ที่ซ้อนอยู่ใน “ใคร่” และยังยอมให้ตรวจขอบแข่งขันต่อโดยไม่ให้สิทธิ์เลือก เป้าหมายอื่นและคำตอบ Pending ใช้นโยบายเดิม
+4. ทางหลักและทางย่อยใช้กฎเวลา ขั้ว ความต้องการ ความเป็นไปได้ ระดับ คำท้าย และการตรวจ MotionActivity ร่วมกัน รวม compatibility ของ content ทางหลักยังผูก Entity และสร้าง Frame ตามบทบาทของตน ทางแข่งขันจำกัดที่ Event และ MotionActivity กับลำดับ Activity หลายขอบตาม H.2.1 ตรวจเฉพาะชื่อผู้รับเปล่าหลังคำนามที่แทนได้พอดีใน RAW โดยขอบรอบช่วงตรงกันทุกตำแหน่ง ไม่เปิด Conditional ใหม่ภายในช่องนี้ ไม่สร้างกรอบ Permission หรือ Causative
+5. ตรวจทางที่พบก่อน group_equivalent เก็บ PredicateReading ใน Turn เฉพาะพยานที่ผ่าน มีดัชนีประธาน ดัชนีขอบวลี และ Scope ย่อย ใช้งบ grouping ต่อคู่ต่อไปแม้พบพยานแรกแล้ว ถ้าหมดงบต้อง Retry หลักฐานบางส่วนใน Debug ไม่ให้สิทธิ์สรุป SelectedPath ตรวจทางที่เลือกกับ snapshot เดิม ไม่พิสูจน์ความครบถ้วนก่อนเลือก และไม่มีการเพิ่ม Full Replay
+
+```mermaid
+flowchart TD
+    A["RAW และ lattice"] --> B["Search::walk ทางเต็มภายในงบ"]
+    B --> C["Clause::read กับประธานหลัก"]
+    B --> D["เทียบช่วงชื่อและขอบรอบช่องผู้รับ"]
+    D --> E["Clause::read_with_actor กับขอบคำนาม"]
+    C --> F["predicate_aspect และ predicate_suffix"]
+    E --> F
+    F --> G["scoped_content และ compatibility"]
+    G --> H["ทางหลักประกอบ Event หรือ MotionActivity"]
+    C --> I["Transfer Candidate กับ Scope ของผู้ให้"]
+    G --> J["PredicateReading กับ Scope ย่อย"]
+    I --> K["ตรวจคู่แข่งก่อน Selection"]
+    J --> K
+    K --> L["Ambiguous หรือ Incomplete งดเลือก"]
+    K --> M["ทางเดียวตรวจ SelectedPath ก่อนตอบ"]
+```
+
+หลังแก้ Debug เก็บ Transfer ที่มี Speaker, cat และ Related(friend,1) กับ Scope ว่าง อีกทางมี subject ขอบ 2 คือแมว edges 3,5,6 และ Scope [Desire] ผล Ambiguous, chosen = None รุ่น 1 → 1 ไม่มี Pending, Focus หรือ Proof ใหม่ ทั้ง “ผมให้แมวแก่«อยากกินอาหาร»” และ “ผมให้แมว«อยากกินอาหาร»” เลือก Transfer ได้ ส่วน “ผมอยากกินอาหาร” ยังเป็น Event ของ Speaker มี Desire และกรรม meal
+
+### VERIFIED — Test-first และ regression
+
+- ก่อนแก้ tests/motion.rs ชุดแรกคอมไพล์ผ่าน เกิด Assertion Failure 3/4 วิธี ได้แก่ ชื่อที่เป็นความต้องการกินอาหาร ภาคแสดงที่มี Scope และการปฏิเสธที่กรรมไม่รองรับ ตัวควบคุมชื่อกำกับขอบกับความต้องการทางหลักผ่านตั้งแต่ต้น หลังแก้ GREEN 4/4 ไม่มี Compile Error ในชุดนี้
+- scoped_party_matrix_keeps_nested_evidence_separate กำหนด Scope ล่วงหน้า 11 รูป ตรวจทางหลัก ชื่อเปล่าในสมมติฐานที่มีเวลาและอนาคต ชื่อกำกับขอบ และการใช้ “แก่” รวม 44 กรณีย่อย ตรวจ RAW ทุกขอบที่ประกอบชื่อ Scope หลักและย่อยแยกกัน ครอบคลุมไม่มี Operator, Desire, Negate, Prospective + Negate, Possible + Prospective, Past, Can, Prefer กับระดับ และการปฏิเสธ MotionActivity ทวนทางหลายกิจกรรมเดิม
+- Resource-only ผ่าน Engine::with_resources เพิ่ม นที, นาก, ชม, ละคร, ใคร่ โดยไม่เปลี่ยนคลังปริยาย สลับแถว 2 × ลำดับแนะนำเพื่อน 2 × คู่ผู้ให้ สิ่งของและจำนวน 2 × รูปชื่อ 2 รวม 16 กรณีย่อย ระหว่างตรวจพบชื่อ “ใคร่ชมละคร” ได้ Ambiguous ถูกสถานะ แต่ไม่มี Candidate เพราะขอบ “ใคร” จึงแก้การส่งต่อหลักฐานผู้รับตามข้อ 3 และทวนผลเดิม
+- ตรวจชื่อที่มีเพียงบางส่วนของภาคแสดง 8 รูป ชื่อซ้ำ ชื่อไม่มีใน session และ reset แยก “กินอาหาร” ที่มี food ตรงกันจาก “กินเพลง” ที่พบ audio แต่ไม่ตรง food และ “กินเค้ก” ที่ยังไม่มีขอบกรรมในคลัง กรณีสองและสามไม่ให้พยานแข่งขันในกรอบนี้เมื่อชื่อปัจจุบันระบุได้คนเดียว คงอาหาร object meal food ไม่เพิ่มคำว่าเค้ก
+- ลดงบ 5 กรณี ก่อนพบ Transfer 3 กรณี หลังพบ Transfer แต่ยังไม่เปรียบเทียบ 1 กรณี และหลังพบพยานแรกจากสองทางของ “อาจจะ” 1 กรณี ทุกกรณี Incomplete / Retry ไม่มี chosen หรือการเขียน ทดสอบ mutation เพิ่ม 8 แบบใน src/lib.rs ได้แก่ RAW Span, Operator, Predicate, Polarity, Modality, Argument, Entity และขอบผู้รับ ได้ Retry ตรวจ Current/Previous, Disputed Count, การหมดอายุ Pending และการทวน Proof เดิม
+- ผ่าน cargo build --locked --offline, cargo test --locked --offline **415/415 วิธีจาก 13 harnesses** ตรวจรายชื่อเดิมครบ 405 เพิ่ม 9 วิธีใน tests/motion.rs และ 1 ใน src/lib.rs คง Expected Results เดิม รวม Authority 11/11, lattice 72, H.1.1 matrix 224, H.2 resource 16 / mutation 11 / budget 6, H.2.1 matrix 48 / budget 4 และการสื่อสารเดิม ตัวเลขกรณีย่อยไม่บวกเข้า Test Methods ผ่าน cargo fmt --check, cargo clippy --locked --offline --all-targets -- -D warnings และ cargo build --release --locked --offline ตรวจ CLI ปกติและ /debug จริง
+
+### การวัด Release H.2.1 → H.2.2
+
+ใช้ rustc -O เชื่อม rlib แต่ละรุ่น เครื่องเดียวกัน วัด Engine::turn ด้วย Instant และ black_box เตรียม session ใหม่นอกเวลา ใช้ Engine เดียวต่อ process อุ่น 100 วัด 1,000 ครั้ง ตรวจสถานะ การเลือก Fact และสิทธิ์ ตารางแสดงมัธยฐานของอันดับ 500/950/990 ในสามรอบ หน่วย ns ชุดแรกวัดรุ่นเดิมก่อน ชุดซ้ำวัดรุ่นใหม่ก่อน ลูกศรเรียงรุ่นเดิมไปใหม่เสมอ ตัวนับเรียง scan_steps/evidence.len/steps/expansion/grouping/memory_steps เวลาเข้าถึง SelectedPath Replay เมื่อเส้นทางต้องตรวจซ้ำ แต่ตัวนับของ Turn หลักไม่รวมการสแกนและประกอบซ้ำใน Turn ชั่วคราว
+
+ผลความหมายคงเดิม
+
+|งาน|P50/P95/P99 ชุดแรก|P50/P95/P99 ชุดซ้ำ|ตัวนับ|
+|---|---|---|---|
+|Transfer ปกติ|4375/5125/5792 → 9834/10250/25833|4042/4500/4584 → 4791/5834/6042|38/7/8/1/0/6 → 38/7/8/1/0/6|
+|นอนพักผ่อน|2375/2459/2583 → 2625/6208/6958|2250/2458/2500 → 2167/2833/2875|44/6/7/1/1/9 → 44/6/7/1/1/9|
+|«อยากกินอาหาร»|3292/3417/4041 → 3541/5750/5959|3250/3375/3458 → 3250/3459/3542|34/4/5/1/0/10 → 34/4/5/1/0/10|
+|อยากกินเพลง|4416/4709/4833 → 4375/4584/4750|4292/4416/4458 → 4333/4417/4500|45/7/8/1/0/10 → 45/7/8/1/1/10|
+|หยกให้แมวแก่ฝนสองตัว|5000/5250/5500 → 5000/5166/5209|4875/5000/5042 → 4958/5083/5166|47/7/8/1/0/17 → 47/7/8/1/0/17|
+|MotionActivity|3334/3666/3708 → 3375/3459/3542|3333/3417/3500 → 3292/3375/3459|32/6/6/1/0/0 → 32/6/6/1/0/0|
+|Event|3334/3667/3875 → 3333/3417/3500|3292/3417/3458 → 3209/3292/3334|31/4/5/1/0/1 → 31/4/5/1/0/1|
+
+ผลเปลี่ยน U คือ Understood และ A คือ Ambiguous
+
+|งาน|P50/P95/P99 ชุดแรก|P50/P95/P99 ชุดซ้ำ|ตัวนับ|
+|---|---|---|---|
+|อยากกินอาหาร U→A|4542/4709/4792 → 4791/5625/5833|4500/4750/4958 → 2417/2625/2667|48/7/8/1/0/10 → 48/7/8/1/1/10|
+|อยากกินอาหาร ชื่อที่ 32 U→A|7792/8375/9000 → 4041/4208/4917|7666/7750/7792 → 3917/4000/4083|48/7/8/1/0/165 → 48/7/8/1/1/165|
+|อาจจะไปเที่ยวสวน grouping=1 U→Incomplete|5625/6000/6208 → 3125/3208/3250|5542/5667/5750 → 3042/3125/3167|57/11/14/1/0/11 → 57/11/14/1/1/11|
+
+วัด Peak RSS ด้วย /usr/bin/time -l กรณี 32 ชื่อ อุ่นหนึ่งครั้งแล้วแยก 30 process ต่อรุ่น อันดับ 15/29 ได้ 2768/2800 → 2752/2768 KiB ไม่ลดงบปริยาย ใช้ grouping=1 เฉพาะการจำลองงบหมด
+
+**INFERRED** เวลา Transfer ปกติสูงขึ้นทั้งสองชุดแต่ขนาดต่างกันมาก ยังแยกผลการจัดตารางงานและความถี่เครื่องไม่ได้ ไม่สรุปความเร็วจากกรณีที่เปลี่ยนผลหรือหน่วยความจำจาก RSS เพียงชุดนี้
+
+**VERIFIED** SHA-256 ของ manifest 25 ไฟล์หลังตรวจเท่ากับ `01285ece5e735e50bd3378427e56f51118ca432ccb2f51cd3e55b1b1a33c2076` ใช้ Cargo.toml, Cargo.lock, src/*.rs, resources/*.txt, tests/*.rs และ tests/transfer.txt เรียงรายการ shasum ตามชื่อไฟล์แบบ LC_ALL=C ก่อน hash อีกครั้ง ไม่รวมเอกสาร Release CLI `7b347153dc552cf3a37d4a75909605c4f3ac5e41e84862f46bb6606cb9275668` และ rlib `a890322d0d217da1ca86992e70c3044c87adb956dc40bc97a8767f8ff47a250f` เป็นหลักฐานในเครื่อง ยังไม่พิสูจน์ Source–Artifact Linkage ครบถ้วน
+
+**PROPOSED** ให้ตรวจชุด Operator และสัญญา Causative เพิ่มแยกเมื่อได้รับอนุมัติ ผลทดสอบไม่รับรองความครบถ้วนของภาษาไทยหรือปฏิเสธการใช้เชิงเปรียบเทียบ G07 PARTIALLY SUPPORTED, G08/G09 OPEN, G19-B DEFERRED, RAW Input Anomaly ยังไม่ทราบต้นเหตุ, Whitespace NOT REPRODUCED
+
+RV-007-H.2.2 READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA
+
+RV-007 OPEN กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization
+
+## RV-007-H.3 — สภาพแวดล้อม เหตุธรรมชาติและการดูแล
+
+Owner ยืนยันรับ H.2.2 ตามขอบเขต Owner Evaluation ที่ผ่านและ Final Independent QA ของ Dot ที่ให้ READY FOR OWNER APPROVAL และอนุญาต H.3 ฐาน 25 ไฟล์ตรง SHA-256 ท้าย H.2.2
+
+### สัญญาก่อนแก้ Runtime
+
+ใช้หลักฐานงานวิจัย H.0 ข้างต้น FrameNet และ PropBank ให้แยกบทบาทตามกรอบ Spatial Role Labeling ให้แยก Location จาก Destination และ factuality ให้แยกคำถาม สมมติฐาน ขั้ว เวลา และระดับออกจากการยืนยันเหตุ สัญญาภาษาไทยนี้กำหนดจาก H11–12 และคู่เปรียบต่างสาธารณะ
+
+- คน + ร้อนมาก → State, Experiencer และ High เขียนรายงานตามกฎเดิม F 0→1 แต่ Place + คน + ร้อนมาก → EnvironmentalState, Location และบุคคลที่เกี่ยวข้องเท่านั้น ไม่ยืนยันที่อยู่หรือกรรมสิทธิ์
+- ฝน + ตก → NaturalEvent ไม่มี Actor ระบุตำแหน่งได้จากส่วนหน้า หนักขยายเหตุ ไม่/จะ อยู่ก่อนกริยา หรือยัง เป็นคำถาม ไม่มีคำตอบจากความจำ คงข้อจำกัดเดิมเรื่องคำถามพยากรณ์อนาคตไร้สถานที่
+- เลี้ยง + กรรมเข้าชนิด + จำนวนและหน่วยที่ตรงกัน → Caretaking ผู้ดูแลระบุได้จากบุคคลโดยตรง ส่วนบ้านเป็นบริบทครัวเรือนที่ยังไม่รู้ผู้ดูแล มี + กรรม ใช้ Possession เดิม
+- ทุกกรอบใหม่ต้องมีทางเต็มและ Anchor ตรวจ RAW ได้ ผ่าน Grounding ก่อนเลือกและ Replay หลังเลือก F คงเดิม ไม่เปิด Pending, Focus หรือ Proof ถ้าหลายความหมายให้ Ambiguous ถ้าค้นไม่ครบให้ Retry
+
+### VERIFIED — หลักฐานก่อนและหลัง
+
+ใช้สาขาตามที่ Owner ระบุ ไม่ยืนยัน branch หรือ HEAD และไม่ใช้ Git ตรวจ Release CLI จริงด้วย /debug ใน process ใหม่ต่อข้อความก่อนแก้ ใช้เครื่องหมายช่วงไบต์แบบ Rust เริ่มที่ศูนย์ ไม่รวมปลาย ชุดที่ไม่มีทางเต็มด้านล่างได้ Unsupported, chosen None, partials ว่าง และ F 0→0 ทั้งหมด
+
+|ข้อความ|unmatched เดิม|ผลหลังแก้จาก CLI และ Debug|
+|---|---|---|
+|ผมร้อนมาก / มาลีร้อนมาก|6..18 / 12..24|State ของ Speaker / Person(malee) ระดับ High เขียนรายงานได้|
+|บ้านผมร้อนมาก / บ้านมาลีร้อนมาก|18..30 / 24..36|EnvironmentalState, home เกี่ยวข้องกับ Speaker / Person(malee) ไม่มี Experiencer|
+|บ้านผมฝนตกหนัก|18..42|NaturalEvent, rain + fall, High ผูก home กับ Speaker ไม่มี Actor|
+|ผมเลี้ยงแมวสองตัว / บ้านผมเลี้ยงแมวสองตัว|6..24 / 18..36|Caretaking, cat, Exact(2), animal แยก Individual(Speaker) กับ Household ที่ไม่ระบุผู้ดูแล|
+|ผมมีแมวสองตัว|ไม่มีช่องว่าง ผ่านเดิม|Possession, Speaker, cat, Exact(2) และ F 0→1 เมื่อเริ่มใหม่|
+
+**INFERRED — ต้นเหตุจากซอร์สและสิ่งที่แยกพิสูจน์ได้** กรณีคนร้อนขาดคำ State แต่มีโครง Experiencer, Scope และสิทธิ์รายงานเดิมอยู่แล้ว ตำแหน่ง มาก มีขอบ มา ซ้อนแต่ไม่ได้เติม predicate ที่หายไป สำหรับบ้าน การเพิ่มคำอย่างเดียวยังขาดการสร้างความสัมพันธ์และ Location Binding เพราะเดิม Place เป็น Destination, Clause ต้องมีประธานแบบบุคคลและ referent_edge ไม่ค้นช่องคนต่อจากสถานที่โดยทั่วไป กรณีฝนยังขาดหัวปรากฏการณ์กับกริยาที่เข้าคู่ และตำแหน่งปฏิเสธหรืออนาคตระหว่างสองส่วน กรณีดูแลมีเพียงกิจกรรมคำรวม เลี้ยงสัตว์ เดิม Transitive รับ Object ตามกลุ่ม ไม่ได้ผูก Noun กับจำนวนและผู้ดูแล ส่วนการมีมีครบอยู่แล้ว การตอบปฏิเสธความเข้าใจเดิมเกิดหลังไม่พบ Candidate ไม่พบหลักฐานว่าเกิดจาก Memory เขียนผิดหรือ Response ทำกรอบที่เลือกแล้วหาย การป้องกันการเขียนและการสื่อสารข้อจำกัดจึงเป็นสัญญาของกรอบใหม่
+
+### VERIFIED — สถาปัตยกรรมและหลักฐาน
+
+```mermaid
+flowchart TD
+    A[RAW และช่วงไบต์ UTF-8] --> B[Lexicon และ lattice]
+    S[Session snapshot] --> C[ขอบชื่อจากต้น Clause และหลัง Place]
+    B --> C
+    C --> D[Search.walk ทุกทางเต็ม]
+    D --> E[Clause.header และ Clause.predicate]
+    E --> F[ตรวจ Scope ชนิดกรรมและบทบาท]
+    F --> G[ตรวจบุคคลและคู่แข่งก่อนเลือก]
+    G --> H{Selection}
+    H -->|หลายทาง| I[Ambiguous]
+    H -->|งบไม่พอ| J[Incomplete และ Retry]
+    H -->|ทางเดียว| K[SelectedPath ตรวจ RAW และประกอบซ้ำ]
+    S --> K
+    K --> L[กรอบใหม่ใช้ Change::Clear และตอบในรอบ]
+    K --> M[กรอบเดิมใช้สิทธิ์ตามกฎเดิม]
+    D -->|ไม่มีทางเต็มที่ใช้ได้| N[ตรวจ Partial และส่วนที่ยังผูกไม่ได้]
+```
+
+- ใช้แถวทรัพยากรสี่ช่องเดิม ขยายค่าความเข้ากันได้ของ State ด้วย ambient และ Place ด้วย household แยก Object/Transitive ที่มีรหัสกลุ่ม weather_ ตรงกันเป็น Phenomenon/Natural ใช้ event_degree สำหรับความหนักระดับสูง และ care_ ตามด้วยกลุ่มหน่วยของคำนามสำหรับการดูแล หน่วยใช้ตรวจความเข้ากันได้เท่านั้น ต้องมีคำนามจริง ข้อจำกัดคือกลุ่มหน่วยยังหยาบกว่าความรู้รายชนิด ไม่ได้พิสูจน์ความเหมาะสมของกิจกรรมทุกอย่างในโลกจริง
+- ใช้ Location ใน Frame ของ Turn กับ Entity ที่ตรวจแล้ว ป้ายชื่อไม่มีสิทธิ์สร้างคนเอง CareContext แยก Individual และ Household ไม่มีรหัสครัวเรือนถาวร Residence และ Possessor ยังไม่มีหลักฐาน เฉพาะความหมายการมีโดยตรงเท่านั้นที่ใช้ Roles ของจำนวน
+- แยกส่วนอ่านหัวและภาคแสดงจาก read_with_actor ให้ใช้ร่วมกัน หัวปรากฏการณ์อาศัย Evidence จริง ไม่มี Entity จำลอง ใช้ predicate_aspect และ predicate_suffix โดยไม่ลดกรอบใหม่เป็น Content เดิม scoped_content ยังคุม Event และ MotionActivity เดิม ส่วน care_arguments ตรวจกรรมร่วมกับทางภาคแสดงที่อาจทับชื่อผู้รับ ตัวอย่างชื่อ เลี้ยงแมว ใน ผมให้แมวเลี้ยงแมว ต้องคืน Ambiguous
+- Search เดิมเดินขอบชื่อทั้งต้นและหลังสถานที่ตาม CLAUSE_HEADER เก็บ Anchor ทุกบทบาทพร้อมดัชนีขอบ แยก Time, Operator, Degree และ Ending จากเนื้อหา ค้นไม่ครบงดเลือก การตรวจ SelectedPath ภายหลังใช้คำจาก snapshot เดิมและเปรียบเทียบกรอบกับบทบาทอีกครั้ง ไม่พิสูจน์ความครบของการค้นก่อนเลือก ไม่มีการเปลี่ยน schema, retention หรือ Terminal UI
+- หากอ่านได้เฉพาะส่วนต้นสถานที่กับช่องคน เก็บช่วงที่ยังไม่รู้จักและขอบที่ยังผูกไม่ได้แยกกัน ขอประโยคเต็ม ไม่ใช้ช่องคนเป็นผู้ประสบ การแบ่งคำย่อยต่างกันในส่วนท้ายที่ถามทั้งช่วงและมีส่วนต้นเดียวกันไม่เพิ่มความกำกวมของคำถาม
+
+### VERIFIED — การทดสอบและข้อจำกัด
+
+ก่อนแก้ Runtime ใช้ cargo test แบบ locked/offline ใน harness motion ตัวทดสอบ setting_public_contrasts หยุดที่ บ้านผมฝนตกหนัก และ temperature_person หยุดที่ ผมร้อนมาก ทั้งคู่ล้มที่ assertion Unsupported เทียบ Understood ไม่ใช่ compile error ส่วน setting_count_control ผ่าน ไม่ถือว่าทุกรายการในลูปได้รันถึงใน RED ระหว่างพัฒนาพบ assertion เพิ่มที่ บ้านมาลีเหนื่อยมาก ได้ Ambiguous จากขอบ มา และ มาก แก้การเปรียบเทียบ Partial ตามข้างต้น Clippy เคยปฏิเสธ clone ในการเทียบ slice ของชุดใหม่ เปลี่ยนเป็น std::slice::from_ref แล้วตรวจใหม่
+
+รอบสุดท้าย cargo build --locked --offline, cargo test --locked --offline, cargo fmt --check, cargo clippy --locked --offline --all-targets -- -D warnings และ cargo build --release --locked --offline ผ่าน ทดสอบ 428/428 วิธีใน 13 harnesses ที่มีการทดสอบ คง 415 วิธีเดิม เพิ่ม 12 ใน motion และ 1 ภายใน lib ตรวจ Authority ใน query 11/11 รวมทั้ง grounding_identity_sets_over_bounded_lattices 72 กรณี, header_matrix_preserves_scopes_and_actor_boundaries 224 กรณี และ regression H.2–H.2.2 โดยไม่แก้คำตอบเดิม
+
+- ทวน Release /debug ต่อเนื่อง 25 ข้อความ ได้ Understood 23 และ Ambiguous 2 หลังแนะนำเพื่อนชื่อ บ้านมาลี ทั้ง State เทียบ EnvironmentalState และ Individual เทียบ Household มีสอง Candidate และไม่เขียน การกำกับ «บ้านมาลี» คืน State ของบุคคล เมื่อชื่อ บ้านรุ้ง มีเพียงคำย่อย บ้าน ไม่มีคู่แข่งเต็มจึงไม่กำกวม ชื่อ ฝน ใช้เป็น Associate ได้แม้มีขอบปรากฏการณ์ และชื่อซ้ำ มาลี ยังไม่แยกด้วยเครื่องหมาย
+- ชุดทดสอบเพิ่มเฉพาะทรัพยากร เรือน อบอ้าว ฟูมฟัก ลูกเห็บ โปรย สลับชื่อ แก้ว/นิล สองลำดับ ระดับสูง/ต่ำ จำนวน 2/7 ตรวจ Entity ตามลำดับที่แนะนำและ Frame ตาม fixture ปฏิเสธคู่ปรากฏการณ์ผิดกลุ่ม กรรมผิด หน่วยผิด สวนที่ไม่ได้ระบุเป็นครัวเรือน และบุคคลที่นำหน้าฝนโดยไม่มี Place
+- ตรวจอดีต วันนี้ อนาคต จะ อาจจะ ไม่ ไม่ได้ ไม่ค่อย สมมติฐาน คำถามยืนยันและ หรือยัง ตรวจ Scope และ Act แยกกัน ตรวจงบก่อนและหลังพบ Candidate ทั้ง search, grouping และการจำกัดขอบหรือความจำ ทดสอบแก้หลักฐานภายใน 17 กรณีรวม Location, associate, predicate, phenomenon, CareContext, theme, จำนวน, Actor, Experiencer, Role, Scope และช่วง RAW ต้อง Retry
+- สถานที่ของกานต์ไม่เปลี่ยนรายงานส่วนตัว ทั้งก่อนและหลัง กานต์ร้อนมาก การ reset และ session ใหม่ไม่ยืมชื่อ ทวน Current/Previous ใน read และตรวจข้อโต้แย้ง การหมดสิทธิ์ Pending กับ trace ของ Proof ที่เผยแพร่เดิม Release CLI ยืนยันยอด 7 และ 2 หลังบ้านทั้งสองเลี้ยงแมว 3 และ 5 ตัวตามลำดับ
+
+### VERIFIED — Release H.2.2 → H.3
+
+ใช้ rustc -O เชื่อม rlib ในเครื่องทั้งสองรุ่น วัด Engine::turn ด้วย Instant และ black_box ตั้ง session ใหม่นอกเวลา อุ่น 100 แล้ววัด 1,000 ต่อกรณี ใช้มัธยฐานของอันดับ 500/950/990 จากสามรอบต่อชุด หน่วย ns ชุดแรกเริ่มจากรุ่นเดิม ชุดกลับลำดับเริ่มจากรุ่นใหม่ ลูกศรชี้จาก H.2.2 ไป H.3 เสมอ กรณีชื่อกิจกรรมแนะนำเพื่อนชื่อนั้นแล้วต่อท้าย ผมให้แมว สามรายการท้ายของกลุ่มผลคงเดิมวัดใน process ชุดเสริม ใช้ grouping=1 เฉพาะจำลองงบหมด
+
+ตัวนับเรียง scan_steps/evidence.len/steps/expansion/grouping/memory_steps แสดงชุดเดียวเมื่อตรงกัน เวลารวม SelectedPath Replay เมื่อใช้ แต่ตัวนับไม่รวมงานของ Turn ชั่วคราว จึงใช้ยืนยันต้นทุนทั้งหมดไม่ได้ ตรวจ status การเลือก ผลต่างรุ่น สิทธิ์ Pending, Focus และ reasoning ระหว่างวัด ไม่ได้นับเวลาเตรียมชื่อใน session
+
+ผลคงเดิม Understood ยกเว้น A คือ Ambiguous และ I คือ Incomplete
+
+|งาน|P50/P95/P99 ชุดแรก|P50/P95/P99 กลับลำดับ|ตัวนับ|
+|---|---|---|---|
+|ผมให้แมวมาลีห้าตัว|4625/5084/5709 → 4875/5667/10125|4667/5209/5916 → 4666/5292/5833|38/7/8/1/0/6|
+|อยากกินอาหาร (A)|2625/2792/3334 → 2834/3000/3666|2625/2792/3458 → 2667/2833/3375|48/7/8/1/1/10|
+|«อยากกินอาหาร»|3333/3583/5250 → 3458/3709/4459|3417/3750/4708 → 3500/3667/4709|34/4/5/1/0/10|
+|ผมจะไปเที่ยวสวน|3417/3542/4291 → 3583/3708/7709|3541/3666/4417 → 3583/3792/4666|32/6/6/1/0/0|
+|ผมอยากกินอาหาร|3334/3542/4250 → 3375/3500/4500|3375/3541/4208 → 3416/3542/4583|31/4/5/1/0/1|
+|ผมเหนื่อยมาก|2791/2916/3500 → 2750/2875/3458|2792/2958/3500 → 2833/2959/3291|28/4/5/1/0/1|
+|อยากกินอาหาร คนที่ 32 (A)|4167/4833/7000 → 4166/5000/7583|4166/4917/8542 → 4167/4750/6542|48/7/8/1/1/165|
+|นอนพักผ่อน (A)|2209/2334/2792 → 2208/2292/2750|2167/2333/2833 → 2250/2375/2875|44/6/7/1/1/9|
+|อยากกินเพลง|5958/6500/6791 → 4916/5125/5458|4708/5000/5417 → 4875/5208/5708|45/7/8/1/1/10|
+|หยกให้แมวแก่ฝนสองตัว|5542/5875/5959 → 5917/6125/7500|5083/5250/6208 → 6042/6167/7084|47/7/8/1/0/17 → 48/8/11/1/0/19|
+|อาจจะไปเที่ยวสวน grouping=1 (I)|3292/3417/4041 → 3416/3583/4334|3167/3250/3375 → 3250/3375/4042|57/11/14/1/1/11|
+
+ผลเปลี่ยน Unsupported → Understood ไม่เทียบเป็นความเร็วของงานความหมายเดียวกัน
+
+|งาน|P50/P95/P99 ชุดแรก|P50/P95/P99 กลับลำดับ|ตัวนับ|
+|---|---|---|---|
+|บ้านมาลีร้อนมาก|3458/3875/4750 → 3875/4083/4958|3459/4000/5375 → 3833/4041/4459|30/5/4/0/0/0 → 31/6/7/1/0/6|
+|บ้านผมฝนตกหนัก|834/875/1041 → 3583/3709/4417|792/875/916 → 3542/3667/4500|28/2/3/0/0/0 → 30/5/6/1/0/0|
+|บ้านผมเลี้ยงแมวสองตัว|1375/1417/1708 → 4000/4375/5125|1334/1458/1708 → 4000/4125/6541|46/5/3/0/0/0 → 47/6/7/1/0/0|
+
+Peak RSS ของ process ที่เตรียม 32 ชื่อแล้วอ่านคำแข่งขันครั้งเดียว ใช้ /usr/bin/time -l อุ่นหนึ่ง process แล้ววัดสลับกันรุ่นละ 30 process อันดับ 15/29 เท่ากับ 2784/2800 → 2848/2864 KiB ตัวเลขรวมการเตรียม session และตัวโปรแกรม
+
+**INFERRED** Transfer ปกติ P50 ชุดแรกเพิ่ม 250 ns ประมาณ 5.4% ชุดกลับลำดับต่าง −1 ns ตัวนับคงเดิม P99 ชุดแรกเพิ่มชัดแต่ไม่ซ้ำในชุดกลับลำดับ ยังแยกสาเหตุด้านการจัดตารางงานและต้นทุน Replay ไม่ได้ กรณีชื่อ ฝน พบขอบ Phenomenon ใหม่ร่วมกับชื่อเดิม จำนวนขอบ 7→8 และ steps 8→11 เวลาสูงขึ้นทั้งสองชุด ไม่ตัดทางอ่านหรือปรับงบเพื่อเร่งความเร็ว ผล RSS จากงานเดียวไม่บอกอัตราการใช้หน่วยความจำในบทสนทนาทั่วไป
+
+### Gap Register และขอบเขตตรวจรับ
+
+- **VERIFIED** G07 PARTIALLY SUPPORTED, G08/G09 OPEN มีหลักฐานรองรับบางส่วนของ H11–12 การบอกสภาวะบุคคลยังใช้รายงานเดิม การอ่านเหตุธรรมชาติ สภาพสถานที่ และการดูแลใช้ใน Turn เท่านั้น G19-B DEFERRED ในภาพรวม RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED
+- **VERIFIED** คงข้อกำหนด regression ว่า พรุ่งนี้ฝนตกไหม เป็น Unsupported จึงยังไม่รองรับคำถามอนาคตไร้สถานที่ คำถาม บ้านผมฝนตกหรือยัง เข้าใจแต่ไม่มีข้อมูลยืนยัน ผมเลี้ยงสัตว์ มีทั้ง Activity คำรวมเดิมและ Caretaking แยกคำ ต่างกันด้านสิทธิ์เขียน จึงได้ Ambiguous และไม่เขียน ต่างจาก ผมเลี้ยงแมวสองตัว ที่มีทางดูแลชัดเจน
+- **PROPOSED** ให้ตรวจแยกเรื่องสถานที่โดยไม่มีบุคคล ตำแหน่งท้ายกิจกรรม ที่บ้าน การอ้าง ที่นั่น ข้ามรอบ การระบุสมาชิกบ้าน ที่พักจริง กรรมสิทธิ์ และข้อจำกัดชนิดกรรมที่ละเอียดกว่ากลุ่มหน่วยในอนาคต ยังไม่รับรองโครงสร้างเหล่านี้หรือประโยคหลายส่วน ไม่เพิ่มการเก็บสถานที่หรือเหตุการณ์ ไม่เริ่ม Foundation Consolidation
+- ตรวจ Public Development ในเครื่องเท่านั้น ไม่ตรวจชุดปิดหรือส่วนตัว ยังไม่มีผล Architecture Review, Owner Evaluation หรือ Independent QA ของ H.3 ไม่อ้าง Remote CI หรือ Merge
+
+**VERIFIED** Manifest หลังแก้ 25 ไฟล์ตามวิธี H.1.1 ไม่รวมเอกสาร SHA-256 `721a288eb54a8e466d4d10ece0d65769a24bc5e38400492dbcfeefaeccec24c4` Release CLI `eb5f1be2adf09729a3d5a7ebf34ef7f6d83c60f05ca37dc4f4bcd04e655e9644` และ rlib `28be19b93f4445652fa08717a981108b37e936dcadcbec6becac703c4b7db0b6` ก่อนแก้ทั้งสอง artifact ตรงค่าท้าย H.2.2 เป็นหลักฐานเนื้อหาในเครื่อง ไม่พิสูจน์ Full Source–Artifact Linkage
+
+RV-007-H.3 READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA
+
+RV-007 OPEN กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization
+
+## RV-007-H.3.1 — ตรวจความหมายร่วมและสิทธิ์บันทึกก่อนแก้
+
+### VERIFIED — H3-QA-01 P2 Representation Gap
+
+Final Independent QA ของ Dot ให้ H.3 **NEEDS REVISION** และ Owner ทำซ้ำได้ ตามรายงานที่ได้รับ H.3.1 รอ Owner อนุมัติการแก้สัญญา ยังไม่ได้แก้ Runtime, Schema หรือ assertion เดิม ไม่ใช้ Git สาขาตามข้อมูล Owner เท่านั้น
+
+Manifest 25 ไฟล์ก่อนตรวจตรง H.3 `721a288eb54a8e466d4d10ece0d65769a24bc5e38400492dbcfeefaeccec24c4` เก็บ Release CLI และ rlib ของ H.3 เทียบกับสำเนา H.2.2 จากรอบก่อน ทั้งสี่ hash ตรงตารางแต่ละรุ่น H.2.2 มี manifest เดิม `01285ece5e735e50bd3378427e56f51118ca432ccb2f51cd3e55b1b1a33c2076` ตามประวัติ ไม่ได้สร้างซอร์สเก่าซ้ำหรือพิสูจน์การเชื่อมโยง artifact ทั้งกระบวนการ
+
+ตรวจ Release CLI เปิด /debug แยก process ใหม่ต่อข้อความ F คือ Fact Revision
+
+|ข้อความ|H.2.2|H.3|
+|---|---|---|
+|ผมเลี้ยงสัตว์|Understood / Describe F 0→1|Ambiguous / Clarify F 0→0|
+|ผมไม่เลี้ยงสัตว์|Understood / Describe F 0→1|Ambiguous / Clarify F 0→0|
+|ผมเลี้ยงสัตว์ไหม|Understood / Unknown F 0→0|Ambiguous / Clarify F 0→0|
+|ผมชอบเลี้ยงสัตว์|Preference F 0→1|Preference F 0→1|
+
+- H.3 มีสองทางเต็ม Event ของ Speaker กับ Caretaking ของ Individual(Speaker) มี Theme animal, Quantity Unspecified, classifier None ขั้วกับเจตนาตรงกันรายข้อความ ไม่มีข้อคัดค้านเรื่องชื่อ แต่คำตอบชี้ให้ใส่ชื่อใน « » เพราะ realize ใช้เพียง Plan::Clarify และพบกรอบ setting
+- src/interpret.rs ส่วน group_equivalent ตรวจ slot, frame, act, ending, scope, reference, focus_turn, fact_turn และ rules แบบเท่ากัน เก็บดัชนีขอบทางเลือกเมื่อเท่ากันเท่านั้น เมื่อเหลือสองกลุ่ม resolve ให้ Ambiguous ก่อนถึงแผนเขียน src/memory.rs ใช้ Event สร้าง Key::Semantic และ Datum::Polarity ได้ตาม Scope ส่วน Caretaking ไม่มี semantic_key และเป็นกรอบเฉพาะ Turn
+- SelectedPath::capture ต้องมี Candidate เดียวและดัชนีตรง Selection การตรวจทางเดี่ยวเก็บ words จากขอบหลัก การเก็บ alternatives เป็นดัชนีอย่างเดียวจึงยังไม่พิสูจน์ความสัมพันธ์ข้ามกรอบหรือความถูกต้องของหลักฐานรอง
+- resources/thai.txt มี Activity ที่มีรหัสอิสระและ Care ที่ระบุกลุ่มหน่วยของกรรม ช่องที่สี่ของ Activity รับเฉพาะเครื่องหมายขีดตาม src/lexicon.rs ส่วน knowledge.txt มีความสัมพันธ์ระหว่างคำนามและคุณสมบัติ ไม่มีการประกาศว่า Activity แยกเป็น Predicate และ Theme ใด ขอบข้อความตรงกันเพียงอย่างเดียวยังไม่ระบุความหมาย
+- หลักฐานเดิม tests/motion.rs SHA-256 `9a9ec14cbbf099bc90554b7b445ec64e4f5ed121c97102a808a5ea71b2db0650` วิธี setting_force_is_independent_of_count_and_polarity บรรทัด 1946–1957 ใช้ read ซึ่งยืนยันว่า memory และ F คงเดิม แล้วตรวจ Status::Ambiguous, chosen.is_none() และพบทั้ง Event และ Caretaking ใน candidates เหตุผลเดิมตาม Gap Register H.3 คือสิทธิ์เขียนต่างกันจึงกันการเขียนทั้งคู่ เก็บ assertion ทั้งหมดไว้ระหว่างรออนุมัติ
+- Baseline build, test locked/offline 428/428 ใน 13 harnesses, fmt --check, Clippy ทุก target แบบ -D warnings และ Release build ผ่าน ไม่มีการเปลี่ยน 428 วิธี เพิ่มใน repository 0 อนุมัติให้แก้แล้ว 0
+
+### VERIFIED — Behavioral RED แยกจาก baseline
+
+ใช้ rustc --edition 2024 --test -O เชื่อม Release rlib ทีละรุ่นกับชุดทดสอบชั่วคราวนอก repository เดียวกัน SHA-256 `76f7103ca76465743f02cfd415c0bf3d4f2be2649c329af196f28453786c4aa0` ทั้งสองรุ่นคอมไพล์ผ่าน H.2.2 ผ่าน 5/5 ส่วน H.3 มี assertion failure 4 และ positive control ผ่าน 1
+
+- compound_assert, compound_negate และ compound_question คาด Understood ใน session ใหม่ หยุดที่ Ambiguous ทั้งสามกรณี สัญญาตรวจ Event, Act, Scope, Plan, Fact และ Context Revision, ไม่มีการขอชื่อหรือสิทธิ์แก้จำนวน รวมทั้งกุญแจรายงาน แหล่งและขั้วเมื่อเขียน
+- compound_history รายงานบวกแล้วปฏิเสธใน session เดียว H.2.2 มีรายงานกิจกรรมกุญแจเดียว Previous บวกจากรอบ 1 Current ลบจากรอบ 2 ทั้งคู่ UserReported ส่วน H.3 หยุดที่ F 0 เทียบ 2
+- preference_control ตรวจผมชอบเลี้ยงสัตว์ ผ่านทั้งสองรุ่น แยกจาก Event
+- H.3 อ่านผมเลี้ยงแมว ผมเลี้ยงแมวสองตัว ผมเลี้ยงหมา ผมไม่เลี้ยงแมว บ้านผมเลี้ยงสัตว์ และบ้านผมเลี้ยงแมวสองตัวเป็น Understood / Describe F คงเดิม ลำดับทวนยอดตามโจทย์ได้ 7 และ 2 ทั้งสองรุ่น การแข่งขันชื่อ บ้านมาลี กับสถานที่และชื่อ อยากกินอาหาร กับภาคแสดงยัง Ambiguous เมื่อใช้รูปกำกับขอบที่กำหนดได้ Understood
+
+### INFERRED — จุดที่ต้องแก้
+
+ความต่างของรูปแทนและสิทธิ์เขียนยังไม่เพียงพอให้สรุปว่ามีสองเจตนา การเลิกเทียบ rules เพียงอย่างเดียวก็ยังเหลือ frame ต่างกัน การอาศัยรูปคำซ้อนหรือกลุ่มลักษณนามแทนความสัมพันธ์จะเสี่ยงรวมคำพ้องผิดความหมาย
+
+### PROPOSED — รอ Owner ตัดสินสองข้อก่อนพัฒนา
+
+1. แก้เฉพาะส่วนท้ายของ setting_force_is_independent_of_count_and_polarity รวมการใช้ read ที่บังคับไม่เขียนในกรณีนี้ คงลูปเดิมทุกกรณี ตรวจ Understood, Describe, F 0→1, Event เดิมที่ผ่านการตรวจจริงและหลักฐาน Caretaking ครบทั้งสองทางโดยไม่บังคับให้เป็นสอง Candidate หลังจัดกลุ่ม ไม่ให้เขียน Count หรือขอชื่อ เพิ่มการตรวจปฏิเสธ คำถาม และประวัติแยกวิธี
+2. ขยายไวยากรณ์ช่องที่สี่ของ activity ในทรัพยากรสี่ช่องเดิม ให้ประกาศการแยกความหมายโดยตรงแบบ `care:<predicate_id>:<theme_id>` คง `-` เมื่อไม่มีคำประกาศ ตรวจการอ้างรหัสและความเข้ากันได้หลังโหลดครบ ห้ามอนุมานทอดต่อ ไม่ใช้ตารางเฉพาะคู่หรือใช้รูปสะกดตัดสินเอง
+
+ขอบเขตขั้นต่ำเป็น Equivalent เฉพาะการประกาศตรงที่มีหลักฐานทั้งสองทางครอบช่วงเดียวกัน บุคคลเดียวกัน บทบาทตรงกัน ไม่มีจำนวนหรือหน่วยเพิ่ม เวลา ขั้ว ระดับ modality เจตนาและบริบทตรงกัน Refinement ที่มีรายละเอียดเพิ่ม Compatible Overlap ที่ร่วมเพียงบางส่วน Conflicting และ Undetermined ยังไม่ให้สิทธิ์รวม เก็บหลักฐานละเอียดใน Turn การเลือกแหล่งเขียนต้องมาจากทางที่รองรับ Change นั้นด้วยตนเอง และตรวจซ้ำก่อน commit แม้ทางอื่นจะมีความหมายร่วมกัน คำถามไม่เขียน หากเกินงบให้ Incomplete/Retry
+
+```mermaid
+flowchart TD
+    A[ทางเต็มจาก lattice] --> B[ตรวจบทบาท Scope และเจตนา]
+    R[คำประกาศในทรัพยากรที่ผ่านการตรวจ] --> C[เทียบหลักฐานภายในงบ]
+    B --> C
+    C --> D[เก็บทางอ่านและรายละเอียดใน Turn]
+    D --> E[ตรวจคู่แข่งก่อน Selection]
+    E --> F[ตรวจสิทธิ์จากทางต้นฉบับ]
+    F --> G[SelectedPath และตรวจ Change กับ snapshot]
+    G --> H[บันทึกได้เฉพาะรายงานเดิมที่มีสิทธิ์]
+```
+
+ยังไม่มี GREEN หลังแก้ การทดสอบ mutation และการวัดประสิทธิภาพรุ่นแก้ รักษา G07 PARTIALLY SUPPORTED, G08/G09 OPEN, G19-B DEFERRED โดยรวม RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED เก็บช่องว่าง ผมรู้สึกอย่างไร กานต์รู้สึกอย่างไร พรุ่งนี้ฝนตกไหม ผมอยากเลี้ยงแมว (ตรวจได้ Partial) ความเป็นธรรมชาติของคำตอบ และการเข้าถึง Proof ตามบริบทและอายุไว้พิจารณาภายหลัง ยังไม่เริ่ม Foundation Consolidation
+
+RV-007 OPEN กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization
+
+### VERIFIED — RV-007-H.3.1 หลัง Owner อนุมัติ Contract Correction
+
+Owner อนุมัติ A เฉพาะส่วนท้ายของ `setting_force_is_independent_of_count_and_polarity` ที่ขัดกับ H.2.2 และ B เฉพาะช่องความสัมพันธ์ Activity ตามข้อกำกับสิบข้อ การอนุมัตินี้ครอบคลุมการพัฒนาและตรวจสอบ ยังไม่ใช่การตรวจรับ H.3 หรือ H.3.1 ประวัติผลเดิมและข้อเสนอก่อนอนุมัติอยู่ด้านบน
+
+**การแก้สัญญาทดสอบ** เดิมใช้ read บังคับ F คงเดิม แล้วคาด Ambiguous, chosen ว่าง และ Candidate สองกรอบ ระบบจึงผ่านการทดสอบทั้งที่เสียความสามารถบันทึกกิจกรรม ตามผล Dot และ Owner ความต่างของสิทธิ์เขียนเพียงอย่างเดียวไม่บ่งชี้ว่าผู้ใช้กำกวม หลังอนุมัติเปลี่ยนเฉพาะกรณีนั้นมาใช้ Engine::turn ตรง คาด Understood, Describe, F 0→1, Event และการเก็บ Caretaking ที่มี Individual(Speaker), raise, animal, Unspecified ไม่มีหน่วย พร้อมขอบโยงกลับคำรวม ตรวจว่ากุญแจที่เขียนเป็นกิจกรรมเท่านั้น คง helper read และลูปเดิมทั้งหมด
+
+**RED → GREEN** ก่อนแก้ Runtime ทวนชุดชั่วคราวเดิมกับ H.3 พบ 4 assertion failures และ positive control ผ่าน 1 นำเข้า tests/motion.rs ในโมดูล representation แล้วได้ผลเดียวกัน วิธีที่ได้รับอนุมัติแก้ได้ (Ambiguous, Clarify) เทียบ (Understood, Describe) เป็น RED เพิ่มในส่วนที่แก้ ไม่มี compile error หลังแก้ผ่านทั้งหมด รวมทวนชุดชั่วคราวเดิมเชื่อม Release rlib ใหม่ 5/5
+
+### สัญญาความหมายและสิทธิ์ที่ใช้งานจริง
+
+- ใน resources/thai.txt รูป `<surface> activity <activity_id> care:<predicate_id>:<theme_id>` ระบุการแยกความหมายของรูปคำนั้น `-` ไม่ประกาศความสัมพันธ์ ตรวจหลังจำแนกคำครบทุกแถวแล้ว ทั้งรูปแบบรหัส ชนิด Care และ Noun กลุ่มกรรมที่รองรับ และคำประกาศขัดกันของรหัสกิจกรรมเดียวกัน รูปคำที่ไม่มีคำประกาศไม่ยืมจากคำพ้อง เลขรหัสไม่ได้ให้สิทธิ์เขียนเอง
+- ก่อน group_equivalent รวมทางที่มีโครงสร้างตรงกัน เปรียบเทียบ Candidate ต้นฉบับด้วย work.compare ตรวจ Event ไม่มี argument กับ Caretaking แบบ Individual ที่ไม่ระบุจำนวนและไม่มีหน่วย ตรวจ Entity เดียวกัน บท Actor และ Caretaker ใช้ขอบเดียวกัน Predicate และ Theme ตรงคำประกาศและต่อกันครอบช่วง Activity พอดี ขอบอื่นต้องตรงกัน ตรวจ Scope, Act, Ending, Slot, Reference และรอบอ้างอิงก่อนจัดกลุ่ม
+- เก็บทางคำรวมเดิมที่ประกอบได้เองครบถ้วน พร้อมบันทึก Turn.decompositions ที่มี compound_edges และ Candidate ทางแยกคำพร้อม Anchor และ Decision::Supporting ไม่มีการสังเคราะห์ Change จากสองทาง หากหลายคำรวมอ้างทางแยกคำเดียวกันจะไม่ใช้ทางนั้นเชื่อมคำรวมเข้าด้วยกัน เมื่อมีกรอบอื่นแข่งขันยังต้องผ่าน Selection ปกติ หากงบหมดไม่เผยแพร่กลุ่มที่ตรวจได้เพียงบางส่วน
+- ตัวอย่าง Equivalent ที่รองรับคือคำรวมที่ประกาศตรงตามเงื่อนไขนี้เท่านั้น ถ้าเพิ่มจำนวนหรือหน่วย ข้อมูลที่ละเอียดขึ้นต้องคงอยู่ใน Caretaking โดยไม่มีสิทธิ์จาก Event การร่วมเพียงชนิดกิจกรรม กลุ่มหน่วย หรือช่วงคำ ไม่พอให้รวม Compatible Overlap, Conflicting หรือ Undetermined ไม่ได้สิทธิ์รวม ไม่มีการเพิ่มระบบจำแนกความสัมพันธ์ทั้งห้าระดับทั่วไป
+- เมื่อใช้ความสัมพันธ์ข้ามกรอบ Selection เก็บ Engine พร้อมงบเดิม หลักฐานทุกขอบและทางสนับสนุน ตรวจความตรงกันตอนสร้าง SelectedPath และก่อนส่งคำตอบ การตรวจ proposal ใน Session::validate ทวน Engine::analyze กับ RAW บน snapshot เดิมโดยไม่เรียก commit ตรวจ Candidate, ขอบ, ความสัมพันธ์และหลักฐานตัวบุคคล ถ้ามีคำถามบุคคลค้างให้ทวนข้อกำกับเดิมในรอบ Replay เดียวกัน ทาง Change::Clear ที่ไม่พก Candidate ตรวจซ้ำก่อนตอบ กรอบ Event เดิมใช้กฎ semantic_key, writes และการบันทึกเดิม Caretaking ไม่ได้สิทธิ์เขียนและยังไม่สร้าง Possession
+- การแจ้งความกำกวมของกรอบสถานที่และการดูแลจะแนะนำเครื่องหมายกำกับชื่อเมื่อทางอ่านมีขอบชื่อเปล่าต่างกัน การมีขอบชื่อเดียวกันทุกทางไม่เพียงพอให้ขอชื่อซ้ำ
+
+```mermaid
+flowchart TD
+    R[ตรวจคำประกาศหลังโหลดทุกแถว] --> L[Lexicon และทางอ่านเต็ม]
+    L --> C[เทียบคำรวมและทางแยกคำตามงบ]
+    C -->|งบหมด| I[Incomplete และ Retry]
+    C -->|มีคู่ตรงเพียงทางเดียว| D[เก็บ Decomposition และทางต้นฉบับ]
+    C -->|ไม่พอหรือขัดกัน| K[คง Candidate แยก]
+    D --> S[จัดกลุ่มเดิมและตรวจคู่แข่ง]
+    K --> S
+    S -->|เหลือหลายความหมาย| A[Ambiguous]
+    S -->|เลือกได้| P[วางแผนตามสิทธิ์ของ Candidate ที่เลือก]
+    P --> V[SelectedPath และ Replay บน snapshot เดิม]
+    V -->|รายงานผ่าน Validation| M[Event เดิมพร้อมแหล่งและรอบ]
+    V -->|ไม่มีสิทธิ์รายงาน| N[ไม่เขียน Fact]
+```
+
+### VERIFIED — การถ่ายโอนและการถดถอย
+
+- เพิ่มแถวสมมติ อุ้ม, กระต่าย และ อุ้มกระต่าย ผ่าน Engine::with_resources ทั้งลำดับปกติและย้อนกลับ ตรวจผู้พูด มาลี อดีต ปฏิเสธ คำถาม สมมติฐาน และความเป็นไปได้ โดยไม่แก้ Rust ตามรหัสสมมติ กรณี อาจจะ ในชุดใหม่เคยคาดทางสนับสนุนหนึ่งทางแล้วล้ม เพราะมีทั้ง อาจ + จะ และ อาจจะ จึงกำหนดให้ตรวจสองคู่พร้อมขอบของแต่ละทางอย่างเจาะจง กรณีอื่นยังตรวจหนึ่งคู่
+- ตรวจคำประกาศผิดชนิด ผิดกลุ่ม รหัสไม่พบหรือผิดรูป คำประกาศขัดกัน ไม่มีคำประกาศ กริยาหรือกรรมต่างกัน คำนามพ้อง และสองกิจกรรมอ้างทางแยกคำเดียวกัน ทวนการสลับ Candidate และการหมดงบระหว่างค้น ขยาย และเปรียบเทียบทั้งก่อนและหลังพบทางอ่าน
+- ชุดภายในตรวจคู่ที่เข้ากันไม่ได้ 13 แบบก่อนเลือก ทดสอบเปลี่ยนหลักฐานหรือทางเลือกหลังวางแผน 13 แบบ และแก้ข้อเสนอหรือ snapshot ก่อนยอมรับ 8 แบบ ครอบคลุมบทบาท Entity, Theme, Quantity, Scope, Act, RAW, ความสัมพันธ์ สิทธิ์เขียนและงบ Replay
+- Release CLI เปิด /debug แยก process ต่อข้อความได้ ผมเลี้ยงสัตว์ และ ผมไม่เลี้ยงสัตว์ เป็น Understood / Describe F 0→1 ส่วน ผมเลี้ยงสัตว์ไหม เป็น Understood / Unknown F 0→0 ไม่มีคำขอกำกับชื่อ ทั้งสามมี resolve.decomposition ตรงผล H.2.2 ตรวจประวัติรายงานกิจกรรมเดิม Previous บวก Current ลบ คนละรอบและแหล่ง UserReported
+- ผมชอบเลี้ยงสัตว์ เป็น Preference ตามเดิม ผมเลี้ยงแมว ผมเลี้ยงแมวสองตัว ผมเลี้ยงหมา ผมไม่เลี้ยงแมว บ้านผมเลี้ยงสัตว์ บ้านผมเลี้ยงแมวสองตัว ได้ Understood / Describe F คงเดิม ลำดับทวนยอดจริงได้ 7 และ 2 หลังเพิ่มรายงานกิจกรรม F 2→3 ทดสอบเปรียบเทียบ Current/Previous รายกุญแจของจำนวน ตรวจยอดโต้แย้ง การล้าง Pending, reset, session ใหม่ และการทวน trace ของ Proof ที่เผยแพร่
+- ตรวจ CLI และ Debug ชื่อ บ้านมาลี แข่งกับสถานที่ และ อยากกินอาหาร แข่งกับภาคแสดงในช่องผู้รับ ทั้งสองยัง Ambiguous ไม่มีการเขียน รูป «บ้านมาลี»ร้อนมาก และ ผมให้แมวแก่«อยากกินอาหาร» ได้ Understood ตามสิทธิ์เดิม
+- cargo build --locked --offline, cargo test --locked --offline, cargo fmt --check, cargo clippy --locked --offline --all-targets -- -D warnings และ cargo build --release --locked --offline ผ่าน รวม **444/444** จาก 13 harnesses ที่มีการทดสอบ เดิม 427 วิธีคงเดิม แก้สัญญา 1 วิธีตาม A เพิ่ม 16 วิธี (motion 12 และภายใน interpret 4) รวม Authority 11/11, Lattice 72/72, H.1.1 Matrix 224/224 และ regression H.2–H.3
+
+### VERIFIED — Release H.3 → H.3.1
+
+วัด Engine::turn ด้วย rustc -O เชื่อม rlib สองรุ่นในเครื่อง ใช้ Instant กับ black_box ตั้ง session นอกเวลา อุ่น 100 วัด 1,000 ต่อกรณี ใช้มัธยฐานของอันดับ 500/950/990 จากสามรอบต่อชุด หน่วย ns สลับลำดับรันระหว่างชุด ลูกศรจาก H.3 ไป H.3.1 เสมอ ตรวจ Status, chosen, ผลต่าง F, Pending, Focus และ reasoning ระหว่างวัด กรณีชื่อกิจกรรมใช้ชื่อเพื่อนต่อท้าย ผมให้แมว ใช้ grouping=0 เฉพาะจำลองงบหมด
+
+ตัวนับเรียง scan_steps/evidence.len/steps/expansion/grouping/memory_steps ถ้าตรงกันแสดงชุดเดียว เวลาในตารางรวม Replay แต่ตัวนับทางหลักไม่รวมการเดินและเปรียบเทียบใน Turn ชั่วคราว จึงไม่ใช่จำนวนงานทั้งหมดหรือเวลาของ group_equivalent แยกเดี่ยว
+
+ความหมายคงเดิม Understood ยกเว้น A คือ Ambiguous และ I คือ Incomplete
+
+|งาน|P50/P95/P99 ชุดแรก|P50/P95/P99 กลับลำดับ|ตัวนับ|
+|---|---|---|---|
+|ผมให้แมวมาลีห้าตัว|4583/5041/5166 → 4583/5083/5250|4583/4959/5167 → 4625/5042/5208|38/7/8/1/0/6|
+|อยากกินอาหาร (A)|2625/2750/2792 → 2584/2709/2791|2625/2709/2750 → 2666/2750/2792|48/7/8/1/1/10|
+|«อยากกินอาหาร»|3417/3542/3625 → 3375/3459/3583|3417/3542/3667 → 3458/3542/3708|34/4/5/1/0/10|
+|ผมจะไปเที่ยวสวน|3458/3542/3584 → 3500/3584/3667|3458/3542/3584 → 3500/3584/3667|32/6/6/1/0/0|
+|ผมอยากกินอาหาร|3334/3417/3500 → 3375/3458/3500|3333/3417/3459 → 3416/3500/3500|31/4/5/1/0/1|
+|ผมเหนื่อยมาก|2709/2833/2875 → 2750/2875/2916|2750/2833/2875 → 2791/2875/2917|28/4/5/1/0/1|
+|บ้านมาลีร้อนมาก|3750/3875/4042 → 3750/3875/4208|3792/3917/3959 → 3792/3875/3917|31/6/7/1/0/6|
+|บ้านผมฝนตกหนัก|3500/3583/3625 → 3500/3584/3666|3542/3625/3709 → 3500/3584/3667|30/5/6/1/0/0|
+|บ้านผมเลี้ยงแมวสองตัว|3917/4000/4042 → 4041/4166/4209|3959/4083/4125 → 3958/4042/4084|47/6/7/1/0/0|
+|อยากกินอาหาร คนที่ 32 (A)|4000/4125/4250 → 4042/4167/4250|4042/4125/4208 → 4083/4167/4292|48/7/8/1/1/165|
+|นอนพักผ่อน (A)|2208/2250/2292 → 2167/2250/2292|2167/2250/2291 → 2208/2250/2333|44/6/7/1/1/9|
+|บ้านมาลีร้อนมาก มีเพื่อนชื่อ บ้านมาลี (A)|2583/2666/2750 → 2500/2584/2709|2500/2584/2625 → 2541/2625/2709|32/7/11/2/1/16|
+|ผมเลี้ยงสัตว์ grouping=0 (I)|1500/1583/1625 → 1416/1459/1500|1500/1542/1583 → 1417/1459/1500|34/4/5/2/0/0|
+
+ความหมายเปลี่ยน Ambiguous → Understood
+
+|งาน|P50/P95/P99 ชุดแรก|P50/P95/P99 กลับลำดับ|ตัวนับ|
+|---|---|---|---|
+|ผมเลี้ยงสัตว์|1542/1625/1667 → 5125/5250/5292|1542/1584/1625 → 5166/5292/5334|34/4/5/2/1/0 → 34/4/5/2/1/1|
+|ผมไม่เลี้ยงสัตว์|1958/2000/2042 → 6125/6250/6375|1917/1959/2000 → 6208/6334/6417|41/5/6/2/1/0 → 41/5/6/2/1/1|
+|ผมเลี้ยงสัตว์ไหม|1792/1875/2250 → 5292/5417/5500|1750/1792/1833 → 5416/5541/5584|41/5/7/2/1/0 → 41/5/7/2/1/1|
+|ผมอาจจะเลี้ยงสัตว์|3250/3333/3375 → 9083/9208/9292|3167/3250/3291 → 9125/9250/9334|45/7/11/4/4/0 → 45/7/11/4/5/0|
+
+Peak RSS ด้วย /usr/bin/time -l อุ่นหนึ่ง process ต่อรุ่นแล้วสลับรุ่นละ 30 process ต่อกรณี อันดับ 15/29 งานชื่อที่ 32 ได้ 2800/2832 → 2832/2848 KiB และ ผมเลี้ยงสัตว์ ได้ 2528/2544 → 2656/2672 KiB รวมโปรแกรมและการตั้ง session
+
+**INFERRED** P99 ของ Transfer ปกติเพิ่ม 84 และ 41 ns ตามลำดับชุด ส่วน MotionActivity เพิ่ม 83 ns ทั้งสองชุด ตัวนับที่สังเกตคงเดิม ยังไม่มีหลักฐานแยกสาเหตุด้านเครื่องหรือโค้ดเฉพาะส่วน ทาง อาจจะ มีสี่ Candidate ใช้งบ grouping จาก 4 เป็น 5 ทางรายงานบวกมีสอง Candidate เทียบหนึ่งครั้งเหมือนเดิมแต่รุ่นใหม่ทวนหลักฐานและรับรายงานได้ P50 ชุดแรก 1542 → 5125 ns จึงเปรียบเป็นต้นทุนเฉพาะการจัดกลุ่มไม่ได้ ไม่ปรับงบปริยาย ไม่ทำ optimization ขนาดใหญ่
+
+### ขอบเขตและสถานะส่งตรวจ
+
+**VERIFIED** Manifest หลังแก้ตามวิธี H.1.1 จำนวน 25 ไฟล์ ไม่รวมเอกสาร SHA-256 `17bfefd45c2e3947d8188766ff263b76704910604871282615b6812c523755e7` Release CLI `032a19bc0fb977a66d8f1a781c976fff98b4d73af79e899230bc1df1d7897b88` และ rlib `59fa68b1f5539cc4de70f4f775dbaafb10432a0aff7f6321c08dd749da5f9bd7` เป็นผลในเครื่อง แยกหลักฐานของซอร์สกับ artifact ไม่ยืนยัน Full Source–Artifact Linkage ไม่ใช้ Git ไม่อ้างผล Remote CI หรือ Merge
+
+**PROPOSED** ให้ตรวจ H3-QA-01 ซ้ำโดยอิสระ ยังไม่ปิดผล QA แทน Dot ขอบเขตนี้ไม่รับรองคำพ้องหรือการเทียบความหมายทั่วไป เช่น ผมเลี้ยง สัตว์ ที่มีช่องว่างแยกคำไม่มีทาง Activity คำรวม จึงเข้าใจการดูแลเฉพาะ Turn เท่านั้น ยังไม่ได้ทดสอบชุดปิดหรือส่วนตัวหรือสภาพแวดล้อมอื่น เก็บช่องว่าง ผมรู้สึกอย่างไร กานต์รู้สึกอย่างไร พรุ่งนี้ฝนตกไหม ผมอยากเลี้ยงแมว (Release CLI ยังเป็น Partial) ความเป็นธรรมชาติของคำตอบ และการเข้าถึง Proof ตามบริบทและอายุไว้พิจารณาภายหลัง ไม่เริ่ม Foundation Consolidation
+
+G07 PARTIALLY SUPPORTED, G08/G09 OPEN, G19-B DEFERRED ในภาพรวม RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED
+
+RV-007-H.3.1 READY FOR ARCHITECTURE REVIEW, OWNER EVALUATION AND INDEPENDENT QA
+
+RV-007 OPEN กำหนดส่ง 31 มกราคม 2570 สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization
+
+## RV-007-FC-0 — Foundation Integration Audit
+
+**VERIFIED — จุดเริ่มต้น** Owner ยืนยันรับ H.3 และ H.3.1 และปิด H3-QA-01 เฉพาะขอบเขตที่ตรวจแล้ว ผล NEEDS REVISION ของ H.3 และการแก้สัญญา A/B ด้านบนเป็นประวัติเดิม Owner อนุมัติเฉพาะการตรวจ FC-0 ยังไม่อนุมัติให้พัฒนา FC-1 หรือชุดงานอื่น
+
+**INFERRED — ข้อสรุปสำหรับการตัดสินใจ** ระบบเชื่อมข้อมูลได้ดีเมื่อรูปคำถามระบุชนิดคำตอบและกุญแจที่ต้องค้นไว้แล้ว เช่น ทวนจำนวนและถามยืนยันรายงาน จุดที่ควรลงทุนก่อนคือการแปลงคำถามของคนเป็นบทบาทที่ต้องค้น แล้วรักษาคนและแหล่งหลักฐานเดิมจนถึงคำตอบ ตัวอย่างสำคัญคือ “ผมเหนื่อยมากไหม” ทวนรายงานได้ แต่ “ผมรู้สึกอย่างไร” กลับถามความหมายของคำว่า “อย่างไร” การเพิ่มรายงานอีกหนึ่งรายการไม่ช่วยกรณีนี้ จุดเสี่ยงอีกด้านคือผู้ใช้เข้าใจว่าระบบรับข้อมูลใหม่แล้ว ทั้งที่ทางอ่านนั้นใช้ได้แค่รอบปัจจุบัน
+
+### 1. VERIFIED — ขอบเขตและวิธีตรวจ
+
+ตรวจภาพรวม RV-001 ถึง H.3.1 จากซอร์สปัจจุบันและประวัติในเอกสาร ไม่ได้สร้าง binary ทุกเวอร์ชันย้อนหลัง ไม่มีการใช้ Git คลังภายนอก ชุดปิด หรือข้อมูลส่วนตัว ทวนคำสั่ง build, test, fmt, Clippy และ Release ตามตารางท้ายรายงาน ใช้ Rust CLI ในเครื่องผ่าน UTF-8 pipe แยก process ต่อ session เริ่ม F และ C ที่ศูนย์ โดย F คือ Fact Revision และ C คือ Context Revision
+
+- ตรวจ 48 บทสนทนาสาธารณะ 329 รอบ รันทั้งปิดและเปิด /debug รวม 96 process ต่อชุดตรวจ นับรอบข้อความเพียงครั้งเดียว ตรวจข้อความตอบแบบปกติเทียบกับผลเมื่อเอาส่วน Debug ออก ตรงกันทุก session ตรวจ Turn.input หลังถอดรหัส Unicode จาก Debug ตรงกับข้อความที่ส่งทั้ง 329 รอบ และ C ก่อน/หลังตรงกับลำดับรอบ ข้อความชุดเดียวกันมีซ้ำเพื่อเป็นคู่ควบคุม
+- ผล Status มี Understood 270, Partial 31, Unsupported 16, Ambiguous 12 ไม่มี Incomplete ในชุด CLI นี้ ตรวจกรณีงบหมดจาก regression เดิม ไม่มีการสร้างชุดวัดความแม่นยำ จำนวน Understood รวมกรณีไม่มีข้อมูล และกรณีเข้าใจคำขอทวนแต่ไม่มี Proof ใช้ได้
+- จาก chosen พบ AskInfo 82, AskWhether 39 และ AskCount 31 รวม 152 รอบที่ F ไม่เปลี่ยนทั้งสิ้น อีก 59 รอบที่ไม่ได้ Understood ก็ไม่มี F เปลี่ยน พบ F เพิ่มครั้งละหนึ่งรวม 91 รอบ จาก Assert 90 และ Correct 1 การที่ F คงเดิมไม่ได้รับรองว่าบริบทคงเดิม เช่น S22.2 ตั้ง Focus หรือ S14.1 วางหลักฐานการกล่าวถึง
+- หลักฐานในรายงานใช้ Sเลขชุด.เลขรอบ ตรงกับรายการป้อนซ้ำท้ายรายงาน ผลนี้บอกพฤติกรรมในตัวอย่างที่เลือก ไม่ใช่อัตราความถูกต้องของภาษาไทยทั่วไปหรือผลประเมินโดยมนุษย์
+
+### 2. VERIFIED — สถาปัตยกรรมปัจจุบันจากซอร์ส
+
+```mermaid
+flowchart TD
+    R[thai.txt และ knowledge.txt] --> K[Lexicon และ Knowledge ที่ผ่านการตรวจ]
+    A[main.rs รับบรรทัดและแยกคำสั่ง] --> B[Engine::turn_with_output]
+    B --> C[analyze และ Turn.input]
+    K --> D[scan และ referent_edge]
+    C --> D
+    S[Session ก่อนรอบ] --> D
+    D --> E[Search::walk ทางเต็ม]
+    E --> F[answer และ offer หรือ inquiry และ conversation หรือ Clause และ setting]
+    F --> G[Candidate พร้อม Anchor Scope Act และทางคัดค้าน]
+    G --> H[check_types และตรวจทางบางส่วนเมื่อเข้าเงื่อนไข]
+    H --> I[group_equivalent และ competing_fragments]
+    I --> J{resolve}
+    J -->|ทางเดียว| L[chosen]
+    J -->|คลุมเครือหรือไม่ครบ| M[ไม่มี chosen และเก็บหลักฐานข้อจำกัด]
+    L --> N[consult แล้ว reason]
+    M --> N
+    S --> N
+    K --> N
+    N --> O[pending_question ตามสิทธิ์ และตรึง Selection]
+    O --> P[prepare เลือก Plan และ ProposedDelta]
+    P --> Q[finish ตรวจข้อเสนอและ SelectedPath ตามชนิด]
+    S --> Q
+    Q -->|ผ่าน| T[realize แล้ว commit]
+    Q -->|ไม่ผ่าน| U[Retry]
+    T --> V[ส่งคำตอบ]
+    U --> V
+    V -->|สำเร็จและเข้าเกณฑ์| W[เผยแพร่ Pending ข้อเสนอชื่อ และ Proof]
+    V -->|ส่งล้มเหลว| X[ไม่เผยแพร่ข้อเสนอใหม่]
+    W --> Y[Session สำหรับรอบถัดไป]
+```
+
+**จุดตรวจในซอร์ส** เลขบรรทัดอ้าง manifest FC-0 ภาพย่อไม่แสดงทุกทางออก เช่น เกิน 1,024 ไบต์หรือสแกนไม่ครบหยุดก่อนเดินทางเต็ม
+
+|ชั้น|หลักฐานที่เข้าและออก|จุดที่ต้องระวัง|
+|---|---|---|
+|รับข้อความและรู้คำ|src/main.rs 94–124 แยกคำสั่งด้วย trim ส่ง line เดิมเข้าไลบรารี src/lexicon.rs 169–382 โหลดและตรวจคำ สร้าง Trie ก่อน scan เก็บ surface, class, concept, compatibility, transformation และช่วงไบต์ src/knowledge.rs 32–164 โหลดความสัมพันธ์ต่างหาก|มีแนวคิดใน Knowledge ไม่ได้แปลว่ามีคำสำหรับถามตรงถึงแนวคิดนั้น|
+|สร้างขอบตัวอ้าง|src/grounding.rs 242–352 ใช้ตำแหน่งที่อาจเป็นประธาน หลัง Place และฝ่ายที่สองของ Transfer เทียบชื่อใน snapshot จากนั้น 504–663 ตรวจคู่แข่งตามบทบาท|Quoted ให้ขอบ ไม่ได้ยืนยันตัวตนหรือทำให้ทุกกรอบรับ Label ได้|
+|ประกอบความหมาย|src/interpret.rs 1049–1160 เดินทางเต็มและตรวจทางคัดค้าน 1161 เป็นต้นไปประกอบคำตอบค้าง คำถามและคำบอกเล่า Clause 654–778 อ่านเวลา ขั้ว ระดับ และตัวดำเนินการ finish_candidate 1941 ผูก Anchor และเจตนา|โครงสร้างคำถามบางแบบใช้ inquiry 2306 หรือ people_question 1006 โดยตรง ไม่ผ่านรูปบอกเล่าทุกครั้ง การพบคำทุกคำจึงยังไม่พอ|
+|ประเมินทางเลือก|src/interpret.rs 16–111, 2111–2236 และ 2567 เป็นต้นไป ตรวจชนิด การเทียบคำรวม ทางคู่แข่งและงบ src/anchors.rs 137, 562 ตรวจ Partial และเปรียบเทียบส่วนที่ยังไม่ครบ|Ambiguous อาจมาจากสอง Candidate, ภาคแสดงคัดค้าน, คู่แข่งบุคคล หรือหลาย Partial จำนวน Candidate อย่างเดียวอธิบายไม่ได้|
+|ค้นและอนุมาน|src/lib.rs 846–904 เรียก consult → reason → pending_question แล้ว capture ส่วน src/memory.rs 139–237, 375–493 ใช้ SemanticQuery หรือกุญแจตรง src/reasoning.rs 104–158, 332–418, 802–1044 ใช้ Inquiry, trace, ความเข้ากันได้และข้อจำกัด|query ว่างไม่ได้หมายความว่าไม่ได้ค้น เช่น Event ยืนยันด้วยกุญแจตรง และ Reason ใช้ Inquiry ใน Frame|
+|สิทธิ์และการสื่อสาร|src/lib.rs 1681 เป็นต้นไปเลือก Plan กับ Change, 957–1026 ตรวจข้อเสนอและสร้างคำตอบ, 412–509 ตรวจ session และรุ่นก่อน commit ที่ 562 ส่วน src/interpret.rs 346 เป็นต้นไปตรวจทางที่เลือก|Replay เฉพาะทางทั่วไปต่างจากการทวนทั้งการค้นเมื่อมีคำถามบุคคลหรือ Decomposition การตรวจหลังเลือกไม่รับรองว่าพบทุกคู่แข่งก่อนเลือก|
+|หลังส่ง|src/lib.rs 911–955 ทำ finish ก่อน send จากนั้นจึงเผยแพร่ข้อเสนอใหม่และ Proof ที่ผ่านเกณฑ์|การส่งล้มเหลวไม่ย้อนการ commit ที่เกิดไปแล้ว ตรวจ regression ใน src/main.rs 282 และ 306 การหมดอายุหรือล้าง Proof เดิมอาจเกิดก่อนส่ง|
+
+### 3. VERIFIED — Capability Integration Matrix
+
+คำว่า “ถึงคำตอบ” ในตารางหมายถึงหลักฐานในกรณีที่ระบุเท่านั้น คอลัมน์สุดท้ายแยกการงดเขียนตามสัญญาออกจากกรณีที่ภาษาเข้าไม่ถึงข้อมูล
+
+|ความสามารถสะสม|เส้นทางที่ถึงคำตอบ|จุดหยุดหรือขอบเขต|หลักฐาน|
+|---|---|---|---|
+|CLI และการสนทนาทั่วไป|Contact และ Assistant แยกทักทาย ชื่อ และความสามารถของระบบ|การตอบชื่อระบบไม่ใช่การเรียกชื่อผู้ใช้|S01.1–6|
+|ตัวตนและรุ่นรายงาน|ชื่อเปล่า → Prompt → ยืนยัน → เปลี่ยนชื่อ → PreviousName ได้ ผา|คนชื่อซ้ำยังต้องงดเลือกแม้ใช้ « »|S01.4–8, S29|
+|จำนวนและคำพ้อง|หมา / สุนัข คืน 3 เท่ากัน เลขไทยและ ASCII ไม่เพิ่ม F เมื่อค่าเดิม|การกล่าวว่ามีสร้าง mention ได้ แต่ยังไม่ให้จำนวนหรือศูนย์|S30.1–4, S24, S14.1–3|
+|การแก้และข้อโต้แย้ง|Focus รองรับแก้จำนวนทันที คำโต้แย้งสร้าง Pending ที่ตอบด้วยจำนวนได้|หลังเปลี่ยนเรื่องไม่ยอมแก้จากตัวเลขลอย ๆ|S14.4–7, S22|
+|สภาวะและระดับ|ถามยืนยันและถามว่าใครได้หลักฐาน Historical พร้อมขอบเขต|ถามสภาวะที่ไม่ระบุ predicate ยังไม่สร้างคำค้น|S02, S03, S31|
+|ความชอบและหัวข้อ|ค้นกรรมของความชอบได้ ถามด้วยเขาได้เมื่อหัวข้อเหมาะสม|คำถามไม่ให้สิทธิ์เขียนรายงานต่อด้วยเขา ต้องระบุคนผ่าน Pending ที่ยังใช้ได้|S04, S45|
+|กิจกรรม ความต้องการ แผน|ถามยืนยันวิ่งตาม Desire และ Plan ได้ แยกจาก Event ที่ไม่มีข้อมูล|ถามว่าต้องการทำอะไร หรือใครเลี้ยงสัตว์ ยังเรียกรายการไม่ได้|S41, S26.4–7|
+|คำรวมและการดูแล|คำรวมมี Event และ Decomposition ใน Turn อ้างผู้พูดเดียวกัน|แยกคำด้วยช่องว่างหรือระบุจำนวนเหลือการดูแล ไม่มีสิทธิ์เขียน Event หรือยอด|S05, S06, S25|
+|การเคลื่อนที่|ไปสวนเป็น Event ที่ทวนได้ ไปเที่ยวสวนแยกกิจกรรมและปลายทางใน Turn|ที่สวน, ที่นั่น และการถามจุดหมายข้ามรอบยังขาดทางรองรับ|S07, S40|
+|สถานที่และเหตุธรรมชาติ|สภาวะบ้านไม่เขียนทับความรู้สึกคน ฝนตกหรือยังเข้าใจแต่ไม่มีข้อมูล|คำถามอนาคตไร้สถานที่ถูกกันไว้ ไม่มีการยืนยันอากาศจริง|S03.6–7, S08|
+|การให้และรับ|แยก Theme กับผู้รับได้ ไม่เปลี่ยนยอด 7 และ 2|ขาดสิ่งของต้องบอกใหม่ ชื่อที่เป็นภาคแสดงมีทางคัดค้าน|S17, S21|
+|ความรู้และการสืบทอด|คำถามรวมเข้าถึงคุณสมบัติ local และ inherit ทวนคำพ้องและหมวดได้|เข้าถึงรายคุณสมบัติด้วยคำถามตรงได้จำกัด|S09, S10|
+|เหตุผลจำนวน|ยอดตรง แยกจากรวมตามหมวดและเปรียบเทียบ ตรวจพบยอดแม่ลูกขัดกัน|ชื่อจาก session ถามจำนวนตรงได้ แต่ถามรวมด้วยรูปเดียวกับชื่อคลังไม่ได้|S15–16, S37–38|
+|หลักฐานและการถามย้อน|ทวนสมการจากรอบเดิมแม้มีรายงานใหม่แล้ว|ผล Recall หรือ Historical ไม่สร้าง PublishedProof แบบ Reasoned|S11–13, S32–35, S42–43, S46–47|
+|การถามกลับ|เติมกิจกรรม ความชอบ ผู้ประสบหรือระบุบุคคลเมื่อมี Pending ใช้ได้|คำถามทางภาษาหลายแบบไม่มีสิทธิ์รับคำสั้นรอบหน้า|S18–19, S39–40, S44–45|
+|ความปลอดภัยข้ามชั้น|คำถาม สมมติฐาน หลายส่วนและชื่อแข่งขันไม่เปลี่ยน F ในตัวอย่าง|ไม่รับรองความครบทุกภาษา ทุกงบ หรือการเขียนหลายข้อพร้อมกัน|S20–23, S29, S36|
+
+### 4. Evidence Flow และ Root Cause Analysis
+
+แต่ละแถวแยกผลที่ตรวจพบกับคำอธิบายเชิงสาเหตุ จุดหยุดหมายถึงชั้นแรกที่เห็นข้อจำกัด อาจมีชั้นต่อมาที่ต้องแก้ร่วมด้วย
+
+|กรณี|VERIFIED จาก Debug, CLI และซอร์ส|INFERRED ผลต่อการสนทนา|
+|---|---|---|
+|S02.1–5 เทียบ S03.3–5 และ S31.4–7|“ผมรู้สึกอย่างไร” ก่อนและหลังรายงานมี unmatched ว่าง พบ Owner, Feel, How แต่ได้ Partial ใน State, query ว่าง, memory_steps 0 และถามว่า “คำว่า «อย่างไร» ในข้อความนี้หมายถึงอะไรครับ” ขณะที่ถามยืนยันได้ Historical ส่วน “กานต์รู้สึกอย่างไร” มีช่อง 0..15 ไม่มี Label แม้เพิ่งใช้กานต์ได้ src/interpret.rs 751 กำหนดให้ Feel ตามด้วย State, src/memory.rs 139–194 เปิดช่องถามกรรมแบบ Inquiry ให้ Preference ส่วน src/grounding.rs 248–276 ไม่ใช้ Feel เป็นจุดเริ่มค้นชื่อ|มีทั้งปัญหาการสร้างคำถามปลายเปิดและจุดค้นบุคคล การเพิ่มคำว่า “อย่างไร” ซ้ำไม่ช่วย ต้องแยกสิ่งที่ต้องการถามออกจากสภาวะที่ผู้ใช้รายงาน|
+|S05.2–8|ข้อความติดกัน → Activity และ Care + Noun → resolve.decomposition → Event → F 0→1 ถามติดกันได้ Matches แต่แทรกช่องว่างที่รอยต่อ → Caretaking → Unknown การปฏิเสธแบบเว้นช่องในรอบ 5 คง F 1 ถามติดกันในรอบ 6 ยังตอบ “ใช่” เมื่อปฏิเสธติดกันรอบ 7 จึงเป็น F 2 และรอบ 8 ตอบว่าไม่ตรงกัน ดู src/lexicon.rs 382, src/interpret.rs 2111–2236 และ src/memory.rs 242–291|ผู้ใช้เห็นการรับข้อความแต่เข้าใจผิดได้ว่ารายงานเก่าถูกแก้แล้ว ต้นเหตุคือไม่มีทางคำรวมที่รองรับการเขียนในรูปเว้นช่อง ไม่พบว่า RAW ถูกแก้หรือมีการโอนสิทธิ์ผิด การขยายทางเขียนต้องมีสัญญาใหม่|
+|S15.2–7 เทียบ S16.1–4 และ S25–26|S15.5 มี Label, Verb, Noun, Total, Query, Classifier ครบ ไม่มีช่องว่างในหลักฐาน แต่ได้ Partial โดยไม่มี reasoning แม้ S15.3 และ S15.7 ทวนหมา 5 ตัวได้ S16.4 ใช้ Owner แล้วได้ Reasoned ส่วน S25.5 มีบุคคลกานต์และ Caretaking แต่ไม่มี Event ตามทางคำรวมของ S26.4 ดู src/interpret.rs 1430–1458 และ 2306–2386|มีการตรวจบุคคลหลายประตู การรู้ว่าเป็นใครในบริบทหนึ่งยังไม่ทำให้ใช้คนนั้นถามอีกบทบาทได้ ต้องไม่สร้างรหัสจากข้อความในป้ายหรือเปิดสิทธิ์เขียนตามทางถาม|
+|S09.2–8 และ S10.1–4|knowledge.txt ประกาศ 4 attribute และ 5 property แต่ thai.txt มีชั้น attribute เฉพาะ “ร้อง” → voice เท่านั้น src/knowledge.rs 90 ตรวจจากคำไปยังคุณสมบัติ src/interpret.rs 2365–2378 รับ Feature + How การถามรวมแสดงการเลี้ยงลูกและการเลียขนของแมว แหล่งอาศัยวาฬอยู่ในน้ำ การถามตรงอีกสามรูปได้ Unsupported โดย S09.7 มีช่อง 15..48|ความรู้ส่วนหนึ่งถูกเรียกได้เฉพาะทางรายการรวม การมีคำถามแบบ “ที่ไหน” ต้องตรวจทั้งรูปคำและบทบาทที่ถาม ไม่ควรเหมารวมว่า Knowledge ไม่มีคำตอบ หรือสรุปว่าสัดส่วน 1/4 คือความแม่นยำ|
+|S07.4–7, S08.1–5 และ S40.4–7|src/lib.rs 1067 สร้างคำตอบ “ไปเที่ยวที่สวน” แต่ src/interpret.rs 869–879 รับ Motion + Activity + Place ส่วน ที่ เป็น Relative จึงได้ Partial ทั้งก่อนและหลังผู้ใช้ลองตามคำตอบ “หรือยัง” ที่ 576–582 ใช้กับ Transfer, Natural, Care ส่วน MotionActivity ได้สอง Partial ไม่มี Candidate คำถามพยากรณ์ใน S08.4 มีคำครบแต่ติดเงื่อนไขที่ 2907–2912|รูปภาษาที่ระบบผลิตได้บางส่วนย้อนกลับเข้าโครงสร้างเดิมไม่ได้ ควรแยกคำถามที่เข้าใจแต่ไม่มีแหล่งตอบจากข้อความที่ขาดความหมาย โดยคง regression ที่ Owner ยังไม่ได้เปลี่ยน|
+|S18, S19, S39, S40.1–2, S45|“ผมอ่าน” → “คุณอ่านอะไรครับ” มี Pending ตอบนิยายได้ แต่แทรกมาลีชอบชาก่อนแล้วตอบนิยายใช้ไม่ได้ “ผมไปห้าง” → “คำว่า «ห้าง» ในข้อความนี้หมายถึงอะไรครับ” ไม่มี Pending ตอบห้างได้ Decline ส่วน S45.4 มี Pending และรอบถัดไประบุชื่อได้จริง ดู src/anchors.rs 137, src/grounding.rs 701, 877 และ src/lib.rs 1525|รูปคำถามกลับที่ไม่มีช่องรับต่อชวนให้ผู้ใช้ตอบสั้นโดยไม่รู้ว่าต้องเริ่มใหม่ ส่วนกรณีที่ระบุไว้ชัดว่าขอประโยคเต็ม เช่น S17.3 ระบบปฏิเสธคำสั้นสอดคล้องกับสิทธิ์แล้ว|
+|S27–28|สลับลำดับแนะนำเพื่อนสองคนแล้วค้น “ใครชอบชา” ได้ Related(friend,1) หรือ Related(friend,2) ตรงกับกานต์ทั้งสองชุด แต่ src/memory.rs 665–690 แสดง “เพื่อนของคุณ (แนะนำรอบที่ 1)ชอบชาครับ” หรือรอบที่ 2 ถามชื่อเฉพาะแล้วยังตอบเพียง “เพื่อน” ส่วน S15.6 แสดง ««กานต์»»|การค้นจำแนกคนสำเร็จก่อนสื่อสาร แต่คำตอบบังคับให้ผู้ใช้จำลำดับแนะนำ ปัญหาอยู่ที่การเลือกป้ายชื่อที่ยังใช้ได้และการวางช่องว่าง ไม่ใช่หลักฐานว่าค้นผิดคน|
+|S11.3–8, S32–35, S42–43, S46–47|S11.6 มี proof_source (3,2) แม้ F ปัจจุบัน 3 จึงทวน 2 + 3 = 5 ได้ ขณะที่ถามยอดใหม่ได้ 6 S46.6 ทวนผลเลขที่ระบุได้ในรอบที่สามถัดมา S46.7 และ S47.7 ใช้ไม่ได้ เมื่อมีผลใหม่ S33.7 ก็ใช้ยอดเก่าไม่ได้ S43.3 หลัง Recall มี Plan::Explain และ rule reason.previous แต่ proof_source และ reasoning ว่าง ต่างจาก S43.5 หลัง Reasoned ดู src/reasoning.rs 104–126 และ src/lib.rs 930–955, 1421–1424|คำว่า Explain หรือชื่อ rule อย่างเดียวไม่ยืนยันการอธิบายสำเร็จ แยกการอธิบายรายงานจากการทวนข้อสรุปที่เคยเผยแพร่ ผู้ใช้ยังไม่รู้ว่าเหตุใดคำถามเดียวกันใช้ได้บางครั้ง|
+|S20.2, S21.2, S29, S41.3|Ambiguous เกิดจาก State และ EnvironmentalState สองกรอบ จาก Transfer หนึ่งกรอบพร้อมภาคแสดงคัดค้าน จากคนชื่อซ้ำโดยไม่มี Candidate หรือจากสอง Partial ของ “ผมอยากทำอะไร” ตามลำดับ การยืนยัน “ผมอยากวิ่งไหม” และ “ผมจะวิ่งไหม” ทำได้ แต่ “ผมวิ่งไหม” ยัง Unknown|ไม่ควรส่งคำถามขอชื่อจาก Status เพียงอย่างเดียว การถามรายการความต้องการต้องแยก Desire, Plan และเหตุที่เกิดจริง|
+
+**ข้อจำกัดด้านการรักษาความสามารถเดิม** ตรวจผลเดิมของ resource-only transfer, ลำดับคำประกาศ, คำพ้อง ชื่อแข่งขัน การหมดงบ และการกลายหลักฐานจากชุดเดิม เช่น tests/motion.rs 120, 1169, 1736, 2118 และ tests/reasoning.rs 167 เทียบ S05, S20–21, S24, S27–30 ผล H3-QA-01 ในรูปที่รับรองแล้วคงอยู่ ไม่แก้ทรัพยากรเพื่อสร้างการทดลองใหม่ใน FC-0 และยังไม่มีหลักฐานรับรองความเข้ากันได้เมื่อเพิ่มคำทุกชนิดในอนาคต
+
+### 5. VERIFIED — รายการทดลองสาธารณะและวิธีทำซ้ำ
+
+ใช้ `cargo build --release --locked --offline` จากรากโครงการ รัน `target/release/thai-rule-based-rv` ใหม่ต่อบรรทัด S ด้านล่าง แยกข้อความที่เครื่องหมาย | แล้วส่งทีละบรรทัดตามลำดับโดยไม่ตัดช่องว่าง จบด้วย EOF ทวนซ้ำโดยส่ง /debug ก่อนข้อความแรก คำสั่งไม่กินรอบ S24.4 มีช่องว่าง ASCII สองตัวทั้งหน้าและหลัง S05.4 และ S05.5 มีหนึ่งช่องระหว่างกริยากับกรรม รูปแบบผลที่ตรวจใช้ F ก่อนและหลัง, C, status, plan, chosen, act, pending, focus_after, query, reasoning, proof_source และ response แล้วตรวจรายละเอียดขอบและเส้นทางในกรณีที่อ้างด้านบน
+
+<details>
+<summary>ข้อความทั้งหมด 48 ชุด ตามลำดับรอบภายในแต่ละชุด</summary>
+
+```text
+S01 สวัสดีครับ|คุณชื่ออะไร|คุณทำอะไรได้บ้าง|ผมชื่อผา|ใช่ครับ|ผมชื่ออะไร|ผมชื่อ«ดิน»|ชื่อก่อนหน้าผมคืออะไร
+S02 ผมรู้สึกอย่างไร|ผมเหนื่อยมาก|ผมรู้สึกอย่างไร|ผมเหนื่อยมากไหม|ใครเหนื่อยมาก|ผมเหนื่อยไหม|ผมไม่เหนื่อยมาก|ผมเหนื่อยมากไหม
+S03 เพื่อนผมชื่อ«กานต์»|กานต์ร้อนมาก|กานต์รู้สึกอย่างไร|กานต์ร้อนมากไหม|เขาร้อนมากไหม|บ้านกานต์ไม่ร้อน|กานต์ร้อนมากไหม
+S04 เพื่อนผมชื่อ«กานต์»|กานต์ชอบชา|เขาชอบอะไร|เขาชอบกาแฟ|กานต์ชอบอะไร|มาลีชอบกาแฟ|เขาชอบอะไร|ใครชอบชา
+S05 ผมเลี้ยงสัตว์ไหม|ผมเลี้ยงสัตว์|ผมเลี้ยงสัตว์ไหม|ผมเลี้ยง สัตว์ไหม|ผมไม่เลี้ยง สัตว์|ผมเลี้ยงสัตว์ไหม|ผมไม่เลี้ยงสัตว์|ผมเลี้ยงสัตว์ไหม
+S06 ผมชอบเลี้ยงสัตว์|ผมชอบอะไร|ผมอยากเลี้ยงแมว|ผมเลี้ยงแมวสองตัว|ผมมีแมวกี่ตัว|ผมเลี้ยงแมวกี่ตัว
+S07 ผมไปสวน|ผมไปสวนไหม|ผมไปไหน|ผมจะไปเที่ยวสวน|ผมจะไปไหน|ผมไปเที่ยวสวนหรือยัง|ที่นั่นร้อนมาก
+S08 บ้านผมฝนตกหรือยัง|บ้านผมฝนตกหนัก|บ้านผมฝนตกหรือยัง|พรุ่งนี้ฝนตกไหม|พรุ่งนี้บ้านผมฝนตกไหม|บ้านผมร้อนมาก|ผมร้อนมากไหม
+S09 แมวคืออะไร|แมวร้องอย่างไร|คุณรู้ได้ยังไง|แมวร้องยังไง|แมวร้องว่าอะไร|แมวมีคุณสมบัติอะไรบ้าง|แมวทำความสะอาดขนอย่างไร|แมวเลี้ยงลูกอย่างไร
+S10 วาฬมีคุณสมบัติอะไรบ้าง|วาฬอาศัยอยู่ที่ไหน|ปลาวาฬเป็นปลาไหม|วาฬเป็นปลาไหม|หมากับสุนัขต่างกันไหม|หนังสือคืออะไร
+S11 ผมมีแมวสองตัว|หมาอีกสามตัว|รวมกี่ตัว|รู้ได้ไง|ผมมีหมาสี่ตัว|ทำไมถึงเป็นห้า|ทำไมถึงเป็นห้า|ผมมีสัตว์รวมกี่ตัว
+S12 ผมมีแมวสองตัว|ผมมีหมาสามตัว|ผมมีสัตว์รวมกี่ตัว|ขอบคุณ|คุณรู้ได้ยังไง|ทำไมถึงเป็นห้า
+S13 ผมมีแมวสองตัว|ผมมีหมาสามตัว|ผมมีสัตว์รวมกี่ตัว|แมวคืออะไร|ทำไมถึงเป็นห้า|คุณรู้ได้ยังไง
+S14 ผมมีแมว|ผมมีแมวไหม|ผมมีแมวกี่ตัว|ผมมีแมวสามตัว|ผมไม่มีแมวสามตัว|สี่ตัว|ผมมีแมวกี่ตัว
+S15 เพื่อนผมชื่อ«กานต์»|กานต์มีหมาห้าตัว|กานต์มีหมากี่ตัว|เขามีหมากี่ตัว|กานต์มีสัตว์รวมกี่ตัว|«กานต์»มีสัตว์รวมกี่ตัว|กานต์มีหมากี่ตัว
+S16 มาลีมีหมาห้าตัว|มาลีมีหมากี่ตัว|เขามีหมากี่ตัว|มาลีมีสัตว์รวมกี่ตัว|แล้วของผมล่ะ|แก้เป็นสามตัว|มาลีมีหมากี่ตัว
+S17 ผมมีแมวเจ็ดตัว|มาลีมีแมวสองตัว|ผมให้มาลีไป 5 ตัว|แมว|ผมให้แมวมาลีไป 5 ตัว|ผมให้แมวมาลีห้าตัวหรือยัง|บ้านมาลีเลี้ยงแมวห้าตัว|ผมมีแมวกี่ตัว|มาลีมีแมวกี่ตัว
+S18 วันนี้เหนื่อยมากเลยอะ|ผมครับ|วันนี้ใครเหนื่อยมาก|จะไม่ไปเที่ยวสวน|ผมครับ|ผมจะไม่ไปเที่ยวสวน
+S19 ผมอ่าน|นิยาย|ผมอ่านนิยายไหม|ผมชอบ|ชา|ผมชอบอะไร|ผมชอบ|ขอบคุณ|กาแฟ|ผมชอบอะไร
+S20 เพื่อนผมชื่อ«บ้านมาลี»|บ้านมาลีร้อนมาก|«บ้านมาลี»ร้อนมาก|บ้าน«มาลี»ร้อนมาก|ใครร้อนมาก
+S21 เพื่อนผมชื่อ«อยากกินอาหาร»|ผมให้แมวอยากกินอาหาร|ผมให้แมวแก่«อยากกินอาหาร»|ผมอยากกินอาหาร|ผมอยากกินอาหารไหม
+S22 ผมมีแมวสองตัว|ผมมีแมวกี่ตัว|แก้เป็นสามตัว|ผมมีแมวกี่ตัว|แมวคืออะไร|แก้เป็นห้าตัว|ผมมีแมวกี่ตัว
+S23 ผมมีแมวสองตัว|ถ้าผมมีแมวห้าตัว|ผมมีแมวกี่ตัว|ผมมีแมวสามตัวกับหมาสองตัว|ผมมีแมวกี่ตัว|ผมมีหมากี่ตัว
+S24 ผมมีแมวสองตัว|ผมมีแมว๒ตัว|ผมมีแมว2ตัว|  ผมมีแมวกี่ตัว  |ผมมีแมวกี่ตัวครับ|ผมมีแมวกี่ตัว?
+S25 เพื่อนผมชื่อ«กานต์»|กานต์ไปสวน|«กานต์»ไปสวน|กานต์จะไปเที่ยวสวน|กานต์เลี้ยงสัตว์|กานต์เลี้ยงสัตว์ไหม|กานต์ชอบเลี้ยงสัตว์|กานต์ชอบอะไร
+S26 มาลีไปสวน|มาลีไปสวนไหม|เขาไปสวนไหม|มาลีเลี้ยงสัตว์|มาลีเลี้ยงสัตว์ไหม|เขาเลี้ยงสัตว์ไหม|ใครเลี้ยงสัตว์
+S27 เพื่อนผมชื่อ«กานต์»|เพื่อนผมชื่อ«แก้ว»|กานต์ชอบชา|แก้วชอบกาแฟ|ใครชอบชา|ใครชอบกาแฟ|กานต์ชอบอะไร|แก้วชอบอะไร
+S28 เพื่อนผมชื่อ«แก้ว»|เพื่อนผมชื่อ«กานต์»|กานต์ชอบชา|แก้วชอบกาแฟ|ใครชอบชา|ใครชอบกาแฟ|กานต์ชอบอะไร|แก้วชอบอะไร
+S29 มาลีมีแมวสามตัว|เพื่อนผมชื่อ«มาลี»|มาลีมีแมวกี่ตัว|มาลีมีสัตว์รวมกี่ตัว|«มาลี»มีแมวกี่ตัว|บ้านมาลีฝนตก
+S30 ผมมีหมาสามตัว|ผมมีสุนัขกี่ตัว|ผมมีหมากี่ตัว|ผมมีสัตว์รวมกี่ตัว|ผมมีแมวสองตัวไหม|ผมมีแมวกี่ตัว|ผมมีหมากี่ตัว
+S31 ผมชื่อ«กานต์»|ผมเหนื่อยมาก|กานต์เหนื่อยมากไหม|ผมรู้สึกเหนื่อยมากไหม|ผมรู้สึกยังไง|ผมรู้สึกอะไร|ผมรู้สึกอย่างไรครับ
+S32 ผมมีแมวสองตัว|ผมมีหมาสามตัว|ผมมีสัตว์รวมกี่ตัว|ผมมีหมาสี่ตัว|คุณรู้ได้ยังไง|ทำไมถึงเป็นห้า|ผมมีสัตว์รวมกี่ตัว
+S33 ผมมีแมวสองตัว|ผมมีหมาสามตัว|ผมมีสัตว์รวมกี่ตัว|ผมมีหมาสี่ตัว|ทำไมถึงเป็นห้า|ผมมีสัตว์รวมกี่ตัว|ทำไมถึงเป็นห้า
+S34 ผมมีแมวสองตัว|ผมมีสัตว์รวมกี่ตัว|ผมมีแมวสามตัว|ผมมีแมวกี่ตัว|คุณรู้ได้ยังไง|ทำไมถึงเป็นสอง
+S35 ผมเหนื่อย|ผมเหนื่อยไหม|คุณรู้ได้ยังไง|ผมชอบชา|ผมชอบอะไร|คุณรู้ได้ยังไง|แมวคืออะไร|คุณรู้ได้ยังไง
+S36 ผมมีแมวสองตัว|ผมมีแมว 3 ตัวไหม|ผมมีแมวสามตัว?|ผมมีแมวกี่ตัว|ผมมีแมวสามตัวหรือเปล่า|ผมมีแมวกี่ตัว
+S37 ผมมีแมวสองตัว|ผมมีแมวและหมารวมกี่ตัว|ผมมีสัตว์รวมกี่ตัว|ผมมีสัตว์อะไรบ้าง|ผมมีสัตว์กี่ตัว|ผมมีแมวกับหมาอย่างไหนมากกว่า
+S38 ผมมีสัตว์สองตัว|ผมมีแมวสองตัว|ผมมีหมาสามตัว|ผมมีสัตว์รวมกี่ตัว|คุณรู้ได้ยังไง|ผมมีแมวกี่ตัว
+S39 ผมอ่าน|มาลีชอบชา|นิยาย|ผมอ่านนิยายไหม|ผมอ่าน|นิยาย|ผมอ่านนิยายไหม
+S40 ผมไปห้าง|ห้าง|ผมไปสวน|ผมไปที่สวน|ผมจะไปเที่ยวที่สวน|ผมจะไปเที่ยวสวน|ผมจะไปเที่ยวที่สวน
+S41 ผมอยากวิ่ง|ผมอยากวิ่งไหม|ผมอยากทำอะไร|ผมจะวิ่ง|ผมจะวิ่งไหม|ผมวิ่งไหม|ผมทำอะไร
+S42 ผมมีแมวสองตัว|ผมมีหมาสามตัว|ผมมีสัตว์รวมกี่ตัว|ผมมีหมาสี่ตัว|ผมมีสัตว์รวมกี่ตัว|คุณรู้ได้ยังไง|ทำไมถึงเป็นห้า
+S43 ผมมีแมวสองตัว|ผมมีแมวกี่ตัว|คุณรู้ได้ยังไง|ผมมีสัตว์รวมกี่ตัว|คุณรู้ได้ยังไง
+S44 ผมเหนื่อยมาก|ผมรู้สึกอย่างไร|เหนื่อยมาก|ผมครับ|ผมเหนื่อยมากไหม
+S45 เพื่อนผมชื่อ«กานต์»|กานต์ชอบชา|กานต์ชอบอะไร|เขาชอบกาแฟ|กานต์|กานต์ชอบอะไร
+S46 ผมมีแมวสองตัว|ผมมีหมาสามตัว|ผมมีสัตว์รวมกี่ตัว|ขอบคุณ|ขอบคุณ|ทำไมถึงเป็นห้า|ทำไมถึงเป็นห้า
+S47 ผมมีแมวสองตัว|ผมมีหมาสามตัว|ผมมีสัตว์รวมกี่ตัว|ขอบคุณ|ขอบคุณ|ขอบคุณ|ทำไมถึงเป็นห้า
+S48 ผมชื่อ«ฟ้า»|ผมมีแมวสามตัว|ผมชอบชา|ผมชื่ออะไร|ผมชอบอะไร|ผมมีแมวกี่ตัว
+```
+
+</details>
+
+เพื่อทวนผลโดยไม่ใช้คำตอบเป็น Oracle ตารางต่อไปแสดงผลสังเกตตามรอบเดียวกัน ไม่ใช่การแก้ Expected Result ของการทดสอบ รหัส U หมายถึง Understood, P คือ Partial, A คือ Ambiguous และ X คือ Unsupported ตัวเลขท้ายคือ F หลังรอบ เครื่องหมาย * หมายถึงมี pending ในผลที่ส่งสำเร็จ เครื่องหมาย + หมายถึงมี proof_source ในการทวนคำตอบ อ่านค่าของ F ก่อนรอบจากรอบก่อนหน้า เริ่มแต่ละชุดที่ 0
+
+<details>
+<summary>ผลสถานะ แผนตอบ และเลขรุ่นครบ 329 รอบ</summary>
+
+```text
+S01 U/Greet/0 U/Inform/0 U/Inform/0 P/Prompt/0* U/Named/1 U/Retrieved/1 U/Named/2 U/PreviousName/2
+S02 P/AskMissing/0 U/Describe/1 P/AskMissing/1 U/Historical/1 U/Retrieved/1 U/Historical/1 U/Describe/2 U/Historical/2
+S03 U/Named/1 U/Describe/2 X/Decline/2 U/Historical/2 U/Historical/2 U/Describe/2 U/Historical/2
+S04 U/Named/1 U/Describe/2 U/Retrieved/2 A/Prompt/2* U/Retrieved/2 U/Describe/3 A/Clarify/3 U/Retrieved/3
+S05 U/Unknown/0 U/Describe/1 U/Matches/1 U/Unknown/1 U/Describe/1 U/Matches/1 U/Describe/2 U/Matches/2
+S06 U/Describe/1 U/Retrieved/1 P/AskMissing/1 U/Describe/1 U/Unknown/1 X/Decline/1
+S07 U/Describe/1 U/Matches/1 P/AskMissing/1 U/Describe/1 P/AskMissing/1 A/Clarify/1 P/AskMissing/1
+S08 U/Unknown/0 U/Describe/0 U/Unknown/0 X/Decline/0 U/Unknown/0 U/Describe/0 U/Unknown/0
+S09 U/Reasoned/0 U/Reasoned/0 U/Explain/0+ U/Reasoned/0 X/Decline/0 U/Reasoned/0 X/Decline/0 X/Decline/0
+S10 U/Reasoned/0 X/Decline/0 U/Reasoned/0 U/Reasoned/0 U/Reasoned/0 U/Reasoned/0
+S11 U/Recorded/1 U/Recorded/2 U/Reasoned/2 U/Explain/2+ U/Recorded/3 U/Explain/3+ U/Explain/3 U/Reasoned/3
+S12 U/Recorded/1 U/Recorded/2 U/Reasoned/2 U/Welcome/2 U/Explain/2 U/Explain/2+
+S13 U/Recorded/1 U/Recorded/2 U/Reasoned/2 U/Reasoned/2 U/Explain/2 U/Explain/2
+S14 U/Existence/0 U/Mentioned/0 U/Unknown/0 U/Recorded/1 U/Dispute/2* U/Recorded/3 U/Recall/3
+S15 U/Named/1 U/Recorded/2 U/Recall/2 U/Recall/2 P/AskMissing/2 P/AskMissing/2 U/Recall/2
+S16 U/Recorded/1 U/Recall/1 U/Recall/1 U/Reasoned/1 U/Reasoned/1 X/Clarify/1* U/Recall/1
+S17 U/Recorded/1 U/Recorded/2 P/AskMissing/2 X/Decline/2 U/Describe/2 U/Unknown/2 U/Describe/2 U/Recall/2 U/Recall/2
+S18 P/Prompt/0* U/Describe/1 U/Retrieved/1 P/AskMissing/1 X/Decline/1 U/Describe/1
+S19 P/Prompt/0* U/Describe/1 U/Matches/1 P/Prompt/1* U/Describe/2 U/Retrieved/2 P/Prompt/2* U/Welcome/2 X/Decline/2 U/Retrieved/2
+S20 U/Named/1 A/Clarify/1 U/Describe/2 U/Describe/2 U/Retrieved/2
+S21 U/Named/1 A/Clarify/1 U/Describe/1 U/Describe/2 U/Matches/2
+S22 U/Recorded/1 U/Recall/1 U/Recorded/2 U/Recall/2 U/Reasoned/2 X/Clarify/2* U/Recall/2
+S23 U/Recorded/1 U/Conditional/1 U/Recall/1 P/AskMissing/1 U/Recall/1 U/Unknown/1
+S24 U/Recorded/1 U/Recorded/1 U/Recorded/1 U/Recall/1 U/Recall/1 U/Recall/1
+S25 U/Named/1 P/AskMissing/1 P/AskMissing/1 U/Describe/1 U/Describe/1 U/Unknown/1 U/Describe/2 U/Retrieved/2
+S26 U/Describe/1 U/Matches/1 P/AskMissing/1 U/Describe/2 U/Matches/2 P/AskMissing/2 X/Decline/2
+S27 U/Named/1 U/Named/2 U/Describe/3 U/Describe/4 U/Retrieved/4 U/Retrieved/4 U/Retrieved/4 U/Retrieved/4
+S28 U/Named/1 U/Named/2 U/Describe/3 U/Describe/4 U/Retrieved/4 U/Retrieved/4 U/Retrieved/4 U/Retrieved/4
+S29 U/Recorded/1 U/Named/2 A/Clarify/2 A/Clarify/2 A/Clarify/2 A/Clarify/2
+S30 U/Recorded/1 U/Recall/1 U/Recall/1 U/Reasoned/1 U/Unknown/1 U/Unknown/1 U/Recall/1
+S31 U/Named/1 U/Describe/2 U/Historical/2 U/Historical/2 P/AskMissing/2 A/Clarify/2 P/AskMissing/2
+S32 U/Recorded/1 U/Recorded/2 U/Reasoned/2 U/Recorded/3 U/Explain/3 U/Explain/3+ U/Reasoned/3
+S33 U/Recorded/1 U/Recorded/2 U/Reasoned/2 U/Recorded/3 U/Explain/3+ U/Reasoned/3 U/Explain/3
+S34 U/Recorded/1 U/Reasoned/1 U/Recorded/2 U/Recall/2 U/Explain/2 U/Explain/2
+S35 U/Reflect/1 U/Historical/1 U/Explain/1 U/Describe/2 U/Retrieved/2 U/Explain/2 U/Reasoned/2 U/Explain/2+
+S36 U/Recorded/1 U/Matches/1 U/Matches/1 U/Recall/1 U/Matches/1 U/Recall/1
+S37 U/Recorded/1 P/AskMissing/1 U/Reasoned/1 U/Reasoned/1 U/Unknown/1 U/Reasoned/1
+S38 U/Recorded/1 U/Recorded/2 U/Recorded/3 U/Reasoned/3 U/Explain/3+ U/Recall/3
+S39 P/Prompt/0* U/Describe/1 X/Decline/1 U/Unknown/1 P/Prompt/1* U/Describe/2 U/Matches/2
+S40 P/AskMissing/0 X/Decline/0 U/Describe/1 P/AskMissing/1 P/AskMissing/1 U/Describe/1 P/AskMissing/1
+S41 U/Describe/1 U/Matches/1 A/Clarify/1 U/Describe/2 U/Matches/2 U/Unknown/2 X/Decline/2
+S42 U/Recorded/1 U/Recorded/2 U/Reasoned/2 U/Recorded/3 U/Reasoned/3 U/Explain/3+ U/Explain/3
+S43 U/Recorded/1 U/Recall/1 U/Explain/1 U/Reasoned/1 U/Explain/1+
+S44 U/Describe/1 P/AskMissing/1 P/Prompt/1* U/Describe/1 U/Historical/1
+S45 U/Named/1 U/Describe/2 U/Retrieved/2 A/Prompt/2* U/Describe/3 U/Retrieved/3
+S46 U/Recorded/1 U/Recorded/2 U/Reasoned/2 U/Welcome/2 U/Welcome/2 U/Explain/2+ U/Explain/2
+S47 U/Recorded/1 U/Recorded/2 U/Reasoned/2 U/Welcome/2 U/Welcome/2 U/Welcome/2 U/Explain/2
+S48 U/Named/1 U/Recorded/2 U/Describe/3 U/Retrieved/3 U/Retrieved/3 U/Recall/3
+```
+
+</details>
+
+### 6. INFERRED — Gap Register เรียงตามผลกระทบต่อบทสนทนา
+
+ลำดับนี้ใช้ความเสี่ยงที่ผู้ใช้เข้าใจผิดเรื่องคน การเปลี่ยนความรู้ และการสนทนาที่เดินต่อไม่ได้ก่อนความลื่นไหลของข้อความ เป็นลำดับสำหรับพิจารณางาน ไม่กำหนดระดับข้อบกพร่อง QA ใหม่หรืออ้างความถี่จากประชากรจริง
+
+|ลำดับ / รหัสตรวจ|ช่องว่างและผลกระทบ|หลักฐานควบคุม|ข้อจำกัดที่ต้องรักษา|
+|---|---|---|---|
+|1 / FI01|การตอบรับกับสิ่งที่เก็บไม่ตรงความคาดหมาย การปฏิเสธแบบแยกคำแล้วถามซ้ำอาจได้ “ใช่” จากรายงานเก่า|S05.3–8, S25.5–6 เทียบ S26.4–5|ห้ามมอบสิทธิ์ Event ให้ Caretaking, คำพ้อง หรือ Household โดยปริยาย|
+|2 / FI02|เรียกรายงานด้วยคำถามธรรมดาไม่ได้ทั้งที่ยืนยันได้ และคำว่า “อย่างไร” ถูกถามกลับราวกับไม่รู้จักคำ|S02–03, S31, S41|รักษา Historical, เวลา ระดับ ขั้ว และสถานะไม่ทราบแยกจากผลลบ เกี่ยวข้องกับ G03/G05|
+|3 / FI03|บุคคลที่รู้จักแล้วหลุดจากการถามรวมและการกล่าวถึงกิจกรรมบางรูป ผู้ใช้บอกชื่อซ้ำยังไม่ได้คำตอบ|S15–16, S25–26, S29|G07 รองรับบางส่วน ห้ามใช้ชื่อหรือหน่วยเพียงอย่างเดียวตัดสินเจ้าของ|
+|4 / FI04|การถามกลับโดยไม่มีช่องรับต่อ และคำตอบที่ต้องจำเลขรอบแทนชื่อ ทำให้ระบุคนและเดินเรื่องต่อยาก|S04.7–8, S19, S27–28, S40.1–2, S45|ไม่สร้าง Pending เพิ่มจากถ้อยคำ ไม่ใช้ชื่อเก่าหรือชื่อโต้แย้งแทนชื่อปัจจุบัน|
+|5 / FI05|การอธิบายครอบคลุมเฉพาะคำตอบบางชนิด ผู้ใช้อาจคิดว่าระบบลืมข้อมูลหรืออธิบายยอดปัจจุบัน|S11–13, S32–35, S43, S46–47|แยกหลักฐานย้อนหลังกับคำตอบใหม่และอายุ Proof ห้ามสร้างหลักฐานทดแทน|
+|6 / FI06|กิจกรรมกับปลายทางที่ระบบพูดเองป้อนกลับไม่ได้ และคำถามเหตุการณ์หรือสถานที่ข้ามรอบไม่มีตัวอ้าง|S07–08, S17, S26, S40|G08/G09 ยังเปิด ไม่เพิ่มสิทธิ์บันทึกเหตุหรือสถานที่ ไม่ยืมหัวข้อบุคคลเป็นสถานที่|
+|7 / FI07|คลังมีคุณสมบัติ แต่ถามได้สะดวกเฉพาะเมื่อรู้ว่าต้องขอรายการรวม|S09–10|G06 แยก local/inherit และเงื่อนไขที่ไม่มีข้อมูล ไม่เพิ่มข้อเท็จจริงจากถ้อยคำ|
+
+**จุดที่ยังไม่มีหลักฐานให้ปิด** G07 PARTIALLY SUPPORTED, G08/G09 OPEN และ G19-B DEFERRED ในภาพรวม RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED สำหรับความผิดปกติด้านการรับหรือเปลี่ยนข้อความ ผลต่างทางความหมายรอยต่อคำใน S05 ทำซ้ำได้แม้ไบต์ที่รับถูกต้อง จึงติดตามแยกจากปัญหา RAW การตรวจนี้ไม่ได้เปิดหรือปิด G อื่นใหม่
+
+### 7. PROPOSED — ชุดงานและสัญญาที่ขอให้ทบทวน
+
+**ข้อเสนอหลัก** เริ่มจาก FI01 และ FI04 ที่เปลี่ยนคุณภาพคำตอบได้โดยไม่เพิ่มสิทธิ์เขียน จากนั้นเลือกคำถามสภาวะเป็นกรณีแรกที่เชื่อมการสร้างคำถาม การผูกบุคคล และการทวนรายงาน ไม่เพิ่ม Frame เพียงเพื่อให้ Status เปลี่ยน ชื่อ FC ต่อไปนี้เป็นข้อเสนอ ยังไม่ใช่คำสั่งเริ่มพัฒนา
+
+|ชุดงาน|Expected Contract และผลที่ควรเห็น|หลักฐานยอมรับและการป้องกันถดถอย|
+|---|---|---|
+|FC-1 ความหมายที่รับได้และขอบเขตของคำตอบ (FI01, FI04)|เมื่อเข้าใจการดูแลในรอบเดียวให้บอกชัดว่าไม่ได้ปรับรายงานกิจกรรมเดิมเมื่อเกี่ยวข้อง โดยไม่อ้างว่าตรวจพบรายงานเก่าหากไม่ได้ค้น เมื่อไม่มี Pending ให้ขอประโยคเต็ม ระบุส่วนที่ต้องการ ถ้ามี Pending ให้บอกชนิดคำตอบสั้นที่รับได้|S05.5 ต้องคง F 1 ไม่เปลี่ยน Event, S05.7 ต้องคง F 2 ตรวจ S17–19, S39–40, S45 ทั้งคำตอบจริงและรอบถัดไป การเปลี่ยนความหมายของช่องว่างหรือแหล่งเขียนต้องขอสัญญาแยก|
+|FC-2 ถามรายงานสภาวะจากคนที่ระบุ (FI02)|“ผมรู้สึกอย่างไร” ที่ยังไม่มีรายงานควรเข้าใจบทบาทและแจ้งข้อมูลไม่พอ หลังบอกเหนื่อยมากให้ทวนว่าเคยรายงานอะไร แยกรายงานหลายสภาวะตามกุญแจและเวลา ไม่ประกาศสภาพปัจจุบัน ไม่ตีความว่า “ไม่เหนื่อยมาก” เท่ากับ “ไม่เหนื่อย”|S02, S31, S44 ก่อนและหลังมีข้อมูล วัด role, time, polarity, degree, reports, contrasts, fact_turn และ F คงเดิม ไม่เปิดสิทธิ์แก้จำนวน เมื่อค้นไม่ครบต้อง Retry งดรายการบางส่วน เก็บ Desire และ Plan แบบปลายเปิดเป็นส่วนถัดไปหากยังไม่มีสัญญา|
+|FC-3 บุคคลเดียวกันข้ามรูปคำถาม (FI03, FI04)|เริ่มด้วยชื่อ session ที่ชัดเจนในคำถามสภาวะและ Inventory แบบอ่านอย่างเดียว เมื่อแนะนำกานต์และบอกจำนวนหมา 5 ตัว คำถามรวมตามหมวดควรใช้ Entity เดียวกับคำถามตรง ให้ตอบชื่อที่ตรวจได้แทนลำดับแนะนำเมื่อตัวตนชัดเจน|S03, S15–16, S27–29 สลับลำดับชื่อและชื่อพ้อง คงการปฏิเสธชื่อซ้ำแม้กำกับขอบ ตรวจ Proof, Focus และผลหลัง reset ห้ามเปลี่ยนเจ้าของข้อมูล เปิดสิทธิ์แก้ หรือขยายการรายงานกิจกรรมจากชื่อโดยอัตโนมัติ|
+|FC-4 เหตุผลและการทวนแหล่งที่มา (FI05)|แยกคำตอบจากรายงานโดยตรงออกจากผลคำนวณ แจ้งให้ถามข้อเดิมเมื่อไม่มี Proof ที่อ้างได้ ไม่แสดงสมการเก่าราวกับเป็นยอดล่าสุด|S11–13, S32–35, S42–43, S46–47 ตรวจ proof_source, trace, รุ่นเดิมและยอดใหม่ ตรวจอายุ +1/+3/+4 การแทนที่และการส่งไม่สำเร็จ ไม่เปลี่ยน retention การทวนรายงานรายข้อเพิ่มเติมต้องทบทวนแหล่งหลักฐานก่อน|
+|FC-5 ภาษาของกิจกรรมและสถานที่ (FI06)|ตรวจรูป “ไปเที่ยวสวน” กับ “ไปเที่ยวที่สวน” ให้รักษาปลายทางเดียวกันเฉพาะเมื่อบทบาทครบ หากถามว่าเกิดแล้วหรือยังและไม่มีแหล่งตอบให้บอกข้อจำกัด ถ้าไม่รู้ว่า “ที่นั่น” คือที่ใดให้ขอระบุสถานที่|S07–08, S17, S20–21, S25–26, S40 ทวนสถานที่แข่งขันกับชื่อและกรรมของ Transfer คงทุกเส้นทาง ไม่สร้าง Actor แทนฝน ไม่ย่อกรอบเพื่อเขียน คำถามพยากรณ์ที่เปลี่ยน regression ต้องมี Owner อนุมัติก่อน|
+|FC-6 ถามคุณสมบัติที่มีอยู่แล้ว (FI07)|เริ่มจากคำถามตรงที่เชื่อมได้กับ attribute เดิม เช่น พฤติกรรมทำความสะอาดขน แยกชนิดคำถามและคงแหล่งค่าที่ถูกต้อง|S09–10 เทียบถามรวมกับถามรายข้อ สลับคำพ้อง ตรวจ inherited กับ local และกรณีไม่มีค่า ห้ามส่งค่าข้ามแนวคิดหรือเดาคำตอบจากชื่อ|
+
+**แนวตรวจร่วมก่อนรับงานแต่ละชุด**
+
+1. กำหนดผลคาดหวังล่วงหน้าจากสัญญาที่ Owner รับรอง ใช้กรณีที่ผ่านอยู่แล้วเป็นตัวคุม แยก RED ของพฤติกรรมจากข้อผิดพลาดในการคอมไพล์ การเปลี่ยน Expected Result ต้องระบุวิธีเดิม เหตุผล และขออนุมัติก่อน บันทึก S01–48 เป็นผลที่สังเกต ไม่ตรึงอาการเสียเป็นคำตอบถูก
+2. ตรวจครบตั้งแต่ RAW และช่วงไบต์ ขอบที่แข่งขัน Candidate และเหตุคัดค้าน ก่อนเลือก แล้วจึงตรวจ chosen, Role, Scope, Act, query, key, แหล่งข้อมูล, Plan และคำตอบจริง ตรวจ F, C, Current/Previous, เจ้าของ, Pending, Focus, topic และ Proof แยกกัน ทดสอบทั้งตอบทันที แทรกเรื่อง เปลี่ยนคน เปลี่ยนเวลา และ reset
+3. ทดสอบการเพิ่มคำหรือการประกาศโดยลำดับสลับเมื่อได้รับอนุมัติ เปรียบผลกรณีเดิมทั้งที่เกี่ยวข้องและไม่เกี่ยวข้อง อนุญาตให้กำกวมเพิ่มเฉพาะเมื่อมีหลักฐานคู่แข่งจริง ทวน H3-QA-01, Authority 11, Lattice 72, Matrix 224, ชุด H.2–H.3.1, กรณีงบหมดก่อนและหลังพบทางแรก การแก้หลักฐานระหว่างวางแผนกับยอมรับ และการส่งล้มเหลว
+4. ใช้เกณฑ์ด้านบทสนทนาเป็นหลัก เช่น ผู้ใช้ถามแล้วได้รายงานที่ตรงคนและขอบเขตหรือได้คำชี้แจงว่าไม่มีข้อมูล ผู้ใช้ทำตามคำถามกลับได้ในรอบถัดไป และคำตอบไม่บังคับจำรหัสภายใน ให้ Owner ประเมินถ้อยคำและ Dot ตรวจอิสระ แยกจากจำนวนวิธีทดสอบที่ผ่าน
+
+### 8. PROPOSED — แผนถึง 31 มกราคม 2570
+
+|ช่วงเวลา|งานที่เสนอเมื่อได้รับอนุมัติ|จุดตัดสินใจ|
+|---|---|---|
+|18–20 ธันวาคม 2569|ทบทวน FC-0 และตัดสินขอบเขตสัญญากลุ่มแรก|อนุมัติรายชุดก่อนเริ่ม ไม่มีการถือว่าผ่านอัตโนมัติ|
+|21–27 ธันวาคม|FC-1 การตอบรับและถามกลับ|ทวน S05 และการทำตามคำถามกลับ ถ้าเพิ่มสิทธิ์เขียนต้องหยุดทบทวน|
+|28 ธันวาคม–6 มกราคม 2570|FC-2 คำถามสภาวะ เริ่มผู้พูดก่อน|ตรวจ no-data, Historical, เวลา ขั้ว ระดับ และงบ|
+|7–14 มกราคม|FC-3 ทางอ่านบุคคลในคำถามและชื่อที่แสดง|ตรวจชื่อซ้ำและการไม่โอนสิทธิ์ก่อนขยายไป Inventory|
+|15–19 มกราคม|FC-4 ขอบเขตคำอธิบาย เฉพาะส่วนที่รักษา Proof เดิม|หากงานหลักยังไม่ผ่าน ให้ใช้เวลาตรวจแก้ก่อน FC-4 ส่วน FC-5 และ FC-6 เป็นรายการสำรอง ไม่รับปากว่าจะส่งทั้งสองชุด|
+|20–24 มกราคม|ทวนข้ามชุด ประเมินโดย Owner และ QA อิสระ จัดรายการเลื่อนและตรึงขอบเขต|เลื่อนงานใหม่ที่ยังไม่พร้อมแทนการใช้เวลารักษาเสถียรภาพ|
+|25–31 มกราคม|Final Stabilization เท่านั้น ตรวจ regression, Release CLI, งบ เวลาตอบสนองและหลักฐาน แก้เฉพาะความเสียหายที่ได้รับอนุมัติ|กำหนดส่ง 31 มกราคม 2570 ไม่เริ่มความสามารถใหม่และไม่ถือว่า Merge แล้ว|
+
+### 9. VERIFIED — หลักฐานปิดการตรวจในเครื่อง
+
+|รายการ|ก่อนตรวจ|หลังตรวจ|
+|---|---|---|
+|Source Manifest 25 ไฟล์ตามวิธี H.1.1|ตรง H.3.1|รายการชื่อและ hash ทุกไฟล์ตรงก่อนตรวจ|
+|cargo build --locked --offline และ cargo build --release --locked --offline|ผ่าน|ผ่าน|
+|cargo test --locked --offline|444/444 ใน 13 harnesses|444/444 ใน 13 harnesses|
+|cargo fmt --check และ cargo clippy --locked --offline --all-targets -- -D warnings|ผ่าน|ผ่าน|
+|Authority ใน query, Lattice และ H.1.1 Matrix|11/11, 72/72, 224/224|11/11, 72/72, 224/224|
+
+SHA-256 ก่อนและหลังตรงกัน Source Manifest `17bfefd45c2e3947d8188766ff263b76704910604871282615b6812c523755e7` Release CLI `032a19bc0fb977a66d8f1a781c976fff98b4d73af79e899230bc1df1d7897b88` และ rlib `59fa68b1f5539cc4de70f4f775dbaafb10432a0aff7f6321c08dd749da5f9bd7` ไม่รวมเอกสารใน manifest และไม่ยืนยัน Full Source–Artifact Linkage
+
+นำข้อความจากรายการ S01–48 ในรายงานกลับมาป้อนใหม่ครบทั้งสองโหมด ผลสรุปพร้อมข้อความตอบตรงชุดแรก และผล Debug หลังถอดรหัส Unicode ตรงกัน 329/329 รอบ ไม่ใช้การทำซ้ำเพิ่มจำนวนกรณี ผลซ้ำยืนยันความทำซ้ำได้ในเครื่อง ไม่ใช่ผลรับรองความถูกต้องของทุกคำตอบ ไม่ได้ประเมินความเป็นธรรมชาติโดยมนุษย์ ทดสอบผ่าน pipe ไม่ครอบคลุมการพิมพ์จริงทุก Terminal หรือสาเหตุ RAW Input Anomaly ไม่ได้วัดประสิทธิภาพใหม่หรืออ้างผล Remote CI และ Merge
+
+ปรับเฉพาะ DESIGN.md และ AGENTS.md คงเนื้อหาเดิมของ DESIGN.md ก่อนหัวข้อ FC-0 ทุกไบต์ README.md คงคู่มือเดิม ไม่เพิ่มสถานะงาน ไม่เปลี่ยน Runtime, Resources, Memory Schema, Test Methods, Expected Results หรือ Dependency ไม่มี Implementation ของชุดงานถัดไป
+
+**RV-007-FC-0 READY FOR ARCHITECTURE AND ROADMAP REVIEW**
+
+**RV-007 OPEN** รอ Owner อนุมัติก่อนเริ่ม Implementation
+
+## RV-007-FC-1 — Semantic Response & Clarification Fidelity
+
+Owner อนุมัติ Implementation แบบ A/A เฉพาะ FI01 และ FI04 ตามผลตรวจซอร์สก่อนพัฒนา รักษาการเลือกความหมาย สิทธิ์เดิม และลำดับ Realization → Commit → Output → Publication ไม่เริ่ม FC-2 ไม่พบ PROJECT_HANDOVER.md ใน workspace ประเด็น Governance คือคำสั่ง Owner รอบนี้ห้ามใช้ Git ทุกกรณี จึงงดแม้คำสั่งอ่านที่ AGENTS.md อนุญาตทั่วไป
+
+### VERIFIED — ต้นเหตุและเส้นทางหลักฐาน
+
+ก่อนแก้ Plan::Describe ใช้ได้ทั้งรายงานกิจกรรมและการเข้าใจในรอบเดียว การเรียก realize รับเพียง Turn ทำให้ข้อความ Caretaking อธิบายเรื่องจำนวนแต่ไม่บอกข้อจำกัดการแก้กิจกรรม กรณี AskMissing บางเส้นทางถามความหมายของส่วนที่ยังผูกไม่ได้ทั้งที่ไม่มีช่องรับคำตอบสั้น
+
+หลังแก้ใน src/lib.rs ใช้ ValidatedDelta::report_evidence อ่าน Change ที่ตรวจแล้วใน finish ส่ง ReportEvidence ชั่วคราวเข้า realize และ describe ตรวจเฉพาะรายงานจำนวนและ Semantic ที่เป็น Assert พร้อมกุญแจ Predicate::Event และค่ารายงานจริง จึงไม่ยืนยันการเกิดกิจกรรมจากคำถาม ความต้องการ ความชอบ หรือแผน ข้อความ Caretaking ใช้บทบาทเดียวกับทางที่เลือกและบอกข้อจำกัดของข้อความปัจจุบัน ไม่กล่าวว่าค้นพบรายงานก่อนหน้า เมื่อไม่มี Pending ใช้คำขอประโยคเต็มตามบทบาทหรือส่วนที่อธิบายไม่ได้ คงการขอกำกับขอบเมื่อมีหลักฐาน
+
+```mermaid
+flowchart TD
+    A[Scan, grounding, resolve และ group_equivalent] --> B[Selection และ SelectedPath]
+    B --> C[prepare สร้าง Plan และ ProposedDelta]
+    C --> D{finish ตรวจเส้นทางและ Session.validate}
+    D -->|ผ่าน| E[ValidatedDelta.report_evidence อ่านสถานะ]
+    E --> F[realize จาก Turn และหลักฐานรายงาน]
+    F --> G[commit ตาม Change ต้นทาง]
+    D -->|ไม่ผ่าน| H[Retry ยกเลิกคำถามที่เตรียม]
+    H --> I[ล้าง Pending เก่าและตรวจอายุ Proof]
+    G --> I
+    I --> J{ส่งข้อความและ flush ใน CLI}
+    J -->|สำเร็จ| K[เผยแพร่ Pending และ Proof ตามเกณฑ์เดิม]
+    J -->|ล้มเหลว| L[ไม่เผยแพร่ใหม่ ไม่ย้อน Fact]
+```
+
+### VERIFIED — ข้อพิสูจน์ Validation และ Commit
+
+- Session::validate ตรวจ identity, F, C, SelectedPath และเงื่อนไข Change รวมถึงป้องกันเลขรุ่นล้นในทางเขียนที่เกี่ยวข้อง Semantic แบบ Assert ต้องผ่าน writes ซึ่งตรวจการเลือก เจตนา ช่องเปิด กุญแจและ datum แล้ว ส่วนคำถามที่ผ่าน Validation ได้ไม่ผ่านเงื่อนไข Assert ของการยืนยันกิจกรรม
+- ValidatedDelta ถือ &mut Session แต่ผู้เดียวตลอดช่วงที่สร้างคำตอบ realize รับเพียง Engine และ Turn แบบอ่านกับหลักฐานที่คัดออกมา ไม่มี callback ส่งออกระหว่างนั้น commit รับ self และไม่คืน Result ไม่มีทางปฏิเสธอีกในทางรายงานที่ตรวจ ประเมินภายใต้การทำงานปกติที่ไม่มี panic หรือการหยุด process ข้อพิสูจน์นี้ไม่ใช่การรับรองธุรกรรมถาวร
+- Change::Report ตรวจ usable_fact ตาม roles, count และ classifier ด้วย same_count ทั้งสองจุด Change::Semantic ของกิจกรรมใช้ Session::same_report ใน src/memory.rs เทียบ current ตามกุญแจบุคคล กิจกรรม กรรม เวลา และค่า datum, scope, status แบบ Usable เช่นเดียวกับ commit_semantic การเพิ่ม C ก่อนตรวจใน Commit ไม่เปลี่ยนเกณฑ์เหล่านี้ ค่าเท่าเดิมจึงรับรายงานได้โดยไม่เรียก store หรือเลื่อน previous ค่าต่างจึงเลื่อน current เดิมและเพิ่ม F ไม่อนุมานผลจาก F หรือชื่อ Rule
+- ทาง Clear ไม่แก้รายงานกิจกรรม ยังคงเปลี่ยนบริบทตามเดิม กรณีตรวจไม่ผ่านส่ง Retry และไม่เผยแพร่ข้อเสนอเดิม การเตรียมคำถามใน grounding::pending_question ไม่เปิดสิทธิ์ตอบ จน turn_with_output ส่งสำเร็จ CLI ใช้ publish พร้อม flush ส่วน Engine::turn ใช้ตัวส่งที่คืนสำเร็จ คำตอบยังต้องผ่าน Pending::live และการตรวจหลักฐานเฉพาะชนิดในรอบถัดไป เมื่อส่งล้มเหลว Fact ที่ commit แล้วคงอยู่ ไม่มี Pending ใหม่ Proof เดิมอยู่ภายใต้เกณฑ์อายุและชนิดงานเดิม
+- H.3.1 ยังค้น Event และ Caretaking แยกกัน ตรวจ decomposition_matches ก่อนจัดกลุ่ม และตรวจซ้ำตาม SelectedPath ไม่ย้ายสิทธิ์จากทางสนับสนุน ไม่แก้ interpret, grounding, Resource, Budget, Schema หรือ Retention
+
+### VERIFIED — RED → GREEN และ Regression
+
+ก่อนเปลี่ยน Runtime เพิ่ม 6 methods ใน tests/motion.rs รันได้จริง 4 assertion failures และ 2 positive controls
+
+|Method (คำนำหน้า fc1_)|ผลเดิมและสัญญาที่ตรวจ|
+|---|---|
+|activity_history_and_split_denial|RED รายงานแยกคำปฏิเสธบอกเพียงไม่เปลี่ยนยอด ต้องบอกว่าไม่ปรับกิจกรรม ตรวจ S05.2–8 ใน session เดียวรวม previous และขั้ว|
+|duplicate_reports_keep_history|RED คำตอบ Event ซ้ำเหมือนเดิม ต้องแยกข้อมูลตรงกันโดยไม่เพิ่ม F ตรวจจำนวนซ้ำด้วยเมื่อผ่านข้อแรก|
+|resource_report_and_turn_only|RED คำรวมสมมติให้เพียงคำทวน ต้องตอบรับรายงาน ใช้ CARE_ROWS ผ่าน API เดิม อุ้มกระต่าย เทียบคำแยกและปฏิเสธมีจำนวน สลับผมกับมาลีและเติมครับ|
+|no_short_answer_without_publication|RED ผมไปห้าง ถามความหมายโดยไม่มี Pending ตรวจคำอื่น Transfer และ Motion ที่ขาดบทบาทด้วย|
+|published_prompt_is_single_turn|ผ่านเดิม ตรวจ Object, PreferenceItem, Experiencer ทันที เปลี่ยนเรื่อง และ Reset|
+|nonactual_scope_does_not_confirm_event|ผ่านเดิม เงื่อนไข ความเป็นไปได้และความต้องการไม่ยืนยันกิจกรรม|
+
+ระหว่างพัฒนาพบ compile error E0382 จากย้าย report.status แก้โดยยืมค่า ไม่รวมใน RED หลังแก้ทั้ง 6 ผ่าน เพิ่มอีก 3 methods ใน src/lib.rs ตรวจหลักฐานก่อนยืนยัน การเปลี่ยน RAW และ UTF-8 span, scope, act, ทางสนับสนุน, session, F/C, การลบหรือเปลี่ยน Pending Target และส่งล้มเหลวหลังรับกิจกรรมหรือเตรียม Prompt ทวนชุดเดิมตรวจ Actor, Predicate, Theme, Quantity, Classifier, Name Competition, Budget ก่อนและหลังพบทางอ่าน, Proof และ flush
+
+ก่อนและหลังผ่าน cargo build และ test แบบ --locked --offline, cargo fmt --check, cargo clippy --locked --offline --all-targets -- -D warnings และ cargo build --release --locked --offline ในเครื่อง ก่อน 444/444 หลัง 453/453 ใน 13 harnesses ที่มีการทดสอบ ตรวจรายชื่อเดิมครบ เพิ่ม 9 ปรับ Expected เดิม 0 ชุด query authority 11/11, grounding_identity_sets_over_bounded_lattices 72/72 และ header_matrix_preserves_scopes_and_actor_boundaries 224/224 อยู่ในชุดข้างต้น
+
+|SHA-256|ก่อน|หลัง|
+|---|---|---|
+|Source Manifest 25 ไฟล์ตามวิธี H.1.1|17bfefd45c2e3947d8188766ff263b76704910604871282615b6812c523755e7|40f6c3847a99497a6cc7498e20f8cbeea0f8b47017f01e1fabdfe89e38a6b3dd|
+|Release CLI|032a19bc0fb977a66d8f1a781c976fff98b4d73af79e899230bc1df1d7897b88|88cc647c5d0239e0cc3ac0471387dbd369cdf27bc2d27e46f74a4280bc46b605|
+
+### VERIFIED — Public Development Sessions
+
+ใช้ CLI ก่อนและหลังผ่าน pipe เริ่ม process ใหม่ต่อ Session ทั้ง Normal และ Debug ตาม S01–48 ของ FC-0 คำตอบตรงกันระหว่างโหมดแต่ละรุ่น เมื่อตัดบรรทัดคำตอบและ field response ที่ระดับ Turn ผล Debug ที่เหลือตรงกัน 329/329 รอบ คำตอบต่าง 36 รอบ รวม S24.2–3 จำนวนเดิมในรูปเลขต่างกัน ไม่พบความต่างนอกข้อความตอบในข้อมูลที่พิมพ์ การเปรียบเทียบนี้ไม่เห็นสถานะภายในทุกช่อง
+
+- S05.2–8 จบ C2–8 ค่า F หลังแต่ละรอบ 1,1,1,1,1,2,2 S05.5 เดิมอธิบายเพียงไม่เปลี่ยนยอด ปัจจุบันตอบ “คุณกล่าวถึง «คุณไม่เลี้ยงสัตว์» ข้อความนี้ไม่ได้ใช้ปรับข้อมูลกิจกรรมหรือจำนวนที่ครอบครองครับ” S05.6 ยัง Matches(true) เมื่อปฏิเสธคำรวมจึงได้ Matches(false) ใน S05.8
+- S17.3–4 ไม่มี Pending รับแมว ยอดสุดท้าย 7 และ 2 S18.1–2 รับผู้ประสบ ส่วน .4–5 ขอประโยคเต็มและไม่รับผมครับ S19 รับนิยายและชา แต่ไม่รับกาแฟหลังขอบคุณ S39 เปลี่ยนหัวข้อแล้วถามได้ Unknown ต้องเริ่ม Prompt ใหม่
+- S40.1 จากถามความหมายของห้างเปลี่ยนเป็น “ผมยังไม่เข้าใจส่วน «ห้าง» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม” S40.2 ยัง Decline F0 S45.4–5 ยังคง Prompt(Person) รับกานต์ F2→3
+- S25.5 กานต์ใน Session เป็น Caretaking F1 คงเดิม ส่วน S26.4 มาลีเป็น Event F1→2 ข้อจำกัดการค้นทางอ่านยังอยู่
+
+### VERIFIED — Performance ในเครื่อง
+
+ใช้ rustc -O เชื่อม Release rlib ก่อนและหลังกับ harness ชั่วคราวนอกโครงการ สลับลำดับ 6 คู่ต่อชุด อุ่น 200 รอบ เก็บ 2,000 รอบต่อ workload ต่อ process เริ่ม Session ใหม่ก่อนจับเวลา Engine::turn กรณีซ้ำป้อนรายงานครั้งแรกก่อนจับเวลา ตารางเป็นมัธยฐานของ P50/P95/P99 แต่ละรอบ หน่วย ns คอลัมน์ Work เป็น partial/expansion/grouping จากตัวอย่างแรกแต่ละชุด ตรงกันทั้งสองรุ่น
+
+|ข้อความ|ก่อน|หลัง|Work|
+|---|---|---|---|
+|ผมเลี้ยงสัตว์|5563/6021/6167|5479/5896/6042|0/2/1|
+|ผมไม่เลี้ยง สัตว์|3250/3354.5/3416.5|3250/3334/3417|0/1/0|
+|ผมไปห้าง|1250/1333/1375|1250/1292/1334|6/1/0|
+|ผมอ่าน|1145.5/1208/1250|1125/1167/1229.5|4/1/0|
+|ผมให้แมวมาลี|3500/3625/3687.5|3459/3583/3666.5|0/1/0|
+|ผมจะไปเที่ยวสวน|3500/3604.5/3667|3437.5/3562.5/3625|0/1/0|
+|ผมมีแมวสองตัว|3333/3417/3479.5|3333.5/3458/3541.5|0/1/0|
+|ผมเลี้ยงสัตว์ ซ้ำ|5291.5/5625/5917|5417/5917/6063|0/2/1|
+|ผมมีแมวสองตัว ซ้ำ|3416.5/3520.5/3562.5|3479.5/3583/3625|0/1/0|
+
+Peak RSS สูงสุดจาก /usr/bin/time -l ชุดหลัก 3,604,480 → 3,604,480 bytes ชุดซ้ำ 3,457,024 → 3,424,256 bytes ทั้ง process ไม่แยกรายข้อความ P95 รายงานกิจกรรมซ้ำเพิ่มประมาณ 5.2% ยังไม่ระบุสาเหตุ เวลารวม Validation, SelectedPath Replay และ Realization ไม่แยกช่วง ไม่รวม terminal I/O ตัวนับ Work ไม่ครอบคลุมต้นทุนตรวจซ้ำทั้งหมดหรือการสร้างข้อความ ไม่สรุปเรื่อง memory leak หรือรับรอง performance ในทุก workload
+
+### ข้อจำกัดและสถานะ
+
+INFERRED การบอกขอบเขตการจำอาจช่วยลดความสับสน ต้องประเมินกับมนุษย์อีกครั้ง PROPOSED คง Representation Gap เรื่องช่องว่างและ Session Actor ไว้พิจารณาแยก ไม่ขยายการค้นหรือการบันทึกจากผลนี้ G07 PARTIALLY SUPPORTED, G08/G09 OPEN, G19-B DEFERRED, RAW Input Anomaly ยังไม่ทราบสาเหตุ, Whitespace NOT REPRODUCED สำหรับประเด็นเดิม ไม่มี Full Source–Artifact Linkage หรือการยืนยัน Remote CI และ Merge
+
+**RV-007-FC-1 READY FOR OWNER EVALUATION AND INDEPENDENT QA**
+
+**RV-007 OPEN** รอ Owner Evaluation และ Dot Independent QA สงวน 25–31 มกราคม 2570 สำหรับ Final Stabilization
+
+## RV-007-FC-1 — Controlled Re-baseline and Provenance Verification
+
+19 ธันวาคม 2569 เวลาไทย Owner อนุมัติการเก็บหลักฐานและสร้าง Artifact แยกเท่านั้น ไม่เปลี่ยน Runtime, Tests, Resource, Expected Results, Budget หรือ P3 เก็บรายงานเดิมด้านบนไว้ตามที่ส่งครั้งแรก Owner รายงานผล A/A ตรงในกรณีที่ทดลอง Dot ให้ INSUFFICIENT EVIDENCE จาก FC1-QA-01 P2 ยังไม่ตรวจรับ
+
+**VERIFIED** ตรวจ Manifest 25 พาธตามวิธี H.1.1 จาก checkout ก่อนสร้าง Artifact และทุกจุดตรวจถึงหลังเปรียบเทียบ CLI ได้ `c01086625c2287e9a6657dba3b95e738f882fbd4b627b65d4bf8ca881d432362` คงเดิมทั้ง SHA-256 รายไฟล์ ขนาด และ mtime ที่สุ่มตรวจตามขั้นตอน เก็บสำเนา Source ชุดนี้และหลักฐานเดิมแยกกันใน Temporary Directory ของ Owner ชุด `tmp.JBCk1FNt1Q/evidence` มี checks/start.tsv, checks/start.sha256, timeline.txt, logs, artifacts.sha256 และ comparison.tsv
+
+**ผลการตรวจ** rustc/Cargo 1.98.0 บน aarch64-apple-darwin ใช้ CARGO_TARGET_DIR ใหม่ Build dev, test, Clippy ทุก targets แบบปฏิเสธ warnings และ Release แบบ locked offline ผ่าน 453/453 ใน 13 harnesses เทียบชื่อครบ 444 เดิมและ 9 FC-1 รวม Authority 11/11, Lattice 72/72 และ H.1.1 Matrix 224/224 ส่วน cargo fmt --check ออก 1 และหยุดชุดคำสั่งแรก เก็บ diff และตรวจแยก Clippy กับ Release เพื่อวิเคราะห์โดยไม่จัดว่า Gate รวมผ่าน
+
+**ผลวิเคราะห์** ที่ src/memory.rs บรรทัด 26 มีช่องว่าง ASCII หลัง return None; ก่อน LF หนึ่งไบต์ ทดสอบใช้เฉพาะผลต่างที่ rustfmt แนะนำในหน่วยความจำ ได้ขนาด 49,819 แทน 49,820 bytes และ Combined SHA-256 ตรง `40f6c3847a99497a6cc7498e20f8cbeea0f8b47017f01e1fabdfe89e38a6b3dd` ของรายงานเดิม นี่เป็นคำอธิบายที่ทำซ้ำได้ของความต่างระดับ Digest ไม่ใช่ผลเทียบ Snapshot ต้นฉบับหรือการกู้คืนไฟล์ ไม่มี Per-file Manifest ต้นฉบับ ไม่ทราบผู้กระทำและเวลาเปลี่ยนเนื้อหาจริง
+
+Release CLI เดิมและที่สร้างใหม่ตรง `88cc647c5d0239e0cc3ac0471387dbd369cdf27bc2d27e46f74a4280bc46b605` ผล Normal และ Debug ตรงทุกไบต์ 48 Sessions / 329 Turns รวมข้อมูลที่พิมพ์เกี่ยวกับ Pending, SelectedPath และ F/C ไม่ได้ตรวจสถานะที่ไม่ได้แสดงทุกช่อง P3 S07.6, S31.6 และ S41.3 ยังขอระบุบุคคลซ้ำใน fallback ไม่ได้แก้ไข
+
+**REBASELINE FAILED — SOURCE OR SEMANTIC DIFFERENCE** ด้าน Source และ Format Gate เท่านั้น ไม่พบ Semantic Difference ที่ตรวจได้หรือ Source Mutation ระหว่างขั้นตอน FC1-QA-01 OPEN รอ Owner ตัดสินใจเรื่อง Format และ Dot ตรวจหลักฐานอิสระ FC-1 NOT ACCEPTED, FC-2 NOT STARTED, RV-007 OPEN
+
+## FC1-QA-01 — Minimal Formatting Correction and Final Verification
+
+19 ธันวาคม 2569 Owner อนุมัติเฉพาะการลบ ASCII Space ท้ายบรรทัด 26 ของ src/memory.rs และตรวจใหม่ เก็บผล Format exit 1 และประวัติ mismatch ข้างต้นไว้ ตรวจ SHA-256 ของ archive เดิมก่อนและหลังตรง 5c89b86e0019b7f59c3bf642034bb99865a83a8997c9b4a09458efcb07a1822e และตรวจ checksum ภายในก่อนแก้ผ่าน
+
+**VERIFIED** ก่อนแก้เทียบ 25 พาธกับสำเนา Controlled Re-baseline ตรงทุกไบต์ ลบ 0x20 หลัง return None; ก่อน LF ที่ offset 1002 นับจากศูนย์ใน Session::mention ตรวจ prefix และ suffix ตรงทั้งหมด ขนาด 49,820 → 49,819 bytes ส่วนอีก 24 พาธเหมือนเดิม ไม่เปลี่ยนคำสั่ง ตรรกะ Tests หรือ Resource ไม่รันตัวจัดรูปแบบแบบเขียนไฟล์
+
+|SHA-256|ก่อน|หลังจากไฟล์จริง|
+|---|---|---|
+|src/memory.rs|3b18e57d8b541132e401679a73d46ef8b6a1e7e3cb1d5015d04447ba2546d3bf|ccd8d8cffd021d4163d4604da8c655cc595a29b56df80c3281e6b8a7ddd466a9|
+|Manifest ตาม H.1.1|c01086625c2287e9a6657dba3b95e738f882fbd4b627b65d4bf8ca881d432362|40f6c3847a99497a6cc7498e20f8cbeea0f8b47017f01e1fabdfe89e38a6b3dd|
+
+ใช้ isolated target ใหม่ rustc/Cargo 1.98.0 รัน build, test, clippy --all-targets -- -D warnings และ build --release แบบ locked offline รวม cargo fmt --check ผ่านครบ ตรวจ Manifest หลังแก้ก่อนและหลังแต่ละ Gate คงเดิม ตรวจชื่อ 444 เดิมและ 9 FC-1 ผ่าน 453/453 ใน 13 harnesses รวม Authority 11/11, Lattice 72/72, H.1.1 Matrix 224/224 และ Regression ที่เกี่ยวข้องกับ H.2–H.3.1, Validation, Commit, Current/Previous, Publication, Reset และ Session Isolation
+
+Release CLI ใหม่ตรง FC-1 Original ทั้ง cmp และ SHA-256 88cc647c5d0239e0cc3ac0471387dbd369cdf27bc2d27e46f74a4280bc46b605 ผล Normal และ Debug จาก 48 Sessions / 329 Turns ตรงทุกไบต์ รวม F/C และหลักฐานที่แสดง ชุดตรวจชั่วคราวแยกจากเดิมใน tmp.qjTCFZayUI/FC1-QA-01-final.tar.gz มีสำเนาก่อนและหลังพร้อม hash รายพาธ ผล Gates, Test Executables และ CLI เทียบราย Session
+
+ผลนี้ยืนยันการแก้หนึ่งไบต์จาก Candidate ที่เก็บไว้และการทำซ้ำค่า Digest เดิม ยังไม่มี Snapshot หรือ Per-file Manifest จากการส่ง FC-1 ครั้งแรก ไม่สรุปผู้แก้ไขเดิม ไม่แก้ P3 S07.6, S31.6, S41.3 หรือ Representation Gap คง Contract A/A
+
+**READY FOR DOT INDEPENDENT FINAL QA** รอ Dot ตรวจอิสระและ Owner พิจารณา FC1-QA-01 OPEN, FC-1 NOT ACCEPTED, FC-2 NOT STARTED, RV-007 OPEN
+
+## มติ Owner หลัง Dot Independent Final QA — FC1-QA-01
+
+Owner อนุมัติปิด **FC1-QA-01 (P2 — Source Provenance and Format) CLOSED เฉพาะขอบเขตที่ตรวจ** ตามผล Dot Independent Final QA ที่ Owner แจ้ง ยืนยัน Manifest ตรงกับ Checkout การแก้ Format หนึ่งไบต์ผ่านการตรวจอิสระ Engineering Gates ผ่านครบ Regression 453/453 และ Release CLI เดิมกับรุ่นสร้างใหม่ตรงทุกไบต์ ผลเปรียบเทียบ 48 Sessions / 329 Turns ไม่พบความต่าง
+
+ตรวจทาน Turn ID กับรายการข้อความและผล FC-0 แล้ว “ผมอยากทำอะไร” อยู่ที่ S41.3 (A/Clarify/1) ส่วนรอบที่ 6 คือ “ผมวิ่งไหม” (U/Unknown/2) เอกสารฉบับที่ตรวจอ้าง S41.3 ถูกต้องอยู่แล้ว จึงคงข้อความเดิมทุกตำแหน่ง
+
+**FC1-QA-02 (P3) OPEN** กรณี S07.6, S31.6 และ S41.3 รอพิจารณา Architecture Contract แยกก่อน Implementation
+
+**FC-1 NOT YET ACCEPTED · FC-2 NOT STARTED · RV-007 OPEN**
+
+## RV-007-FC1-QA-02 — Conservative Evidence-grounded Partial Clarification v0.2
+
+**VERIFIED — ขอบเขต** Owner อนุมัติ Behavioral RED และ Implementation ตามมติ B ของ Source Feasibility Audit เฉพาะการเลือกข้อความใน Generic Partial Fallback ของ Plan::Clarify ไม่มีการใช้ Git ไม่แก้ชุดทรัพยากรจริงหรือผลคาดหวังเดิม ไม่พบ PROJECT_HANDOVER.md มติปิด QA-01 ข้างต้นยังมีผล
+
+### VERIFIED — ต้นเหตุและขอบเขตการตรวจหลักฐาน
+
+ก่อนแก้ src/lib.rs:1685–1687 ขอระบุว่าใครเกี่ยวข้องกับเรื่องใดเมื่อยังมี Partial หลังผ่านเงื่อนไขเฉพาะ แม้ทุกทางมีขอบผู้พูดตรงกันและขัดกันเพียงการแบ่งคำท้าย Plan ไม่ได้เก็บ Role แต่ Engine::realize มี &Turn อยู่แล้ว จึงเปลี่ยนเฉพาะข้อความที่ src/lib.rs:1831–1838 โดยไม่เปลี่ยน prepare, Candidate, Selection, SelectedPath, H.3.1, Change, Fact, Focus, Pending หรือ Proof
+
+- ระดับ A ขอให้เรียบเรียงประโยคเต็มใหม่โดยไม่ระบุบุคคลหรือรับรองเหตุ สภาวะ เวลา ความต้องการ และไม่ให้สิทธิ์ตอบสั้น
+- ระดับ B ขอขยายส่วนที่เกี่ยวกับ Condition, Destination หรือ Object เฉพาะเมื่อทุกทางมีบทบาทผู้พูด ขอบบุคคล ขอบภาคแสดง ช่องที่ขาด และชนิดคำที่ยังผูกไม่ได้สอดคล้องกัน ไม่ถือว่าผู้ใช้ลืมรายงานค่า ไม่เลือกความหมายให้คำถาม ไม่รวมช่วงคำถามที่แบ่งต่างกันเป็นช่วงที่รู้ร่วมกัน
+- Turn::clarification_target (src/lib.rs:767–847) ตรวจทีละทาง ต้องเป็น Owner ที่ผูก Speaker โดยตรงกับ Feel ใน State หรือ Motion/Transitive ใน Event ตามบทบาท ตรวจ missing รายการเดียว ข้อห้ามทั้งสาม และ Explain ที่ตรงกับ Unbound หนึ่งขอบชนิด What, How หรือ Which อนุญาตเฉพาะคำลงท้ายที่กำหนด ตรวจลำดับและช่วง RAW ทุกขอบรวมช่องว่างจนจบข้อความ ไม่ข้ามช่วงไม่รู้จัก
+- Lexicon::supports_clarification (src/lexicon.rs:145–160) เทียบรายการตรงปลายคำกับ Class, Concept, Compatibility และ Transformation หลังตรวจ Surface กับ RAW ไม่เรียก scan ซ้ำ ไม่สร้างขอบเพิ่ม รูปยืดที่เทียบกับรายการเดิมไม่ได้จะไม่ใช้เจาะจง
+- Turn::shared_missing_role (src/lib.rs:851–907) ใช้เฉพาะ Ambiguous ที่ไม่มี Pending ทั้งก่อนและขณะเตรียม ไม่มี Candidate, chosen, ข้อเสนอหรือหลักฐานแข่งขันที่ระบุในเงื่อนไข ตรวจทุกทางเทียบกับผลจากทางเดียวกันทั้งชุด งดเจาะจงเมื่อมีขอบบุคคลอื่น สรรพนาม ขอบชื่อ Boundary ตัวปฏิเสธ เงื่อนไข เวลา หรือ Operator ที่อาจคัดค้าน ยอมให้รูปผู้พูดซ้อนที่เริ่มกลางขอบผู้พูดเดียวกัน เช่น ฉัน ใน ดิฉัน
+- เงื่อนไขเฉพาะเดิมยังมาก่อนทั้ง Pending, Scope, ชื่อซ้ำ และกรณีทุกทาง Event ขาด Actor การไร้หลักฐานในกลไกใหม่จึงไม่ลบคำถามที่เดิมพิสูจน์ได้ว่าขาดบุคคล
+
+```mermaid
+flowchart TD
+    A[Scan และ resolve เดิม] --> B{ค้นไม่ครบหรือไม่}
+    B -->|ไม่ครบ| R[Retry เดิม]
+    B -->|ครบตามทางที่เรียก| C[เตรียม Pending และ Plan เดิม]
+    C --> D[Validation และ Realization]
+    D --> E{ถึง Generic Partial Clarify หรือไม่}
+    E -->|ไม่ถึง| F[คงข้อความตามทางเดิม]
+    E -->|ถึง| G{ตรวจที่มา ขอบเขต และทุก Reading ได้ตรงกันหรือไม่}
+    G -->|ไม่ได้| H[A ขอประโยคเต็มแบบกลาง]
+    G -->|ได้| I[B ขอขยายส่วนที่ขาดร่วมกัน]
+    F --> J[Commit ตาม Delta เดิม]
+    H --> J
+    I --> J
+    J --> K[Write และ Flush]
+    K -->|สำเร็จ| L[เผยแพร่ตามสิทธิ์เดิม]
+    K -->|ล้มเหลว| M[ไม่เผยแพร่คำถามใหม่]
+```
+
+### VERIFIED — ขอบเขตการค้นและการเปรียบเทียบ
+
+ใน src/interpret.rs:16–111 ทาง walk(true) เริ่มเมื่อไม่เหลือ Candidate, Issue, Partial หรือเหตุยกเว้นที่กำหนด ทาง Explain ที่ยอมรับข้างต้นมาจาก inspect_path (src/anchors.rs:137–527) เท่านั้น ทางที่สร้างจาก missing_transfer, clause_pair, ungrounded_label และ independent_question ไม่ผ่านรูปหลักฐานนี้ การเดิน Stack สำเร็จภายใต้กฎเดิมจึงต่างจากการรับรองว่า Grammar ครอบคลุมทุกความหมาย
+
+ตรวจ resolve.ambiguous, จำนวน Partial อย่างน้อยสองทาง, expansion เท่ากับจำนวนทาง, partial อย่างน้อยหนึ่งครั้งที่รากและสองครั้งต่อทางที่เก็บ (ถึงท้ายและตรวจ path) และ grouping ที่มีการเปรียบเทียบแล้ว ตัวนับเหล่านี้ใช้คัดกรณีที่หลักฐานไม่สอดคล้อง ไม่ใช่ใบรับรองความครบถ้วนโดยลำพัง competing_fragments อาจหยุดเมื่อพบคู่แรก จึงตรวจทุก Partial ที่เก็บก่อนออก B และหยุดด้วย A ได้ทันทีเมื่อพบข้อคัดค้าน ไม่มีการเพิ่มงบหรือแก้ Work เดิม เมื่อ Status เป็น Incomplete ยังคง Retry
+
+**INFERRED — ข้อจำกัด** เงื่อนไขนี้ผูกกับแหล่งสร้าง Partial และการคิด Work ปัจจุบัน หากเพิ่มแหล่งสร้าง Explain หรือเปลี่ยนการคิดงบ ต้องตรวจสมมติฐานอีกครั้ง ไม่รับรองทางที่ถูกคัดออกตาม Grammar และไม่ใช่การสร้าง Scope หรือ Entity Binding ทั่วไป การตรวจใน Realization เดินตามหลักฐานที่เก็บและขอบใน Turn รวมต้นทุนตรวจไบต์และรายการปลายคำซ้ำตามแต่ละทาง ไม่มีผลคูณระหว่าง Reading และไม่เรียก Resolver ใหม่
+
+### VERIFIED — RED → GREEN และ Controls
+
+Baseline ผ่าน build, test, fmt --check, clippy ทุก targets ปฏิเสธ warnings และ build --release โดยใช้ --locked --offline กับ Cargo build/test/clippy ทั้งก่อนและหลัง ใช้ rustc 1.98.0 (88d9e12ae), Cargo 1.98.0 (797e8a9bc), rustfmt 1.9.0-stable, Clippy 0.1.98, LLVM 22.1.8 บน aarch64-apple-darwin
+
+ก่อนแก้ Runtime ตรวจว่าไบต์เดิมของ src/lib.rs เป็นส่วนต้นทั้งหมดของไฟล์ที่เพิ่มเฉพาะชุดทดสอบ รัน cargo test --locked --offline --lib partial_clarification_tests สร้างสำเร็จ ผ่าน 2 ล้ม 6 จาก 8 วิธี ทั้ง red_01_s07_6, red_02_s31_6 และ red_03_s41_3 ล้มที่ assertion ปฏิเสธคำถาม “ใคร” บรรทัด 2949 ในรุ่น RED หลังตรวจ Ambiguous, Clarify, ไม่มี chosen/Selection/SelectedPath, หลักฐานผู้พูด, F คงเดิม, C เพิ่มหนึ่ง, ไม่มี Pending และรอบถัดไปไม่รับนิยายเป็นคำตอบ เงื่อนไขเฉพาะและ Pending เดิม รวมทั้งการหมดงบผ่านก่อนแก้
+
+รอบพัฒนาพบว่า “เขาอ่านอะไร” เข้าเงื่อนไข Event ขาด Actor ทุกทาง จึงแยกทดสอบว่าต้องถามบุคคลต่อไปและใช้ “เขารู้สึกอะไร” ตรวจ Generic Fallback ของสรรพนาม การแก้ขอบซ้อนของ ดิฉัน ยังคงผลเจาะจงที่คาดไว้เดิม เพิ่มกรณีกริยาพ้องขาดคนละช่อง แก้จำนวนคอลัมน์ Fixture ใหม่และจัดรูปแบบหลัง fmt ตรวจพบส่วนต่าง ไม่แก้ Tests เดิม รันชุดสุดท้ายกับ Runtime เดิมในสำเนาชั่วคราวซ้ำ ผ่าน 3 ล้ม 7 จาก 10 วิธี Release ของสำเนาตรง Baseline ทุกไบต์ตาม SHA-256
+
+ผลสุดท้ายผ่าน 463/463 ใน 13 harnesses เทียบรายชื่อแยกตามลำดับ harness ครบ 453 เดิมและเพิ่ม 10 ใน src/lib.rs:3079–3342 รวม Authority ใน query 11/11, grounding_identity_sets_over_bounded_lattices 72/72 และ header_matrix_preserves_scopes_and_actor_boundaries 224/224 โดยไม่บวกซ้ำ ตรวจชุดเดิม H.2–H.3.1, FI01, Grouping, Replay, Mutation, Current/Previous, Duplicate, Session, Reset, Pending, Write/Flush Failure และ Proof ผ่านทั้งหมดในเครื่อง ไม่ใช่ผล CI
+
+- ผ่านเส้นทาง Engine::turn สำหรับรูปผู้พูด คำสุภาพ ช่องว่าง กิน/ทาน และ Resource เฉพาะทดสอบ เช่น ข้าพเจ้า สำรวจ เหิน สัมผัสใจ และ ล่อง ที่ประกาศทั้ง Motion และ Transitive แยกขาด Destination กับ Object โดยไม่รวมข้ามทาง
+- ตรวจคู่แข่ง Owner และ Experiencer ชื่อพ้อง Pronoun ขอบ Clause ปฏิเสธ ต้องการ ตั้งใจ ความเป็นไปได้ และลดงบเฉพาะตัวทดสอบให้ต่ำกว่าที่วัดหนึ่งหน่วยสำหรับ Full Search, Partial, Expansion และ Grouping โดยไม่เปลี่ยนค่าเริ่มต้น
+- ทดสอบภายในแยกจากการรับข้อความจริงโดยสลับลำดับทางและเปลี่ยนหลักฐาน 23 แบบต่อ 2 ข้อความ รวม 46 ครั้ง เช่น RAW, Edge, Transformation, Missing, Blocked, Candidate คู่แข่ง และร่องรอยความครบถ้วน ต้องงดเจาะจง
+- ตรวจเพิ่มเติมผ่าน Release library ด้วย Resource ทดสอบ “แมว owner rival -” กับ “ผมให้แมว” พบ Ambiguous/Clarify สอง Partial แต่ work.partial เป็นศูนย์ ใช้ A ไม่มี chosen, Pending หรือ F เพิ่ม ทดสอบ send คืน Error หลังคำถามค้างจาก “ผมอ่าน” ตามด้วยแต่ละกรณีหลัก ไม่มี Pending เหลือและ “นิยาย” ไม่ได้สิทธิ์ตอบ
+
+### VERIFIED — Replay และ Performance
+
+ใช้ CLI Release สองรุ่นแยก Session ตามรายการ FC-0 เดิม 48 Sessions / 329 Turns ทั้ง Normal และ /debug เปรียบเทียบคำตอบกับ response ใน Debug ทุก Turn และเทียบข้อความ Debug ที่เหลือหลังแยกสองจุดนี้ออก พบเปลี่ยนเฉพาะ Clarify ตามตั้งใจ 3 รอบ อีก 326 รอบตรงเดิม ไม่พบการเปลี่ยนถ้อยคำอื่นหรือการเปลี่ยน Status, chosen, หลักฐาน, F/C, Pending และ Proof ที่แสดง ไม่รับรองสถานะภายในที่ Debug ไม่แสดง
+
+|รอบ|F ก่อน→หลัง|ผลเดิมและใหม่|คำตอบใหม่|
+|---|---|---|---|
+|S07.6|1→1|Ambiguous / Clarify|ยังตีความข้อความนี้ได้หลายแบบครับ กรุณาเรียบเรียงใหม่เป็นประโยคเต็มอีกครั้ง|
+|S31.6|2→2|Ambiguous / Clarify|กรุณาบอกใหม่เป็นประโยคเต็ม โดยขยายความส่วนที่เกี่ยวกับความรู้สึกครับ|
+|S41.3|1→1|Ambiguous / Clarify|ยังตีความข้อความนี้ได้หลายแบบครับ กรุณาเรียบเรียงใหม่เป็นประโยคเต็มอีกครั้ง|
+
+S07.6 สองทางมี Explain 39..60 ตรงกันแต่มีทาง Boundary กับ Unknown แข่งกับ TransferCheck จึงใช้ A ส่วน S31.6 มี Condition ที่ขาดร่วมกัน คำ What แบ่งต่างกันที่ 24..36 กับ 30..36 จึงใช้ B โดยไม่ยืนยันคำตอบ S41.3 มี Operator และช่อง Argument ไม่รองรับการยืนยัน Modality จึงใช้ A ทั้งสามไม่มี Pending ใหม่
+
+วัด Engine::turn ด้วย Instant และ black_box ผ่านตัววัด Rust ชั่วคราวนอกโครงการ เชื่อม rlib Release เดิมกับใหม่แยกกัน สลับเดิม–ใหม่–ใหม่–เดิมสองชุด แต่ละกลุ่มอุ่นเครื่อง 100 ครั้งก่อนเก็บ 1,000 ครั้งต่อรอบ รวม 4,000 ครั้งต่อกลุ่มต่อรุ่น เริ่ม Session ใหม่และเตรียมข้อมูลซ้ำก่อนเริ่มจับเวลา ไม่รวมการโหลด Engine, CLI I/O หรือทำลาย Turn ค่าตามลำดับ P50/P95/P99 หน่วยไมโครวินาที
+
+|กลุ่ม|Baseline|QA-02|
+|---|---:|---:|
+|S07.6 แยกรอบ|2.58/7.67/8.00|3.12/8.12/8.25|
+|S31.6 แยกรอบ|3.29/7.96/8.29|3.71/8.25/8.42|
+|S41.3 แยกรอบ|2.67/4.83/5.04|2.71/4.46/5.12|
+|ผมอ่านอะไรนะครับ สี่ทาง|5.83/8.38/9.21|6.50/9.00/9.12|
+|ผมอ่านอะไร เพิ่ม Owner คู่แข่ง|3.96/4.92/5.00|3.75/5.17/5.42|
+|ผมให้แมว สองทางนอก Generic Search|1.67/2.12/2.33|1.54/2.21/2.42|
+|ผมอ่าน ตามด้วยช่องว่าง 900 ตัวและ อะไร|9.67/10.83/11.33|11.00/12.38/12.67|
+|ผมวิ่ง ครั้งแรก|2.54/2.79/3.04|2.33/2.71/3.04|
+|ผมวิ่ง ซ้ำ|2.67/3.08/3.21|2.50/2.96/3.12|
+|ผมอ่าน เปิด Pending|1.25/1.38/1.62|1.12/1.38/1.50|
+|อะไร ซ้ำ 15 ครั้ง limit.search|322.08/351.88/362.58|314.79/352.83/364.58|
+
+**INFERRED** ค่า P50 เพิ่มในกลุ่มที่ตรวจหลายทางและข้อความยาว ผลระยะสั้นมีความผันผวนของเครื่อง ไม่แยกเหตุจากการจัดตาราง CPU และไม่รับรองว่าไม่มี Performance Regression **NOT TESTED** ไม่วัดการรั่วของหน่วยความจำหรือการใช้งานระยะยาว
+
+### VERIFIED — Source Manifest
+
+ใช้คำสั่งเดิมทุกระยะ ไม่รวมเอกสาร
+
+```sh
+LC_ALL=C shasum -a 256 Cargo.toml Cargo.lock src/*.rs resources/*.txt tests/*.rs tests/transfer.txt | LC_ALL=C sort -k2 | shasum -a 256
+```
+
+|ระยะ|Combined SHA-256|
+|---|---|
+|Baseline QA-01|40f6c3847a99497a6cc7498e20f8cbeea0f8b47017f01e1fabdfe89e38a6b3dd|
+|RED ก่อนแก้ Runtime 8 วิธี|ce4173204b93187fb35f8f1456f8f0f71df616462b8dd7368894f39f3f1c5cae|
+|ตรวจย้อนหลังในสำเนา Runtime เดิมกับ Tests สุดท้าย 10 วิธี|fce4beeeeacdadcfe9c3090014f8fdbec77e65ac0324607f994bcba8f758556f|
+|GREEN หลังจัดรูปแบบ|dc6f3b2b34735940776955fb72b647dbe64d3d91bce1149545aaf848b071c543|
+
+<details>
+<summary>SHA-256 รายไฟล์ Baseline 25 ไฟล์ และรายการเปลี่ยนตามระยะ</summary>
+
+```text
+ec7ef06578afb2f22f3c8a78bb45388295682c3cb28f759590784cb49f2662b1  Cargo.lock
+27c1bb05445ba7a01f3373bb9b6942b9ef769849214545be7b7f47647a2faee1  Cargo.toml
+456a0c4024eb5dd5fa1728c94314dd4adbd79628cad8f1c77fed75d2addcc153  resources/knowledge.txt
+9b937d4c566503130a9309525d645404a22dd917d2ab5177034b3b7a02803500  resources/thai.txt
+48493d76e0942eb996abea33afed9765bb994adf27a3136d0182deb142404874  src/anchors.rs
+4f2c50155c2716f8c62f6a58f8f0fea9d13b3f70d9b4b16b4919b87d798f96f0  src/grounding.rs
+47e366329e929bf2355609578b513e630a1150034fac397c09250f337df513f1  src/interpret.rs
+98d6cdd382adf8988afd0f93bbd45b6ce5790c9e5cec5b81dd82ffc6d2652b61  src/knowledge.rs
+60341cd5afee4614f591e90df788504827faf474228478ff87b0db899757631b  src/lexicon.rs
+417537af945800f1077735bbe6f5c384a0c1f2c6fbb55b04a8115fb72d2529e3  src/lib.rs
+2249ee61abb92a0e7e80ce2c81689cc3a47a30e4f58080a95518f1dea3f5292e  src/main.rs
+ccd8d8cffd021d4163d4604da8c655cc595a29b56df80c3281e6b8a7ddd466a9  src/memory.rs
+1df6ed647c6b54384d4e7ac80de00166f20f825029145ba4e0f1c69b7b33b9c2  src/reasoning.rs
+7a22c290efa99f49f3f4093fcca1cfe99c2057d63ee84c1bef8ecfb91c7961b7  tests/cli.rs
+86f4a94b64ff4c57c515b299a374ef85da77eb198130e4d9d209de40ca0afddf  tests/composition.rs
+2d3ea02dc35bb10a2fdffcebba92666ce9e1ba3f7741dc3e37f6de1c263ffa71  tests/consistency.rs
+1fa89e1619df54424596ac71783f7679af52ffd1d0ce0f965a39427ec4b4e575  tests/conversation.rs
+0899354db31954fa0a4fe0eaeef3fa33f889aa6f94e0804b1afaa4997da0d240  tests/grounding.rs
+b229a560efd33730849961dae65846b66c023b7f30e44d8bb9d380ecbc658008  tests/language.rs
+1fc359099fea85210bca7decb89fa1b08e6aba394b9797c9e98909dd98545405  tests/memory.rs
+98de3702d2f6a304f69d4d48989245bb6e7593977b9aa6a35c37bccc3f0d33c5  tests/motion.rs
+c8627848d6e38a59076a55fd2b76427a03127cf107ac595ac1532f8d96c695c2  tests/query.rs
+c13dfc1241d6f4fbe3386fd9bf0c26897d5487415fc931bd81c6d27534770f07  tests/reasoning.rs
+dd1a43ee89d3fc6079b9bf378aec1774263414f3e20e104de5f541f5771de2f3  tests/scope.rs
+47919a32390fb758ab9739b49c068733e17246ea33a86f51946bcafe84e8730f  tests/transfer.txt
+red
+51cf06880aeb5e11f1e857fb5480c33c29ab98d151a16c9e88e304b73088b6b8  src/lib.rs
+control.hash
+fed2545bfb3aba5fc64fbad8df3cb651fc876d3f0355dbfed3c9cf0952121023  src/lib.rs
+green
+176b0d4961947f6aa6bfe42608230f79b1ab59e6791d2cb2ce56bd11b0bfdef4  src/lexicon.rs
+0aa0d8b3bd968d2daf7ddde90117753feb05b47b0be7376411a6e4d08141fece  src/lib.rs
+Release CLI
+88cc647c5d0239e0cc3ac0471387dbd369cdf27bc2d27e46f74a4280bc46b605  Baseline
+cd80ac05de1b1acbe0452dfba18d86c1d14e73119ecdf5180a1fdf053b3387d5  GREEN
+```
+
+</details>
+
+**UNKNOWN — รอการตรวจโดยมนุษย์** ความเป็นธรรมชาติและประโยชน์ของคำขอประโยคเต็ม โดยเฉพาะเมื่อถามหาข้อมูลที่ระบบยังค้นไม่ได้ ยังไม่เพิ่มคำถามการเสร็จสิ้น การค้นสภาวะหรือรายการความต้องการ ไม่แก้ช่องว่าง Event/Caretaking และไม่ขยายการอ้างบุคคลทั่วไป
+
+**READY FOR OWNER HUMAN EVALUATION AND DOT INDEPENDENT QA** รอ Architecture Review และ Owner ตรวจรับขั้นสุดท้าย FC1-QA-01 CLOSED, FC1-QA-02 OPEN, FC-1 NOT YET ACCEPTED, FC-2 NOT STARTED, RV-007 OPEN
+
+### มติ Owner — FC1-QA-02 OWNER ACCEPTED WITHIN CONTRACT v0.2
+
+Owner ตรวจรับ Conservative Evidence-grounded Partial Clarification เฉพาะการเลือกข้อความถามกลับใน Generic Partial Fallback ของ `Plan::Clarify` ตาม v0.2 สถานะรอตรวจด้านบนเป็นประวัติก่อนมตินี้ การตรวจความเป็นไปได้ตาม Contract v0.1 เป็นขั้นวิเคราะห์ก่อนอนุมัติให้พัฒนาตาม v0.2
+
+**หลักฐานที่ Owner รับรอง** ผล Engineering Tests เดิมผ่าน 463/463 วิธี รักษา 453/453 วิธีเดิมครบ และยืนยัน Behavioral RED → GREEN รวมถึง Controlled Contrasts, Negative Controls และ Resource-only Transfer ผ่านการตรวจความครบถ้วนของซอร์สและอาร์ติแฟกต์ตาม Manifest และ SHA-256 ของ Release CLI ที่บันทึกไว้ข้างต้น
+
+การเปรียบเทียบ Public Sessions ครบ 48/48 ชุด รวม 329 Turns พบคำตอบเปลี่ยนตามตั้งใจ 3 รอบ คือ S07.6, S31.6 และ S41.3 ภายในขอบเขตที่ประเมินไม่พบการถดถอยด้าน Semantic Selection, Memory Authority หรือ Publication ข้อจำกัดของการเทียบ Debug และการวัดประสิทธิภาพเดิมยังคงอยู่
+
+**ตามมติที่ Owner แจ้ง** Dot ตรวจ Independent QA เสร็จภายในขอบเขตที่กำหนด และ Owner ทบทวนผล Human Evaluation แล้ว รอบบันทึกมตินี้แก้เฉพาะเอกสาร ไม่ได้รัน Build หรือ Tests ใหม่
+
+การรับรองนี้ครอบคลุมการขอให้ขยายความเมื่อทุกทางที่เกี่ยวข้องสนับสนุนส่วนที่ขาดตรงกัน และการขอให้เรียบเรียงใหม่เมื่อหลักฐานไม่พอ ยังไม่รองรับการถามว่าเหตุการณ์เสร็จสิ้นหรือยัง (Completion Query) การถามหาสภาวะ (Feeling Query) หรือการถามหากิจกรรมที่ต้องการ (Desire Query) ได้ครบถ้วน
+
+#### Roadmap — ข้อจำกัดที่ยังเปิดหลังตรวจรับ
+
+|ประเด็น|สถานะ|สิ่งที่ยังต้องตรวจ|
+|---|---|---|
+|Question Intent vs Missing Role|OPEN|แยกสิ่งที่ผู้ใช้ถามหาออกจากข้อมูลที่ละไว้ในคำบอกเล่า|
+|Clarification Naturalness|OPEN|ประเมินว่าคำถามกลับเป็นธรรมชาติและช่วยให้ผู้ใช้เรียบเรียงใหม่ได้เพียงใด|
+|Search Completeness across Grammar Alternatives|OPEN|ตรวจความครบถ้วนข้ามทางเลือกของไวยากรณ์และแหล่งสร้าง Partial นอกขอบเขตที่รับรอง|
+|Performance with larger Resources and Partial Alternatives|OPEN|วัดต้นทุนเมื่อคลังคำใหญ่ขึ้นและจำนวนทางอ่านบางส่วนเพิ่มขึ้น|
+
+**สถานะหลังมติ** FC1-QA-01 CLOSED BY OWNER · FC1-QA-02 OWNER ACCEPTED WITHIN CONTRACT v0.2 · FC-1 NOT YET FINALLY ACCEPTED · FC-2 NOT STARTED · RV-007 OPEN
+
+มติรับงานย่อยนี้ไม่ทำให้เกิดการ Merge หรือเปลี่ยนสถานะเป็น DONE การดำเนินการ Git และการตรวจรับ FC-1 ขั้นสุดท้ายเป็นอำนาจของ Owner
+
+## RV-007-FC-1 — มติ Owner Final Acceptance
+
+**FC-1 — OWNER ACCEPTED / PENDING OWNER MERGE**
+
+Owner ตรวจรับ RV-007-FC-1 ขั้นสุดท้ายตาม Contract A/A เฉพาะ FI01 การตอบรับให้ตรงกับรายงานที่ผ่านการตรวจ และ FI04 การถามกลับให้ตรงกับหลักฐานและสิทธิ์รับคำตอบที่มีอยู่ รวมการเลือกข้อความจาก Partial ตาม FC1-QA-02 v0.2 สถานะรอตรวจรับด้านบนเป็นประวัติก่อนมตินี้ การดำเนินการ Git และ Merge ยังคงเป็นหน้าที่ของ Owner
+
+|หลักฐานที่ Owner ตรวจรับ|SHA-256|
+|---|---|
+|Accepted Source Manifest (25 พาธ)|`dc6f3b2b34735940776955fb72b647dbe64d3d91bce1149545aaf848b071c543`|
+|Accepted Release CLI|`cd80ac05de1b1acbe0452dfba18d86c1d14e73119ecdf5180a1fdf053b3387d5`|
+
+**สถานะหลังมติ** FC1-QA-01 — CLOSED BY OWNER · FC1-QA-02 — OWNER ACCEPTED WITHIN v0.2 · FC-2 — NOT STARTED · RV-007 — OPEN
+
+ข้อจำกัดทั้งสี่ใน Roadmap หลังตรวจรับ FC1-QA-02 ยังคง OPEN ได้แก่ Question Intent vs Missing Role, Clarification Naturalness, Search Completeness across Grammar Alternatives และ Performance with larger Resources and Partial Alternatives
+
+คงสถานะ Foundation Gaps ทุกข้อตามประวัติ FC-0 และ FC-1 รวมถึง G07 PARTIALLY SUPPORTED, G08/G09 OPEN และ G19-B DEFERRED ยังไม่ปิดช่องว่างระหว่าง Event กับ Caretaking และข้อจำกัดของ Session Actor ส่วน RAW Input Anomaly ยังไม่ทราบต้นเหตุ และ Whitespace NOT REPRODUCED สำหรับปัญหาการรับข้อความเดิม ยังคงแยกจากความต่างทางความหมายที่รอยต่อคำใน S05 ซึ่งทำซ้ำได้

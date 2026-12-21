@@ -97,7 +97,7 @@ AI address assistant -
 กลับ motion return -
 สวน place park -
 สวนสาธารณะ place park -
-บ้าน place home -
+บ้าน place home household
 โรงเรียน place school -
 ทะเล place sea -
 อ่าน transitive read readable
@@ -116,6 +116,9 @@ AI address assistant -
 เปลี่ยนชื่อเป็น rename rename -
 แก้ชื่อเป็น rename rename -
 ชื่อเดิม former former -
+ชื่อเก่า former former -
+ชื่อก่อนหน้า former former -
+จำ recall remember -
 ใช่ไหม question polar -
 ใช่มั้ย question polar - colloquial
 รึเปล่า question polar -
@@ -134,6 +137,7 @@ AI address assistant -
 น้อง relation younger -
 ของ possessive of -
 ไม่ได้ negation deny -
+ไม่ค่อย negation attenuated -
 แล้ว boundary next -
 รึ question polar -
 หรอ question polar -
@@ -149,6 +153,9 @@ AI address assistant -
 วาฬ noun whale animal
 เป็น copula is -
 คุณสมบัติ property attributes -
+ร้อง attribute voice -
+มัน topic resumptive -
+อะ particle soft - colloquial
 กับ pair pair -
 เหมือนกัน compare common -
 ต่างกัน compare difference -
@@ -184,7 +191,13 @@ AI address assistant -
 ล่ะ particle soft -
 ต้อง operator obligation -
 ดี state good -
-เลี้ยงสัตว์ activity keep_pets -
+ดี social opening -
+จ้า particle friendly - colloquial
+ทัก social greet -
+เข้าใจ understand understand -
+ที่ relative relative -
+พูด speech speak -
+เลี้ยงสัตว์ activity keep_pets care:raise:animal
 ไม่รู้ว่า uncertainty unknown -
 ทำไม why reason -
 ถึง link_reason cause -
@@ -200,3 +213,14 @@ AI address assistant -
 ป่า modifier habitat -
 สั้นๆ manner brief -
 สั้น manner brief -
+ให้ transitive give transfer_out
+รับ transitive receive transfer_in
+แก่ object to_recipient transfer_to
+จาก object from_source transfer_from
+หรือยัง object completion transfer_check
+อาหาร object meal food
+ร้อน state hot ambient
+ฝน object rain weather_rain
+ตก transitive fall weather_rain
+หนัก object high event_degree
+เลี้ยง transitive raise care_animal

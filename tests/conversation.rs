@@ -364,3 +364,71 @@ fn classifier_cannot_recover_an_older_owner() {
     assert_eq!(s.fact("speaker", "pen").unwrap().count, 4);
     assert_eq!(s.revision(), 2);
 }
+
+#[test]
+fn focus_tracks_owner_item_and_question_across_resources() {
+    for (e, animal, item) in [
+        (Engine::default(), "แมว", "cat"),
+        (
+            Engine::with_resources("กระทิง noun bison animal").unwrap(),
+            "กระทิง",
+            "bison",
+        ),
+    ] {
+        for query in ["ผมมี@กี่ตัว", "ผมมี@สองตัวไหม", "เขามี@กี่ตัว"]
+        {
+            let mut s = Session::default();
+            for raw in ["ผมมี@สองตัว", "ผมมีหมาสองตัว", "มาลีมี@สองตัว"]
+            {
+                assert_eq!(
+                    e.turn(&mut s, &raw.replace('@', animal)).plan,
+                    Plan::Recorded(2)
+                );
+            }
+            let q = e.turn(&mut s, &query.replace('@', animal));
+            assert_eq!(
+                q.plan,
+                if query.ends_with("ไหม") {
+                    Plan::Matches(true)
+                } else {
+                    Plan::Recall(2)
+                }
+            );
+            assert_eq!(q.revision_after, 3);
+            let r = e.turn(&mut s, "แก้เป็นสามตัว");
+            assert_eq!((r.plan, r.revision_after), (Plan::Recorded(3), 4));
+            let third = query.starts_with("เขา");
+            assert_eq!(
+                s.fact("speaker", item).unwrap().count,
+                if third { 2 } else { 3 }
+            );
+            assert_eq!(
+                s.fact("malee", item).unwrap().count,
+                if third { 3 } else { 2 }
+            );
+            assert_eq!(s.fact("speaker", "dog").unwrap().count, 2);
+        }
+    }
+}
+
+#[test]
+fn missing_or_incomplete_question_never_grants_correction() {
+    let e = Engine::default().with_memory_limits(1024, 1);
+    for raw in ["ผมมีหมาสองตัวไหม", "ผมมีหมากี่ตัว", "สวัสดี", "ผมมีแมวกี่ตัว"]
+    {
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมมีแมวสองตัว");
+        if raw.contains("หมา") {
+            assert_eq!(e.turn(&mut s, raw).plan, Plan::Unknown);
+        } else if raw.contains("แมว") {
+            let r = e.clone().with_budget(1).turn(&mut s, raw);
+            assert_eq!(r.status, Incomplete);
+            assert!(r.chosen.is_none() && r.focus_after.is_none());
+        } else {
+            assert_eq!(e.turn(&mut s, raw).plan, Plan::Greet);
+        }
+        assert_eq!(e.turn(&mut s, "แก้เป็นสามตัว").plan, Plan::Clarify);
+        assert_eq!(s.revision(), 1);
+        assert_eq!(s.fact("speaker", "cat").unwrap().count, 2);
+    }
+}

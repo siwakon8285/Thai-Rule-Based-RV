@@ -7,6 +7,7 @@ pub enum Inquiry {
     Define(Concept),
     IsA(Concept, Concept),
     Properties(Concept),
+    Property(Concept, String),
     Compare {
         left: Concept,
         right: Concept,
@@ -49,6 +50,7 @@ pub enum Proof {
         count: Option<u32>,
         status: Option<CountStatus>,
     },
+    SameConcept(Concept),
     Classified(Concept, Concept, Verdict),
     Compared {
         key: String,
@@ -226,6 +228,7 @@ impl Reasoner<'_> {
             p,
             Proof::CountBound { .. }
                 | Proof::PresenceConflict { .. }
+                | Proof::SameConcept(..)
                 | Proof::Classified(..)
                 | Proof::Compared { .. }
                 | Proof::Add(..)
@@ -326,7 +329,7 @@ impl Reasoner<'_> {
         self.proof(Proof::Classified(id.clone(), target.clone(), verdict))?;
         Ok(verdict)
     }
-    fn values(&mut self, id: &Concept) -> Checked<Values> {
+    fn values(&mut self, id: &Concept, requested: Option<&str>) -> Checked<Values> {
         let mut result = Values::new();
         let family = self.family(id)?;
         if self.separate(&family, &family)? {
@@ -339,6 +342,9 @@ impl Reasoner<'_> {
                 for (key, value) in &n.values {
                     self.rule()?;
                     self.t.lookup()?;
+                    if requested.is_some_and(|want| want != key) {
+                        continue;
+                    }
                     if origin == *id || self.engine.knowledge.attributes[key].inherit {
                         self.proof(Proof::Property {
                             subject: id.clone(),
@@ -353,10 +359,15 @@ impl Reasoner<'_> {
         }
         Ok(result)
     }
-    fn properties(&mut self, left: Concept, other: Option<(Concept, bool)>) -> Checked<()> {
-        let a = self.values(&left)?;
+    fn properties(
+        &mut self,
+        left: Concept,
+        other: Option<(Concept, bool)>,
+        requested: Option<&str>,
+    ) -> Checked<()> {
+        let a = self.values(&left, requested)?;
         let b = if let Some((right, _)) = &other {
-            self.values(right)?
+            self.values(right, requested)?
         } else {
             Values::new()
         };
@@ -364,6 +375,9 @@ impl Reasoner<'_> {
         for (key, policy) in &self.engine.knowledge.attributes {
             self.t.lookup()?;
             self.rule()?;
+            if requested.is_some_and(|want| want != key) {
+                continue;
+            }
             let name = &policy.label;
             let (l, r) = (a.get(key), b.get(key));
             if [l, r].into_iter().flatten().any(|v| v.len() > 1) {
@@ -395,6 +409,8 @@ impl Reasoner<'_> {
                 }
             } else if let Some(v) = l {
                 self.note(true, format!("{name}ของ{x} คือ{v}"))?
+            } else if requested.is_some() && self.out.verdict != Verdict::Conflict {
+                self.note(false, format!("ยังไม่มีข้อมูล{name}ของ{x}"))?
             }
         }
         Ok(())
@@ -408,6 +424,22 @@ impl Reasoner<'_> {
                 if self.separate(&family, &family)? {
                     self.out.verdict = Verdict::Conflict
                 } else if let Some(n) = self.engine.knowledge.nodes.get(&id) {
+                    if n.parents.is_empty() {
+                        self.t.lookup()?;
+                        let unit = &self.engine.knowledge.units[&n.kind];
+                        self.proof(Proof::TypeUnit(id.clone(), n.kind.clone(), unit.clone()))?;
+                        self.note(
+                            false,
+                            format!(
+                                "คลังยังไม่ได้ระบุหมวดแม่ของ{} ทราบว่าใช้ลักษณนาม «{}»",
+                                n.label,
+                                self.unit(unit)
+                            ),
+                        )?;
+                        if !n.values.is_empty() {
+                            self.properties(id.clone(), None, None)?;
+                        }
+                    }
                     for p in &n.parents {
                         self.rule()?;
                         self.note(true, format!("{}เป็น{}", n.label, self.label(p)))?;
@@ -459,12 +491,29 @@ impl Reasoner<'_> {
                     _ => {}
                 }
             }
-            Inquiry::Properties(id) => self.properties(id, None)?,
+            Inquiry::Properties(id) => self.properties(id, None, None)?,
+            Inquiry::Property(id, key) => self.properties(id, None, Some(&key))?,
             Inquiry::Compare {
                 left,
                 right,
                 common,
-            } => self.properties(left, Some((right, common)))?,
+            } if left == right => {
+                self.proof(Proof::SameConcept(left.clone()))?;
+                self.out.verdict = if common {
+                    Verdict::Entailed
+                } else {
+                    Verdict::Contradicted
+                };
+                self.note(
+                    true,
+                    format!("ทั้งสองคำอ้างถึงแนวคิดเดียวกัน คือ{}", self.label(&left)),
+                )?;
+            }
+            Inquiry::Compare {
+                left,
+                right,
+                common,
+            } => self.properties(left, Some((right, common)), None)?,
             Inquiry::Inventory {
                 owner,
                 category,
@@ -491,6 +540,8 @@ impl Reasoning {
             .collect::<Vec<_>>();
         let why = if !steps.is_empty() {
             format!("คำนวณจากรายงานในตอนนั้นได้ {} ", steps.join(" แล้ว "))
+        } else if matches!(self.trace.as_slice(), [Proof::SameConcept(_)]) {
+            "ตรวจรหัสแนวคิดของทั้งสองคำในคลังคำแล้ว ".into()
         } else if self.verdict == Verdict::Unknown {
             "หลักฐานตอนนั้นยังไม่พอ ".into()
         } else if self.trace.iter().any(|p| matches!(p, Proof::Report { .. })) {
@@ -550,10 +601,7 @@ impl Reasoner<'_> {
                 f.usable_count(),
                 Some(f.status),
             )
-        } else if let Some((unit, turn)) = s.discourse.unquantified.get(roles)
-            && *turn > 0
-            && *turn <= s.discourse.turn
-        {
+        } else if let Some((unit, turn)) = s.mention(roles) {
             (*turn, unit.clone(), None, None)
         } else {
             return Ok(None);
@@ -798,8 +846,8 @@ impl Reasoner<'_> {
         Ok(())
     }
 
-    // เริ่มจากลูกทีละตัว เติมเฉพาะกลุ่มที่พิสูจน์ว่าแยกกับทุกตัวที่เลือกแล้ว
-    // เรียงจำนวนมากก่อนและใช้ลำดับ Concept เมื่อเท่ากัน ไม่ค้นทุกชุดย่อย
+    // ทดลองกลุ่มใหญ่ก่อน ย้อนทางเมื่อกลุ่มที่เลือกขวางพยานอื่น
+    // ผลรวมของลูกที่ยังไม่ลองใช้ตัดกิ่งได้เท่านั้น ห้ามนำมาเป็นหลักฐานขั้นต่ำ
     fn aggregate_bound(
         &mut self,
         owner: &Entity,
@@ -808,36 +856,64 @@ impl Reasoner<'_> {
         children: &mut [(&Amount, u32)],
     ) -> Checked<()> {
         children.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
-        for (seed, &(first, n)) in children.iter().enumerate() {
-            let mut selected = vec![first];
-            let mut minimum = u64::from(n);
-            'candidate: for (index, &(child, count)) in children.iter().enumerate() {
-                if index == seed {
-                    continue;
-                }
-                for prior in &selected {
-                    self.rule()?;
-                    if !self.separate(&child.family, &prior.family)? {
-                        continue 'candidate;
-                    }
-                }
+        let mut remaining = vec![0u64; children.len() + 1];
+        for (i, (_, count)) in children.iter().enumerate().rev() {
+            self.rule()?;
+            remaining[i] = remaining[i + 1]
+                .checked_add(u64::from(*count))
+                .ok_or("limit.minimum")?;
+        }
+        // ดัชนีอ้างถึงลูกของแม่นี้เท่านั้น เก็บผลทั้งคู่ที่แยกได้และที่ยังพิสูจน์ไม่ได้
+        let mut pairs = BTreeMap::new();
+        let mut selected: Vec<usize> = vec![];
+        let mut minimum = 0u64;
+        let mut next = 0;
+        loop {
+            self.rule()?;
+            if minimum
+                .checked_add(remaining[next])
+                .ok_or("limit.minimum")?
+                <= u64::from(maximum)
+            {
+                let Some(last) = selected.pop() else { break };
+                minimum -= u64::from(children[last].1);
+                next = last + 1;
+                continue;
+            }
+            let index = next;
+            next += 1;
+            let (child, count) = children[index];
+            let mut disjoint = true;
+            for &prior in &selected {
                 self.rule()?;
-                minimum = minimum
-                    .checked_add(u64::from(count))
-                    .ok_or("limit.minimum")?;
-                selected.push(child);
-                if minimum > u64::from(maximum) {
-                    self.proof(Proof::CountBound {
-                        parent: parent.id.clone(),
-                        children: selected.iter().map(|a| a.id.clone()).collect(),
-                        maximum,
-                        minimum,
-                    })?;
-                    return self.violation(owner, parent, &selected, Some(minimum));
+                let separated = match pairs.entry((prior, index)) {
+                    std::collections::btree_map::Entry::Occupied(pair) => *pair.get(),
+                    std::collections::btree_map::Entry::Vacant(pair) => {
+                        *pair.insert(self.separate(&child.family, &children[prior].0.family)?)
+                    }
+                };
+                if !separated {
+                    disjoint = false;
+                    break;
                 }
             }
-            if selected.len() == children.len() {
-                break;
+            if !disjoint {
+                continue;
+            }
+            self.rule()?;
+            minimum = minimum
+                .checked_add(u64::from(count))
+                .ok_or("limit.minimum")?;
+            selected.push(index);
+            if minimum > u64::from(maximum) {
+                let witness: Vec<_> = selected.iter().map(|&i| children[i].0).collect();
+                self.proof(Proof::CountBound {
+                    parent: parent.id.clone(),
+                    children: witness.iter().map(|a| a.id.clone()).collect(),
+                    maximum,
+                    minimum,
+                })?;
+                return self.violation(owner, parent, &witness, Some(minimum));
             }
         }
         Ok(())

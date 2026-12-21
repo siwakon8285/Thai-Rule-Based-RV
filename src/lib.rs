@@ -53,6 +53,7 @@ pub struct Possession {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Attribute {
+    Understanding,
     Name,
     Capabilities,
 }
@@ -63,10 +64,39 @@ pub enum Argument {
     Destination(String),
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Location {
+    pub place: String,
+    pub associate: Entity,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CareContext {
+    Individual(Entity),
+    Household(Location),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Frame {
+    EnvironmentalState {
+        location: Location,
+        condition: String,
+    },
+    NaturalEvent {
+        location: Option<Location>,
+        phenomenon: String,
+        predicate: String,
+    },
+    Caretaking {
+        context: CareContext,
+        activity: String,
+        theme: String,
+        quantity: Quantity,
+        classifier: Option<Classifier>,
+    },
     Target(Roles),
     Explanation(Option<u32>),
     Reason(Inquiry),
+    People(Predicate),
     Inquiry {
         actor: Entity,
         activities_only: bool,
@@ -75,6 +105,21 @@ pub enum Frame {
         actor: Entity,
         label: Option<String>,
         former: bool,
+    },
+    // ผลอ่านใน Turn เท่านั้น Content เดิมเก็บส่วนเติมเต็มได้เพียงหนึ่งค่า
+    Transfer {
+        predicate: String,
+        giver: Entity,
+        recipient: Entity,
+        theme: String,
+        quantity: Quantity,
+        classifier: Option<Classifier>,
+    },
+    MotionActivity {
+        actor: Entity,
+        motion: String,
+        activity: String,
+        destination: String,
     },
     Event {
         actor: Entity,
@@ -94,6 +139,15 @@ pub enum Frame {
     },
 }
 impl Frame {
+    fn setting(&self) -> bool {
+        matches!(
+            self,
+            Self::EnvironmentalState { .. } | Self::NaturalEvent { .. } | Self::Caretaking { .. }
+        )
+    }
+    fn turn_only(&self) -> bool {
+        self.setting() || matches!(self, Self::MotionActivity { .. } | Self::Transfer { .. })
+    }
     pub fn possession(&self) -> Option<&Possession> {
         match self {
             Self::Possession(f) => Some(f),
@@ -119,6 +173,7 @@ pub enum Time {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Degree {
+    Attenuated,
     High,
     Low,
 }
@@ -155,6 +210,7 @@ pub enum Act {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Decision {
+    Supporting,
     Selected,
     RejectedAmbiguous,
     RejectedIncomplete,
@@ -241,6 +297,9 @@ pub enum Plan {
     Retrieved,
     Historical,
     NameUncertain,
+    PreviousName,
+    NoPreviousName,
+    PreviousNameDisputed,
     NameDenied,
     Greet,
     Acknowledge,
@@ -249,6 +308,7 @@ pub enum Plan {
     Reflect(String),
     Describe,
     Existence,
+    Mentioned,
     Dispute,
     Recorded(u32),
     Recall(u32),
@@ -309,6 +369,7 @@ pub struct Session {
 }
 #[derive(Default)]
 struct Discourse {
+    published_name: Option<grounding::NameOffer>,
     pending: Option<Pending>,
     proof: Option<PublishedProof>,
     // การกล่าวถึงที่ยังไม่มีค่าจำนวน ใช้บอกข้อจำกัดเท่านั้น
@@ -362,6 +423,24 @@ impl Session {
             }
         } else if p.change.candidate().is_some() {
             return None;
+        }
+        if let Change::Focus {
+            candidate: c,
+            roles,
+        } = &p.change
+        {
+            let f = c.frame.possession()?;
+            if &f.roles != roles
+                || !c.uses_current_count()
+                || !matches!(
+                    (c.act, &f.quantity),
+                    (Act::AskCount, Quantity::Requested) | (Act::AskWhether, Quantity::Exact(_))
+                )
+                || self.count(roles).is_some() && self.usable_fact(roles).is_none()
+                || self.usable_fact(roles).map(|fact| fact.turn) != c.fact_turn
+            {
+                return None;
+            }
         }
         if let Change::Mention(c) = &p.change
             && !(c.act == Act::Assert
@@ -438,7 +517,10 @@ enum Change {
     Semantic(Box<Candidate>),
     DenyName(Box<Candidate>),
     Clear,
-    Focus(Roles),
+    Focus {
+        candidate: Box<Candidate>,
+        roles: Roles,
+    },
     Dispute {
         candidate: Box<Candidate>,
         roles: Roles,
@@ -457,10 +539,11 @@ impl Change {
         match self {
             Self::Dispute { candidate, .. }
             | Self::Report { candidate, .. }
+            | Self::Focus { candidate, .. }
             | Self::Mention(candidate)
             | Self::Semantic(candidate)
             | Self::DenyName(candidate) => Some(candidate),
-            Self::Keep | Self::Clear | Self::Focus(_) => None,
+            Self::Keep | Self::Clear => None,
         }
     }
 }
@@ -475,7 +558,44 @@ struct ValidatedDelta<'a> {
     session: &'a mut Session,
     change: Change,
 }
+// ใช้เฉพาะตอนเรียบเรียงคำตอบ ไม่ให้สิทธิ์เขียนหรือเผยแพร่คำถาม
+#[derive(Clone, Copy)]
+enum ReportEvidence {
+    Activity { repeated: bool },
+    Count { repeated: bool },
+    Other,
+}
+
+impl Session {
+    fn same_count(&self, roles: &Roles, fact: &Fact) -> bool {
+        self.usable_fact(roles)
+            .is_some_and(|old| old.count == fact.count && old.classifier == fact.classifier)
+    }
+}
+
 impl ValidatedDelta<'_> {
+    // ถือสิทธิ์ยืม Session จนถึง commit จึงตรวจค่าซ้ำได้จากสถานะเดียวกัน
+    fn report_evidence(&self) -> ReportEvidence {
+        match &self.change {
+            Change::Report { roles, fact, .. } => ReportEvidence::Count {
+                repeated: self.session.same_count(roles, fact),
+            },
+            Change::Semantic(c)
+                if c.act == Act::Assert
+                    && let Some(key @ Key::Semantic(_, Predicate::Event(_), _)) =
+                        c.semantic_key()
+                    && let Some(datum) = c.datum() =>
+            {
+                ReportEvidence::Activity {
+                    repeated: self
+                        .session
+                        .same_report(&key, &datum, &c.scope, &UseStatus::Usable),
+                }
+            }
+            _ => ReportEvidence::Other,
+        }
+    }
+
     fn commit(self) {
         let s = self.session;
         s.discourse.turn += 1;
@@ -499,7 +619,7 @@ impl ValidatedDelta<'_> {
                 s.commit_semantic(*c);
                 None
             }
-            Change::Focus(key) => {
+            Change::Focus { roles: key, .. } => {
                 s.discourse.topic = Some(Topic {
                     key: Key::Count(key.clone()),
                     turn: s.discourse.turn,
@@ -522,10 +642,7 @@ impl ValidatedDelta<'_> {
                 if roles.owner != Entity::Speaker {
                     s.people.insert(roles.owner.clone());
                 }
-                if !s
-                    .usable_fact(&roles)
-                    .is_some_and(|old| old.count == fact.count && old.classifier == fact.classifier)
-                {
+                if !s.same_count(&roles, &fact) {
                     s.store(Key::Count(roles.clone()), Value::Count(fact));
                 }
                 s.discourse.topic = Some(Topic {
@@ -556,7 +673,23 @@ pub struct Work {
     pub grouping: usize,
 }
 #[derive(Debug)]
+pub struct PredicateReading {
+    pub subject: usize,
+    pub edges: Vec<usize>,
+    pub scope: Vec<Operator>,
+}
+/// ทางแยกคำที่ยืนยันความหมายของทางคำรวม โดยไม่มีสิทธิ์เขียนแทน
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Decomposition {
+    pub compound_edges: Vec<usize>,
+    pub reading: Candidate,
+}
+
+#[derive(Debug)]
 pub struct Turn {
+    pub decompositions: Vec<Decomposition>,
+    selection: Option<Arc<interpret::Selection>>,
+    name_offer: Option<grounding::NameOffer>,
     referential_input: Option<Arc<interpret::ReferentialInput>>,
     lex: Arc<Lexicon>,
     pub proof_source: Option<(u64, u64)>,
@@ -566,6 +699,7 @@ pub struct Turn {
     pub referent_intents: Vec<ReferentReading>,
     identity_context: grounding::IdentityContext,
     pub identity_readings: Vec<IdentityReading>,
+    pub predicate_readings: Vec<PredicateReading>,
     offers: Vec<(Clarification, Vec<usize>)>,
     pub reasoning: Option<Reasoning>,
     pub reason_work: ReasonWork,
@@ -575,6 +709,8 @@ pub struct Turn {
     pub memory_steps: usize,
     pub memory_budget: usize,
     pub capacity: usize,
+    pub query: Option<SemanticQuery>,
+    pub contrasts: Vec<(Key, Report)>,
     pub reports: Vec<(Key, Report)>,
     pub unmatched: Vec<std::ops::Range<usize>>,
     pub partials: Vec<PartialReading>,
@@ -599,6 +735,7 @@ pub struct Turn {
     pub edge_budget: usize,
     pub steps: usize,
     pub budget: usize,
+    pub mention_turn: Option<u64>,
     pub count_before: Option<CountStatus>,
     pub count_after: Option<CountStatus>,
     pub revision_before: u64,
@@ -624,6 +761,152 @@ impl Default for Engine {
         Self::with_resources("").expect("คลังคำภาษาไทยต้องผ่านการตรวจสอบ")
     }
 }
+impl Turn {
+    // ตรวจเฉพาะขอบที่ผูกในทางนี้ รวมช่องที่ยังอธิบายไม่ได้ตามลำดับไบต์
+    // คำถามที่ยังผูกไม่ได้ไม่ใช่หลักฐานว่าผู้ใช้ลืมรายงานค่า
+    fn clarification_target(&self, p: &PartialReading) -> Option<(usize, usize, Role, Class)> {
+        let [person, head, endings @ ..] = p.anchors.as_slice() else {
+            return None;
+        };
+        let [
+            Gap {
+                span,
+                kind: GapKind::Unbound(i),
+            },
+        ] = p.unexplained.as_slice()
+        else {
+            return None;
+        };
+        if p.request != Request::Explain(span.clone())
+            || p.blocked
+                != [
+                    Blocked::Intent,
+                    Blocked::FactWrite,
+                    Blocked::CorrectionFocus,
+                ]
+            || head.role != Role::Predicate
+        {
+            return None;
+        }
+        let mut offset = 0;
+        let mut read = |edge: usize| {
+            let w = self.evidence.get(edge)?;
+            if !self.input.get(offset..w.span.start)?.trim().is_empty()
+                || self.input.get(w.span.clone())? != w.surface
+                || !self.lex.supports_clarification(w)
+            {
+                return None;
+            }
+            offset = w.span.end;
+            Some(w)
+        };
+        let who = read(person.edge)?;
+        if who.class != Class::Owner || Entity::named(&who.concept) != Entity::Speaker {
+            return None;
+        }
+        let verb = read(head.edge)?;
+        let missing = match (p.domain, person.role, verb.class) {
+            (Domain::State, Role::Experiencer, Class::Feel) => Role::Condition,
+            (Domain::Event, Role::Actor, Class::Motion) => Role::Destination,
+            (Domain::Event, Role::Actor, Class::Transitive) => Role::Object,
+            _ => return None,
+        };
+        if p.missing != [missing] {
+            return None;
+        }
+        let gap = self.evidence.get(*i)?;
+        if gap.span != *span || !matches!(gap.class, Class::What | Class::How | Class::Which) {
+            return None;
+        }
+        let mut before_gap = true;
+        for a in endings {
+            if before_gap && self.evidence.get(a.edge)?.span.start >= span.start {
+                read(*i)?;
+                before_gap = false;
+            }
+            let w = read(a.edge)?;
+            if a.role != Role::Ending
+                || w.class != Class::Particle
+                || !matches!(
+                    w.concept.as_str(),
+                    "soft" | "polite" | "soft_polite" | "friendly"
+                )
+            {
+                return None;
+            }
+        }
+        if before_gap {
+            read(*i)?;
+        }
+        self.input.get(offset..)?.trim().is_empty().then_some((
+            person.edge,
+            head.edge,
+            missing,
+            gap.class,
+        ))
+    }
+
+    // ณ จุดนี้ทาง Explain ของ State/Event ที่ไม่มีคู่อนุประโยคมาจาก inspect_path
+    // ใน walk(true) เท่านั้น ตรวจทุกทางใหม่แม้ competing_fragments หยุดเมื่อพบคู่แรก
+    fn shared_missing_role(&self) -> Option<Role> {
+        if self.status != Status::Ambiguous
+            || self.plan != Plan::Clarify
+            || self.pending.is_some()
+            || self.pending_before.is_some()
+            || self.chosen.is_some()
+            || !self.candidates.is_empty()
+            || !self.issues.is_empty()
+            || !self.clauses.is_empty()
+            || !self.offers.is_empty()
+            || !self.identity_readings.is_empty()
+            || !self.predicate_readings.is_empty()
+            || !self.referent_intents.is_empty()
+            || !self.rules.contains(&"resolve.ambiguous")
+            || self.partials.len() < 2
+            || self.work.expansion != self.partials.len()
+            || self.work.partial < self.partials.len() * 2 + 1
+            || self.work.grouping == 0
+        {
+            return None;
+        }
+        let mut common = None;
+        for p in &self.partials {
+            let target = self.clarification_target(p)?;
+            if common.is_some_and(|prior| prior != target) {
+                return None;
+            }
+            common = Some(target);
+        }
+        let (person, _, missing, _) = common?;
+        // งดเจาะจงหากขอบบุคคลอื่นหรือขอบเขตคำพูดอาจคัดค้าน แม้ไม่เกิด Partial อีกทาง
+        if self.evidence.iter().enumerate().any(|(i, w)| {
+            if w.class == Class::Owner {
+                // รูปผู้พูดที่ซ้อนอยู่ภายในขอบเดียวกันและเริ่มกลางคำไม่ใช่ประธานใหม่
+                let bound = &self.evidence[person].span;
+                return i != person
+                    && !(w.concept == "speaker"
+                        && w.span.start > bound.start
+                        && w.span.end <= bound.end);
+            }
+            matches!(
+                w.class,
+                Class::Pronoun
+                    | Class::Quoted
+                    | Class::Label
+                    | Class::Boundary
+                    | Class::Negation
+                    | Class::Operator
+                    | Class::Condition
+                    | Class::Modal
+                    | Class::Time
+            )
+        }) {
+            return None;
+        }
+        Some(missing)
+    }
+}
+
 impl Engine {
     pub fn with_resources(extra: &str) -> Result<Self, String> {
         Self::with_knowledge(extra, "")
@@ -683,6 +966,9 @@ impl Turn {
     ) -> Self {
         Self {
             lex,
+            selection: None,
+            decompositions: vec![],
+            name_offer: None,
             referential_input: None,
             proof_source: None,
             pending: None,
@@ -690,6 +976,7 @@ impl Turn {
             referent_intents: vec![],
             identity_context: grounding::IdentityContext::default(),
             identity_readings: vec![],
+            predicate_readings: vec![],
             offers: vec![],
             clauses: vec![],
             reasoning: None,
@@ -700,6 +987,8 @@ impl Turn {
             memory_steps: 0,
             memory_budget,
             capacity,
+            query: None,
+            contrasts: vec![],
             reports: vec![],
             unmatched: vec![],
             partials: vec![],
@@ -724,6 +1013,7 @@ impl Turn {
             edge_budget: 0,
             steps: 0,
             budget: 0,
+            mention_turn: None,
             count_before: None,
             count_after: None,
             revision_before: s.revision,
@@ -780,12 +1070,16 @@ impl Engine {
                 t.rules.retain(|r| *r != "resolve.unique");
                 t.rules.push(limit);
                 t.chosen = None;
+                t.mention_turn = None;
                 t.reports.clear();
+                t.contrasts.clear();
+                t.query = None;
                 for c in &mut t.candidates {
                     c.decision = Decision::RejectedIncomplete
                 }
             }
         }
+        t.selection = interpret::Selection::capture(&t, s, self);
         t
     }
 
@@ -812,7 +1106,8 @@ impl Engine {
         }
         let (plan, delta) = prepare(&t, s);
         t.plan = plan;
-        let t = self.finish(s, t, delta);
+        let mut t = self.finish(s, t, delta);
+        s.discourse.published_name = None;
         s.discourse.pending = None;
         if t.status == Status::Incomplete
             || matches!(t.plan, Plan::Reasoned(_))
@@ -835,15 +1130,27 @@ impl Engine {
                 reasoning: r.clone(),
             });
         }
+        s.discourse.published_name = t.name_offer.take();
         s.discourse.pending = t.pending.clone();
         Ok(t)
     }
     fn finish(&self, s: &mut Session, mut t: Turn, delta: ProposedDelta) -> Turn {
+        let prompt_ok = t.validate_name_prompt(s);
+        let focus_request = matches!(delta.change, Change::Focus { .. })
+            && Arc::ptr_eq(&s.identity, &delta.identity)
+            && delta.base == s.revision
+            && delta.context == s.discourse.turn;
         let target = t.chosen.as_ref().and_then(|c| c.frame.possession());
         let status = |s: &Session| target.and_then(|f| s.count(&f.roles)).map(|f| f.status);
         t.count_before = status(s);
-        if let Some(validated) = s.validate(delta) {
-            t.response = self.realize(&t);
+        if prompt_ok
+            && interpret::Selection::valid_turn_event(&t, s, &delta.change)
+            && delta.source.as_ref().is_none_or(|source| {
+                source.belongs_to(&t) && delta.change.candidate() == t.chosen.as_ref()
+            })
+            && let Some(validated) = s.validate(delta)
+        {
+            t.response = self.realize(&t, validated.report_evidence());
             validated.commit();
             if t.chosen.as_ref().is_some_and(Candidate::writes) {
                 t.rules.push("memory.semantic_report");
@@ -855,6 +1162,9 @@ impl Engine {
                 Plan::Reasoned(_) => "reason.read_only",
                 Plan::NameDenied => "identity.denied",
                 Plan::NameUncertain => "identity.uncertain",
+                Plan::PreviousName => "identity.previous",
+                Plan::NoPreviousName => "identity.previous_missing",
+                Plan::PreviousNameDisputed => "identity.previous_disputed",
                 Plan::Named => "identity.named",
                 Plan::Retrieved | Plan::Historical => "memory.retrieved",
                 Plan::Recorded(_) if t.chosen.as_ref().is_some_and(|c| c.act == Act::Correct) => {
@@ -862,6 +1172,7 @@ impl Engine {
                 }
                 Plan::Recorded(_) => "memory.user_report",
                 Plan::Dispute => "memory.disputed",
+                Plan::Mentioned => "memory.mention_only",
                 Plan::Recall(_) | Plan::Matches(_) | Plan::Unknown => "memory.question_only",
                 Plan::Conditional => "memory.hypothesis",
                 Plan::Describe | Plan::Existence => "memory.no_count_update",
@@ -876,10 +1187,15 @@ impl Engine {
                 Plan::Decline => "memory.unsupported",
             });
         } else {
+            // อย่าให้คำแก้รอบถัดไปย้อนกลับไปใช้สิทธิ์ของหัวข้อก่อนคำถามที่ถูกปฏิเสธ
+            if focus_request {
+                s.discourse.focus = None;
+            }
             t.pending = None;
+            t.name_offer = None;
             t.plan = Plan::Retry;
             t.rules.push("memory.rejected");
-            t.response = self.realize(&t);
+            t.response = self.realize(&t, ReportEvidence::Other);
         }
         t.topic_after = s.discourse.topic.clone();
         t.count_after = status(s);
@@ -888,7 +1204,7 @@ impl Engine {
         t.revision_after = s.revision;
         t
     }
-    fn describe(&self, c: &Candidate, t: &Turn) -> String {
+    fn describe(&self, c: &Candidate, t: &Turn, evidence: ReportEvidence) -> String {
         use Operator::*;
         let (actor, mut content) = match &c.frame {
             Frame::State {
@@ -920,6 +1236,20 @@ impl Engine {
                     },
                 )
             }
+            Frame::MotionActivity {
+                actor,
+                motion,
+                activity,
+                destination,
+            } => (
+                actor,
+                format!(
+                    "{}{}ที่{}",
+                    self.lex.label(Class::Motion, motion),
+                    self.lex.label(Class::Activity, activity),
+                    self.lex.label(Class::Place, destination)
+                ),
+            ),
             Frame::Event {
                 actor,
                 activity,
@@ -930,7 +1260,19 @@ impl Engine {
             ),
             _ => return "รับทราบครับ".into(),
         };
-        let name = self.entity_label(actor);
+        let name = if matches!(c.frame, Frame::MotionActivity { .. } | Frame::State { .. })
+            && matches!(actor, Entity::Related(..))
+        {
+            c.anchors
+                .iter()
+                .find(|a| matches!(a.role, Role::Actor | Role::Experiencer))
+                .map_or_else(
+                    || self.entity_label(actor),
+                    |a| t.evidence[a.edge].concept.as_str(),
+                )
+        } else {
+            self.entity_label(actor)
+        };
         let mut when = "";
         for op in c.scope.iter().rev() {
             let prefix = match op {
@@ -962,12 +1304,19 @@ impl Engine {
                         .unwrap_or("");
                     continue;
                 }
+                Intensity(Degree::Attenuated) => "ค่อย",
                 Intensity(level) => {
-                    content.push_str(match level {
-                        Degree::High => "มาก",
-                        Degree::Low => "นิดหน่อย",
-                    });
+                    content.push_str(memory::degree_label(Some(*level)));
                     continue;
+                }
+                Negate
+                    if matches!(c.frame, Frame::MotionActivity { .. })
+                        && c.anchors.iter().any(|a| {
+                            t.evidence[a.edge].class == Class::Negation
+                                && t.evidence[a.edge].concept == "deny"
+                        }) =>
+                {
+                    "ไม่ได้"
                 }
                 Negate | NegatePossession => "ไม่",
                 Can | Skill | Well => {
@@ -988,11 +1337,32 @@ impl Engine {
             };
             content.insert_str(0, prefix);
         }
+        if matches!(c.frame, Frame::State { .. })
+            && (c.scope.contains(&Intensity(Degree::Attenuated))
+                || c.anchors
+                    .iter()
+                    .any(|a| t.evidence[a.edge].class == Class::Feel))
+        {
+            content.insert_str(0, "รู้สึก");
+        }
         if matches!(c.frame, Frame::Possession(_)) && c.scope.last() == Some(&Negate) {
             return "ยังสรุปจำนวนจริงจากการปฏิเสธจำนวนนี้ไม่ได้ครับ".into();
         }
         if matches!(c.frame, Frame::Possession(_)) && !when.is_empty() {
             return format!("คุณกล่าวถึงช่วง «{when}» จึงยังไม่เปลี่ยนจำนวนที่บันทึกไว้ครับ");
+        }
+        if matches!(c.frame, Frame::MotionActivity { .. }) {
+            return format!(
+                "เข้าใจว่า{when}{name}{content}ครับ ยังไม่ได้บันทึก เพราะตอนนี้ผมยังเก็บกิจกรรมกับจุดหมายร่วมกันไม่ได้"
+            );
+        }
+        if let ReportEvidence::Activity { repeated } = evidence {
+            let note = if repeated {
+                " ซึ่งตรงกับข้อมูลที่มีอยู่"
+            } else {
+                ""
+            };
+            return format!("รับข้อมูลกิจกรรมแล้วครับ คุณบอกว่า{when}{name}{content}{note}");
         }
         if c.scope.contains(&Prefer) || c.scope.contains(&Desire) {
             return format!("เข้าใจว่า{when}{name}{content}ครับ");
@@ -1002,9 +1372,164 @@ impl Engine {
         }
         format!("เข้าใจว่า{when}{name}{content}ครับ")
     }
-    fn realize(&self, t: &Turn) -> String {
+    fn realize(&self, t: &Turn, evidence: ReportEvidence) -> String {
+        const SCOPE_QUESTION: &str =
+            "ยังไม่แน่ใจว่าต้องการปฏิเสธส่วนไหน กรุณาบอกใหม่เป็นประโยคเต็มโดยแยกส่วนที่ต้องการปฏิเสธครับ";
         if let Some(p) = &t.pending {
             return p.question.clone();
+        }
+        // เมื่อไม่มีคำถามค้าง การขอข้อมูลต้องให้ผู้ใช้ส่งบริบทมาด้วย
+        let restate = |detail: &str| format!("กรุณาบอกใหม่เป็นประโยคเต็ม โดย{detail}ครับ");
+        if t.plan == Plan::Clarify && t.candidates.iter().any(|c| c.frame.setting()) {
+            // การมีชื่อในทุกทางที่ขอบเดียวกันไม่ได้ทำให้ขอบชื่อนั้นกำกวม
+            let mut names = t.candidates.iter().map(|c| {
+                c.edges
+                    .iter()
+                    .copied()
+                    .find(|&i| t.evidence[i].class == Class::Label)
+            });
+            let first = names.next().flatten();
+            if !names.any(|name| name != first) {
+                return "ยังแยกความหมายของกิจกรรมหรือสภาพที่กล่าวถึงไม่ได้ครับ ช่วยอธิบายเป็นประโยคเต็มอีกครั้งได้ไหมครับ".into();
+            }
+            return "ข้อความนี้อ่านได้หลายแบบครับ ช่วยบอกประโยคเต็มอีกครั้ง ถ้าเป็นชื่อคนให้ใส่ชื่อใน « » ได้ไหมครับ"
+                .into();
+        }
+        if t.plan != Plan::Retry
+            && let Some(c) = t.chosen.as_ref().filter(|c| c.frame.setting())
+        {
+            let label = |role| {
+                c.anchors.iter().find(|a| a.role == role).map_or("", |a| {
+                    let w = &t.evidence[a.edge];
+                    if w.class == Class::Owner && w.concept == "speaker" {
+                        "คุณ"
+                    } else {
+                        &w.surface
+                    }
+                })
+            };
+            let place = format!("{}{}", label(Role::Location), label(Role::Associate));
+            let when = label(Role::Time);
+            let degree = label(Role::Degree);
+            let ops: String = c
+                .anchors
+                .iter()
+                .filter(|a| {
+                    a.role == Role::Operator && t.evidence[a.edge].class != Class::Condition
+                })
+                .map(|a| t.evidence[a.edge].surface.as_str())
+                .collect();
+            let verb = label(Role::Predicate);
+            let (subject, message) = match &c.frame {
+                Frame::EnvironmentalState { .. } => (
+                    format!("{when}ที่{place}{ops}{}{degree}", label(Role::Condition)),
+                    "ผมเข้าใจว่าคุณบอกสภาพของสถานที่ ยังสรุปไม่ได้ว่าใครรู้สึกอย่างไร",
+                ),
+                Frame::NaturalEvent { .. } => (
+                    format!(
+                        "{when}{place}{}{ops}{verb}{degree}",
+                        label(Role::Phenomenon)
+                    ),
+                    "ผมรับรู้เหตุการณ์ได้เฉพาะในข้อความนี้ ไม่ได้ตรวจสภาพอากาศจริง",
+                ),
+                Frame::Caretaking {
+                    context, quantity, ..
+                } => {
+                    let count = match quantity {
+                        Quantity::Exact(n) => format!(" {n} {}", label(Role::Classifier)),
+                        _ => String::new(),
+                    };
+                    let (who, note) = match context {
+                        CareContext::Household(_) => (
+                            place.as_str(),
+                            "ยังระบุผู้ดูแลในครัวเรือนไม่ได้ ข้อความนี้ไม่ได้ใช้ปรับข้อมูลกิจกรรมหรือยอดของใคร",
+                        ),
+                        CareContext::Individual(_) => (
+                            label(Role::Caretaker),
+                            "ข้อความนี้ไม่ได้ใช้ปรับข้อมูลกิจกรรมหรือจำนวนที่ครอบครอง",
+                        ),
+                    };
+                    (
+                        format!("{when}{who}{ops}{verb}{}{count}", label(Role::Theme)),
+                        note,
+                    )
+                }
+                _ => unreachable!(),
+            };
+            return match c.act {
+                Act::AskWhether => format!(
+                    "คุณถามว่า{subject}{} ผมยังไม่มีข้อมูลยืนยันครับ",
+                    if c.edges
+                        .iter()
+                        .any(|&i| t.evidence[i].class == Class::TransferCheck)
+                    {
+                        "หรือยัง"
+                    } else {
+                        "หรือไม่"
+                    }
+                ),
+                Act::Hypothesis => format!("เข้าใจว่า «{subject}» เป็นเงื่อนไขครับ ยังสรุปไม่ได้ว่าเกิดขึ้นจริง"),
+                _ => format!("คุณกล่าวถึง «{subject}» {message}ครับ"),
+            };
+        }
+        if t.status == Status::Partial
+            && t.partials
+                .iter()
+                .any(|p| p.anchors.iter().any(|a| a.role == Role::Location))
+        {
+            return "เข้าใจว่ากล่าวถึงสถานที่ แต่ยังผูกส่วนที่เหลือกับสถานที่หรือบุคคลไม่ได้ ช่วยบอกประโยคเต็มอีกครั้งได้ไหมครับ".into();
+        }
+        if let Some(c) = &t.chosen
+            && let Frame::Transfer { quantity, .. } = &c.frame
+            && t.plan != Plan::Retry
+        {
+            if c.act == Act::AskWhether
+                && c.edges
+                    .iter()
+                    .any(|&i| t.evidence[i].class == Class::TransferCheck)
+            {
+                return "ยังยืนยันการส่งมอบไม่ได้ครับ ข้อมูลที่มีไม่เพียงพอที่จะบอกว่าส่งมอบแล้วหรือยัง".into();
+            }
+            let label = |role| {
+                let edge = c.anchors.iter().find(|a| a.role == role).unwrap().edge;
+                let w = &t.evidence[edge];
+                if w.class == Class::Owner && w.concept == "speaker" {
+                    "คุณ"
+                } else {
+                    w.surface.as_str()
+                }
+            };
+            let amount = match quantity {
+                Quantity::Exact(n) => format!(" {n} {}", label(Role::Classifier)),
+                _ => " (ไม่ระบุจำนวน)".into(),
+            };
+            let context = c
+                .anchors
+                .iter()
+                .filter(|a| matches!(a.role, Role::Time | Role::Operator))
+                .map(|a| t.evidence[a.edge].surface.as_str())
+                .collect::<String>();
+            let act = match c.act {
+                Act::AskWhether => "คำถาม",
+                Act::Hypothesis => "สมมติฐาน",
+                _ => "ข้อความ",
+            };
+            return format!(
+                "{act}นี้กล่าวถึง “{context}{}” โดยมีผู้ให้คือ{} ผู้รับคือ{} สิ่งของคือ{}{amount} ยังยืนยันการส่งมอบไม่ได้และไม่ได้เปลี่ยนจำนวนครับ",
+                label(Role::Predicate),
+                label(Role::Giver),
+                label(Role::Recipient),
+                label(Role::Theme)
+            );
+        }
+        if t.chosen.is_none()
+            && matches!(
+                t.plan,
+                Plan::Decline | Plan::AskMissing(Request::Explain(_))
+            )
+            && t.rules.contains(&"event.unresolved_arguments")
+        {
+            return "ยังไม่ชัดว่าหมายถึงเหตุการณ์ใดครับ กรุณาบอกอีกครั้งเป็นประโยคเต็ม".into();
         }
         if t.chosen
             .as_ref()
@@ -1025,12 +1550,30 @@ impl Engine {
         }
         if t.status == Status::Partial
             && t.plan != Plan::Retry
-            && let [pair] = t.clauses.as_slice()
+            && let Some(pair) = t.clauses.first()
             && pair[0].domain != Domain::Assistant
         {
             let part = |c: &ClauseEvidence| &t.input[c.span.clone()];
+            if pair[1].predicate.is_some() && pair[1].actor.is_none() {
+                return format!(
+                    "ส่วน «{}» หมายถึงใครครับ ยังไม่ได้บันทึกทั้งสองส่วน กรุณาบอกแยกเป็นประโยคเต็มทีละเรื่อง",
+                    part(&pair[1])
+                );
+            }
+            if pair[0].predicate.is_some() && pair[1].predicate.is_some() {
+                let link = if pair[1].relation == Some(ClauseRelation::Contrast) {
+                    "แต่"
+                } else {
+                    "และ"
+                };
+                return format!(
+                    "เข้าใจว่า «{}» {link} «{}» ยังไม่ได้บันทึกทั้งสองส่วน กรุณาบอกแยกเป็นประโยคเต็มทีละเรื่องครับ",
+                    part(&pair[0]),
+                    part(&pair[1])
+                );
+            }
             return format!(
-                "เข้าใจสองส่วน คือ «{}» และ «{}» ยังไม่ได้บันทึก กรุณาบอกทีละเรื่องครับ",
+                "เข้าใจสองส่วน คือ «{}» และ «{}» ยังไม่ได้บันทึก กรุณาบอกเป็นประโยคเต็มทีละเรื่องครับ",
                 part(&pair[0]),
                 part(&pair[1])
             );
@@ -1041,7 +1584,20 @@ impl Engine {
                 .as_ref()
                 .and_then(|c| c.frame.possession())
                 .expect("ต้องระบุเป้าหมายได้ก่อนตอบจำนวน");
-            let owner = self.entity_label(&frame.roles.owner);
+            // เมื่อมีเพื่อนหลายคน ให้ทวนชื่อที่ผูกกับเจ้าของในข้อความนี้
+            let owner = t
+                .chosen
+                .as_ref()
+                .and_then(|c| {
+                    c.anchors.iter().find_map(|a| {
+                        let edge = &t.evidence[a.edge];
+                        (a.role == Role::Actor
+                            && matches!(frame.roles.owner, Entity::Related(..))
+                            && matches!(edge.class, Class::Label | Class::Quoted))
+                        .then_some(edge.surface.as_str())
+                    })
+                })
+                .unwrap_or_else(|| self.entity_label(&frame.roles.owner));
             let item = self.lex.label(Class::Noun, &frame.roles.item);
             let unit = self.lex.label(Class::Classifier, &frame.classifier.0);
             match count {
@@ -1058,21 +1614,29 @@ impl Engine {
                 _ => "หมายถึงข้อสรุปไหนครับ ช่วยระบุคำถามเดิมอีกครั้งได้ไหมครับ".into(),
             },
             Plan::Reasoned(_) => t.reasoning.as_ref().unwrap().render(),
-            Plan::NameUncertain => "ชื่อปัจจุบันยังไม่ชัดเจน กรุณาบอกชื่ออีกครั้งครับ".into(),
             Plan::NameDenied => "รับทราบว่าชื่อนี้ไม่ถูกต้องครับ".into(),
-            Plan::Named | Plan::Retrieved | Plan::Historical => self.render_memory(t),
+            Plan::Named | Plan::Retrieved | Plan::Historical | Plan::NameUncertain
+            | Plan::PreviousName | Plan::NoPreviousName | Plan::PreviousNameDisputed => {
+                self.render_memory(t)
+            }
+            Plan::Mentioned => format!("คุณเคยบอกว่า{} แต่ยังไม่ระบุจำนวนครับ",report(None)),
             Plan::Existence => format!("เข้าใจว่า{} แต่ยังไม่ได้ระบุจำนวนครับ", report(None)),
-            Plan::Describe => self.describe(t.chosen.as_ref().expect("ต้องมีกรอบความหมาย"), t),
+            Plan::Describe => self.describe(t.chosen.as_ref().expect("ต้องมีกรอบความหมาย"), t, evidence),
             Plan::Greet => "สวัสดีครับ".into(),
             Plan::Welcome => "ยินดีครับ".into(),
             Plan::Acknowledge => "รับทราบครับ".into(),
+            Plan::Inform(Attribute::Understanding)=>"ผมเข้าใจคำถามนี้ครับ แต่ยังตรวจไม่ได้ว่าเข้าใจข้อความก่อนหน้าครบไหม ช่วยบอกประเด็นที่อยากให้ผมทวนได้ไหมครับ".into(),
             Plan::Inform(Attribute::Name) => format!("ผมชื่อ {ASSISTANT_NAME} ครับ"),
             Plan::Inform(Attribute::Capabilities) => CAPABILITIES.into(),
             Plan::Reflect(ref id) => format!(
                 "คุณรู้สึก{} อยากเล่าเพิ่มเติมไหมครับ",
                 self.lex.label(Class::State, id)
             ),
-            Plan::Recorded(n) => format!("บันทึกแล้วว่า{}", report(Some(n))),
+            Plan::Recorded(n) => match evidence {
+                ReportEvidence::Count { repeated: true } => format!("{} ตรงกับข้อมูลที่มีอยู่ครับ", report(Some(n))),
+                ReportEvidence::Count { repeated: false } => format!("บันทึกแล้วว่า{}", report(Some(n))),
+                _ => "ยังยืนยันการบันทึกจำนวนไม่ได้ครับ".into(),
+            },
             Plan::Recall(n) => format!("ตามที่คุณบอก {}", report(Some(n))),
             Plan::Matches(true) => "ใช่ ตามข้อมูลที่คุณบอก".into(),
             Plan::Matches(false) => "ไม่ตรงกับข้อมูลที่คุณบอก".into(),
@@ -1080,6 +1644,9 @@ impl Engine {
                 "ข้อมูลใหม่ขัดกับจำนวนเดิม จำนวนปัจจุบันยังไม่ชัดเจน กรุณาระบุเจ้าของ สิ่งของ และจำนวนอีกครั้งครับ"
                     .into()
             }
+            Plan::Unknown if t.chosen.as_ref().is_some_and(|c|
+                matches!(c.frame, Frame::Identity {label:None,..} | Frame::People(_) | Frame::Inquiry{..})
+            ) => self.render_memory(t),
             Plan::Unknown
                 if matches!(t.count_before, Some(CountStatus::Disputed { .. }))
                     && t.chosen.as_ref().is_some_and(Candidate::uses_current_count) =>
@@ -1095,14 +1662,36 @@ impl Engine {
             }
             Plan::Unknown if t.rules.contains(&"context.outside_scope") => "บุคคลนี้อยู่นอกกลุ่มที่ถามถึงครับ จึงไม่ได้บันทึก".into(),
             Plan::Unknown if t.rules.contains(&"context.unknown_person") => {
-                "ยังระบุไม่ได้ว่าชื่อนี้หมายถึงใครในคำถามก่อนหน้าครับ".into()
+                if t.pending_before.as_ref().is_some_and(Pending::asks_person) {
+                    "ยังระบุไม่ได้ว่าชื่อนี้หมายถึงใครในคำถามก่อนหน้าครับ".into()
+                } else {
+                    "ยังระบุไม่ได้ว่าชื่อนี้หมายถึงใครครับ กรุณาระบุบุคคลในประโยคเต็ม".into()
+                }
             }
             Plan::Unknown => "ยังไม่มีข้อมูลจำนวนนี้".into(),
             Plan::Conditional => "เข้าใจว่าเป็นเรื่องสมมติ จึงยังไม่บันทึก".into(),
+            Plan::Clarify if t.partials.iter().any(|p| p.request == Request::Scope)
+                || matches!(t.candidates.as_slice(), [a,b] if a.frame == b.frame && a.act == b.act
+                    && a.scope != b.scope && a.scope.contains(&Operator::Negate) && b.scope.contains(&Operator::Negate))
+                => SCOPE_QUESTION.into(),
+            Plan::AskMissing(Request::Supply(Role::Actor)) | Plan::Clarify
+                if t.pending.is_none() && t.candidates.is_empty() && !t.partials.is_empty()
+                    && t.partials.iter().all(|p| p.domain == Domain::Event && p.missing.contains(&Role::Actor)) =>
+            {
+                "ยังไม่ชัดว่ากำลังพูดถึงใครครับ กรุณาบอกประโยคเต็มอีกครั้งโดยระบุบุคคลและกิจกรรม".into()
+            }
             Plan::AskMissing(ref request) => match request {
+                Request::Supply(Role::Giver) => "ยังไม่ทราบผู้ให้ครับ กรุณาบอกประโยคเต็มพร้อมระบุที่มา".into(),
+                Request::Supply(Role::Recipient) => "ยังไม่ทราบผู้รับครับ กรุณาบอกประโยคเต็มพร้อมระบุผู้รับ".into(),
+                Request::Supply(Role::Theme) if !t.partials[0].anchors.iter().any(|a|
+                    a.role==Role::Quantity || t.evidence[a.edge].class==Class::PartyMarker
+                ) => "ยังไม่ชัดว่าหมายถึงเหตุการณ์ใดครับ กรุณาบอกอีกครั้งเป็นประโยคเต็ม".into(),
+                Request::Supply(Role::Theme) => "ยังไม่ทราบว่าสิ่งของคืออะไรครับ กรุณาบอกประโยคเต็มโดยระบุสิ่งของและผู้เกี่ยวข้อง".into(),
+                Request::Scope => SCOPE_QUESTION.into(),
                 Request::AnswerPart(attribute) => format!(
                     "{} {}",
                     match attribute {
+                        Attribute::Understanding=>unreachable!("คำถามยืนยันไม่ใช่คำถามขอข้อมูล"),
                         Attribute::Name => format!("ผมชื่อ {ASSISTANT_NAME} ครับ"),
                         Attribute::Capabilities => CAPABILITIES.into(),
                     },
@@ -1112,25 +1701,22 @@ impl Engine {
                         "ส่วนข้อความถัดมายังไม่ชัดเจน ช่วยบอกแยกอีกครั้งได้ไหมครับ"
                     }
                 ),
-                Request::BoundLabel => "ยังไม่แน่ใจว่าชื่อจบตรงไหน กรุณาบอกอีกครั้งโดยใส่ชื่อใน « » ครับ".into(),
-                Request::Supply(Role::Actor) if t.partials[0].domain == Domain::Event => {
-                    "ใครเป็นคนทำกิจกรรมนี้ครับ".into()
-                }
+                Request::BoundLabel => "ยังไม่แน่ใจว่าชื่อจบตรงไหน กรุณาบอกใหม่เป็นประโยคเต็มโดยใส่ชื่อใน « » ครับ".into(),
                 Request::Supply(Role::Argument) if t.partials[0].domain == Domain::Identity => {
-                    "ต้องการให้เรียกชื่ออะไรครับ".into()
+                    restate("ระบุว่าต้องการให้เรียกชื่ออะไร")
                 }
                 Request::Supply(Role::Argument) if t.partials[0].domain == Domain::Knowledge => {
-                    "ต้องการถามว่าเป็นอะไรครับ".into()
+                    restate("ระบุว่าต้องการถามว่าอะไรเป็นอะไร")
                 }
-                Request::Supply(Role::Argument) => "กำลังพูดถึงสิ่งหรือกิจกรรมอะไรครับ".into(),
-                Request::Supply(Role::Object) => "หมายถึงทำกิจกรรมนี้กับอะไรครับ".into(),
-                Request::Supply(Role::Destination) => "จุดหมายคือที่ไหนครับ".into(),
-                Request::Supply(Role::Actor) => "ใครเป็นเจ้าของครับ".into(),
+                Request::Supply(Role::Argument) => restate("ระบุว่ากำลังพูดถึงสิ่งหรือกิจกรรมอะไร"),
+                Request::Supply(Role::Object) => restate("ระบุว่าทำกิจกรรมนี้กับอะไร"),
+                Request::Supply(Role::Destination) => restate("ระบุว่าจุดหมายคือที่ไหน"),
+                Request::Supply(Role::Actor) => restate("ระบุว่าใครเป็นเจ้าของ"),
                 Request::Supply(Role::Experiencer) => {
                     "กำลังพูดถึงความรู้สึกของใครครับ กรุณาบอกทั้งบุคคลและสภาวะอีกครั้ง".into()
                 }
-                Request::Supply(Role::Item) => "หมายถึงสิ่งของอะไรครับ".into(),
-                Request::Supply(Role::Condition) => "รู้สึกอย่างไรครับ".into(),
+                Request::Supply(Role::Item) => restate("ระบุว่าหมายถึงสิ่งของอะไร"),
+                Request::Supply(Role::Condition) => restate("ระบุว่าใครรู้สึกอย่างไร"),
                 Request::Explain(span) => {
                     let topic = t.partials[0]
                         .anchors
@@ -1146,6 +1732,26 @@ impl Engine {
                             }
                         })
                         .collect::<String>();
+                    let partial = &t.partials[0];
+                    if partial.domain == Domain::Event
+                        && partial.anchors.iter().any(|a| t.evidence[a.edge].class == Class::Motion)
+                    {
+                        let surface = |role| partial.anchors.iter().find(|a| a.role == role)
+                            .map(|a| t.evidence[a.edge].surface.as_str());
+                        match (surface(Role::Argument), surface(Role::Destination)) {
+                            (Some(activity), Some(place)) => return format!(
+                                "พบกิจกรรม «{activity}» และสถานที่ «{place}» แต่ยังเชื่อมส่วน «{gap}» ไม่ได้ ช่วยบอกแยกเป็นประโยคเต็มทีละเรื่องครับ"
+                            ),
+                            (Some(activity), None) => return format!(
+                                "พบกิจกรรม «{activity}» แต่ยังไม่แน่ใจว่า «{gap}» หมายถึงอะไร ช่วยบอกประโยคเต็มโดยระบุจุดหมายอีกครั้งครับ"
+                            ),
+                            (None, Some(place)) => return format!(
+                                "พบชื่อสถานที่ «{place}» แต่ยังไม่แน่ใจว่า «{gap}» หมายถึงอะไร ช่วยบอกประโยคเต็มโดยระบุกิจกรรมอีกครั้งครับ"
+                            ),
+                            _ => {}
+                        }
+                    }
+                    let gap = gap.strip_prefix('«').and_then(|g| g.strip_suffix('»')).unwrap_or(&gap);
                     if let Some(Gap {
                         kind: GapKind::UncertainBoundary(i),
                         span: uncertain,
@@ -1153,7 +1759,7 @@ impl Engine {
                         && uncertain.end == span.start
                     {
                         return format!(
-                            "ยังไม่แน่ใจว่า «{}» กับ «{gap}» เป็นคำเดียวกันหรือแยกกันครับ",
+                            "ยังไม่แน่ใจว่า «{}» กับ «{gap}» เป็นคำเดียวกันหรือแยกกันครับ กรุณาบอกใหม่เป็นประโยคเต็ม",
                             t.evidence[*i].surface
                         );
                     }
@@ -1161,7 +1767,7 @@ impl Engine {
                         && t.partials[0].missing.contains(&Role::Item)
                         && gap.starts_with([';', ',', '，', '；', '!', '.'])
                     {
-                        return "ในส่วนแรกหมายถึงมีอะไรครับ".into();
+                        return "กรุณาบอกส่วนแรกใหม่เป็นประโยคเต็มว่ามีอะไรครับ".into();
                     }
                     if t.partials[0].domain == Domain::Interest
                         && t.partials[0]
@@ -1169,18 +1775,18 @@ impl Engine {
                             .iter()
                             .any(|a| t.evidence[a.edge].concept == "prefer")
                     {
-                        return format!("เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «{gap}» หมายถึงอะไรครับ");
+                        return format!("เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «{gap}» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม");
                     }
                     if let Some(a) = topic {
                         format!(
-                            "ผมจับคำว่า «{}» ได้ แต่ยังไม่แน่ใจว่า «{gap}» เกี่ยวข้องอย่างไรครับ",
+                            "ผมจับคำว่า «{}» ได้ แต่ยังไม่แน่ใจว่า «{gap}» เกี่ยวข้องอย่างไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม",
                             t.evidence[a.edge].surface
                         )
                     } else {
-                        format!("คำว่า «{gap}» ในข้อความนี้หมายถึงอะไรครับ")
+                        format!("ผมยังไม่เข้าใจส่วน «{gap}» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม")
                     }
                 }
-                _ => "ช่วยระบุรายละเอียดเพิ่มเติมได้ไหมครับ".into(),
+                _ => restate("เพิ่มรายละเอียดที่เกี่ยวข้อง"),
             },
             Plan::Clarify
                 if let Some(Frame::Target(roles)) = t.chosen.as_ref().map(|c| &c.frame) =>
@@ -1192,7 +1798,14 @@ impl Engine {
                 )
             }
             Plan::Clarify if t.rules.contains(&"context.same_name") => {
-                "มีหลายคนชื่อนี้ครับ ยังระบุไม่ได้ว่าหมายถึงคนไหน จึงไม่ได้บันทึก".into()
+                if t.rules.contains(&"context.blocked_report") && !t.rules.contains(&"context.blocked_other_act") && t.candidates.is_empty() {
+                    "มีหลายคนชื่อนี้ครับ ยังระบุไม่ได้ว่าหมายถึงคนไหน จึงไม่ได้บันทึก".into()
+                } else {
+                    "มีหลายคนชื่อนี้ครับ กรุณาระบุว่าหมายถึงคนไหนในประโยคเต็ม".into()
+                }
+            }
+            Plan::Clarify if t.rules.contains(&"context.label_force") => {
+                "ยังแยกชื่อกับเจตนาอื่นไม่ได้ครับ หากเป็นชื่อ กรุณาใส่ « » รอบชื่อแล้วบอกทั้งประโยคอีกครั้ง".into()
             }
             Plan::Clarify if t.issues.contains(&ReferenceIssue::CompetingIntent) => {
                 "ยังไม่แน่ใจว่ากำลังระบุบุคคลหรือมีเจตนาอื่น จึงไม่ได้บันทึกครับ กรุณาเริ่มรายงานเรื่องเดิมใหม่ ถ้าระบบถามว่าใคร ให้ตอบชื่อใน « » ในรอบถัดไป".into()
@@ -1209,16 +1822,21 @@ impl Engine {
             Plan::Clarify if t.rules.contains(&"context.no_people") => {
                 "หมายถึงใครครับ ยังไม่มีชื่อให้เลือก กรุณาแนะนำบุคคลก่อน แล้วบอกความชอบอีกครั้งครับ".into()
             }
-            Plan::Clarify if t.issues.contains(&ReferenceIssue::CompetingActors) => {
-                "หมายถึงใครครับ ช่วยระบุบุคคลอีกครั้ง".into()
+            Plan::Clarify if t.issues.contains(&ReferenceIssue::CompetingActors) || t.rules.contains(&"context.unresolved_person") => {
+                restate("ระบุว่าหมายถึงใคร")
             }
             Plan::Clarify if t.partials.iter().any(|p| p.domain == Domain::Assistant) => {
                 "ยังไม่แน่ใจว่าต้องการให้ตอบส่วนไหน กรุณาถามใหม่ให้ครบครับ".into()
             }
             Plan::Clarify if !t.partials.is_empty() => {
-                "ส่วนที่เข้าใจยังตีความได้หลายแบบ ช่วยระบุว่าใครเกี่ยวข้องกับเรื่องใดครับ".into()
+                match t.shared_missing_role() {
+                    Some(Role::Condition) => restate("ขยายความส่วนที่เกี่ยวกับความรู้สึก"),
+                    Some(Role::Destination) => restate("ขยายความส่วนที่เกี่ยวกับจุดหมาย"),
+                    Some(Role::Object) => restate("ขยายความเกี่ยวกับสิ่งที่กล่าวถึงหลังคำกริยา"),
+                    _ => "ยังตีความข้อความนี้ได้หลายแบบครับ กรุณาเรียบเรียงใหม่เป็นประโยคเต็มอีกครั้ง".into(),
+                }
             }
-            Plan::NeedClassifier => "กรุณาระบุลักษณนามด้วย".into(),
+            Plan::NeedClassifier => restate("ระบุลักษณนามด้วย"),
             Plan::Clarify
                 if t.candidates.iter().any(|c| c.act == Act::AskWhether)
                     && t.candidates
@@ -1231,7 +1849,7 @@ impl Engine {
                 {
                     "ต้องการถามยืนยันหรือบอกข้อมูลครับ ยังไม่ได้บันทึก กรุณาระบุเจ้าของและสิ่งของอีกครั้ง".into()
                 } else {
-                    "ต้องการถามยืนยันหรือเล่าให้ฟังครับ".into()
+                    restate("บอกว่าต้องการถามยืนยันหรือเล่าให้ฟัง")
                 }
             }
             Plan::Clarify
@@ -1239,7 +1857,7 @@ impl Engine {
                     .iter()
                     .any(|c| !matches!(c.frame, Frame::Possession(_))) =>
             {
-                "ข้อความนี้ตีความได้หลายแบบ ช่วยอธิบายเพิ่มเติมได้ไหมครับ".into()
+                "ข้อความนี้ตีความได้หลายแบบ กรุณาอธิบายใหม่เป็นประโยคเต็มครับ".into()
             }
             Plan::Clarify if t.issues.contains(&ReferenceIssue::MissingFact) => {
                 "ยังไม่มีจำนวนเดิมให้แก้ กรุณาบอกเจ้าของ สิ่งของ และจำนวนอีกครั้ง".into()
@@ -1252,7 +1870,7 @@ impl Engine {
                     )
                 }) =>
             {
-                "หมายถึงใคร กรุณาระบุชื่อเจ้าของอีกครั้ง".into()
+                restate("ระบุว่าหมายถึงใครและชื่อเจ้าของ")
             }
             Plan::Clarify => "กรุณาบอกเจ้าของ สิ่งของ และจำนวนใหม่พร้อมลักษณนามในประโยคเดียวครับ".into(),
             Plan::Decline => "ยังไม่เข้าใจข้อความนี้".into(),
@@ -1316,6 +1934,9 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
             (Frame::Contact, Act::Greet) => Plan::Greet,
             (Frame::Contact, Act::Acknowledge) => Plan::Acknowledge,
             (Frame::Contact, Act::Thank) => Plan::Welcome,
+            (Frame::Assistant(Attribute::Understanding), Act::AskWhether) => {
+                Plan::Inform(Attribute::Understanding)
+            }
             (Frame::Assistant(attribute), Act::AskInfo) => Plan::Inform(*attribute),
             (
                 Frame::State {
@@ -1384,17 +2005,35 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
                 Change::Clear
             },
         ),
+        (Act::AskWhether, Quantity::Unspecified) if known.is_none() && t.mention_turn.is_some() => {
+            (Plan::Mentioned, Change::Clear)
+        }
         (Act::AskWhether, Quantity::Unspecified) => (
             known.map_or(Plan::Unknown, |n| Plan::Matches(n > 0)),
             Change::Clear,
         ),
         (Act::AskCount, _) => (
             known.map_or(Plan::Unknown, Plan::Recall),
-            Change::Focus(f.roles.clone()),
+            Change::Focus {
+                candidate: Box::new(c.clone()),
+                roles: f.roles.clone(),
+            },
         ),
         (Act::AskWhether, Quantity::Exact(n)) => (
-            known.map_or(Plan::Unknown, |k| Plan::Matches(k == *n)),
-            Change::Focus(f.roles.clone()),
+            known.map_or_else(
+                || {
+                    if t.mention_turn.is_some() {
+                        Plan::Mentioned
+                    } else {
+                        Plan::Unknown
+                    }
+                },
+                |k| Plan::Matches(k == *n),
+            ),
+            Change::Focus {
+                candidate: Box::new(c.clone()),
+                roles: f.roles.clone(),
+            },
         ),
         _ => (Plan::Decline, Change::Clear),
     };
@@ -1776,5 +2415,928 @@ mod tests {
         let before_reset = proposal(&s);
         s.reset();
         assert!(s.validate(before_reset).is_none());
+    }
+}
+
+#[cfg(test)]
+mod authority_tests {
+    use super::*;
+
+    fn focus_roles(change: &mut Change) -> &mut Roles {
+        let Change::Focus { roles, .. } = change else {
+            panic!("ต้องเสนอหัวข้อจำนวน")
+        };
+        roles
+    }
+
+    #[test]
+    fn redirected_question_must_not_authorize_next_correction() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมมีแมวสองตัว");
+        e.turn(&mut s, "มาลีมีแมวสี่ตัว");
+        let mut t = e.analyze(&s, "ผมมีแมวกี่ตัว");
+        let (plan, mut p) = prepare(&t, &s);
+        assert_eq!(plan, Plan::Recall(2));
+        t.plan = plan;
+        focus_roles(&mut p.change).owner = Entity::Person("malee".into());
+        let rejected = e.finish(&mut s, t, p);
+        let next = e.turn(&mut s, "แก้เป็นสามตัว");
+        assert_eq!(
+            (
+                s.fact("speaker", "cat").unwrap().count,
+                s.fact("malee", "cat").unwrap().count
+            ),
+            (2, 4),
+            "แผน {:?} → {:?}",
+            rejected.plan,
+            next.plan
+        );
+        assert_eq!(rejected.plan, Plan::Retry);
+        assert!(rejected.focus_after.is_none() && rejected.pending.is_none());
+        assert_eq!((rejected.context_after, rejected.revision_after), (2, 2));
+        assert_eq!((next.context_after, next.revision_after), (3, 2));
+        assert_eq!(next.plan, Plan::Clarify);
+    }
+
+    #[test]
+    fn focus_requires_the_selected_question_and_its_live_fact() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        for raw in ["ผมมีแมวสองตัว", "มาลีมีแมวสองตัว", "ผมมีหมาสองตัว"]
+        {
+            e.turn(&mut s, raw);
+        }
+        for raw in ["ผมมีแมวกี่ตัว", "ผมมีแมวสองตัวไหม"]
+        {
+            for defect in 0..8 {
+                let t = e.analyze(&s, raw);
+                let mut p = prepare(&t, &s).1;
+                if defect >= 3 {
+                    let Change::Focus { candidate: c, .. } = &mut p.change else {
+                        panic!()
+                    };
+                    match defect {
+                        3 => c.fact_turn = Some(2),
+                        4 => c.scope.push(Operator::Temporal(Time::Past)),
+                        5 => c.focus_turn = Some(3),
+                        6 => c.reference = Reference::ThirdPerson,
+                        _ => {
+                            c.act = if c.act == Act::AskWhether {
+                                Act::AskCount
+                            } else {
+                                Act::AskWhether
+                            }
+                        }
+                    }
+                }
+                match defect {
+                    0 => focus_roles(&mut p.change).owner = Entity::Person("malee".into()),
+                    1 => focus_roles(&mut p.change).item = "dog".into(),
+                    2 => p.source = None,
+
+                    _ => {}
+                }
+                assert!(s.validate(p).is_none(), "{raw} แบบ {defect}");
+            }
+        }
+    }
+
+    #[test]
+    fn focus_cannot_be_reused_or_moved_between_snapshots() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        let mut other = Session::default();
+        let ask = |s: &Session| e.analyze(s, "ผมมีแมวกี่ตัว");
+        let t = ask(&s);
+        assert!(other.validate(prepare(&t, &s).1).is_none());
+        assert!(other.validate(prepare(&t, &other).1).is_none());
+        let stale = prepare(&t, &s).1;
+        s.reset();
+        assert!(s.validate(stale).is_none());
+        let first = ask(&s);
+        let replay = prepare(&first, &s).1;
+        s.validate(prepare(&first, &s).1).unwrap().commit();
+        assert!(s.validate(replay).is_none());
+        assert!(s.validate(prepare(&first, &s).1).is_none());
+    }
+
+    #[test]
+    fn report_and_correction_require_original_fact_turn() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมมีแมวสองตัว");
+        for raw in ["ผมมีแมวสามตัว", "แก้เป็นสามตัว", "หมาอีกสามตัว"]
+        {
+            let mut p = prepare(&e.analyze(&s, raw), &s).1;
+            let Change::Report { candidate, .. } = &mut p.change else {
+                panic!()
+            };
+            candidate.fact_turn = Some(77);
+            assert!(s.validate(p).is_none(), "{raw}");
+        }
+    }
+
+    #[test]
+    fn paired_concept_and_frame_cannot_redirect_values() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        for (raw, old, new) in [
+            ("ผมชอบชา", "tea", "coffee"),
+            ("ผมมีแมว", "cat", "dog"),
+            ("ผมอ่านนิยาย", "novel", "book"),
+            ("ผมเหนื่อย", "tired", "happy"),
+            ("มาลีชอบชา", "malee", "somchai"),
+        ] {
+            let mut t = e.analyze(&s, raw);
+            let edge = t.evidence.iter_mut().find(|w| w.concept == old).unwrap();
+            edge.concept = new.into();
+            let c = t.chosen.as_mut().unwrap();
+            match &mut c.frame {
+                Frame::Interest { actor, .. } if old == "malee" => {
+                    *actor = Entity::Person(new.into())
+                }
+                Frame::Interest { item, .. } => *item = new.into(),
+                Frame::Possession(f) => f.roles.item = new.into(),
+                Frame::Event { argument, .. } => *argument = Some(Argument::Object(new.into())),
+                Frame::State { condition, .. } => *condition = new.into(),
+                _ => panic!(),
+            }
+            t.candidates[0] = c.clone();
+            let (plan, p) = prepare(&t, &s);
+            t.plan = plan;
+            let r = e.finish(&mut s, t, p);
+            assert_eq!(r.plan, Plan::Retry, "{raw}");
+            assert!(!r.response.contains("บันทึกแล้ว") && r.rules.contains(&"memory.rejected"));
+            assert!(s.discourse.unquantified.is_empty() && s.memory().next().is_none());
+            assert_eq!((s.revision(), r.context_after), (0, 0));
+        }
+    }
+
+    #[test]
+    fn selected_semantic_and_mention_edges_must_match_scan() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        for raw in ["ผมชอบชาคับ", "ผมมีแมวคับ"] {
+            for defect in 0..5 {
+                let mut t = e.analyze(&s, raw);
+                let c = t.chosen.as_mut().unwrap();
+                let edge = *c.edges.last().unwrap();
+                match defect {
+                    0 => t.evidence[edge].transformation = Transformation::Direct,
+                    1 => t.evidence[edge].class = Class::Social,
+                    2 => t.evidence[edge].span.start += 1,
+                    _ => {}
+                }
+                let mut p = prepare(&t, &s).1;
+                let (Change::Semantic(c) | Change::Mention(c)) = &mut p.change else {
+                    panic!()
+                };
+                match defect {
+                    3 => c.scope.push(Operator::Negate),
+                    4 => c.act = Act::AskWhether,
+                    _ => {}
+                }
+                assert!(s.validate(p).is_none(), "{raw} แบบ {defect}");
+            }
+        }
+    }
+
+    #[test]
+    fn forced_selection_cannot_replace_ambiguous_or_incomplete_search() {
+        for (extra, raw) in [
+            ("ชา object other drink", "ผมชอบชา"),
+            ("แมว noun kitten animal", "ผมมีแมวสองตัว"),
+        ] {
+            let e = Engine::with_resources(extra).unwrap();
+            let mut s = Session::default();
+            let full = e.analyze(&s, raw);
+            assert_eq!(full.status, Status::Ambiguous);
+            assert_eq!(full.candidates.len(), 2);
+            for mut t in [e.clone().with_budget(full.steps - 1).analyze(&s, raw), full] {
+                assert!(t.chosen.is_none() && !t.candidates.is_empty());
+                t.candidates.truncate(1);
+                t.candidates[0].decision = Decision::Selected;
+                t.chosen = Some(t.candidates[0].clone());
+                t.status = Status::Understood;
+                let p = prepare(&t, &s).1;
+                assert!(s.validate(p).is_none(), "{raw}");
+            }
+        }
+    }
+
+    #[test]
+    fn equivalent_paths_survive_selection_and_cannot_be_dropped() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        let mut t = e.analyze(&s, "ผมมีแมวสองตัวนะครับ");
+        assert_eq!(t.candidates[0].alternatives.len(), 1);
+        assert!(s.validate(prepare(&t, &s).1).is_some());
+        t.candidates[0].alternatives.clear();
+        t.chosen = Some(t.candidates[0].clone());
+        assert!(s.validate(prepare(&t, &s).1).is_none());
+    }
+
+    #[test]
+    fn published_name_cannot_be_replaced_by_another_offer() {
+        let e = Engine::default();
+        for other in ["ผมชื่อธาร", "เพื่อนผมชื่อผา"] {
+            let mut s = Session::default();
+            let replacement = e.analyze(&s, other).pending.unwrap();
+            let t = e.turn(&mut s, "ผมชื่อผา");
+            assert_eq!(t.pending.unwrap().kind, Clarification::Name);
+            s.discourse.pending = Some(replacement);
+            let r = e.turn(&mut s, "ใช่ครับ");
+            assert_eq!(r.revision_after, 0, "{other} {:?}", r.plan);
+            assert!(s.memory().next().is_none() && !r.response.contains("ยินดี"));
+        }
+    }
+
+    #[test]
+    fn name_prompt_uses_the_proposal_not_an_editable_sentence() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        let mut t = e.analyze(&s, "ผมชื่อผา");
+        t.pending.as_mut().unwrap().question = "คุณชื่อธารใช่ไหมครับ".into();
+        let (plan, p) = prepare(&t, &s);
+        t.plan = plan;
+        let r = e.finish(&mut s, t, p);
+        assert!(!r.response.contains("ธาร"));
+        assert!(r.response.contains("ผา") || r.plan == Plan::Retry);
+    }
+
+    #[test]
+    fn wording_after_delivery_is_not_name_authority() {
+        let e = Engine::default();
+        for wording in ["ขอยืนยันว่าคุณชื่อผานะครับ", "คุณชื่อธารใช่ไหมครับ"]
+        {
+            let mut s = Session::default();
+            let sent = e.turn(&mut s, "ผมชื่อผา");
+            assert!(sent.response.contains("ผา"));
+            s.discourse.pending.as_mut().unwrap().question = wording.into();
+            let r = e.turn(&mut s, "ใช่ครับ");
+            assert_eq!(r.plan, Plan::Named);
+            assert!(r.response.contains("ผา") && !r.response.contains("ธาร"));
+        }
+    }
+
+    #[test]
+    fn complete_proposal_from_another_question_cannot_grant_focus() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        for raw in ["ผมมีแมวสองตัว", "มาลีมีแมวสองตัว"]
+        {
+            e.turn(&mut s, raw);
+        }
+        let mut t = e.analyze(&s, "ผมมีแมวกี่ตัว");
+        t.plan = prepare(&t, &s).0;
+        let foreign = prepare(&e.analyze(&s, "มาลีมีแมวกี่ตัว"), &s).1;
+        let r = e.finish(&mut s, t, foreign);
+        assert_eq!(r.plan, Plan::Retry);
+        assert!(r.focus_after.is_none());
+    }
+    #[test]
+    fn altered_name_candidate_cannot_publish_confirmation() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        let mut t = e.analyze(&s, "ผมชื่อผา");
+        let (plan, p) = prepare(&t, &s);
+        t.plan = plan;
+        let Frame::Identity { label, .. } = &mut t.candidates[0].frame else {
+            panic!()
+        };
+        *label = Some("ธาร".into());
+        let r = e.finish(&mut s, t, p);
+        assert_eq!(r.plan, Plan::Retry);
+        assert!(r.pending.is_none() && r.name_offer.is_none());
+    }
+}
+
+#[cfg(test)]
+mod motion_tests {
+    use super::*;
+
+    #[test]
+    fn header_selected_motion_keeps_actor_and_header_evidence() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«กานต์»");
+        for defect in 0..4 {
+            let mut t = e.analyze(&s, "ถ้าพรุ่งนี้กานต์จะไปเที่ยวสวน");
+            let (plan, delta) = prepare(&t, &s);
+            assert_eq!(plan, Plan::Conditional);
+            t.plan = plan;
+            let c = t.chosen.as_mut().unwrap();
+            let edge = c
+                .anchors
+                .iter()
+                .find(|a| a.role == Role::Actor)
+                .unwrap()
+                .edge;
+            assert_eq!(t.evidence[edge].class, Class::Label);
+            match defect {
+                0 => t.identity_readings.clear(),
+                1 => t.evidence[edge].span.start -= 3,
+                2 => c.scope.retain(|o| !matches!(o, Operator::Temporal(_))),
+                _ => c.anchors[1].role = Role::Actor,
+            }
+            t.candidates[0] = c.clone();
+            let result = e.finish(&mut s, t, delta);
+            assert_eq!(result.plan, Plan::Retry);
+            assert_eq!(s.revision(), 1);
+            assert!(s.pending().is_none());
+        }
+    }
+
+    #[test]
+    fn selected_motion_must_recompose_before_description() {
+        let e = Engine::default();
+        for fault in 0..10 {
+            let mut s = Session::default();
+            let mut t = e.analyze(&s, "ผมจะไปเที่ยวสวน");
+            let (plan, delta) = prepare(&t, &s);
+            t.plan = plan;
+            assert!(matches!(delta.change, Change::Clear));
+            let c = t.chosen.as_mut().unwrap();
+            assert!(!c.writes() && c.semantic_key().is_none());
+            let Frame::MotionActivity {
+                actor,
+                motion,
+                activity,
+                destination,
+            } = &mut c.frame
+            else {
+                panic!()
+            };
+            match fault {
+                0 => *actor = Entity::Person("malee".into()),
+                1 => *activity = "run".into(),
+                2 => *destination = "home".into(),
+                3 => c.scope.clear(),
+                4 => c.act = Act::AskWhether,
+                5 => *motion = "return".into(),
+                6 => t.input.push(' '),
+                7 => t.evidence[c.edges[3]].span.start += 1,
+                8 => {
+                    *destination = "home".into();
+                    t.evidence[c.edges[4]].concept = "home".into();
+                }
+                _ => c.anchors[3].role = Role::Destination,
+            }
+            t.candidates[0] = c.clone();
+            let result = e.finish(&mut s, t, delta);
+            assert_eq!(result.plan, Plan::Retry, "แบบ {fault}");
+            assert_eq!(s.revision(), 0);
+            assert!(s.memory().next().is_none());
+        }
+    }
+
+    #[test]
+    fn selection_cannot_move_to_a_new_session_or_turn() {
+        let e = Engine::default();
+        for fault in 0..4 {
+            let mut s = Session::default();
+            let mut t = e.analyze(&s, "ผมไปเที่ยวสวน");
+            match fault {
+                0 => s = Session::default(),
+                1 => s.reset(),
+                2 => {
+                    e.turn(&mut s, "ขอบคุณ");
+                }
+                _ => {
+                    e.turn(&mut s, "ผมมีแมวสองตัว");
+                }
+            }
+            // สร้างข้อเสนอใหม่จาก snapshot ใหม่เพื่อแยกการตรวจ Selection ออกจากเลขรุ่นบน delta
+            let (plan, delta) = prepare(&t, &s);
+            t.plan = plan;
+            let before = s.revision();
+            assert_eq!(e.finish(&mut s, t, delta).plan, Plan::Retry);
+            assert_eq!(before, s.revision());
+        }
+    }
+}
+
+#[cfg(test)]
+mod transfer_tests {
+    use super::*;
+    #[test]
+    fn transfer_revalidates_roles_scope_and_spans() {
+        let e = Engine::default();
+        for fault in 0..11 {
+            let mut s = Session::default();
+            e.turn(&mut s, "เพื่อนผมชื่อ«หยก»");
+            let mut t = e.analyze(&s, "พรุ่งนี้ผมจะไม่ให้แมวแก่หยกห้าตัว");
+            let (plan, delta) = prepare(&t, &s);
+            t.plan = plan;
+            assert!(matches!(delta.change, Change::Clear));
+            let c = t.chosen.as_mut().unwrap();
+            assert!(c.semantic_key().is_none() && !c.writes());
+            let Frame::Transfer {
+                giver,
+                recipient,
+                theme,
+                quantity,
+                classifier,
+                ..
+            } = &mut c.frame
+            else {
+                panic!()
+            };
+            match fault {
+                0 => *giver = Entity::Person("malee".into()),
+                1 => *recipient = Entity::Speaker,
+                2 => *theme = "dog".into(),
+                3 => *quantity = Quantity::Exact(7),
+                4 => c.scope.retain(|o| *o != Operator::Negate),
+                5 => c.scope[0] = Operator::Temporal(Time::Past),
+                6 => c.scope[1] = Operator::Desire,
+                7 => *classifier = None,
+                8 => {
+                    c.anchors
+                        .iter_mut()
+                        .find(|a| a.role == Role::Recipient)
+                        .unwrap()
+                        .role = Role::Giver
+                }
+                9 => t.evidence[c.edges[1]].span.end += 3,
+                _ => t.identity_readings.clear(),
+            }
+            t.candidates[0] = c.clone();
+            assert_eq!(e.finish(&mut s, t, delta).plan, Plan::Retry, "{fault}");
+            assert_eq!(s.revision(), 1);
+        }
+    }
+}
+
+#[cfg(test)]
+mod scoped_party_tests {
+    use super::*;
+    #[test]
+    fn selected_transfer_requires_intact_outer_scope_and_recipient() {
+        let e = Engine::default();
+        for fault in 0..8 {
+            let mut s = Session::default();
+            e.turn(&mut s, "เพื่อนผมชื่อ«อยากกินอาหาร»");
+            let mut t = e.analyze(&s, "พรุ่งนี้ผมจะไม่ให้แมว«อยากกินอาหาร»สองตัว");
+            let (plan, delta) = prepare(&t, &s);
+            t.plan = plan;
+            let c = t.chosen.as_mut().unwrap();
+            let party = c
+                .anchors
+                .iter()
+                .find(|a| a.role == Role::Recipient)
+                .unwrap()
+                .edge;
+            let Frame::Transfer {
+                predicate,
+                theme,
+                recipient,
+                ..
+            } = &mut c.frame
+            else {
+                panic!()
+            };
+            match fault {
+                0 => t.evidence[party].span.end -= 2,
+                1 => t.evidence[c.edges[2]].concept = "desire".into(),
+                2 => *predicate = "receive".into(),
+                3 => c.scope.retain(|op| *op != Operator::Negate),
+                4 => c.scope[1] = Operator::Possible,
+                5 => *theme = "dog".into(),
+                6 => *recipient = Entity::Speaker,
+                _ => t.identity_readings[0].edge = c.edges[1],
+            }
+            t.candidates[0] = c.clone();
+            let result = e.finish(&mut s, t, delta);
+            assert_eq!(result.plan, Plan::Retry, "{fault}");
+            assert_eq!(s.revision(), 1);
+            assert!(s.pending().is_none());
+        }
+    }
+
+    #[test]
+    fn setting_replay_rejects_mutated_evidence() {
+        let e = Engine::default();
+        for (raw, total) in [
+            ("วันนี้บ้านผมร้อนมาก", 6),
+            ("บ้านมาลีฝนไม่ตก", 4),
+            ("บ้านผมเลี้ยงแมวสองตัว", 4),
+            ("ผมเลี้ยงแมวสองตัว", 1),
+            ("ผมร้อนมาก", 1),
+            ("ผมกินอาหาร", 1),
+        ] {
+            for fault in 0..total {
+                let mut s = Session::default();
+                let mut t = e.analyze(&s, raw);
+                let (plan, delta) = prepare(&t, &s);
+                t.plan = plan;
+                let c = t.chosen.as_mut().unwrap();
+                if c.frame.setting() {
+                    assert!(
+                        matches!(delta.change, Change::Clear)
+                            && !c.writes()
+                            && c.semantic_key().is_none()
+                    )
+                }
+                match &mut c.frame {
+                    Frame::EnvironmentalState {
+                        location,
+                        condition,
+                    } => match fault {
+                        0 => location.place = "park".into(),
+                        1 => location.associate = Entity::Person("malee".into()),
+                        2 => *condition = "tired".into(),
+                        3 => t.evidence[c.edges[1]].span.start += 1,
+                        4 => c.anchors[2].role = Role::Experiencer,
+                        _ => c.scope.clear(),
+                    },
+                    Frame::NaturalEvent {
+                        location,
+                        phenomenon,
+                        predicate,
+                    } => match fault {
+                        0 => *location = None,
+                        1 => *phenomenon = "hail".into(),
+                        2 => *predicate = "run".into(),
+                        _ => c.scope.clear(),
+                    },
+                    Frame::Caretaking {
+                        context,
+                        theme,
+                        quantity,
+                        ..
+                    } => match fault {
+                        0 => {
+                            *context = if matches!(context, CareContext::Household(_)) {
+                                CareContext::Individual(Entity::Speaker)
+                            } else {
+                                CareContext::Individual(Entity::Person("malee".into()))
+                            }
+                        }
+                        1 => *theme = "dog".into(),
+                        2 => *quantity = Quantity::Exact(7),
+                        _ => c.anchors[1].role = Role::Caretaker,
+                    },
+                    Frame::State { experiencer, .. } => {
+                        *experiencer = Entity::Person("malee".into())
+                    }
+                    Frame::Event { actor, .. } => *actor = Entity::Person("malee".into()),
+                    _ => panic!(),
+                }
+                t.candidates[0] = c.clone();
+                assert_eq!(
+                    e.finish(&mut s, t, delta).plan,
+                    Plan::Retry,
+                    "{raw} {fault}"
+                );
+                assert!(s.pending().is_none() && s.revision() == 0);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod fc1_tests {
+    use super::*;
+
+    #[test]
+    fn fc1_only_validated_activity_can_be_acknowledged() {
+        let e = Engine::default();
+        for defect in 0..10 {
+            let mut s = Session::default();
+            let mut t = e.analyze(&s, "ผมเลี้ยงสัตว์");
+            let (plan, mut delta) = prepare(&t, &s);
+            t.plan = plan;
+            match defect {
+                0 => delta.base += 1,
+                1 => delta.context += 1,
+                2 => s.reset(),
+                3 => t.input.push('ก'),
+                4 => t.chosen.as_mut().unwrap().scope.push(Operator::Possible),
+                5 => t.chosen.as_mut().unwrap().act = Act::AskWhether,
+                6 => t.evidence[0].span.end -= 1,
+                7 => t.chosen = None,
+                8 => t.decompositions[0].reading.scope.push(Operator::Negate),
+                _ => delta.source = None,
+            }
+            let r = e.finish(&mut s, t, delta);
+            assert_eq!(r.plan, Plan::Retry, "{defect}");
+            assert_eq!((r.revision_after, r.context_after), (0, 0));
+            assert!(r.pending.is_none() && r.focus_after.is_none() && s.memory().next().is_none());
+            assert!(!r.response.contains("รับข้อมูลกิจกรรม"));
+        }
+    }
+
+    #[test]
+    fn fc1_published_answer_requires_original_target_and_session() {
+        let e = Engine::default();
+        for fault in 0..4 {
+            let mut s = Session::default();
+            e.turn(&mut s, "ผมอ่าน");
+            let mut t = e.analyze(&s, "นิยาย");
+            let (plan, delta) = prepare(&t, &s);
+            t.plan = plan;
+            assert_eq!(t.chosen.as_ref().unwrap().reference, Reference::Answer);
+            match fault {
+                0 => s.discourse.pending = None,
+                1 => s.discourse.pending.as_mut().unwrap().kind = Clarification::Destination,
+                2 => {
+                    s.reset();
+                    e.turn(&mut s, "ผมอ่าน");
+                }
+                _ => {
+                    e.turn(&mut s, "ขอบคุณ");
+                }
+            }
+            let r = e.finish(&mut s, t, delta);
+            assert_eq!(r.plan, Plan::Retry, "{fault}");
+            assert!(!r.response.contains("รับข้อมูลกิจกรรม") && s.revision() == 0);
+        }
+    }
+
+    #[test]
+    fn fc1_output_failure_retains_fact_without_publishing_prompt() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        for (raw, f) in [
+            ("ผมเลี้ยงสัตว์", 1),
+            ("ผมเลี้ยงสัตว์", 1),
+            ("ผมไม่เลี้ยงสัตว์", 2),
+            ("ผมอ่าน", 2),
+        ] {
+            let result = e.turn_with_output(&mut s, raw, |line| Err(line.to_owned()));
+            assert!(!result.unwrap_err().is_empty());
+            assert_eq!(s.revision(), f);
+            assert!(s.pending().is_none() && s.discourse.proof.is_none());
+        }
+        assert_eq!(e.turn(&mut s, "นิยาย").revision_after, 2);
+        assert_eq!(e.turn(&mut s, "ผมเลี้ยงสัตว์ไหม").plan, Plan::Matches(false));
+    }
+}
+
+#[cfg(test)]
+mod partial_clarification_tests {
+    use super::*;
+
+    fn safe(text: &str) {
+        assert!(text.contains("ประโยคเต็ม"), "{text}");
+        for word in [
+            "ใคร",
+            "ระบุบุคคล",
+            "ผู้กระทำ",
+            "ผู้ประสบ",
+            "บันทึก",
+            "คุณได้",
+            "แล้ว",
+            "เหนื่อย",
+            "วิ่ง",
+            "คุณอยาก",
+            "ตอบสั้น",
+            "ตอบเพียง",
+            "คุณรู้สึก",
+            "ลืม",
+        ] {
+            assert!(!text.contains(word), "{text}");
+        }
+    }
+
+    fn neutral(text: &str) {
+        safe(text);
+        for word in [
+            "จุดหมาย",
+            "ความรู้สึก",
+            "กรรม",
+            "สิ่งที่",
+            "กิจกรรม",
+            "ความต้องการ",
+            "«",
+        ] {
+            assert!(!text.contains(word), "{text}");
+        }
+    }
+
+    fn check(e: &Engine, s: &mut Session, raw: &str, role: Role) -> Turn {
+        let before = s.revision();
+        let t = e.turn(s, raw);
+        assert_eq!(t.status, Status::Ambiguous, "{raw}");
+        assert_eq!(t.plan, Plan::Clarify);
+        assert!(t.candidates.is_empty() && t.chosen.is_none() && t.selection.is_none());
+        assert!(interpret::SelectedPath::capture(&t).is_none());
+        assert_eq!((t.revision_before, t.revision_after), (before, before));
+        assert_eq!(t.context_after, t.context_before + 1);
+        assert!(t.query.is_none() && t.reports.is_empty() && t.proof_source.is_none());
+        assert!(t.pending.is_none() && s.pending().is_none() && t.focus_after.is_none());
+        assert!(t.partials.len() >= 2);
+        for p in &t.partials {
+            let a = &p.anchors[0];
+            let w = &t.evidence[a.edge];
+            assert_eq!(a.role, role);
+            assert!(!p.missing.contains(&role));
+            assert_eq!(w.class, Class::Owner);
+            assert_eq!(Entity::named(&w.concept), Entity::Speaker);
+            assert_eq!(t.input.get(w.span.clone()), Some(w.surface.as_str()));
+        }
+        let next = e.turn(s, "นิยาย");
+        assert!(next.chosen.is_none() && s.pending().is_none());
+        assert_eq!(s.revision(), before);
+        safe(&t.response);
+        t
+    }
+
+    #[test]
+    fn red_01_s07_6() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมไปสวน");
+        let t = check(&e, &mut s, "ผมไปเที่ยวสวนหรือยัง", Role::Actor);
+        assert!(
+            t.partials
+                .iter()
+                .all(|p| p.request == Request::Explain(39..60))
+        );
+        neutral(&t.response);
+    }
+
+    #[test]
+    fn red_02_s31_6() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมเหนื่อยมาก");
+        let t = check(&e, &mut s, "ผมรู้สึกอะไร", Role::Experiencer);
+        assert!(t.partials.iter().all(|p| p.missing == [Role::Condition]));
+        assert!(t.response.contains("ความรู้สึก"));
+    }
+
+    #[test]
+    fn red_03_s41_3() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมอยากวิ่ง");
+        let t = check(&e, &mut s, "ผมอยากทำอะไร", Role::Actor);
+        assert!(t.partials.iter().all(|p| {
+            p.anchors
+                .iter()
+                .any(|a| a.role == Role::Operator && t.evidence[a.edge].concept == "desire")
+        }));
+        neutral(&t.response);
+    }
+
+    #[test]
+    fn missing_pronoun_actor_keeps_specialized_question() {
+        let t = Engine::default().turn(&mut Session::default(), "เขาอ่านอะไร");
+        assert_eq!(t.plan, Plan::Clarify);
+        assert!(
+            t.partials.len() >= 2
+                && t.partials.iter().all(|p| p.missing.contains(&Role::Actor)
+                    && p.anchors.iter().any(
+                        |a| a.role == Role::Actor && t.evidence[a.edge].class == Class::Pronoun
+                    ))
+        );
+        assert!(t.response.contains("ใคร") && t.response.contains("ประโยคเต็ม"));
+        assert!(t.chosen.is_none() && t.pending.is_none() && t.revision_after == 0);
+    }
+
+    #[test]
+    fn specialized_and_published_only() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        let t = e.turn(&mut s, "จะไม่ไปเที่ยวสวน");
+        assert!(t.response.contains("ใคร") && t.response.contains("ประโยคเต็ม"));
+        assert!(s.pending().is_none());
+        e.turn(&mut s, "ผมอ่าน");
+        assert!(s.pending().is_some());
+        assert!(e.turn(&mut Session::default(), "นิยาย").chosen.is_none());
+        assert_eq!(e.turn(&mut s, "นิยาย").revision_after, 1);
+        e.turn(&mut s, "ผมอ่าน");
+        assert!(s.pending().is_some());
+        e.turn(&mut s, "ผมไปอะไร");
+        assert!(s.pending().is_none());
+        assert!(e.turn(&mut s, "นิยาย").chosen.is_none());
+    }
+
+    #[test]
+    fn exhausted_search_never_claims_agreement() {
+        let raw = "ผมอ่านอะไร";
+        let t = Engine::default().turn(&mut Session::default(), raw);
+        for e in [
+            Engine::default().with_budget(t.steps - 1),
+            Engine::default().with_work_limits(t.work.partial - 1, 256, 2048),
+            Engine::default().with_work_limits(2048, t.work.expansion - 1, 2048),
+            Engine::default().with_work_limits(2048, 256, t.work.grouping - 1),
+        ] {
+            let r = e.turn(&mut Session::default(), raw);
+            assert_eq!((r.status, r.plan), (Status::Incomplete, Plan::Retry));
+            assert!(r.pending.is_none() && r.chosen.is_none() && r.revision_after == 0);
+        }
+    }
+
+    #[test]
+    fn shared_targets_transfer_and_order() {
+        let e=Engine::with_resources("ข้าพเจ้า owner speaker -\nสำรวจ transitive explore readable\nเหิน motion soar -\nสัมผัสใจ feel feel -").unwrap();
+        for (raw, role, missing, target) in [
+            ("ผมไปอะไร", Role::Actor, Role::Destination, "จุดหมาย"),
+            ("ฉันเหินอะไร", Role::Actor, Role::Destination, "จุดหมาย"),
+            ("ข้าพเจ้าสำรวจอะไร", Role::Actor, Role::Object, "สิ่งที่"),
+            ("ผมกินอะไร", Role::Actor, Role::Object, "สิ่งที่"),
+            ("ฉันทานอะไรครับ", Role::Actor, Role::Object, "สิ่งที่"),
+            (
+                "ดิฉันสัมผัสใจอะไร",
+                Role::Experiencer,
+                Role::Condition,
+                "ความรู้สึก",
+            ),
+            (
+                "ฉัน รู้สึก อะไรครับ",
+                Role::Experiencer,
+                Role::Condition,
+                "ความรู้สึก",
+            ),
+        ] {
+            let mut t = check(&e, &mut Session::default(), raw, role);
+            assert!(t.partials.iter().all(|p| p.missing == [missing]));
+            assert!(t.response.contains(target), "{raw}: {}", t.response);
+            t.partials.reverse();
+            assert_eq!(e.realize(&t, ReportEvidence::Other), t.response);
+        }
+    }
+
+    #[test]
+    fn rival_paths_cannot_supply_each_others_roles() {
+        // คำเดียวกันมีทางกริยาหลายชนิด แต่ละทางขาดบทบาทต่างกัน
+        let e =
+            Engine::with_resources("ล่อง motion glide -\nล่อง transitive examine readable").unwrap();
+        let mut t = e.turn(&mut Session::default(), "ฉันล่องอะไร");
+        assert_eq!(t.plan, Plan::Clarify);
+        for role in [Role::Destination, Role::Object] {
+            assert!(t.partials.iter().any(|p| p.missing == [role]));
+        }
+        neutral(&t.response);
+        t.partials.reverse();
+        neutral(&e.realize(&t, ReportEvidence::Other));
+    }
+
+    #[test]
+    fn conflict_scope_and_names_stay_neutral() {
+        for (extra, raw) in [
+            ("ผม owner other -", "ผมไปอะไร"),
+            ("ฉัน owner other -", "ฉันรู้สึกอะไร"),
+            ("มาลี owner other -", "มาลีอ่านอะไร"),
+            ("", "เขารู้สึกอะไร"),
+            ("", "ผมไม่อ่านอะไร"),
+            ("", "ผมอยากอ่านอะไร"),
+            ("", "ผมตั้งใจอ่านอะไร"),
+            ("", "ผมอาจอ่านอะไร"),
+            ("", "ผมอ่านอะไรแต่ผมไปอะไร"),
+        ] {
+            let t = Engine::with_resources(extra)
+                .unwrap()
+                .turn(&mut Session::default(), raw);
+            assert_eq!(t.plan, Plan::Clarify, "{raw}");
+            assert!(t.chosen.is_none() && t.pending.is_none() && t.revision_after == 0);
+            neutral(&t.response);
+        }
+    }
+
+    // เปลี่ยนหลักฐานในสำเนารอบที่วิเคราะห์จริง ตรวจเฉพาะการสร้างข้อความ
+    #[test]
+    fn invalid_or_incomplete_support_cannot_narrow_prompt() {
+        let e = Engine::default();
+        for raw in ["ผมอ่านอะไร", "ฉันรู้สึกอะไร"] {
+            for change in 0..23 {
+                let mut t = e.turn(&mut Session::default(), raw);
+                let p = &mut t.partials[1];
+                let owner = p.anchors[0].edge;
+                let pred = p.anchors[1].edge;
+                match change {
+                    0 => t.evidence[owner].span.start += 1,
+                    1 => p.anchors[0].edge = usize::MAX,
+                    2 => p.missing.push(p.anchors[0].role),
+                    3 => t.evidence[owner].concept = "other".into(),
+                    4 => p.anchors.swap(0, 1),
+                    5 => t.evidence[pred].class = Class::Negation,
+                    6 => p.domain = Domain::Interest,
+                    7 => t.work.partial = 0,
+                    8 => t
+                        .candidates
+                        .push(e.turn(&mut Session::default(), "ผมวิ่ง").chosen.unwrap()),
+                    9 => p.unexplained[0].span.start += 1,
+                    10 => p.anchors[0].role = Role::Recipient,
+                    11 => p.missing.clear(),
+                    12 => t.evidence[pred].transformation = Transformation::Short,
+                    13 => t.input.replace_range(0..3, "ก"),
+                    14 => t.evidence[pred].concept = "other".into(),
+                    15 => t.partials.truncate(1),
+                    16 => t.rules.clear(),
+                    17 => p.blocked.clear(),
+                    18 => t.work.grouping = 0,
+                    19 => t.issues.push(ReferenceIssue::MissingFocus),
+                    20 => p.anchors[1].edge = owner,
+                    21 => t.evidence[owner].surface = "ฉ".into(),
+                    _ => p.unexplained[0].kind = GapKind::Unbound(usize::MAX),
+                }
+                neutral(&e.realize(&t, ReportEvidence::Other));
+            }
+        }
     }
 }

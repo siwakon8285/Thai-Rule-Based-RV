@@ -86,6 +86,11 @@ impl Knowledge {
                 _ => return Err(bad()),
             }
         }
+        for key in lex.feature_keys() {
+            if !k.attributes.contains_key(key) {
+                return Err(format!("ไม่พบคุณสมบัติ {key} ในคลังความรู้"));
+            }
+        }
         for (id, node) in &k.nodes {
             let unit = k
                 .units

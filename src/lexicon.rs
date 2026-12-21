@@ -20,6 +20,8 @@ pub enum Class {
     Reply,
     Caution,
     Property,
+    Feature,
+    TopicMarker,
     Pair,
     Compare,
     How,
@@ -38,10 +40,14 @@ pub enum Class {
     Question,
     Particle,
     Social,
+    Understand,
+    Relative,
+    Speech,
     Address,
     Name,
     Rename,
     Former,
+    Recall,
     Label,
     Quoted,
     Boundary,
@@ -59,6 +65,13 @@ pub enum Class {
     Activity,
     Motion,
     Transitive,
+    Phenomenon,
+    Natural,
+    EventDegree,
+    Care,
+    Transfer,
+    PartyMarker,
+    TransferCheck,
     Object,
     Place,
     Time,
@@ -106,7 +119,46 @@ impl std::fmt::Debug for Lexicon {
     }
 }
 
+fn identifier(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+impl Evidence {
+    pub(super) fn care_relation(&self) -> Option<(&str, &str)> {
+        if self.class != Activity {
+            return None;
+        }
+        let (predicate, theme) = self
+            .compatibility
+            .as_deref()?
+            .strip_prefix("care:")?
+            .split_once(':')?;
+        (identifier(predicate) && identifier(theme)).then_some((predicate, theme))
+    }
+}
+
 impl Lexicon {
+    // เทียบหลักฐานคำถามกลับกับรายการเดิมที่ปลายขอบเดียว ไม่สร้าง lattice ซ้ำ
+    pub(super) fn supports_clarification(&self, word: &Evidence) -> bool {
+        let mut pos = 0;
+        for ch in word.surface.chars() {
+            let Some(&next) = self.nodes[pos].children.get(&ch) else {
+                return false;
+            };
+            pos = next;
+        }
+        self.nodes[pos].entries.iter().any(|&row| {
+            let source = &self.rows[row];
+            source.class == word.class
+                && source.concept == word.concept
+                && source.compatibility == word.compatibility
+                && source.transformation == word.transformation
+        })
+    }
+
     // เทียบชื่อทั้งป้ายกับปลายทางใน Trie เท่านั้น ไม่สแกนคำย่อยในเครื่องหมาย
     pub(super) fn exact_owners<'a>(
         &'a self,
@@ -155,6 +207,8 @@ impl Lexicon {
                 ("reply", "yes" | "no" | "cancel") => Reply,
                 ("caution", "possible") => Caution,
                 ("property", "attributes") => Property,
+                ("attribute", _) => Feature,
+                ("topic", "resumptive") => TopicMarker,
                 ("pair", "pair") => Pair,
                 ("compare", "common" | "difference") => Compare,
                 ("how", "how") => How,
@@ -166,19 +220,24 @@ impl Lexicon {
                 ("possessive", "of") => Possessive,
                 ("pronoun", "third") => Pronoun,
                 ("verb", "possess") => Verb,
-                ("negation", "not" | "deny") => Negation,
+                ("negation", "not" | "deny" | "attenuated") => Negation,
                 ("condition", "if") => Condition,
                 ("correction", "replace") => Correction,
                 ("query", "how_many") => Query,
                 ("question", "polar" | "mark") => Question,
-                ("particle", "rough" | "polite" | "ask" | "soft" | "soft_polite" | "soft_ask") => {
-                    Particle
-                }
-                ("social", "greet" | "thanks" | "ack") => Social,
+                (
+                    "particle",
+                    "friendly" | "rough" | "polite" | "ask" | "soft" | "soft_polite" | "soft_ask",
+                ) => Particle,
+                ("social", "greet" | "thanks" | "ack" | "opening") => Social,
+                ("understand", "understand") => Understand,
+                ("relative", "relative") => Relative,
+                ("speech", "speak") => Speech,
                 ("address", "assistant") => Address,
                 ("name", "name") => Name,
                 ("rename", "rename") => Rename,
                 ("former", "former") => Former,
+                ("recall", "remember") => Recall,
                 ("uncertainty", "unknown") => Uncertainty,
                 ("why", "reason") => Why,
                 ("link_reason", "cause") => ReasonLink,
@@ -220,14 +279,13 @@ impl Lexicon {
                 }
                 _ => return Err(error()),
             };
-            if !id
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-                || matches!(class, Noun | Transitive | Object) != (link != "-")
-                || (link != "-"
-                    && !link
-                        .bytes()
-                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'))
+            let valid_link = match (class, link) {
+                (Activity, _) | (State, "ambient") | (Place, "household") => true,
+                (Noun | Transitive | Object, _) => identifier(link),
+                _ => link == "-",
+            };
+            if !identifier(id)
+                || !valid_link
                 || surface.starts_with(is_digit)
                 || rows.iter().any(|r| {
                     r.class == class
@@ -268,6 +326,41 @@ impl Lexicon {
                 return Err(format!("ไม่พบลักษณนาม {c}"));
             }
         }
+        // แยกกลุ่มความเข้ากันได้ก่อนสร้าง lattice เพื่อไม่ให้คำชี้ฝ่ายเป็นกรรมทั่วไป
+        for row in &mut rows {
+            row.class = match (row.class, row.compatibility.as_deref()) {
+                (Object, Some(k)) if k.starts_with("weather_") => Phenomenon,
+                (Transitive, Some(k)) if k.starts_with("weather_") => Natural,
+                (Object, Some("event_degree")) if row.concept == "high" => EventDegree,
+                (Transitive, Some(k)) if k.starts_with("care_") => Care,
+                (Transitive, Some("transfer_out" | "transfer_in")) => Transfer,
+                (Object, Some("transfer_check")) => TransferCheck,
+                (Object, Some("transfer_to" | "transfer_from")) => PartyMarker,
+                _ => row.class,
+            };
+        }
+        // ตรวจหลังจำแนกชนิดทุกแถวแล้ว เพื่อให้คำประกาศอยู่ก่อนหรือหลังคำอ้างอิงได้
+        let mut declarations = BTreeMap::new();
+        for row in rows
+            .iter()
+            .filter(|r| r.class == Activity && r.compatibility.is_some())
+        {
+            let invalid = || format!("ความสัมพันธ์กิจกรรมไม่ถูกต้อง {}", row.concept);
+            let (predicate, theme) = row.care_relation().ok_or_else(invalid)?;
+            let group = rows
+                .iter()
+                .find(|r| r.class == Care && r.concept == predicate)
+                .and_then(|r| r.compatibility.as_deref()?.strip_prefix("care_"))
+                .ok_or_else(invalid)?;
+            if !rows.iter().any(|r| {
+                r.class == Noun && r.concept == theme && r.compatibility.as_deref() == Some(group)
+            }) || declarations
+                .insert(&row.concept, (predicate, theme))
+                .is_some_and(|old| old != (predicate, theme))
+            {
+                return Err(invalid());
+            }
+        }
         let mut nodes = vec![Node::default()];
         for (row, entry) in rows.iter().enumerate() {
             let mut pos = 0;
@@ -281,6 +374,12 @@ impl Lexicon {
             nodes[pos].entries.push(row);
         }
         Ok(Self { rows, nodes })
+    }
+    pub(super) fn feature_keys(&self) -> impl Iterator<Item = &str> {
+        self.rows
+            .iter()
+            .filter(|r| r.class == Feature)
+            .map(|r| r.concept.as_str())
     }
     pub(super) fn has_classifier(&self, id: &str) -> bool {
         self.rows

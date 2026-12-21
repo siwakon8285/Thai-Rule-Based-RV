@@ -194,3 +194,17 @@ fn whitespace_matrix_preserves_raw_edges_and_cli_debug() {
         assert_eq!(pipe(&input), expected);
     }
 }
+
+#[test]
+fn published_name_and_correction_use_their_own_turns() {
+    let output = pipe(
+        "ผมมีแมวสองตัว\nมาลีมีแมวสี่ตัว\nผมมีแมวกี่ตัว\nแก้เป็นสามตัว\nผมมีแมวกี่ตัว\nมาลีมีแมวกี่ตัว\nผมชื่อผา\nใช่ครับ\n/reset\nใช่ครับ\nผมชื่ออะไร\n",
+    );
+    let lines: Vec<_> = output.lines().collect();
+    for (i, n) in [(2, "2 ตัว"), (4, "3 ตัว"), (5, "4 ตัว"), (6, "ผา"), (7, "ผา")]
+    {
+        assert!(lines[i].contains(n), "{output}");
+    }
+    assert_eq!(lines.len(), 11);
+    assert!(!lines[9..].join("").contains("ผา"));
+}

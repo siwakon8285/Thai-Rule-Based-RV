@@ -611,3 +611,283 @@ fn quoted_label_stays_bound_when_only_the_suffix_is_unknown() {
         assert_eq!(t.revision_after, 0);
     }
 }
+
+fn memory_snapshot(s: &Session) -> Vec<(Key, Value, Option<Value>)> {
+    s.memory()
+        .map(|(k, e)| (k.clone(), e.current.clone(), e.previous.clone()))
+        .collect()
+}
+
+// ตรวจทั้งสองช่องในทุกกุญแจ เพื่อจับการเปลี่ยนค่าแม้เลขรุ่นไม่เดิน
+fn read_name(e: &Engine, s: &mut Session, who: &str, actor: Entity, former: bool) -> Turn {
+    let before = memory_snapshot(s);
+    let revision = s.revision();
+    let key = Key::Semantic(actor.clone(), Predicate::Identity, Time::Present);
+    let expected = s.memory().find(|(k, _)| **k == key).and_then(|(_, entry)| {
+        if former {
+            entry.previous.clone()
+        } else {
+            Some(entry.current.clone())
+        }
+    });
+    let field = if former {
+        "ชื่อเดิม"
+    } else {
+        "ชื่อ"
+    };
+    let t = e.turn(s, &format!("{who}{field}อะไร"));
+    assert_eq!(t.status, Status::Understood);
+    let c = t.chosen.as_ref().unwrap();
+    assert_eq!(
+        c.frame,
+        Frame::Identity {
+            actor,
+            label: None,
+            former
+        }
+    );
+    assert_eq!(c.act, Act::AskInfo);
+    assert!(c.scope.is_empty());
+    assert_eq!(memory_snapshot(s), before);
+    assert_eq!(
+        (t.revision_before, t.revision_after, s.revision()),
+        (revision, revision, revision)
+    );
+    assert_eq!(t.context_after, t.context_before + 1);
+    assert!(t.focus_after.is_none() && t.pending.is_none());
+    let (plan, rule) = match (former, expected.as_ref()) {
+        (true, None) => (Plan::NoPreviousName, "identity.previous_missing"),
+        (false, None) => (Plan::Unknown, "memory.question_only"),
+        (previous, Some(Value::Report(r))) => match (previous, &r.status) {
+            (true, UseStatus::Disputed(_)) => {
+                (Plan::PreviousNameDisputed, "identity.previous_disputed")
+            }
+            (false, UseStatus::Disputed(_)) => (Plan::NameUncertain, "identity.uncertain"),
+            (true, UseStatus::Usable) => (Plan::PreviousName, "identity.previous"),
+            (false, UseStatus::Usable) => (Plan::Retrieved, "memory.retrieved"),
+            (_, UseStatus::Historical) => panic!("ชื่อไม่ใช่รายงานสภาวะ"),
+        },
+        _ => panic!("ชื่อไม่ใช่รายงานจำนวน"),
+    };
+    assert_eq!(t.plan, plan);
+    assert!(t.rules.contains(&rule));
+    if matches!(plan, Plan::NameUncertain | Plan::PreviousNameDisputed) {
+        assert!(t.topic_after.is_none());
+    } else {
+        let topic = t.topic_after.as_ref().unwrap();
+        assert_eq!(topic.key, key);
+        assert!(topic.question && topic.turn == t.context_after);
+    }
+    match expected {
+        Some(Value::Report(r)) => {
+            assert_eq!(r.source, Source::UserReported);
+            assert!(r.scope.is_empty());
+            assert_eq!(
+                c.fact_turn,
+                (r.status == UseStatus::Usable).then_some(r.turn)
+            );
+            assert_eq!(t.reports, [(key, r)]);
+        }
+        None => assert!(t.reports.is_empty() && c.fact_turn.is_none()),
+        _ => panic!("ชื่อไม่ใช่รายงานจำนวน"),
+    }
+    t
+}
+
+#[test]
+fn disputed_previous_name_does_not_cast_doubt_on_current_name() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for (raw, revision) in [("ผมชื่อ«ต้น»", 1), ("ผมไม่ได้ชื่อ«ต้น»", 2), ("ผมชื่อ«ดิน»", 3)]
+    {
+        assert_eq!(e.turn(&mut s, raw).revision_after, revision);
+    }
+    let old = read_name(&e, &mut s, "ผม", Entity::Speaker, true);
+    let now = read_name(&e, &mut s, "ผม", Entity::Speaker, false);
+    assert_eq!(old.reports[0].1.status, UseStatus::Disputed(2));
+    assert_eq!(old.reports[0].1.turn, 1);
+    assert_eq!(old.reports[0].1.datum, Datum::Label("ต้น".into()));
+    assert_eq!(now.reports[0].1.status, UseStatus::Usable);
+    assert_eq!(now.reports[0].1.turn, 3);
+    assert!(now.response.contains("คุณชื่อ ดิน") && !now.response.contains("ต้น"));
+    assert!(!old.response.contains("ปัจจุบัน"), "{}", old.response);
+    assert!(!old.response.contains("ดิน"));
+    for word in ["เคยบอก", "ต้น", "ปฏิเสธ", "ยืนยันชื่อเดิม", "ไม่ได้"]
+    {
+        assert!(old.response.contains(word), "{}", old.response);
+    }
+    assert_eq!(old.plan, Plan::PreviousNameDisputed);
+}
+
+#[test]
+fn absent_previous_name_is_not_a_dispute_or_a_current_answer() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for label in [None, Some("Zelira")] {
+        if let Some(name) = label {
+            e.turn(&mut s, &format!("ผมชื่อ«{name}»"));
+        }
+        let now = read_name(&e, &mut s, "ผม", Entity::Speaker, false);
+        let old = read_name(&e, &mut s, "ผม", Entity::Speaker, true);
+        assert!(old.response.contains("ไม่มีรายงานก่อนหน้า"), "{}", old.response);
+        assert!(!old.response.contains("ปฏิเสธ") && !old.response.contains("Zelira"));
+        assert_ne!(old.plan, now.plan);
+        if let Some(name) = label {
+            assert!(now.response.contains(name));
+        } else {
+            assert_eq!(now.plan, Plan::Unknown);
+            assert!(now.response.contains("ชื่อปัจจุบัน"));
+        }
+    }
+}
+
+#[test]
+fn name_versions_survive_query_order_and_resource_transfer() {
+    let e = Engine::with_resources("ลลิน owner lalin -").unwrap();
+    for (who, actor) in [
+        ("ผม", Entity::Speaker),
+        ("มาลี", Entity::Person("malee".into())),
+        ("ลลิน", Entity::Person("lalin".into())),
+    ] {
+        for (a, b) in [("อิงดาว", "สายลม"), ("Zelira", "Orvian")] {
+            for order in [[false, true], [true, false]] {
+                let mut s = Session::default();
+                for raw in [format!("{who}ชื่อ«{a}»"), format!("{who}ไม่ได้ชื่อ«{a}»")]
+                {
+                    e.turn(&mut s, &raw);
+                }
+                assert_eq!(s.revision(), 2);
+                for former in order {
+                    let t = read_name(&e, &mut s, who, actor.clone(), former);
+                    if former {
+                        assert_eq!(t.reports[0].1.status, UseStatus::Usable);
+                        assert!(t.response.contains(a) && t.response.contains("เคยบอก"));
+                        assert!(!t.response.contains("ปัจจุบัน"));
+                    } else {
+                        assert_eq!(t.plan, Plan::NameUncertain);
+                        assert!(t.response.contains("ปัจจุบัน") && !t.response.contains(a));
+                        assert_eq!(t.reports[0].1.status, UseStatus::Disputed(2));
+                    }
+                }
+                e.turn(&mut s, &format!("{who}ชื่อ«{b}»"));
+                assert_eq!(s.revision(), 3);
+                for former in order {
+                    let t = read_name(&e, &mut s, who, actor.clone(), former);
+                    assert!(t.response.contains(if who == "ผม" { "คุณ" } else { who }));
+                    if former {
+                        assert_eq!(t.reports[0].1.status, UseStatus::Disputed(2));
+                        assert!(t.response.contains(a) && !t.response.contains(b));
+                        assert!(t.response.contains("ปฏิเสธ") && t.response.contains("ไม่ได้"));
+                    } else {
+                        assert_eq!(t.reports[0].1.status, UseStatus::Usable);
+                        assert!(t.response.contains(b) && !t.response.contains(a));
+                        assert!(!t.response.contains("ปฏิเสธ"));
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn names_keep_one_previous_report_per_entity_and_reset() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for (raw, revision) in [
+        ("มาลีชื่อ«หยดน้ำ»", 1),
+        ("ผมชื่อ«วารี»", 2),
+        ("ผมเปลี่ยนชื่อเป็น«อิงดาว»", 3),
+        ("ผมเปลี่ยนชื่อเป็น«สายลม»", 4),
+        ("ผมชื่อ«สายลม»", 4),
+        ("มาลีไม่ได้ชื่อ«หยดน้ำ»", 5),
+        ("มาลีชื่อ«ลมหนาว»", 6),
+        ("ผมมีแมวสองตัว", 7),
+    ] {
+        assert_eq!(e.turn(&mut s, raw).revision_after, revision, "{raw}");
+    }
+    let old = read_name(&e, &mut s, "ผม", Entity::Speaker, true);
+    assert!(old.focus_before.is_some());
+    assert_eq!(old.reports[0].1.turn, 3);
+    assert!(old.response.contains("อิงดาว") && !old.response.contains("วารี"));
+    assert!(!old.response.contains("สายลม") && !old.response.contains("ปฏิเสธ"));
+    let correction = e.turn(&mut s, "แก้เป็นสามตัว");
+    assert_eq!(correction.revision_after, 7);
+    assert_eq!(s.fact("speaker", "cat").unwrap().usable_count(), Some(2));
+    let now = read_name(&e, &mut s, "ผม", Entity::Speaker, false);
+    assert_eq!(now.reports[0].1.turn, 4);
+    assert!(now.response.contains("สายลม") && !now.response.contains("อิงดาว"));
+    let other = Entity::Person("malee".into());
+    let old = read_name(&e, &mut s, "มาลี", other.clone(), true);
+    assert_eq!(old.reports[0].1.status, UseStatus::Disputed(6));
+    assert!(old.response.contains("หยดน้ำ") && !old.response.contains("ลมหนาว"));
+    let now = read_name(&e, &mut s, "มาลี", other, false);
+    assert!(now.response.contains("ลมหนาว") && !now.response.contains("หยดน้ำ"));
+    s.reset();
+    for former in [false, true] {
+        let t = read_name(&e, &mut s, "ผม", Entity::Speaker, former);
+        assert!(t.reports.is_empty() && t.revision_after == 0);
+        assert!(!t.response.contains("สายลม") && !t.response.contains("อิงดาว"));
+    }
+}
+
+#[test]
+fn historical_state_uses_current_entry_and_preserves_time() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เมื่อวานผมเหนื่อยมาก");
+    e.turn(&mut s, "เมื่อวานผมไม่เหนื่อย");
+    e.turn(&mut s, "ผมเหนื่อยมาก");
+    let before = memory_snapshot(&s);
+    for (raw, time, turn, text) in [
+        ("เมื่อวานผมเหนื่อยไหม", Time::Past, 2, "ไม่เหนื่อย"),
+        ("ผมเหนื่อยไหม", Time::Present, 3, "เหนื่อยมาก"),
+    ] {
+        let t = e.turn(&mut s, raw);
+        assert_eq!(t.plan, Plan::Historical);
+        let [(key, report)] = t.reports.as_slice() else {
+            panic!("ต้องได้รายงานเดียว")
+        };
+        assert_eq!(
+            *key,
+            Key::Semantic(Entity::Speaker, Predicate::State("tired".into()), time)
+        );
+        assert_eq!(report.status, UseStatus::Historical);
+        assert_eq!(report.turn, turn);
+        assert!(t.response.contains(text) && t.response.contains("ยังยืนยัน"));
+        assert_eq!(memory_snapshot(&s), before);
+        assert_eq!(t.revision_after, 3);
+    }
+}
+
+#[test]
+fn reaffirming_the_same_label_does_not_erase_a_previous_dispute() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for (raw, revision) in [
+        ("ผมชื่อ«พริมา»", 1),
+        ("ผมไม่ได้ชื่อ«พริมา»", 2),
+        ("ผมไม่ได้ชื่อ«พริมา»", 2),
+        ("ผมชื่อ«พริมา»", 3),
+        ("ผมชื่อ«พริมา»", 3),
+    ] {
+        assert_eq!(e.turn(&mut s, raw).revision_after, revision);
+    }
+    let before = memory_snapshot(&s);
+    let short = Engine::default()
+        .with_memory_limits(0, 256)
+        .turn(&mut s, "ผมชื่อเดิมอะไร");
+    assert_eq!(short.status, Status::Incomplete);
+    assert_eq!(short.plan, Plan::Retry);
+    assert!(short.chosen.is_none() && short.reports.is_empty());
+    assert!(!short.response.contains("พริมา"));
+    assert_eq!(memory_snapshot(&s), before);
+    assert_eq!(short.revision_after, 3);
+    let now = read_name(&e, &mut s, "ผม", Entity::Speaker, false);
+    let old = read_name(&e, &mut s, "ผม", Entity::Speaker, true);
+    assert_eq!(now.reports[0].1.turn, 4);
+    assert_eq!(old.reports[0].1.turn, 1);
+    assert_eq!(old.reports[0].1.status, UseStatus::Disputed(2));
+    assert_eq!(now.reports[0].1.datum, old.reports[0].1.datum);
+    assert!(now.response.contains("พริมา") && !now.response.contains("ปฏิเสธ"));
+    assert!(old.response.contains("พริมา") && old.response.contains("ปฏิเสธ"));
+}

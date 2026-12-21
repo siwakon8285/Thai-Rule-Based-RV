@@ -41,6 +41,7 @@ pub enum Clarification {
 pub struct Pending {
     identity: Arc<()>,
     pub kind: Clarification,
+    count_target: Option<Roles>,
     pub raw: String,
     pub words: Vec<Evidence>,
     pub competitor: Option<Entity>,
@@ -82,6 +83,7 @@ impl Session {
 // อ่านจาก session ครั้งเดียวต่อรอบ ไม่ใช้ชุดที่กรองสิทธิ์มาสร้างขอบชื่อ
 #[derive(Default, Debug)]
 pub(super) struct IdentityContext {
+    loaded: bool,
     names: Vec<(Entity, String)>,
     reported: BTreeSet<Entity>,
 }
@@ -112,7 +114,43 @@ pub struct IdentityReading {
     pub authorized: bool,
 }
 
+// ผูกสิทธิ์กับหลักฐานของชื่อที่ส่งจริง ไม่ใช้ประโยคที่เก็บไว้แสดงผลเป็นรหัสยืนยัน
+#[derive(Debug)]
+pub(super) struct NameOffer {
+    raw: String,
+    words: Vec<Evidence>,
+    competitor: Option<Entity>,
+}
+impl NameOffer {
+    fn matches(&self, p: &Pending) -> bool {
+        p.kind == Clarification::Name
+            && self.raw == p.raw
+            && self.words == p.words
+            && self.competitor == p.competitor
+    }
+    fn question(words: &[Evidence]) -> String {
+        let who = if words[0].class == Class::Relation {
+            format!("{}ของคุณ", words[0].surface)
+        } else {
+            "คุณ".into()
+        };
+        format!("{who}ชื่อ{}ใช่ไหมครับ", words.last().unwrap().surface)
+    }
+}
 impl Pending {
+    fn name_frame(&self) -> Frame {
+        let first = &self.words[0];
+        Frame::Identity {
+            actor: if first.class == Class::Relation {
+                Entity::Related(first.concept.clone(), 0)
+            } else {
+                Entity::named(&first.concept)
+            },
+            label: Some(self.words.last().unwrap().surface.clone()),
+            former: false,
+        }
+    }
+
     pub(super) fn asks_person(&self) -> bool {
         matches!(
             self.kind,
@@ -121,7 +159,10 @@ impl Pending {
     }
 
     pub(super) fn live(&self, s: &Session) -> bool {
-        Arc::ptr_eq(&self.identity, &s.identity)
+        (match &s.discourse.published_name {
+            Some(offer) => offer.matches(self),
+            None => self.kind != Clarification::Name,
+        }) && Arc::ptr_eq(&self.identity, &s.identity)
             && self.revision == s.revision
             && self.created == s.discourse.turn
             && self.words.iter().all(|w| {
@@ -178,9 +219,15 @@ impl Turn {
             {
                 Q::PreferenceAct
             }
-            [Owner, Negation, Verb, Noun, Number, Class::Classifier] | [Owner, Verb, Noun] => {
-                Q::DisputedCount
-            }
+            [
+                Owner | Label | Quoted,
+                Negation,
+                Verb,
+                Noun,
+                Number,
+                Class::Classifier,
+            ]
+            | [Owner | Label | Quoted, Verb, Noun] => Q::DisputedCount,
             _ => return Ok(()),
         };
         if kind != Q::PreferenceAct && ending.confirmation != Confirmation::None {
@@ -193,28 +240,86 @@ impl Turn {
         Ok(())
     }
     pub(super) fn referent_edge(&mut self, s: &Session) -> Result<(), &'static str> {
-        let Some(p) = &s.discourse.pending else {
+        let pending = s.pending().filter(|p| p.asks_person() && p.live(s));
+        let first = self.input.len() - self.input.trim_start().len();
+        // เพิ่มเฉพาะตำแหน่งประธานที่ Clause อ่านได้ หรือคำตอบหลัง Refer
+        let motion_place = self.evidence.iter().any(|w| w.class == Class::Place)
+            && self.evidence.iter().any(|w| w.class == Class::Activity);
+        let mut predicate_start = 0;
+        for e in &self.evidence {
+            if matches!(
+                e.class,
+                Class::State | Class::Verb | Class::Care | Class::Natural | Class::Phenomenon
+            ) || motion_place && e.class == Class::Motion
+                || e.class == Class::Operator && e.concept == "prefer"
+            {
+                predicate_start = e.span.start;
+            }
+        }
+        let transfer = self
+            .evidence
+            .iter()
+            .any(|w| w.class == Class::Transfer && !self.input[w.span.end..].trim().is_empty());
+        // ที่นี่ต้องสร้างขอบเพิ่มเฉพาะชื่อเปล่า ส่วน Owner ในตำแหน่งอื่น
+        // จะขอชุดชื่อเดียวกันเมื่อทราบบทบาท แม้ไม่มีขอบ Label ที่ต้องเพิ่ม
+        if !transfer
+            && pending.is_none()
+            && (predicate_start <= first
+                || self.evidence.iter().any(|e| {
+                    e.span.start == first
+                        && (matches!(e.class, Class::Who | Class::Pronoun)
+                            || e.class == Class::Owner && e.concept == "speaker")
+                        && e.span.end <= predicate_start
+                        && self.input[e.span.end..predicate_start].trim().is_empty()
+                }))
+        {
             return Ok(());
-        };
-        if !p.asks_person() || !p.live(s) {
-            return Ok(());
+        }
+        let mut starts = self.actor_starts(first)?;
+        if predicate_start > first {
+            let mut related = Vec::new();
+            for i in 0..self.evidence.len() {
+                let w = &self.evidence[i];
+                if w.class == Class::Place
+                    && starts.contains(&w.span.start)
+                    && w.span.end < predicate_start
+                {
+                    let end = w.span.end;
+                    self.scan_step()?;
+                    related.push(self.input.len() - self.input[end..].trim_start().len());
+                }
+            }
+            starts.extend(related);
+        }
+        if transfer {
+            // ตำแหน่งฝ่ายที่สองหลังคำกริยา สิ่งของ หรือคำชี้ฝ่าย ให้ทางเต็มตรวจลำดับอีกครั้ง
+            for i in 0..self.evidence.len() {
+                let w = &self.evidence[i];
+                if matches!(w.class, Class::Transfer | Class::Noun | Class::PartyMarker) {
+                    let end = w.span.end;
+                    self.scan_step()?;
+                    starts.insert(self.input.len() - self.input[end..].trim_start().len());
+                }
+            }
+        }
+        // Refer เป็นส่วนของคำตอบ Pending เท่านั้น ไม่ต่อส่วนหัว Clause หลัง Refer
+        if pending.is_some() {
+            for e in &self.evidence {
+                if e.span.start == first && e.class == Class::Refer {
+                    starts.insert(self.input.len() - self.input[e.span.end..].trim_start().len());
+                }
+            }
         }
         let context = self.identity_context(s)?;
-        if context.choices(&p.kind) != p.choices {
+        if pending.is_some_and(|p| context.choices(&p.kind) != p.choices) {
             return Err("context.changed_choices");
-        }
-        let first = self.input.len() - self.input.trim_start().len();
-        let mut starts = BTreeSet::from([first]);
-        for e in &self.evidence {
-            if e.span.start == first && e.class == Class::Refer {
-                starts.insert(self.input.len() - self.input[e.span.end..].trim_start().len());
-            }
         }
         let mut spans = BTreeSet::new();
         for start in starts {
             for (_, label) in &context.names {
                 self.memory_step()?;
-                if !label.is_empty()
+                if (transfer || pending.is_some() || start + label.len() <= predicate_start)
+                    && !label.is_empty()
                     && label.trim() == label
                     && self.input[start..].starts_with(label)
                     && label
@@ -246,7 +351,10 @@ impl Turn {
         Ok(())
     }
     fn identity_context(&mut self, s: &Session) -> Result<IdentityContext, &'static str> {
-        let mut context = IdentityContext::default();
+        let mut context = IdentityContext {
+            loaded: true,
+            ..IdentityContext::default()
+        };
         for (key, entry) in s.memory() {
             self.memory_step()?;
             match (key, &entry.current) {
@@ -391,14 +499,88 @@ impl Turn {
         }
         Ok(())
     }
-    // ขอบป้ายบอกเพียงข้อความที่จะค้น ตัวตนต้องตรงกับบทบาทและข้อเสนอเดิม
-    fn resolve_identity(
+    // ตรวจหลักฐานของ Owner ที่รับบทบุคคลในกรอบหรือคำถามค้าง
+    // รหัสของทางอ่านต้องไม่ถูกเปลี่ยนเป็นคนอื่นเพราะตัวเลือกที่เหลือมีเพียงคนเดียว
+    pub(super) fn owner_available(
         &mut self,
         s: &Session,
-        p: &Pending,
+        edge: usize,
+        count_owner: bool,
+    ) -> Result<bool, &'static str> {
+        let owner = &self.evidence[edge];
+        if owner.concept == "speaker" {
+            return Ok(true);
+        }
+        let person = Entity::named(&owner.concept);
+        let before = self.identity_readings.len();
+        let resolved = self.resolve_identity(s, None, edge)?;
+        let readings = &mut self.identity_readings[before..];
+        for reading in readings.iter_mut() {
+            reading.authorized = reading.person == person;
+        }
+        // รักษารหัสเจ้าของจำนวนตรงตาม RV-006 R3 แต่ชื่อพ้องหลายคนยังคัดค้านได้
+        Ok(if count_owner {
+            readings.len() <= 1
+        } else {
+            resolved == Some(person)
+        })
+    }
+    // ขอบป้ายบอกเพียงข้อความที่จะค้น ตัวตนต้องตรงกับบทบาทและข้อเสนอเดิม
+    pub(super) fn resolve_identity(
+        &mut self,
+        s: &Session,
+        kind: Option<&Clarification>,
         edge: usize,
     ) -> Result<Option<Entity>, &'static str> {
+        self.resolve_identity_for_role(s, kind, edge, Role::Actor)
+    }
+    pub(super) fn resolve_identity_for_role(
+        &mut self,
+        s: &Session,
+        kind: Option<&Clarification>,
+        edge: usize,
+        role: Role,
+    ) -> Result<Option<Entity>, &'static str> {
+        if !self.identity_context.loaded {
+            self.identity_context = self.identity_context(s)?;
+        }
         let word = &self.evidence[edge];
+        // รูปสรรพนามตรงทั้งช่วงอ่านตามบทบาท การใช้เป็นชื่อให้กำกับขอบ
+        if kind.is_none()
+            && word.class == Class::Label
+            && self.evidence.iter().any(|other| {
+                other.span == word.span
+                    && (matches!(other.class, Class::Pronoun | Class::Who)
+                        || other.class == Class::Owner && other.concept == "speaker")
+            })
+        {
+            return Ok(None);
+        }
+        // ป้ายเปล่าที่ทับบทบาทหรือเจตนาให้ขอขอบชื่อชัดเจนก่อน
+        if kind.is_none()
+            && word.class == Class::Label
+            && self.evidence.iter().any(|other| {
+                other.span.start == word.span.start
+                    && other.span.end <= word.span.end
+                    // ตรวจการปฏิเสธในชื่อผู้รับด้วยภาคแสดงเต็มก่อนเลือก
+                    && !(role == Role::Recipient && other.class == Class::Negation)
+                    && (other
+                        .referent_force(true, other.span.end == word.span.end)
+                        .is_some()
+                        || matches!(
+                            other.class,
+                            Class::Address | Class::Pronoun | Class::Who | Class::Reply
+                        )
+                        || other.class == Class::Owner && other.concept == "speaker")
+            })
+        {
+            self.rules.push("context.label_force");
+            self.issues.push(ReferenceIssue::CompetingIntent);
+            // เก็บข้อคัดค้านไว้ แต่ให้ทางผู้รับตรวจภาคแสดงที่กินขอบเดียวกันด้วย
+            if role != Role::Recipient {
+                return Ok(None);
+            }
+        }
         let speaker = word.class == Class::Owner && word.concept == "speaker";
         let label = if word.class == Class::Owner {
             word.surface.clone()
@@ -420,14 +602,27 @@ impl Turn {
                 let person = Entity::named(id);
                 self.memory_step()?;
                 let key = Key::Semantic(person.clone(), Predicate::Identity, Time::Present);
-                if matches!(s.facts.get(&key).map(|entry| &entry.current),
-                    Some(Value::Report(Report{datum:Datum::Label(name),status:UseStatus::Disputed(_),..})) if *name==label)
+                if let Some(entry) = s.facts.get(&key)
+                    && let Value::Report(Report {
+                        datum: Datum::Label(current),
+                        status,
+                        ..
+                    }) = &entry.current
                 {
-                    self.rules.push("context.disputed_name");
-                    continue;
+                    if *current == label && matches!(status, UseStatus::Disputed(_)) {
+                        self.rules.push("context.disputed_name");
+                        continue;
+                    }
+                    if *current != label
+                        && matches!(&entry.previous,
+                        Some(Value::Report(Report{datum:Datum::Label(old),..})) if *old==label)
+                    {
+                        self.rules.push("context.previous_name");
+                        continue;
+                    }
                 }
                 // เขา อ้างบุคคลในบทสนทนา รหัสในคลังลำพังไม่ยืนยันว่าบุคคลนั้นอยู่ในเรื่อง
-                if p.kind == Clarification::Experiencer
+                if kind != Some(&Clarification::Person)
                     || self.identity_context.reported.contains(&person)
                 {
                     people.insert(person);
@@ -448,7 +643,7 @@ impl Turn {
             self.identity_readings.push(IdentityReading {
                 edge,
                 person: person.clone(),
-                authorized: p.kind.permits_person(person),
+                authorized: kind.is_none_or(|k| k.permits_person(person)),
             });
         }
         if people.len() > 1 {
@@ -457,7 +652,7 @@ impl Turn {
             return Ok(None);
         }
         if let Some(person) = people.pop_first() {
-            if p.kind.permits_person(&person) {
+            if kind.is_none_or(|k| k.permits_person(&person)) {
                 return Ok(Some(person));
             }
             self.rules.push("context.outside_scope");
@@ -466,12 +661,58 @@ impl Turn {
         }
         Ok(None)
     }
+    pub(super) fn validate_name_prompt(&mut self, s: &Session) -> bool {
+        let prompt = self.plan == Plan::Prompt(Clarification::Name);
+        let Some(offer) = &self.name_offer else {
+            return !prompt
+                && !self
+                    .pending
+                    .as_ref()
+                    .is_some_and(|p| p.kind == Clarification::Name);
+        };
+        let (Some(p), [c]) = (&mut self.pending, self.candidates.as_slice()) else {
+            return false;
+        };
+        if !prompt
+            || !offer.matches(p)
+            || p.raw != self.input
+            || !Arc::ptr_eq(&p.identity, &s.identity)
+            || p.revision != s.revision
+            || p.created != s.discourse.turn.saturating_add(1)
+            || self.status != Status::Partial
+            || self.chosen.is_some()
+            || c.act != Act::Assert
+            || c.decision != Decision::RejectedUngrounded
+            || c.slot_grounded()
+            || !c.scope.is_empty()
+            || c.frame != p.name_frame()
+            || !c
+                .edges
+                .iter()
+                .take(p.words.len())
+                .map(|&i| self.evidence.get(i))
+                .eq(p.words.iter().map(Some))
+        {
+            return false;
+        }
+        p.question = NameOffer::question(&p.words);
+        true
+    }
     pub(super) fn pending_question(&mut self, s: &Session) -> Result<(), &'static str> {
         use Clarification::*;
-        let Some((kind, path)) = self.offers.first() else {
+        // การแก้จำนวนต้องอ้างขอบของกรอบที่เลือกจริงเท่านั้น
+        // ทางชื่อซ้ำที่ไม่ได้สร้างกรอบไม่ให้สิทธิ์ และไม่ขวางคำถามของทางที่เลือก
+        let mut offers = self.offers.iter().filter(|(kind, path)| {
+            *kind != DisputedCount
+                || self
+                    .chosen
+                    .as_ref()
+                    .is_some_and(|c| c.frame.possession().is_some() && c.edges.starts_with(path))
+        });
+        let Some((kind, path)) = offers.next() else {
             return Ok(());
         };
-        if self.offers.iter().any(|(k, p)| k != kind || p != path) {
+        if offers.any(|(k, p)| k != kind || p != path) {
             return Ok(());
         };
         let kind = kind.clone();
@@ -518,12 +759,18 @@ impl Turn {
                         )
                 }) =>
             {
-                let who = if words[0].class == Class::Relation {
-                    format!("{}ของคุณ", words[0].surface)
-                } else {
-                    "คุณ".into()
-                };
-                format!("{who}ชื่อ{}ใช่ไหมครับ", last.surface)
+                self.name_offer = Some(NameOffer {
+                    raw: self.input.clone(),
+                    words: words.clone(),
+                    competitor: match &s.discourse.topic {
+                        Some(Topic {
+                            key: Key::Semantic(person @ Entity::Related(..), _, _),
+                            ..
+                        }) => Some(person.clone()),
+                        _ => None,
+                    },
+                });
+                NameOffer::question(&words)
             }
             Person
                 if self.chosen.is_none()
@@ -593,7 +840,7 @@ impl Turn {
                 format!(
                     "จำนวน{}ของ{}ยังไม่ชัดเจน กรุณาระบุจำนวนพร้อมลักษณนามอีกครั้งครับ",
                     noun.surface,
-                    if words[0].concept == "speaker" {
+                    if words[0].class == Class::Owner && words[0].concept == "speaker" {
                         "คุณ"
                     } else {
                         &words[0].surface
@@ -603,16 +850,19 @@ impl Turn {
             _ => return Ok(()),
         };
         self.pending = Some(Pending {
+            count_target: self
+                .chosen
+                .as_ref()
+                .filter(|_| kind == DisputedCount)
+                .and_then(|c| c.frame.possession())
+                .map(|f| f.roles.clone()),
             identity: s.identity.clone(),
             raw: self.input.clone(),
             words,
-            competitor: match &s.discourse.topic {
-                Some(Topic {
-                    key: Key::Semantic(person @ Entity::Related(..), _, _),
-                    ..
-                }) if kind == Name => Some(person.clone()),
-                _ => None,
-            },
+            competitor: self
+                .name_offer
+                .as_ref()
+                .and_then(|offer| offer.competitor.clone()),
             choices,
             created: s.discourse.turn.saturating_add(1),
             revision: s.revision.saturating_add(u64::from(kind == DisputedCount)),
@@ -689,15 +939,7 @@ impl Turn {
             _ if body == [Class::Reply] && matches!(reply.concept.as_str(), "no" | "cancel") => {
                 Frame::Contact
             }
-            Name if yes => Frame::Identity {
-                actor: if first.class == Class::Relation {
-                    Entity::Related(first.concept.clone(), 0)
-                } else {
-                    actor
-                },
-                label: Some(last.surface.clone()),
-                former: false,
-            },
+            Name if yes => p.name_frame(),
             PreferenceItem if matches!(body, [Class::Object | Class::Noun]) => Frame::Interest {
                 actor,
                 item: reply.concept.clone(),
@@ -711,26 +953,19 @@ impl Turn {
                 actor,
                 item: last.concept.clone(),
             },
-            // หลัง Refer ต้องมีขอบชื่อจึงเขียนได้ แต่ Owner อาจเป็นคู่แข่งของชื่อยาว
-            Person | Experiencer
-                if body == [Class::Refer, Class::Owner]
-                    && self.evidence[path[1]].concept != "speaker" =>
-            {
-                self.resolve_identity(s, p, path[1])?;
-                return Ok(true);
-            }
             Person | Experiencer
                 if matches!(
                     body,
                     [Class::Label | Class::Quoted | Class::Owner]
-                        | [Class::Refer, Class::Label | Class::Quoted]
-                ) && !(p.kind == Person
-                    && reply.class == Class::Owner
-                    && reply.concept == "speaker") =>
+                        | [Class::Refer, Class::Label | Class::Quoted | Class::Owner]
+                ) && !(self.evidence[path[body.len() - 1]].class == Class::Owner
+                    && self.evidence[path[body.len() - 1]].concept == "speaker"
+                    && (p.kind == Person || body.len() > 1)) =>
             {
                 let word = self.evidence[path[body.len() - 1]].clone();
                 self.check_referent_force(path, body.len(), ending)?;
-                let Some(actor) = self.resolve_identity(s, p, path[body.len() - 1])? else {
+                let Some(actor) = self.resolve_identity(s, Some(&p.kind), path[body.len() - 1])?
+                else {
                     return Ok(true);
                 };
                 if p.kind == Experiencer {
@@ -760,15 +995,23 @@ impl Turn {
             },
             DisputedCount if body == [Class::Number, Class::Classifier] => {
                 let noun = w.iter().find(|v| v.class == Class::Noun).unwrap();
+                self.memory_step()?;
                 let unit = &self.evidence[path[1]].concept;
-                if noun.compatibility.as_ref() != Some(unit) {
+                // ใช้กุญแจที่ผูกตอนถามเท่านั้น ชื่อใน RAW ไม่ใช่รหัสบุคคล
+                let Some(roles) = &p.count_target else {
+                    return Ok(false);
+                };
+                if noun.compatibility.as_ref() != Some(unit)
+                    || roles.item != noun.concept
+                    || !s.count(roles).is_some_and(|f| {
+                        f.classifier.0 == *unit
+                            && matches!(f.status, CountStatus::Disputed{turn,..} if turn==p.created)
+                    })
+                {
                     return Ok(false);
                 }
                 Frame::Possession(Possession {
-                    roles: Roles {
-                        owner: actor,
-                        item: noun.concept.clone(),
-                    },
+                    roles: roles.clone(),
                     quantity: Quantity::Exact(reply.concept.parse().unwrap()),
                     classifier: Classifier(unit.clone()),
                 })
@@ -810,6 +1053,117 @@ impl Turn {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cross_frame_selected_owner_requires_live_evidence() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«หยก»");
+        for raw in ["หยกมีหมาสองตัว", "«หยก»มีหมาสองตัว", "«หยก»ชื่อ«รุ้ง»"]
+        {
+            let proposal = || prepare(&e.analyze(&s, raw), &s).1;
+            assert!(Session::default().validate(proposal()).is_none());
+            assert!(s.validate(proposal()).is_some());
+            for defect in 0..4 {
+                let mut t = e.analyze(&s, raw);
+                let edge = t.identity_readings[0].edge;
+                match defect {
+                    0 => t.identity_readings.clear(),
+                    1 => t.identity_readings[0].person = Entity::Speaker,
+                    2 => t.evidence[edge].span.start += 1,
+                    _ => t.chosen.as_mut().unwrap().anchors[0].role = Role::Argument,
+                }
+                assert!(s.validate(prepare(&t, &s).1).is_none(), "{raw} {defect}");
+            }
+        }
+        let p = prepare(&e.analyze(&s, "หยกมีหมาสองตัว"), &s).1;
+        e.turn(&mut s, "สวัสดี");
+        assert_eq!(s.revision(), 1);
+        assert!(s.validate(p).is_none());
+    }
+
+    #[test]
+    fn authority_validation_rebuilds_competing_names_from_snapshot() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "มาลีชื่อ«ต้น»");
+        e.turn(&mut s, "เพื่อนผมชื่อ«มาลี»");
+        let key = Key::Semantic(
+            Entity::Related("friend".into(), 2),
+            Predicate::Identity,
+            Time::Present,
+        );
+        for raw in ["มาลีชื่อ«เมฆ»", "มาลีไม่ได้ชื่อ«ต้น»", "จำชื่อมาลีได้ไหม", "มาลีอ่านนิยาย"]
+        {
+            // จำลองการค้นที่พลาดชื่อคู่แข่งโดยคง session และเลขรุ่นเดิม
+            let entry = s.facts.remove(&key).unwrap();
+            let p = prepare(&e.analyze(&s, raw), &s).1;
+            assert!(matches!(
+                p.change,
+                Change::Semantic(_) | Change::DenyName(_)
+            ));
+            s.facts.insert(key.clone(), entry);
+            assert!(s.validate(p).is_none(), "{raw}");
+        }
+        assert_eq!(s.revision(), 2);
+    }
+
+    #[test]
+    fn authority_selected_owner_requires_intact_readings() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        for raw in ["มาลีชื่อ«เมฆ»", "ชื่อของมาลีคืออะไร"]
+        {
+            for defect in 0..4 {
+                let mut t = e.analyze(&s, raw);
+                assert_eq!(t.identity_readings.len(), 1);
+                match defect {
+                    0 => t.identity_readings.clear(),
+                    1 => t.identity_readings[0].authorized = false,
+                    2 => t.identity_readings[0].person = Entity::Speaker,
+                    _ => t.identity_readings[0].edge += 1,
+                }
+                assert!(s.validate(prepare(&t, &s).1).is_none(), "{raw} {defect}");
+            }
+        }
+    }
+
+    #[test]
+    fn grounded_source_rechecks_selected_path_and_refer_answer() {
+        let e = Engine::default();
+        for (setup, raw) in [("เพื่อนผมชื่อ«หยก»", "หยกชอบชา"), ("เหนื่อยมาก", "หมายถึงมาลีครับ")]
+        {
+            let mut s = Session::default();
+            let mut other = Session::default();
+            e.turn(&mut s, setup);
+            e.turn(&mut other, setup);
+            let propose = |s: &Session| prepare(&e.analyze(s, raw), s).1;
+            assert!(s.validate(propose(&s)).is_some());
+            assert!(other.validate(propose(&s)).is_none());
+            let mut proposal = propose(&s);
+            let Change::Semantic(c) = &mut proposal.change else {
+                panic!()
+            };
+            match &mut c.frame {
+                Frame::Interest { actor, .. }
+                | Frame::State {
+                    experiencer: actor, ..
+                } => *actor = Entity::Speaker,
+                _ => panic!(),
+            }
+            assert!(s.validate(proposal).is_none());
+            let mut t = e.analyze(&s, raw);
+            let edge = t.identity_readings[0].edge;
+            t.evidence[edge].span.start += 1;
+            assert!(s.validate(prepare(&t, &s).1).is_none());
+            let old = propose(&s);
+            e.turn(&mut s, "ขอบคุณ");
+            assert!(s.validate(old).is_none());
+            let old = propose(&other);
+            other.reset();
+            e.turn(&mut other, setup);
+            assert!(other.validate(old).is_none());
+        }
+    }
     #[test]
     fn cross_turn_validation() {
         let e = Engine::default();

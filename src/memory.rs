@@ -20,6 +20,16 @@ impl Session {
     pub fn memory(&self) -> impl Iterator<Item = (&Key, &Entry)> {
         self.facts.iter()
     }
+    // ใช้เฉพาะเมื่อยังไม่มีรายงานจำนวนใดมาแทน รวมถึงจำนวนที่ถูกโต้แย้ง
+    pub(super) fn mention(&self, roles: &Roles) -> Option<&(Classifier, u64)> {
+        if self.facts.contains_key(&Key::Count(roles.clone())) {
+            return None;
+        }
+        self.discourse
+            .unquantified
+            .get(roles)
+            .filter(|(_, turn)| *turn > 0 && *turn <= self.discourse.turn)
+    }
     pub(super) fn count(&self, roles: &Roles) -> Option<&Fact> {
         match &self.facts.get(&Key::Count(roles.clone()))?.current {
             Value::Count(f) if self.valid_count(f) => Some(f),
@@ -91,7 +101,144 @@ pub struct Topic {
     pub competitor: Option<Entity>,
 }
 
+// คำถามระบุช่องที่จะคืนค่า แยกจากกุญแจสำหรับบันทึก จึงไม่ต้องสร้างบุคคลสมมติ
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SemanticQuery {
+    pub role: Role,
+    pub entity: Option<Entity>,
+    pub predicate: Predicate,
+    pub time: Time,
+    pub previous: bool,
+    pub positive: Option<bool>,
+    pub degree: Option<Degree>,
+    pub list: bool,
+    pub activities_only: bool,
+}
+fn intensity(scope: &[Operator]) -> Option<Degree> {
+    scope.iter().find_map(|op| match op {
+        Operator::Intensity(d) => Some(*d),
+        _ => None,
+    })
+}
+impl Predicate {
+    pub(super) fn person_role(&self) -> Role {
+        if matches!(self, Self::State(_)) {
+            Role::Experiencer
+        } else {
+            Role::Actor
+        }
+    }
+}
+// None จาก matches_report หมายถึงอยู่นอกขอบเขตการค้น
+enum ScopeFit {
+    Match,
+    Contradiction,
+    Insufficient,
+}
+impl SemanticQuery {
+    fn from_candidate(c: &Candidate, t: &Turn, key: Option<&Key>) -> Option<Self> {
+        let (entity, predicate, role) = match &c.frame {
+            Frame::Identity {
+                actor, label: None, ..
+            } => (
+                Some(actor.clone()),
+                Predicate::Identity,
+                if c.act == Act::AskWhether {
+                    Role::Confirmation
+                } else {
+                    Role::Argument
+                },
+            ),
+            Frame::Inquiry { actor, .. } => (
+                Some(actor.clone()),
+                Predicate::Preference(None),
+                Role::Argument,
+            ),
+            Frame::People(p) => (None, p.clone(), p.person_role()),
+            _ if c.act == Act::AskWhether => {
+                let Key::Semantic(
+                    person,
+                    predicate @ (Predicate::State(_) | Predicate::Preference(Some(_))),
+                    _,
+                ) = key?
+                else {
+                    return None;
+                };
+                (Some(person.clone()), predicate.clone(), Role::Confirmation)
+            }
+            _ => return None,
+        };
+        let time = match c.scope.first() {
+            Some(Operator::Temporal(time)) => *time,
+            _ => Time::Present,
+        };
+        Some(Self {
+            entity,
+            role,
+            time,
+            previous: c.requests_previous_name(),
+            positive: (predicate != Predicate::Identity)
+                .then(|| !c.scope.contains(&Operator::Negate)),
+            predicate,
+            degree: intensity(&c.scope),
+            list: c.edges.iter().any(|&i| t.evidence[i].class == Class::List),
+            activities_only: matches!(
+                c.frame,
+                Frame::Inquiry {
+                    activities_only: true,
+                    ..
+                }
+            ),
+        })
+    }
+
+    // คืนขั้วที่ตรงหรือขัดกันเฉพาะรายงานในขอบเขตเดียวกัน
+    fn matches_report(&self, key: &Key, r: &Report) -> Option<ScopeFit> {
+        let Key::Semantic(person, predicate, time) = key else {
+            return None;
+        };
+        if r.source != Source::UserReported
+            || *time != self.time
+            || self.entity.as_ref().is_some_and(|e| e != person)
+        {
+            return None;
+        }
+        match (&self.predicate, predicate, &r.status) {
+            (Predicate::State(want), Predicate::State(actual), UseStatus::Historical)
+                if want == actual => {}
+            (
+                Predicate::Preference(want),
+                Predicate::Preference(Some(actual)),
+                UseStatus::Usable,
+            ) if want.as_ref().is_none_or(|x| x == actual)
+                && (!self.activities_only || matches!(actual, Content::Event(..))) => {}
+            _ => return None,
+        }
+        compare_scope(r, self.positive?, self.degree)
+    }
+}
+
+// เปรียบเทียบขั้วได้เมื่อหลักฐานรองรับระดับที่ถามเท่านั้น
+fn compare_scope(r: &Report, want: bool, degree: Option<Degree>) -> Option<ScopeFit> {
+    let Datum::Polarity(positive) = r.datum else {
+        return None;
+    };
+    if degree != intensity(&r.scope) && (degree.is_some() || !positive) {
+        return Some(ScopeFit::Insufficient);
+    }
+    Some(if positive == want {
+        ScopeFit::Match
+    } else {
+        ScopeFit::Contradiction
+    })
+}
+
 impl Candidate {
+    // รุ่นของรายงานที่ถามเป็นคนละมิติกับเวลาและสถานะ Historical
+    fn requests_previous_name(&self) -> bool {
+        self.act == Act::AskInfo && matches!(self.frame, Frame::Identity { former: true, .. })
+    }
+
     pub(super) fn semantic_key(&self) -> Option<Key> {
         use Operator::*;
         let (time, ops) = match self.scope.as_slice() {
@@ -131,7 +278,10 @@ impl Candidate {
             _ => return None,
         };
         let predicate = match ops {
-            [Prefer] | [Negate, Prefer] | [Intensity(_), Prefer] => Predicate::Preference(content),
+            [Prefer]
+            | [Negate, Prefer]
+            | [Intensity(_), Prefer]
+            | [Negate, Intensity(_), Prefer] => Predicate::Preference(content),
             [Desire] | [Negate, Desire] => Predicate::Desire(content?),
             [Intend] | [Intend, Prospective] | [Prospective] => Predicate::Plan(content?),
             [] | [Negate] if time != Time::Future => Predicate::Event(content?),
@@ -139,7 +289,7 @@ impl Candidate {
         };
         Some(Key::Semantic(actor.clone(), predicate, time))
     }
-    fn datum(&self) -> Option<Datum> {
+    pub(super) fn datum(&self) -> Option<Datum> {
         match &self.frame {
             Frame::State { .. } | Frame::Interest { .. } | Frame::Event { .. } => {
                 Some(Datum::Polarity(!self.scope.contains(&Operator::Negate)))
@@ -226,7 +376,62 @@ impl Turn {
         let Some(c) = self.chosen.clone() else {
             return Ok(());
         };
-        let Some(key) = c.semantic_key() else {
+        let key = c.semantic_key();
+        let query = SemanticQuery::from_candidate(&c, self, key.as_ref());
+        if let Some(q) = query
+            .as_ref()
+            .filter(|q| q.predicate != Predicate::Identity)
+        {
+            self.memory_step()?;
+            let mut insufficient = false;
+            let mut consider = |t: &mut Turn, key: &Key, entry: &Entry| {
+                let Value::Report(r) = &entry.current else {
+                    return;
+                };
+                match q.matches_report(key, r) {
+                    Some(ScopeFit::Match) => t.reports.push((key.clone(), r.clone())),
+                    Some(ScopeFit::Contradiction) => t.contrasts.push((key.clone(), r.clone())),
+                    Some(ScopeFit::Insufficient) => insufficient = true,
+                    None => {}
+                }
+            };
+            if q.role == Role::Confirmation {
+                let key = key.as_ref().expect("คำถามยืนยันสร้างจากกุญแจที่ระบุครบ");
+                if let Some(entry) = s.facts.get(key) {
+                    consider(self, key, entry);
+                }
+            } else {
+                for (key, entry) in s.memory() {
+                    self.memory_step()?;
+                    consider(self, key, entry);
+                }
+            }
+            if insufficient && self.reports.is_empty() && self.contrasts.is_empty() {
+                self.rules.push("memory.scope_insufficient");
+            }
+            self.link_report_turn();
+            // ทวนรายงานสภาวะที่ขัดกันได้ตามสัญญา Historical หลังผูกเฉพาะหลักฐานสนับสนุนแล้ว
+            if q.role == Role::Confirmation && matches!(q.predicate, Predicate::State(_)) {
+                self.reports.extend_from_slice(&self.contrasts);
+            }
+            self.query = query;
+            return Ok(());
+        }
+        let Some(key) = key else {
+            if let Some(f) = c.frame.possession()
+                && c.act == Act::AskWhether
+                && (f.quantity == Quantity::Unspecified
+                    || c.scope_without_present() == [Operator::NegatePossession])
+                && c.uses_current_count()
+                && c.fact_turn.is_none()
+            {
+                self.memory_step()?;
+                if let Some((unit, turn)) = s.mention(&f.roles)
+                    && *unit == f.classifier
+                {
+                    self.mention_turn = Some(*turn);
+                }
+            }
             if let Some(f) = c.frame.possession()
                 && c.act == Act::Assert
                 && c.scope_without_present().is_empty()
@@ -252,46 +457,53 @@ impl Turn {
         if c.writes() && !s.facts.contains_key(&key) && s.facts.len() >= self.capacity {
             return Err("limit.capacity");
         }
-        if let Key::Semantic(actor, Predicate::Preference(None), time) = &key {
-            let activities_only = matches!(
-                c.frame,
-                Frame::Inquiry {
-                    activities_only: true,
-                    ..
-                }
-            );
-            for (k, entry) in s.memory() {
-                self.memory_step()?;
-                if let Key::Semantic(person, Predicate::Preference(Some(content)), when) = k
-                    && (!activities_only || matches!(content, Content::Event(..)))
-                    && person == actor
-                    && when == time
-                    && let Value::Report(report) = &entry.current
-                    && report.datum == Datum::Polarity(!c.scope.contains(&Operator::Negate))
-                {
-                    self.reports.push((k.clone(), report.clone()));
-                }
-            }
-        } else if let Some(entry) = s.facts.get(&key) {
-            let value = if matches!(c.frame, Frame::Identity { former: true, .. }) {
+        if let Some(entry) = s.facts.get(&key) {
+            let previous = query.as_ref().is_some_and(|q| q.previous);
+            let value = if previous {
                 entry.previous.as_ref()
             } else {
                 Some(&entry.current)
             };
             if let Some(Value::Report(r)) = value {
+                // การปฏิเสธสร้างรุ่นใหม่ของรายงานเดิม เก็บหลักฐานแยกจากรุ่นที่ถาม
+                if previous
+                    && let Value::Report(now) = &entry.current
+                    && matches!(now.status, UseStatus::Disputed(_))
+                    && now.turn == r.turn
+                    && now.datum == r.datum
+                {
+                    self.contrasts.push((key.clone(), now.clone()));
+                }
                 self.reports.push((key, r.clone()));
             }
         }
+        self.query = query;
+        self.link_report_turn();
+        Ok(())
+    }
+    fn link_report_turn(&mut self) {
         let turn = match self.reports.as_slice() {
             [(_, r)] if !matches!(r.status, UseStatus::Disputed(_)) => Some(r.turn),
             _ => None,
         };
         self.chosen.as_mut().unwrap().fact_turn = turn;
         self.candidates[0].fact_turn = turn;
-        Ok(())
     }
 }
 impl Session {
+    pub(super) fn same_report(
+        &self,
+        key: &Key,
+        datum: &Datum,
+        scope: &[Operator],
+        status: &UseStatus,
+    ) -> bool {
+        self.facts.get(key).is_some_and(|entry| {
+            matches!(&entry.current, Value::Report(old)
+                if &old.datum == datum && old.scope == scope && &old.status == status)
+        })
+    }
+
     pub(super) fn commit_semantic(&mut self, c: Candidate) {
         let key = c.semantic_key().unwrap();
         if c.writes() {
@@ -306,14 +518,7 @@ impl Session {
                 turn: self.discourse.turn,
                 source: Source::UserReported,
             };
-            let unchanged = self.facts.get(&key).is_some_and(|entry| {
-                let Value::Report(old) = &entry.current else {
-                    return false;
-                };
-                old.datum == report.datum
-                    && old.scope == report.scope
-                    && old.status == report.status
-            });
+            let unchanged = self.same_report(&key, &report.datum, &report.scope, &report.status);
             if !unchanged {
                 self.store(key.clone(), Value::Report(report));
             }
@@ -335,9 +540,9 @@ impl Session {
                 }),
             ) if actor != old && c.act == Act::Assert => Some(old.clone()),
             (
-                Key::Semantic(actor, Predicate::Preference(_), _),
+                Key::Semantic(actor, Predicate::Preference(_) | Predicate::State(_), _),
                 Some(Topic {
-                    key: Key::Semantic(old, Predicate::Preference(_), _),
+                    key: Key::Semantic(old, Predicate::Preference(_) | Predicate::State(_), _),
                     ..
                 }),
             ) if actor != old => Some(old.clone()),
@@ -352,6 +557,16 @@ impl Session {
     }
 }
 pub(super) fn semantic_plan(t: &Turn, c: &Candidate, default: Plan) -> (Plan, Change) {
+    let retrieved = || {
+        if t.reports.is_empty() {
+            Plan::Unknown
+        } else {
+            Plan::Retrieved
+        }
+    };
+    if matches!(c.frame, Frame::People(_)) {
+        return (retrieved(), Change::Clear);
+    }
     if c.semantic_key().is_none() {
         return (default, Change::Clear);
     }
@@ -385,7 +600,18 @@ pub(super) fn semantic_plan(t: &Turn, c: &Candidate, default: Plan) -> (Plan, Ch
             Change::Clear,
         );
     }
-    if c.act != Act::Assert
+    // เก็บรุ่นที่ถามไว้ในแผนแม้ไม่พบรายงานหรือใช้ค่านั้นยืนยันไม่ได้
+    if c.requests_previous_name() {
+        let plan = match t.reports.first().map(|(_, r)| &r.status) {
+            None => Plan::NoPreviousName,
+            Some(UseStatus::Usable) => Plan::PreviousName,
+            Some(UseStatus::Disputed(_)) => return (Plan::PreviousNameDisputed, Change::Clear),
+            Some(UseStatus::Historical) => unreachable!("Identity ไม่เก็บรายงานสภาวะ"),
+        };
+        return (plan, Change::Semantic(Box::new(c.clone())));
+    }
+    if matches!(c.frame, Frame::Identity { .. })
+        && c.act != Act::Assert
         && t.reports
             .iter()
             .any(|(_, r)| matches!(r.status, UseStatus::Disputed(_)))
@@ -394,22 +620,22 @@ pub(super) fn semantic_plan(t: &Turn, c: &Candidate, default: Plan) -> (Plan, Ch
     }
     let plan = match (&c.frame, c.act) {
         (Frame::Identity { .. }, Act::Assert) => Plan::Named,
-        (_, Act::AskInfo) => {
-            if t.reports.is_empty() {
-                Plan::Unknown
+        (Frame::Identity { label: None, .. }, Act::AskWhether) | (_, Act::AskInfo) => retrieved(),
+        (Frame::State { .. }, Act::AskWhether) if !t.reports.is_empty() => Plan::Historical,
+        (_, Act::AskWhether)
+            if t.query
+                .as_ref()
+                .is_some_and(|q| matches!(q.predicate, Predicate::Preference(_))) =>
+        {
+            if !t.reports.is_empty() {
+                Plan::Matches(true)
+            } else if !t.contrasts.is_empty() {
+                Plan::Matches(false)
             } else {
-                Plan::Retrieved
+                Plan::Unknown
             }
         }
-        (Frame::State { .. }, Act::AskWhether) if !t.reports.is_empty() => Plan::Historical,
         (_, Act::AskWhether) => t.reports.first().map_or(Plan::Unknown, |(_, r)| {
-            if c.scope
-                .iter()
-                .any(|op| matches!(op, Operator::Intensity(_)))
-                && r.scope != c.scope
-            {
-                return Plan::Unknown;
-            }
             if c.scope.contains(&Operator::Intend) != r.scope.contains(&Operator::Intend) {
                 return Plan::Unknown;
             }
@@ -419,52 +645,137 @@ pub(super) fn semantic_plan(t: &Turn, c: &Candidate, default: Plan) -> (Plan, Ch
     };
     (plan, Change::Semantic(Box::new(c.clone())))
 }
+fn polarity_label(negative: bool, degree: Option<Degree>) -> &'static str {
+    match (negative, degree) {
+        (true, Some(Degree::Attenuated)) => "ไม่ค่อย",
+        (true, _) => "ไม่",
+        _ => "",
+    }
+}
+pub(super) fn degree_label(degree: Option<Degree>) -> &'static str {
+    match degree {
+        Some(Degree::High) => "มาก",
+        Some(Degree::Low) => "นิดหน่อย",
+        None | Some(Degree::Attenuated) => "",
+    }
+}
+fn query_time(time: Time) -> &'static str {
+    match time {
+        Time::Past => "ในอดีต ",
+        Time::Today => "วันนี้ ",
+        Time::Present => "",
+        Time::Future => "ในอนาคต ",
+    }
+}
 impl Engine {
     pub(super) fn render_memory(&self, t: &Turn) -> String {
         let c = t.chosen.as_ref().unwrap();
+        if t.plan == Plan::Unknown && matches!(c.frame, Frame::People(_) | Frame::Inquiry { .. }) {
+            return if t.contrasts.is_empty() {
+                "ยังไม่มีข้อมูลเพียงพอสำหรับคำถามนี้ครับ".into()
+            } else {
+                "มีรายงานในทางตรงข้าม แต่ยังไม่มีข้อมูลตรงตามที่ถามครับ".into()
+            };
+        }
         match &c.frame {
+            Frame::People(predicate) => {
+                let q = t.query.as_ref().unwrap();
+                let people = t
+                    .reports
+                    .iter()
+                    .map(|(key, _)| {
+                        let Key::Semantic(person, _, _) = key else {
+                            unreachable!()
+                        };
+                        match person {
+                            Entity::Related(_, turn) => {
+                                format!("{}ของคุณ (แนะนำรอบที่ {turn})", self.entity_label(person))
+                            }
+                            _ => self.entity_label(person).into(),
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" และ ");
+                let polarity = polarity_label(q.positive == Some(false), q.degree);
+                let degree = degree_label(q.degree);
+                let when = query_time(q.time);
+                match predicate {
+                    Predicate::State(condition) => {
+                        let state = self.lex.label(Class::State, condition);
+                        let feel = if q.degree == Some(Degree::Attenuated) {
+                            "รู้สึก"
+                        } else {
+                            ""
+                        };
+                        format!(
+                            "คุณเคยบอกว่า{when}{people}{feel}{polarity}{state}{degree} แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ"
+                        )
+                    }
+                    Predicate::Preference(Some(item)) => format!(
+                        "ตามที่คุณบอก {when}{people}{polarity}ชอบ{}{degree}ครับ",
+                        self.content_label(item)
+                    ),
+                    _ => unreachable!(),
+                }
+            }
             Frame::State {
                 condition,
                 experiencer,
             } => {
                 let r = &t.reports[0].1;
                 let who = self.entity_label(experiencer);
-                let polarity = if r.datum == Datum::Polarity(false) {
-                    "ไม่"
-                } else {
-                    ""
-                };
-                let degree = match r.scope.last() {
-                    Some(Operator::Intensity(Degree::High)) => "มาก",
-                    Some(Operator::Intensity(Degree::Low)) => "นิดหน่อย",
-                    _ => "",
-                };
+                let polarity =
+                    polarity_label(r.datum == Datum::Polarity(false), intensity(&r.scope));
+                let degree = degree_label(intensity(&r.scope));
                 let state = self.lex.label(Class::State, condition);
-                let when = match r.scope.first() {
-                    Some(Operator::Temporal(Time::Past)) => "ในอดีต ",
-                    Some(Operator::Temporal(Time::Today)) => "วันนี้ ",
-                    _ => "",
-                };
-                format!("คุณเคยบอกว่า{when}{who}{polarity}{state}{degree} แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ")
-            }
-            Frame::Identity {
-                actor,
-                label,
-                former,
-            } => {
-                let who = self.entity_label(actor);
-                if c.act == Act::Assert {
-                    return format!("บันทึกแล้วว่า{who}ชื่อ {} ครับ", label.as_ref().unwrap());
-                }
-                let Datum::Label(name) = &t.reports[0].1.datum else {
-                    unreachable!()
-                };
-                let when = if *former {
-                    "ก่อนแก้ครั้งล่าสุด "
+                let feel = if intensity(&r.scope) == Some(Degree::Attenuated)
+                    || c.anchors
+                        .iter()
+                        .any(|a| t.evidence[a.edge].class == Class::Feel)
+                {
+                    "รู้สึก"
                 } else {
                     ""
                 };
-                format!("ตามที่คุณบอก {when}{who}ชื่อ {name} ครับ")
+                let when = match r.scope.first() {
+                    Some(Operator::Temporal(time)) => query_time(*time),
+                    _ => "",
+                };
+                format!(
+                    "คุณเคยบอกว่า{when}{who}{feel}{polarity}{state}{degree} แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ"
+                )
+            }
+            Frame::Identity { actor, label, .. } => {
+                let who = self.entity_label(actor);
+                let reported_name = || match &t.reports[0].1.datum {
+                    Datum::Label(name) => name,
+                    _ => unreachable!("รายงานชื่อมีค่าเป็นป้ายชื่อ"),
+                };
+                match t.plan {
+                    Plan::Named => format!("บันทึกแล้วว่า{who}ชื่อ {} ครับ", label.as_ref().unwrap()),
+                    Plan::NameUncertain => format!("ชื่อปัจจุบันของ{who}ยังไม่ชัดเจน กรุณาบอกชื่ออีกครั้งครับ"),
+                    Plan::Unknown if c.act == Act::AskWhether => {
+                        format!("ยังไม่มีข้อมูลชื่อของ{who}ในบทสนทนานี้ครับ")
+                    }
+                    Plan::Unknown => format!("ยังไม่มีข้อมูลชื่อปัจจุบันของ{who}ครับ"),
+                    Plan::NoPreviousName => format!("ยังไม่มีรายงานก่อนหน้าเกี่ยวกับชื่อของ{who}ครับ"),
+                    Plan::PreviousNameDisputed => format!(
+                        "คุณเคยบอกว่า{who}ชื่อ {} แต่ภายหลังคุณปฏิเสธชื่อนี้ จึงยังยืนยันชื่อเดิมของ{who}ไม่ได้ครับ",
+                        reported_name()
+                    ),
+                    Plan::PreviousName if !t.contrasts.is_empty() => format!(
+                        "ในรายงานก่อนหน้า คุณเคยบอกว่า{who}ชื่อ {} ครับ ต่อมาคุณปฏิเสธชื่อนี้ จึงยังยืนยันชื่อเดิมไม่ได้ครับ",
+                        reported_name()
+                    ),
+                    Plan::PreviousName => {
+                        format!("ในรายงานก่อนหน้า คุณเคยบอกว่า{who}ชื่อ {} ครับ", reported_name())
+                    }
+                    Plan::Retrieved if c.act == Act::AskWhether => {
+                        format!("จำได้ครับ ตามที่คุณบอก {who}ชื่อ {} ครับ", reported_name())
+                    }
+                    Plan::Retrieved => format!("ตามที่คุณบอก {who}ชื่อ {} ครับ", reported_name()),
+                    _ => unreachable!("ต้องมีแผนทวนรายงานชื่อ"),
+                }
             }
             Frame::Inquiry { actor, .. } => {
                 let who = self.entity_label(actor);
@@ -479,12 +790,10 @@ impl Engine {
                     })
                     .collect::<Vec<_>>()
                     .join(" และ ");
-                let polarity = if c.scope.contains(&Operator::Negate) {
-                    "ไม่"
-                } else {
-                    ""
-                };
-                format!("ตามที่คุณบอก {who}{polarity}ชอบ{items}ครับ")
+                let polarity =
+                    polarity_label(c.scope.contains(&Operator::Negate), intensity(&c.scope));
+                let when = query_time(t.query.as_ref().unwrap().time);
+                format!("ตามที่คุณบอก {when}{who}{polarity}ชอบ{items}ครับ")
             }
             _ => unreachable!(),
         }

@@ -6,6 +6,13 @@ pub enum Role {
     Confirmation,
     Referent,
     Actor,
+    Location,
+    Associate,
+    Phenomenon,
+    Caretaker,
+    Giver,
+    Recipient,
+    Theme,
     Experiencer,
     Predicate,
     Item,
@@ -50,6 +57,7 @@ pub struct Gap {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Request {
+    Scope,
     Review(ClauseRelation),
     AnswerPart(Attribute),
     BoundLabel,
@@ -83,12 +91,14 @@ pub(super) fn role(class: Class, state: bool) -> Role {
         Place => Role::Destination,
         Object => Role::Object,
         Activity | Motion | Transitive | Verb | Feel | Correction | Social | Action | Copula
-        | Compare | Greater | Name | Rename | Former => Role::Predicate,
+        | Understand | Speech | Feature | Compare | Greater | Name | Rename | Former => {
+            Role::Predicate
+        }
         State => Role::Condition,
         Noun => Role::Item,
         Number | Query => Role::Quantity,
         Classifier => Role::Classifier,
-        Negation | Condition | Operator | Modal | Total => Role::Operator,
+        Negation | Condition | Operator | Modal | Total | Recall => Role::Operator,
         Time => Role::Time,
         Degree => Role::Degree,
         Particle | Question => Role::Ending,
@@ -164,18 +174,103 @@ impl Turn {
         };
         let class = |i: usize| self.evidence[path[i]].class;
         // ยึดเฉพาะส่วนต้นที่ต่อเนื่อง ไม่ดึงคำนามจากอนุประโยคถัดไปมาเติมช่อง
-        let prefix = |kinds: &[Class]| {
+        let contiguous = |len: usize| {
             let mut end = 0;
-            path.len() >= kinds.len()
-                && path.iter().zip(kinds).all(|(&i, &kind)| {
-                    let e = &self.evidence[i];
-                    let ok = e.class == kind && self.input[end..e.span.start].trim().is_empty();
+            path.len() >= len
+                && path[..len].iter().all(|&edge| {
+                    let e = &self.evidence[edge];
+                    let ok = self.input[end..e.span.start].trim().is_empty();
                     end = e.span.end;
                     ok
                 })
         };
+        let prefix = |kinds: &[Class]| {
+            contiguous(kinds.len()) && kinds.iter().enumerate().all(|(i, &kind)| class(i) == kind)
+        };
+        // ทางไม่ครบเก็บเพียงขอบสถานที่และช่องบุคคล ไม่ย้ายไปเป็นผู้ประสบหรือเจ้าของ
+        let mut at = 0;
+        for kind in interpret::CLAUSE_HEADER {
+            if path
+                .get(at)
+                .is_some_and(|&i| self.evidence[i].class == kind)
+            {
+                at += 1
+            }
+        }
+        if path.len() > at + 1
+            && class(at) == Place
+            && matches!(class(at + 1), Owner | Label | Quoted)
+            && contiguous(at + 2)
+        {
+            let mut anchors = Vec::new();
+            let mut gaps = Vec::new();
+            let mut offset = 0;
+            for (i, &edge) in path.iter().enumerate() {
+                let w = &self.evidence[edge];
+                self.unknown_gap(offset, w.span.start, &mut gaps);
+                offset = w.span.end;
+                if i <= at + 1 {
+                    anchors.push(Anchor {
+                        edge,
+                        role: if i == at {
+                            Role::Location
+                        } else if i == at + 1 {
+                            Role::Associate
+                        } else {
+                            role(w.class, false)
+                        },
+                    });
+                } else {
+                    gaps.push(Gap {
+                        span: w.span.clone(),
+                        kind: GapKind::Unbound(edge),
+                    });
+                }
+            }
+            self.unknown_gap(offset, self.input.len(), &mut gaps);
+            let request = gaps.first().map_or(Request::Supply(Role::Predicate), |g| {
+                Request::Explain(g.span.start..self.input.trim_end().len())
+            });
+            self.charge_candidate(1)?;
+            self.partials.push(PartialReading {
+                domain: Domain::Fragment,
+                anchors,
+                missing: if gaps.is_empty() {
+                    vec![Role::Predicate]
+                } else {
+                    vec![]
+                },
+                unexplained: gaps,
+                blocked: vec![
+                    Blocked::Intent,
+                    Blocked::FactWrite,
+                    Blocked::CorrectionFocus,
+                ],
+                request,
+            });
+            return Ok(());
+        }
+        // มีเพียงต้นประโยคต่อเนื่อง ยังไม่ยืนยันชนิดเหตุหรือบทบาทของฝ่ายที่สอง
+        if matches!(
+            path.first().map(|&i| self.evidence[i].class),
+            Some(Owner | Label | Quoted | Pronoun)
+        ) && prefix(&[class(0), Transfer])
+            && !self.rules.contains(&"event.unresolved_arguments")
+        {
+            self.rules.push("event.unresolved_arguments");
+        }
         let concept = prefix(&[Noun, Copula]);
         let aggregate = prefix(&[Owner, Verb, Noun, Total, Query]);
+        // กิจกรรมต่อจากกริยาเคลื่อนที่อาจเป็นส่วนเติมเต็ม แม้ยังอ่านจุดหมายไม่ครบ
+        let activity_tail = |i: usize| {
+            i > 0
+                && class(i) == Activity
+                && class(i - 1) == Motion
+                && self.input
+                    [self.evidence[path[i - 1]].span.end..self.evidence[path[i]].span.start]
+                    .trim()
+                    .is_empty()
+        };
         let mut seen_actor = false;
         let mut seen_predicate = false;
         let limit = (0..path.len())
@@ -192,6 +287,7 @@ impl Turn {
                 }
                 match class(i) {
                     Boundary => true,
+                    Activity if activity_tail(i) => false,
                     Owner | Pronoun => {
                         let stop = seen_actor || seen_predicate;
                         seen_actor = true;
@@ -255,6 +351,7 @@ impl Turn {
             (head..limit).find(|&i| {
                 !embedded(i)
                     && (class(i) == kind
+                        || (domain == Domain::Interest && class(i) == Object && i == head + 1)
                         || (matches!(domain, Domain::Identity | Domain::Interest)
                             && class(i) == Quoted
                             && i == head + 1
@@ -315,6 +412,7 @@ impl Turn {
                         false
                     }
                     Owner | Pronoun => Some(i) == actor,
+                    Activity if i == head + 1 && activity_tail(i) => true,
                     Verb | Feel | Activity | Motion | Transitive | Name | Rename => i == head,
                     State | Noun | Object | Place | Label | Quoted => Some(i) == item,
                     Number | Query
@@ -331,14 +429,18 @@ impl Turn {
                     }
                     Condition | Negation | Operator => i <= head,
                     Time => true,
-                    Degree => state && i > head,
+                    Degree => (state || domain == Domain::Interest) && i > head,
                     Particle | Question => i > head,
                     _ => false,
                 };
             if bound {
                 anchors.push(Anchor {
                     edge,
-                    role: role(word.class, state),
+                    role: if i == head + 1 && activity_tail(i) {
+                        Role::Argument
+                    } else {
+                        role(word.class, state)
+                    },
                 });
             } else {
                 gaps.push(Gap {
@@ -364,10 +466,29 @@ impl Turn {
         if quantity && !unit {
             missing.push(Role::Classifier);
         }
-        let request = if domain == Domain::Identity
-            && gaps
-                .iter()
-                .any(|g| self.input[g.span.clone()].contains(['«', '»']))
+        let unclear_scope = matches!(domain, Domain::State | Domain::Interest)
+            && actor.is_some()
+            && item.is_some()
+            && limit == path.len()
+            && !gaps.iter().any(|g| g.kind == GapKind::Unknown)
+            && ((1..limit).any(|i| class(i - 1) == Negation && class(i) == Negation)
+                || ((0..limit).any(|i| {
+                    class(i) == Negation && self.evidence[path[i]].concept == "attenuated"
+                }) && (0..limit).any(|i| class(i) == Degree)));
+        let request = if unclear_scope {
+            Request::Scope
+        } else if domain == Domain::Identity
+            && gaps.iter().any(|g| {
+                self.input[g.span.clone()]
+                    .char_indices()
+                    .any(|(offset, ch)| {
+                        matches!(ch, '«' | '»')
+                            && !self.evidence.iter().any(|e| {
+                                e.class == Class::Quoted
+                                    && e.span.contains(&(g.span.start + offset))
+                            })
+                    })
+            })
         {
             Request::BoundLabel
         } else if let Some(g) = gaps.first() {
@@ -439,6 +560,22 @@ impl Turn {
     }
 
     pub(super) fn competing_fragments(&mut self) -> Result<bool, &'static str> {
+        // แม้คำถามกลับเหมือนกัน ต้องไม่รวมสองคู่ที่มีผู้กระทำหรือความหมายต่างกัน
+        if let Some(first) = self.clauses.first().filter(|p| p[0].predicate.is_some()) {
+            for other in &self.clauses[1..] {
+                self.work.compare(self.limits)?;
+                if first.iter().zip(other).any(|(a, b)| {
+                    a.actor != b.actor
+                        || a.predicate != b.predicate
+                        || a.scope != b.scope
+                        || a.act != b.act
+                        || a.relation != b.relation
+                        || a.span != b.span
+                }) {
+                    return Ok(true);
+                }
+            }
+        }
         // เลือกเฉพาะคำถามที่จะถามกลับ เก็บทุกทางอ่าน ห้ามใช้ความครอบคลุมนี้ตัดสิน Fact
         let Some((best, _)) = self.partials.iter().enumerate().max_by_key(|(_, p)| {
             (
@@ -456,7 +593,13 @@ impl Turn {
             let boundary=first.unexplained.first().is_some_and(|gap|{
                 matches!(gap.kind,GapKind::Unbound(i) if self.evidence[i].class==Class::Boundary)
             });
-            if boundary
+            // เมื่อถามทั้งส่วนท้ายที่ยังผูกไม่ได้ การแบ่งคำย่อยในส่วนนั้นไม่เปลี่ยนคำถาม
+            let unbound_tail = first.domain == Domain::Fragment
+                && first
+                    .anchors
+                    .last()
+                    .is_some_and(|a| a.role == Role::Associate);
+            if (boundary || unbound_tail)
                 && first.anchors == other.anchors
                 && first.request == other.request
                 && first.missing == other.missing
@@ -519,6 +662,8 @@ impl Turn {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClauseRelation {
+    Contrast,
+    Coordination,
     Independent,
     Extension,
     Conditional,
@@ -529,6 +674,8 @@ pub enum ClauseRelation {
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClauseEvidence {
+    pub connector: Option<usize>,
+    pub predicate: Option<Predicate>,
     pub act: Option<Act>,
     pub relation: Option<ClauseRelation>,
     pub span: Range<usize>,
@@ -542,7 +689,18 @@ pub struct ClauseEvidence {
 impl Turn {
     // ตอบได้เฉพาะคำถามเกี่ยวกับระบบที่จบก่อนเครื่องหมายแบ่งส่วนจริง
     fn independent_question(&mut self, path: &[usize]) -> Result<bool, &'static str> {
-        let Some((left, right)) = self.input.split_once([';', '；']) else {
+        let (left, right, connector) = if let Some((a, b)) = self.input.split_once([';', '；']) {
+            (a, b, None)
+        } else if let Some(&edge) = path.iter().find(|&&i| {
+            self.evidence[i].class == Class::Boundary && self.evidence[i].concept == "contrast"
+        }) {
+            let span = &self.evidence[edge].span;
+            (
+                &self.input[..span.start],
+                &self.input[span.end..],
+                Some(edge),
+            )
+        } else {
             return Ok(false);
         };
         if right.trim().is_empty() {
@@ -570,7 +728,7 @@ impl Turn {
         };
         let cursor_left = cursor;
         let right_start = self.input.len() - right.trim_start().len();
-        let ids = &path[n..];
+        let ids = &path[n + usize::from(connector.is_some())..];
         if ids
             .first()
             .is_some_and(|&i| self.evidence[i].span.start < right_start)
@@ -632,6 +790,8 @@ impl Turn {
         }
         self.unknown_gap(cursor, self.input.len(), &mut gaps);
         let first = ClauseEvidence {
+            connector: None,
+            predicate: None,
             span: self.evidence[path[0]].span.start..cursor_left,
             edges: path[..n].to_vec(),
             actor: None,
@@ -641,7 +801,12 @@ impl Turn {
             act: Some(Act::AskInfo),
             relation: None,
         };
-        let second = self.question_tail(ids, right_start..self.input.trim_end().len());
+        let mut second = self.question_tail(ids, right_start..self.input.trim_end().len());
+        second.connector = connector;
+        // คำเชื่อมขัดแย้งอย่างเดียวไม่อนุญาตให้ตอบแยกส่วน
+        if connector.is_some() && second.relation == Some(ClauseRelation::Independent) {
+            second.relation = Some(ClauseRelation::Contrast);
+        }
         let relation = second.relation.clone().unwrap();
         if second.act.is_some()
             && matches!(
@@ -684,6 +849,8 @@ impl Turn {
         use Class::*;
         use ClauseRelation as R;
         let mut result = ClauseEvidence {
+            connector: None,
+            predicate: None,
             span: span.clone(),
             edges: ids.to_vec(),
             actor: None,

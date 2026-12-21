@@ -837,3 +837,440 @@ fn minimum_requires_three_disjoint_groups_and_complete_trace() {
         assert_eq!(s.revision(), 4);
     }
 }
+
+// กราฟตาม G11 ลูกสามกลุ่ม 4+4+4 แยกกัน แต่แต่ละกลุ่มมีคู่ลวงจำนวน 5
+fn bound_graph(reverse: bool, complete: bool) -> Engine {
+    let mut words = vec![];
+    let mut facts = vec![];
+    for id in ["a", "b", "c", "d", "e", "f"] {
+        words.push(format!("กลุ่ม{id} noun {id} animal"));
+        facts.push(format!("concept {id} living กลุ่ม{id}"));
+        facts.push(format!("isa {id} animal"));
+    }
+    for (x, y) in [("a", "b"), ("b", "c"), ("a", "d"), ("b", "e"), ("c", "f")] {
+        facts.push(format!("disjoint {x} {y}"));
+    }
+    if complete {
+        facts.push("disjoint a c".into());
+    }
+    if reverse {
+        facts.reverse();
+        words.reverse();
+    }
+    Engine::with_knowledge(&words.join("\n"), &facts.join("\n")).unwrap()
+}
+
+#[test]
+fn disjoint_subset_survives_heavier_distractors() {
+    // อ้างอิงอิสระ ตรวจ 64 ชุดจากตารางคู่โดยไม่เรียกตัวค้นของระบบ
+    for complete in [true, false] {
+        let mut pairs = vec![(0, 1), (1, 2), (0, 3), (1, 4), (2, 5)];
+        if complete {
+            pairs.push((0, 2));
+        }
+        let best = (0..64)
+            .map(|mask| {
+                let ids = (0..6).filter(|i| mask & (1 << i) != 0).collect::<Vec<_>>();
+                if ids
+                    .iter()
+                    .any(|&i| ids.iter().any(|&j| i < j && !pairs.contains(&(i, j))))
+                {
+                    0
+                } else {
+                    ids.iter().map(|&i| [4, 4, 4, 5, 5, 5][i]).sum::<usize>()
+                }
+            })
+            .max()
+            .unwrap();
+        assert_eq!(best, if complete { 12 } else { 9 });
+        for reverse in [true, false] {
+            let e = bound_graph(reverse, complete);
+            let mut s = Session::default();
+            e.turn(&mut s, "ผมมีสัตว์10ตัว");
+            let mut rows = ["a4", "b4", "c4", "d5", "e5", "f5"];
+            if reverse {
+                rows.reverse();
+            }
+            for row in rows {
+                e.turn(&mut s, &format!("ผมมีกลุ่ม{row}ตัว"));
+            }
+            assert_eq!(s.revision(), 7);
+            for q in ["ผมมีสัตว์อะไรบ้าง", SUM] {
+                let t = ask(&e, &mut s, q);
+                let r = t.reasoning.unwrap();
+                if best > 10 {
+                    assert_eq!(r.verdict, Verdict::Conflict);
+                    assert!(r.trace.contains(&Proof::CountBound {
+                        parent: "animal".into(),
+                        children: vec!["a".into(), "b".into(), "c".into()],
+                        maximum: 10,
+                        minimum: 12
+                    }));
+                    for (a, b) in [("a", "b"), ("b", "c"), ("a", "c")] {
+                        assert!(r.trace.contains(&Proof::Disjoint(a.into(), b.into())));
+                    }
+                    assert!(
+                        r.total.is_none() && !r.trace.iter().any(|p| matches!(p, Proof::Add(..)))
+                    );
+                } else {
+                    assert_eq!(
+                        r.verdict,
+                        if q == SUM {
+                            Verdict::Unknown
+                        } else {
+                            Verdict::Entailed
+                        }
+                    );
+                    assert!(
+                        !r.trace
+                            .iter()
+                            .any(|p| matches!(p, Proof::CountBound { .. }))
+                    );
+                }
+                let mut limits = t.reason_work;
+                limits.rules -= 1;
+                let short = e.clone().with_reasoning_limits(limits).turn(&mut s, q);
+                assert_eq!(short.status, Status::Incomplete);
+                assert!(
+                    short.reasoning.is_none()
+                        && short.chosen.is_none()
+                        && short.plan == Plan::Retry
+                );
+                assert_eq!(s.revision(), 7);
+            }
+        }
+    }
+}
+
+#[test]
+fn specific_attribute_uses_only_requested_evidence() {
+    let e = Engine::default();
+    for (noun, voice) in [("แมว", "เมี้ยว"), ("หมา", "โฮ่ง"), ("สุนัข", "โฮ่ง")]
+    {
+        let mut s = Session::default();
+        let t = ask(&e, &mut s, &format!("{noun}ร้องอย่างไร"));
+        let r = t.reasoning.unwrap();
+        assert_eq!(t.plan, Plan::Reasoned(Verdict::Entailed));
+        assert_eq!(t.chosen.unwrap().frame, Frame::Reason(r.query.clone()));
+        assert!(t.response.contains(voice));
+        assert_eq!(
+            r.trace
+                .iter()
+                .filter(|p| matches!(p, Proof::Property { .. }))
+                .count(),
+            1
+        );
+        assert!(r.trace.iter().any(|p|matches!(p,Proof::Property{key,value,subject,origin} if key=="voice" && value==voice && origin==subject)));
+        let why = ask(&e, &mut s, "คุณรู้ได้ยังไง");
+        assert_eq!(why.proof_source, Some((1, 0)));
+        assert_eq!(why.reasoning.unwrap().trace, r.trace);
+        assert!(why.response.contains(voice));
+    }
+    check(&e, &mut Session::default(), "ปลาร้องยังไง", Verdict::Unknown);
+}
+
+#[test]
+fn topical_definition_and_canonical_comparison() {
+    let e = Engine::default();
+    let s = &mut Session::default();
+    let a = check(&e, s, "แมวคืออะไร", Verdict::Entailed);
+    let b = check(&e, s, "แมวมันคืออะไรอะ", Verdict::Entailed);
+    assert_eq!(a.query, b.query);
+    assert_eq!(a.trace, b.trace);
+    for q in ["หมากับสุนัขต่างกันไหม", "สุนัขกับหมาต่างกันอย่างไร"]
+    {
+        let t = ask(&e, s, q);
+        assert_eq!(t.plan, Plan::Reasoned(Verdict::Contradicted));
+        assert!(t.response.contains("แนวคิดเดียวกัน"));
+        assert!(
+            !t.reasoning
+                .unwrap()
+                .trace
+                .iter()
+                .any(|p| matches!(p, Proof::Compared { .. }))
+        );
+    }
+    let t = ask(&e, s, "แมวกับสุนัขต่างกันไหม");
+    assert_eq!(t.chosen.unwrap().act, Act::AskWhether);
+    assert!(t.response.contains("เมี้ยว") && t.response.contains("โฮ่ง"));
+    check(&e, s, "หนังสือกับปากกาต่างกันไหม", Verdict::Unknown);
+}
+
+#[test]
+fn root_distinguishes_known_unit_from_missing_concept() {
+    let e = Engine::with_knowledge("ตำรา noun manual volume", "").unwrap();
+    let s = &mut Session::default();
+    let root = check(&e, s, "หนังสือคืออะไร", Verdict::Unknown);
+    assert!(root.trace.contains(&Proof::TypeUnit(
+        "book".into(),
+        SemanticType("publication".into()),
+        Classifier("volume".into())
+    )));
+    assert!(root.findings.is_empty() && root.limitations.join("").contains("เล่ม"));
+    let missing = check(&e, s, "ตำราคืออะไร", Verdict::Unknown);
+    assert!(missing.trace.is_empty());
+    assert!(e.turn(s, "ซอร์กคืออะไร").reasoning.is_none());
+}
+
+#[test]
+fn mention_answers_existence_without_creating_count_authority() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    assert_eq!(ask(&e, &mut s, "ผมมีแมวไหม").plan, Plan::Unknown);
+    e.turn(&mut s, "ผมมีแมว");
+    let t = ask(&e, &mut s, "ผมมีแมวไหม");
+    assert!(
+        t.response.contains("เคย") && t.response.contains("ไม่ระบุจำนวน"),
+        "{}",
+        t.response
+    );
+    assert!(t.chosen.unwrap().fact_turn.is_none() && s.memory().next().is_none());
+    assert_eq!(e.turn(&mut s, "แก้เป็นสามตัว").plan, Plan::Clarify);
+    for raw in ["มาลีมีแมวไหม", "ผมมีหมาไหม", "เมื่อวานผมมีแมวไหม"]
+    {
+        assert_eq!(ask(&e, &mut s, raw).plan, Plan::Unknown);
+    }
+    assert_eq!(e.turn(&mut s, "ผมมีแมวกี่ตัว").plan, Plan::Unknown);
+    assert_eq!(s.revision(), 0);
+    let missing = e.turn(&mut s, "แก้เป็นสามตัว");
+    assert_eq!(missing.plan, Plan::Clarify);
+    assert!(missing.issues.contains(&ReferenceIssue::MissingFact));
+    assert_eq!(e.turn(&mut s, "ผมมีแมวสองตัว").plan, Plan::Recorded(2));
+    assert_eq!(e.turn(&mut s, "แก้เป็นสามตัว").plan, Plan::Recorded(3));
+    e.turn(&mut s, "ผมมีแมว");
+    assert_eq!(ask(&e, &mut s, "ผมมีแมวไหม").plan, Plan::Matches(true));
+    e.turn(&mut s, "ผมไม่มีแมว");
+    assert_eq!(ask(&e, &mut s, "ผมมีแมวไหม").plan, Plan::Matches(false));
+    assert_eq!(e.turn(&mut s, "ผมมีแมว").plan, Plan::Dispute);
+    assert_eq!(ask(&e, &mut s, "ผมมีแมวไหม").plan, Plan::Unknown);
+    e.turn(&mut s, "ผมมีแมว2ตัว");
+    assert_eq!(ask(&e, &mut s, "ผมมีแมวไหม").plan, Plan::Matches(true));
+    s.reset();
+    assert_eq!(ask(&e, &mut s, "ผมมีแมวไหม").plan, Plan::Unknown);
+}
+
+#[test]
+fn attribute_transfer_respects_local_inherited_and_conflicting_values() {
+    let lex = format!("{WORDS}\nผิว attribute skin -");
+    let e = Engine::with_knowledge(&lex, KB).unwrap();
+    let s = &mut Session::default();
+    let r = check(&e, s, "นกคืออะไร", Verdict::Entailed);
+    assert!(
+        r.trace
+            .contains(&Proof::IsA("bird".into(), "animal".into()))
+    );
+    let r = check(&e, s, "เจ้านกแก้วผิวยังไง", Verdict::Entailed);
+    assert!(r.trace.iter().any(|p|matches!(p,Proof::Property{origin,subject,key,..} if origin.0=="bird" && subject.0=="parrot" && key=="skin")));
+    check(&e, s, "นกแก้วร้องอย่างไร", Verdict::Unknown);
+    check(&e, s, "นกร้องอย่างไร", Verdict::Entailed);
+    let conflict =
+        Engine::with_knowledge(&lex, &format!("{KB}\nproperty parrot skin ค่าอื่น")).unwrap();
+    check(&conflict, s, "นกแก้วผิวอย่างไร", Verdict::Conflict);
+    let root = Engine::with_knowledge(&lex, &KB.replace("isa bird animal", "")).unwrap();
+    let r = check(&root, s, "นกคืออะไร", Verdict::Entailed);
+    assert!(r.findings.join("").contains("จิ๊บ") && !r.limitations.is_empty());
+    assert!(!r.trace.iter().any(|p| matches!(p, Proof::IsA(..))));
+    assert!(Engine::with_knowledge("สี attribute missing -", "").is_err());
+}
+
+#[test]
+fn mention_turn_is_scoped_to_owner_item_session_and_budget() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "มาลีมีสุนัข");
+    for question in ["มาลีมีหมาไหม", "มาลีไม่มีหมาไหม"]
+    {
+        let t = e.turn(&mut s, question);
+        assert_eq!(t.plan, Plan::Mentioned);
+        assert_eq!(t.mention_turn, Some(1));
+        assert_eq!(t.revision_after, 0);
+        assert!(t.chosen.unwrap().fact_turn.is_none());
+        let short = e
+            .clone()
+            .with_memory_limits(t.memory_steps - 1, 256)
+            .turn(&mut s, question);
+        assert_eq!(short.status, Status::Incomplete);
+        assert!(short.mention_turn.is_none() && short.chosen.is_none());
+        assert_eq!(
+            e.turn(&mut Session::default(), question).plan,
+            Plan::Unknown
+        );
+    }
+    e.turn(&mut s, "มาลีมีหมาสองตัว");
+    let t = ask(&e, &mut s, "มาลีมีสุนัขไหม");
+    assert_eq!((t.plan, t.mention_turn), (Plan::Matches(true), None));
+}
+
+#[test]
+fn knowledge_budget_and_published_trace_remain_bounded() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    let t = ask(&e, &mut s, "แมวร้องอย่างไร");
+    for i in 0..6 {
+        let mut l = t.reason_work;
+        let fields = [
+            &mut l.retrieval,
+            &mut l.traversal,
+            &mut l.rules,
+            &mut l.evidence,
+            &mut l.conclusions,
+            &mut l.trace,
+        ];
+        *fields[i] -= 1;
+        let short = e
+            .clone()
+            .with_reasoning_limits(l)
+            .turn(&mut Session::default(), "แมวร้องอย่างไร");
+        assert_eq!(short.status, Status::Incomplete);
+        assert!(
+            short.reasoning.is_none() && short.chosen.is_none() && !short.response.contains("เมี้ยว")
+        );
+    }
+    let mut other = Session::default();
+    assert!(
+        e.turn_with_output(&mut other, "แมวร้องอย่างไร", |_| Err(()))
+            .is_err()
+    );
+    let why = ask(&e, &mut other, "คุณรู้ได้ยังไง");
+    assert!(why.proof_source.is_none() && why.reasoning.is_none());
+    e.turn(&mut s, "ผมมีแมวสองตัว");
+    let before = ask(&e, &mut s, SUM);
+    e.turn(&mut s, "ผมมีแมวสี่ตัว");
+    let why = ask(&e, &mut s, "ทำไมถึงเป็น2");
+    assert_eq!(why.proof_source, Some((before.context_after, 1)));
+    assert_eq!(
+        why.reasoning.unwrap().trace,
+        before.reasoning.unwrap().trace
+    );
+    assert_eq!(why.revision_after, 2);
+}
+
+#[test]
+fn all_four_child_disjoint_graphs_agree_with_independent_subsets() {
+    let names = ["กา", "ขา", "คา", "งา"];
+    let pairs = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)];
+    let weights = [2u32, 3, 4, 5];
+    let mut lex = vec![];
+    let mut base = vec![];
+    for (i, name) in names.iter().enumerate() {
+        lex.push(format!("กลุ่ม{name} noun child{i} animal"));
+        base.push(format!(
+            "concept child{i} living กลุ่ม{name}\nisa child{i} animal"
+        ));
+    }
+    for graph in 0..64 {
+        let mut kb = base.clone();
+        for (bit, (a, b)) in pairs.iter().enumerate() {
+            if graph & (1 << bit) != 0 {
+                kb.push(format!("disjoint child{a} child{b}"));
+            }
+        }
+        let e = Engine::with_knowledge(&lex.join("\n"), &kb.join("\n")).unwrap();
+        let mut s = Session::default();
+        for (i, name) in names.iter().enumerate() {
+            e.turn(&mut s, &format!("ผมมีกลุ่ม{name}{}ตัว", weights[i]));
+        }
+        assert_eq!(s.revision(), 4);
+        let allowed = |set: usize| {
+            pairs.iter().enumerate().all(|(bit, (a, b))| {
+                set & (1 << a) == 0 || set & (1 << b) == 0 || graph & (1 << bit) != 0
+            })
+        };
+        let sum = |set: usize| {
+            weights
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| set & (1 << i) != 0)
+                .map(|(_, n)| *n)
+                .sum::<u32>()
+        };
+        let maximum = (1..16).filter(|&set| allowed(set)).map(sum).max().unwrap();
+        for cap in [maximum, maximum - 1] {
+            e.turn(&mut s, &format!("ผมมีสัตว์{cap}ตัว"));
+            let r = check(
+                &e,
+                &mut s,
+                "ผมมีสัตว์อะไรบ้าง",
+                if maximum > cap {
+                    Verdict::Conflict
+                } else {
+                    Verdict::Entailed
+                },
+            );
+            let bounds = r
+                .trace
+                .iter()
+                .filter_map(|step| match step {
+                    Proof::CountBound {
+                        children, minimum, ..
+                    } => Some((children, minimum)),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(bounds.is_empty(), maximum == cap);
+            for (ids, minimum) in bounds {
+                let set = ids.iter().fold(0usize, |set, id| {
+                    set | (1
+                        << id
+                            .0
+                            .strip_prefix("child")
+                            .unwrap()
+                            .parse::<usize>()
+                            .unwrap())
+                });
+                assert!(allowed(set) && set.count_ones() as usize == ids.len());
+                assert_eq!(u64::from(sum(set)), *minimum);
+                assert!(*minimum > u64::from(cap));
+            }
+        }
+    }
+}
+
+#[test]
+fn comparison_explanation_identifies_lexical_aliases() {
+    let e = Engine::with_knowledge(WORDS, KB).unwrap();
+    let mut s = Session::default();
+    let t = ask(&e, &mut s, "นกแก้วกับเจ้านกแก้วต่างกันไหม");
+    assert_eq!(
+        t.reasoning.unwrap().trace,
+        [Proof::SameConcept("parrot".into())]
+    );
+    let why = ask(&e, &mut s, "คุณรู้ได้ยังไง");
+    assert!(why.response.contains("คลังคำ") && !why.response.contains("คุณสมบัติ"));
+    assert_eq!(why.proof_source, Some((1, 0)));
+}
+
+// แยกกันทุกคู่ ยกเว้นสมาชิกของคู่เดียวกัน จึงใช้ได้มากที่สุดคู่ละหนึ่งกลุ่ม
+#[test]
+fn repeated_pairs_do_not_exhaust_traversal_before_twelve_children() {
+    for n in [12, 16] {
+        let mut kb = vec![];
+        let mut words = vec![];
+        let mut rows = vec![format!("ผมมีสัตว์{}ตัว", n / 2)];
+        for i in 0..n {
+            let name = format!("กลุ่มz{i:02}x");
+            words.push(format!("{name} noun z{i:02} animal"));
+            rows.push(format!("ผมมี{name}1ตัว"));
+            kb.push(format!("concept z{i:02} living {name}\nisa z{i:02} animal"));
+            for j in 0..i {
+                if i / 2 != j / 2 {
+                    kb.push(format!("disjoint z{j:02} z{i:02}"));
+                }
+            }
+        }
+        let e = Engine::with_knowledge(&words.join("\n"), &kb.join("\n")).unwrap();
+        let mut s = Session::default();
+        for row in &rows {
+            e.turn(&mut s, row);
+        }
+        let t = e.turn(&mut s, "ผมมีสัตว์อะไรบ้าง");
+        assert_eq!(t.revision_after, n + 1);
+        if n == 12 {
+            assert_eq!(t.plan, Plan::Reasoned(Verdict::Entailed));
+            assert!(t.reason_work.traversal < t.reason_limits.traversal);
+        } else {
+            assert_eq!(t.status, Status::Incomplete);
+            assert!(t.reasoning.is_none() && t.chosen.is_none() && t.plan == Plan::Retry);
+        }
+    }
+}

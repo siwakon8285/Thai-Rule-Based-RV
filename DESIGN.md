@@ -4057,11 +4057,11 @@ INFERRED ต้นทุนการเก็บเหตุเพิ่มอ�
 
 ขอบเขตที่ส่งให้ Dot ตรวจในรอบนี้รวมการใช้หลักฐาน Answer หลัง resolve เทียบกับเงื่อนไขเดิมทั้งสอง Issue ลำดับแหล่งเหตุ การหมดงบ การส่งล้มเหลวและสิทธิ์รอบถัดไป ขณะส่งตรวจยังไม่มีผล Independent QA, CI ใหม่ หรือ Owner Final Acceptance และยังไม่รับรองความครบถ้วนของทางเลือกนอกชุดตรวจ
 
-### สถานะล่าสุดของ RV-007-FC-2 — Owner Merge Preparation Approved
+### ประวัติก่อน Merge ของ RV-007-FC-2 — Owner Merge Preparation Approved
 
 **Architecture v0.2 + S1 + S2 · FC-2 NOT DONE · RV-007 OPEN**
 
-Owner อนุมัติให้เตรียม Merge สำหรับ Candidate ที่ระบุด้านล่างเท่านั้น การ Merge ยังมีเงื่อนไขและ Owner Final Acceptance ยังไม่เสร็จสิ้น สถานะการส่งตรวจในหัวข้อก่อนหน้าเป็นประวัติของแต่ละรอบ
+ในขั้นเตรียม Merge นั้น Owner อนุมัติเฉพาะการเตรียม Merge สำหรับ Candidate ที่ระบุด้านล่าง ขณะนั้นการ Merge ยังมีเงื่อนไขและ Owner Final Acceptance ยังไม่เสร็จสิ้น ผลหลัง Merge อยู่ในหัวข้อถัดจากบันทึกการส่งมอบ
 
 |หลักฐานระบุ Candidate|SHA-256|
 |---|---|
@@ -4092,8 +4092,31 @@ Owner เคยพบคำถามสภาวะของบุคคลเ�
 
 Owner ยังไม่ได้อนุมัติ Unicode Normalization หรือ Lexical Boundary Correction การเปลี่ยนขอบเขตดังกล่าวต้องผ่าน Architecture Review และขออนุมัติแยก
 
-#### การส่งมอบให้ Owner
+#### การส่งมอบให้ Owner ก่อนเปิด PR #8
 
-Owner เป็นผู้ดำเนินการ Git ทุกขั้นตอน รวมถึง Commit, Push, เปิด PR และ Merge รวมทั้งตรวจผล CI ของ Commit ที่เกี่ยวข้อง Remote CI ของ FC-2 Candidate นี้ยังไม่ได้รับการตรวจยืนยัน การดำเนินการ Git, PR, CI, Merge และ Owner Final Acceptance ยังอยู่ระหว่างรอดำเนินการ
+Owner เป็นผู้ดำเนินการ Git ทุกขั้นตอน รวมถึง Commit, Push, เปิด PR และ Merge รวมทั้งตรวจผล CI ของ Commit ที่เกี่ยวข้อง ณ เวลาส่งมอบ ยังไม่มีผล Remote CI ของ Candidate นี้ และยังรอ Owner ดำเนินการขั้นตอนดังกล่าว
 
 **FC-2 NOT DONE · RV-007 OPEN**
+
+## RV-007-FC-2 หลัง Merge ผ่าน PR #8 — MERGED / CI VERIFIED
+
+### หลักฐานจาก GitHub
+
+[PR #8](https://github.com/siwakon8285/Thai-Rule-Based-RV/pull/8) รวมเข้า `main` แล้วที่ Merge Commit `4b2ff127c6a189c0f2ad5fea33f3dcac996f6aa0` ตรวจยืนยันผล GitHub Actions แยกตาม Commit และเหตุการณ์ที่เรียก Workflow ดังนี้
+
+|Workflow|เหตุการณ์|Commit ที่ตรวจ|Conclusion|
+|---|---|---|---|
+|[PR CI 50783356214](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/50783356214)|`pull_request`|`461df6aafb57f41cda1865c3af636e18b92cf89a`|`success`|
+|[Main CI 50783473811](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/50783473811)|`push`|`4b2ff127c6a189c0f2ad5fea33f3dcac996f6aa0`|`success`|
+
+ทั้งสองรอบมี Job `check` สำเร็จ รวมการตรวจ Build, Test, Format และ Clippy
+
+### หลักฐานเดิมและขอบเขตการปิดงาน
+
+ผล Engineering ในเครื่อง **501/501 PASS** มาจากการตรวจ Candidate ก่อน Merge ส่วน **Dot Independent QA PASS** ในขอบเขต S2 Provenance Integrity Correction เป็นผลที่ Owner แจ้งไว้ก่อนหน้า รอบปรับเอกสารหลัง Merge ตรวจตัวอย่างกับ Release CLI และตรวจ SHA-256 โดยไม่ได้รันชุดทดสอบหรือ Independent QA ใหม่
+
+FC-2 ตาม Architecture v0.2 + S1 + S2 มีสถานะ **MERGED / CI VERIFIED** รอ Owner ยืนยัน Closure ก่อนให้สถานะ DONE
+
+**FC2-QA-02 — OPEN / INCONCLUSIVE** ยังไม่มี RAW Terminal ต้นฉบับที่พิสูจน์สาเหตุของผล Unsupported และ Retrieved สลับกัน การจำลองด้วยอักขระซ่อนไม่ยืนยันสาเหตุของเหตุการณ์จริง ยังไม่มีการอนุมัติแก้ Unicode Normalization หรือ Lexical Boundary
+
+**RV-007 OPEN**

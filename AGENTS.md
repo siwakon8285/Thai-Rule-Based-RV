@@ -2,7 +2,7 @@
 
 ## หน้าที่และอำนาจ
 
-- Owner กำหนดทิศทาง อนุมัติ ประเมินด้วยมนุษย์ และเป็นผู้ดำเนินการ Git ที่เปลี่ยนสถานะทั้งหมด โดย ChatGPT จัดเตรียมคำสั่งให้ Owner
+- Owner กำหนดทิศทาง อนุมัติ ประเมินด้วยมนุษย์ และเป็นผู้ดำเนินการ Git ทุกขั้นตอน รวมถึง Commit, Push, เปิด PR และ Merge โดย ChatGPT จัดเตรียมคำสั่งให้ Owner
 - ChatGPT ดูแลสถาปัตยกรรม การวางแผน การวิเคราะห์ทางเทคนิคและโจทย์งาน Dot วิจัยอิสระ ทักท้วงทางเทคนิค และตรวจ QA และได้ตั้งค่าตรวจงานทุก 30 นาทีเมื่อมีงานเปลี่ยนแปลงหรือมีการทำงานเกิดขึ้น
 แบบอ่านอย่างเดียว Codex พัฒนา ทดสอบ และดูแลเอกสาร 
 - ต้นแบบ Python ถูกตรึงไว้ ห้ามกู้ checkout แก้ต้นแบบ พอร์ตโดยตรง หรือคัดลอก implementation ภายนอก
@@ -36,8 +36,8 @@
 
 ## นโยบาย Git สำหรับ Codex
 
-- ใช้ Git แบบอ่านอย่างเดียวเพื่อวิเคราะห์ซอร์ส ตรวจการเปลี่ยนแปลง เปรียบเทียบไฟล์ และตรวจ regression ได้เฉพาะ `git status`, `git diff`, `git log`, `git show`, `git ls-files` และ `git branch --show-current`
-- ห้ามใช้คำสั่งหรือตัวเลือก Git ที่เปลี่ยน working tree, index, branch, commit หรือ remote รวมถึง `git add`, `git commit`, `git push`, `git pull`, `git fetch`, `git switch`, `git checkout`, `git merge`, `git rebase`, `git reset`, `git restore` และ `git clean` ห้ามแก้ไข `.git` โดยตรง
+- **Codex ห้ามใช้คำสั่ง Git ทุกชนิด รวมถึงคำสั่งอ่านอย่างเดียว** ยกเลิกสิทธิ์เดิมที่เคยอนุญาตให้ใช้ Git แบบอ่านอย่างเดียวในทุกงาน
+- ห้ามใช้ Git เพื่อเปลี่ยน working tree, index, branch, commit หรือ remote และห้ามแก้ไข `.git` โดยตรง ให้ Owner ดำเนินการ Git เท่านั้น
 
 ## การตรวจใน GitHub Actions
 
@@ -137,7 +137,7 @@
 - Owner อนุมัติ Implementation เฉพาะ A/A และตรวจรับ FC-1 ตามมติล่าสุดใน DESIGN.md
 - ใช้หลักฐานอ่านอย่างเดียวจาก Change ที่ผ่าน Validation ร่วมกับเกณฑ์ตรวจค่าซ้ำเดียวกับ Commit ห้ามใช้เลขรุ่นหรือสิทธิ์เขียนเพียงอย่างเดียวเพื่อยืนยันผล คงลำดับสร้างคำตอบ ยอมรับการเปลี่ยน ส่ง แล้วเผยแพร่
 - คำขอให้ตอบสั้นต้องมี Pending ที่รองรับ หากไม่มีให้ขอประโยคเต็มตามส่วนที่ขาด ห้ามสร้างสิทธิ์จากถ้อยคำ คงขอบเขต H.3.1 และไม่ถือว่าการแก้ข้อความตอบปิดช่องว่างของทางอ่าน
-- Governance Issue สำหรับ FC-1 มติ Owner ห้ามใช้ Git ทุกชนิด รวมคำสั่งอ่านที่นโยบายทั่วไปด้านบนอนุญาต ใช้ข้อกำกับเฉพาะงานที่เข้มกว่าโดยไม่เปลี่ยนสิทธิ์ทั่วไป
+- ประวัติ FC-1 — Owner ห้าม Codex ใช้ Git ทุกชนิดในรอบนั้น ต่อมา Owner กำหนดข้อห้ามนี้เป็นนโยบายทั่วไปสำหรับทุกงาน
 
 ## สถานะหลัง Controlled Re-baseline ของ RV-007-FC-1
 
@@ -172,5 +172,6 @@
 - FC2-QA-01 — Owner อนุมัติ v0.2-S2 การแก้ Selection Safety และ Clarification ผ่านการตรวจในขอบเขตที่กำหนด คงผลเลือกและสิทธิ์เดิม แยก Predicate, Referent, Mixed และ Undetermined จากที่มาจริงใน Turn ห้ามใช้เพียง PredicateReading หรือ CompetingIntent เดาประเภท เมื่อเหตุซ้อนหรือไม่มีที่มารองรับการแนะนำชื่อให้ถามกลับกลางโดยไม่เปิดสิทธิ์ข้ามรอบ
 - FC2-QA-02 — OPEN / INCONCLUSIVE ยังไม่ทราบ RAW ต้นฉบับ อักขระซ่อนจำลองอาการได้เท่านั้น ห้ามแก้ Unicode หรือ Lexical Boundary โดยไม่มี Architecture Approval แยก Owner ยังไม่อนุมัติ Unicode Normalization หรือ Lexical Boundary Correction
 - S2 Provenance Integrity — เก็บแหล่งเหตุคัดค้านแยกจากการรวม Issue ใน Turn ตรวจ Answer จากหลักฐานหลัง resolve โดยไม่แก้การเลือก ห้ามใช้ CompetingActors เพียงอย่างเดียวสรุปว่ามีหลายคน FC2-S2-QA-01 และ FC2-S2-QA-02-COVERAGE ผ่าน Dot Independent QA ในขอบเขตที่ตรวจ
-- Owner Merge Preparation Approved — Owner อนุมัติเฉพาะการเตรียม Merge ตาม Candidate ใน DESIGN.md ยังรอ Owner Final Acceptance, Git, PR, CI และ Merge โดย Owner เท่านั้น Codex ห้ามใช้ Git ทุกชนิด Remote CI ของ FC-2 ยังไม่ได้ตรวจยืนยัน
-- FC-2 NOT DONE · RV-007 OPEN
+- ประวัติ FC-2 — Owner อนุมัติการเตรียม Merge สำหรับ Candidate ใน DESIGN.md ก่อนรวมผ่าน PR #8
+- **สถานะปัจจุบัน FC-2 — MERGED / CI VERIFIED** รวมผ่าน PR #8 ที่ Merge Commit `4b2ff127c6a189c0f2ad5fea33f3dcac996f6aa0` ตรวจยืนยัน PR CI และ Main CI ผ่านทั้งสองรอบ หลักฐานอยู่ใน DESIGN.md
+- FC-2 ยังไม่ DONE จนกว่า Owner ยืนยัน Closure คง FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN

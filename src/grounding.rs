@@ -574,6 +574,8 @@ impl Turn {
                         || other.class == Class::Owner && other.concept == "speaker")
             })
         {
+            self.clarification_sources
+                .record(ClarificationSource::LabelIntent);
             self.rules.push("context.label_force");
             self.issues.push(ReferenceIssue::CompetingIntent);
             // เก็บข้อคัดค้านไว้ แต่ให้ทางผู้รับตรวจภาคแสดงที่กินขอบเดียวกันด้วย
@@ -648,6 +650,8 @@ impl Turn {
         }
         if people.len() > 1 {
             self.issues.push(ReferenceIssue::CompetingActors);
+            self.clarification_sources
+                .record(ClarificationSource::SameName);
             self.rules.push("context.same_name");
             return Ok(None);
         }
@@ -911,6 +915,9 @@ impl Turn {
                         | [Class::Refer, Class::Label | Class::Quoted]
                 )
             {
+                self.clarification_sources
+                    .record(ClarificationSource::PersonQuestion);
+                self.rules.push("context.person_question");
                 self.issues.push(ReferenceIssue::CompetingIntent);
             }
             return Ok(false);

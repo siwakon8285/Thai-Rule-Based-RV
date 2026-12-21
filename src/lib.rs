@@ -133,6 +133,9 @@ pub enum Frame {
     Possession(Possession),
     Contact,
     Assistant(Attribute),
+    StateInquiry {
+        experiencer: Entity,
+    },
     State {
         experiencer: Entity,
         condition: String,
@@ -700,6 +703,7 @@ pub struct Turn {
     identity_context: grounding::IdentityContext,
     pub identity_readings: Vec<IdentityReading>,
     pub predicate_readings: Vec<PredicateReading>,
+    clarification_sources: ClarificationSources,
     offers: Vec<(Clarification, Vec<usize>)>,
     pub reasoning: Option<Reasoning>,
     pub reason_work: ReasonWork,
@@ -761,7 +765,98 @@ impl Default for Engine {
         Self::with_resources("").expect("คลังคำภาษาไทยต้องผ่านการตรวจสอบ")
     }
 }
+// ใช้เฉพาะตอนเรียบเรียงคำถามกลับ หลักฐานจากคนละทางอาจใช้ Issue เดียวกัน
+#[derive(Debug, PartialEq, Eq)]
+enum ClarificationCause {
+    Predicate,
+    Referent,
+    Mixed,
+    Undetermined,
+}
+
+// เก็บแหล่งเหตุแยกจาก Issue ซึ่งอาจรวมเหตุจากหลายทางไว้ในค่าเดียว
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ClarificationSource {
+    StatePredicate,
+    PersonQuestion,
+    LabelIntent,
+    TransferRecipient,
+    SameName,
+    RelatedPeople,
+    NameTopic,
+    ContextTopic,
+    AnswerIntent,
+    AnswerActors,
+}
+
+#[derive(Debug, Default)]
+struct ClarificationSources {
+    producers: Vec<ClarificationSource>,
+}
+
+impl ClarificationSources {
+    fn record(&mut self, source: ClarificationSource) {
+        if !self.producers.contains(&source) {
+            self.producers.push(source);
+        }
+    }
+}
+
 impl Turn {
+    // อ่านหลักฐานหลังจัดกลุ่มเท่านั้น ไม่ใช้การเพิ่ม Issue สำเร็จเป็นพยาน
+    // ทาง Answer อาจอยู่ร่วมกับคำถามกำกับชื่อที่คัดค้านไว้ก่อนแล้ว
+    fn record_answer_sources(&mut self) {
+        if self.status != Status::Ambiguous || self.pending_before.is_none() {
+            return;
+        }
+        let Some(actor) = self.candidates.iter().find_map(|c| match &c.frame {
+            Frame::State {
+                experiencer: actor, ..
+            }
+            | Frame::Interest { actor, .. }
+                if c.reference == Reference::Answer && c.act == Act::Assert =>
+            {
+                Some(actor)
+            }
+            _ => None,
+        }) else {
+            return;
+        };
+        let competing = self
+            .identity_readings
+            .iter()
+            .any(|r| !r.authorized || &r.person != actor);
+        if !self.referent_intents.is_empty() {
+            self.clarification_sources
+                .record(ClarificationSource::AnswerIntent);
+            if !self.rules.contains(&"context.referent_force") {
+                self.rules.push("context.referent_force");
+            }
+        }
+        if competing {
+            self.clarification_sources
+                .record(ClarificationSource::AnswerActors);
+        }
+    }
+
+    fn clarification_cause(&self) -> ClarificationCause {
+        let predicate = self
+            .clarification_sources
+            .producers
+            .contains(&ClarificationSource::StatePredicate);
+        let referent = self
+            .clarification_sources
+            .producers
+            .iter()
+            .any(|s| *s != ClarificationSource::StatePredicate);
+        match (predicate, referent) {
+            (true, true) => ClarificationCause::Mixed,
+            (true, false) => ClarificationCause::Predicate,
+            (false, true) => ClarificationCause::Referent,
+            (false, false) => ClarificationCause::Undetermined,
+        }
+    }
+
     // ตรวจเฉพาะขอบที่ผูกในทางนี้ รวมช่องที่ยังอธิบายไม่ได้ตามลำดับไบต์
     // คำถามที่ยังผูกไม่ได้ไม่ใช่หลักฐานว่าผู้ใช้ลืมรายงานค่า
     fn clarification_target(&self, p: &PartialReading) -> Option<(usize, usize, Role, Class)> {
@@ -977,6 +1072,7 @@ impl Turn {
             identity_context: grounding::IdentityContext::default(),
             identity_readings: vec![],
             predicate_readings: vec![],
+            clarification_sources: ClarificationSources::default(),
             offers: vec![],
             clauses: vec![],
             reasoning: None,
@@ -1055,6 +1151,7 @@ impl Engine {
         } else {
             t.collect_unmatched();
             interpret::resolve(&mut t, s, &self.knowledge);
+            t.record_answer_sources();
             if let Err(limit) = t
                 .consult(s)
                 .and_then(|_| self.reason(&mut t, s))
@@ -1373,10 +1470,20 @@ impl Engine {
         format!("เข้าใจว่า{when}{name}{content}ครับ")
     }
     fn realize(&self, t: &Turn, evidence: ReportEvidence) -> String {
+        const NEUTRAL_CLARIFICATION: &str = "ข้อความนี้ตีความได้หลายแบบ กรุณาอธิบายใหม่เป็นประโยคเต็มครับ";
         const SCOPE_QUESTION: &str =
             "ยังไม่แน่ใจว่าต้องการปฏิเสธส่วนไหน กรุณาบอกใหม่เป็นประโยคเต็มโดยแยกส่วนที่ต้องการปฏิเสธครับ";
         if let Some(p) = &t.pending {
             return p.question.clone();
+        }
+        if t.plan == Plan::Clarify && t.chosen.is_none() {
+            let cause = t.clarification_cause();
+            if cause == ClarificationCause::Mixed
+                || (t.issues.contains(&ReferenceIssue::CompetingIntent)
+                    && cause != ClarificationCause::Referent)
+            {
+                return NEUTRAL_CLARIFICATION.into();
+            }
         }
         // เมื่อไม่มีคำถามค้าง การขอข้อมูลต้องให้ผู้ใช้ส่งบริบทมาด้วย
         let restate = |detail: &str| format!("กรุณาบอกใหม่เป็นประโยคเต็ม โดย{detail}ครับ");
@@ -1645,7 +1752,7 @@ impl Engine {
                     .into()
             }
             Plan::Unknown if t.chosen.as_ref().is_some_and(|c|
-                matches!(c.frame, Frame::Identity {label:None,..} | Frame::People(_) | Frame::Inquiry{..})
+                matches!(c.frame, Frame::Identity {label:None,..} | Frame::People(_) | Frame::Inquiry{..} | Frame::StateInquiry{..})
             ) => self.render_memory(t),
             Plan::Unknown
                 if matches!(t.count_before, Some(CountStatus::Disputed { .. }))
@@ -1857,7 +1964,7 @@ impl Engine {
                     .iter()
                     .any(|c| !matches!(c.frame, Frame::Possession(_))) =>
             {
-                "ข้อความนี้ตีความได้หลายแบบ กรุณาอธิบายใหม่เป็นประโยคเต็มครับ".into()
+                NEUTRAL_CLARIFICATION.into()
             }
             Plan::Clarify if t.issues.contains(&ReferenceIssue::MissingFact) => {
                 "ยังไม่มีจำนวนเดิมให้แก้ กรุณาบอกเจ้าของ สิ่งของ และจำนวนอีกครั้ง".into()
@@ -2043,6 +2150,234 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn provenance_turn(e: &Engine, names: &[&str], raw: &str) -> Turn {
+        let mut s = Session::default();
+        for name in names {
+            assert_eq!(
+                e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+                Plan::Named
+            );
+        }
+        assert_eq!(
+            e.turn(&mut s, "เหนื่อยมาก").plan,
+            Plan::Prompt(Clarification::Experiencer)
+        );
+        let t = e.turn(&mut s, raw);
+        assert_eq!((&t.status, &t.plan), (&Status::Ambiguous, &Plan::Clarify));
+        assert!(t.chosen.is_none() && t.query.is_none() && t.reports.is_empty());
+        assert!(t.pending_before.is_some() && t.pending.is_none() && s.pending().is_none());
+        assert!(t.focus_after.is_none() && t.topic_after.is_none() && t.proof_source.is_none());
+        assert_eq!(t.context_after, t.context_before + 1);
+        assert_eq!(t.revision_before, t.revision_after);
+        let next = e.turn(&mut s, "«มาลี»");
+        assert!(next.pending_before.is_none() && next.chosen.is_none());
+        assert_eq!(next.revision_after, t.revision_before);
+        t
+    }
+
+    #[test]
+    fn fc2_integrity_dedup_answer_force() {
+        let e = Engine::default();
+        for names in [&["แสงไหม"][..], &["แสง", "แสงไหม"], &["แสงไหม", "แสง"]]
+        {
+            let t = provenance_turn(&e, names, "แสงไหม");
+            assert_eq!(t.issues, [ReferenceIssue::CompetingIntent]);
+            assert!(!t.referent_intents.is_empty());
+            assert!(
+                t.candidates
+                    .iter()
+                    .any(|c| c.reference == Reference::Answer && c.act == Act::Assert)
+            );
+            assert_eq!(
+                t.rules.contains(&"context.person_question"),
+                names.len() == 2
+            );
+            assert_eq!(t.clarification_cause(), ClarificationCause::Referent);
+            use ClarificationSource::*;
+            assert!(t.clarification_sources.producers.contains(&AnswerIntent));
+            assert_eq!(
+                t.clarification_sources.producers.contains(&PersonQuestion),
+                names.len() == 2
+            );
+            assert!(t.response.contains("กำลังระบุบุคคล"));
+            assert_eq!(
+                t.rules
+                    .iter()
+                    .filter(|r| **r == "context.referent_force")
+                    .count(),
+                1
+            );
+        }
+    }
+
+    #[test]
+    fn fc2_integrity_answer_actors() {
+        let t = provenance_turn(&Engine::default(), &["มาลีครับ"], "มาลีครับ");
+        assert_eq!(t.issues, [ReferenceIssue::CompetingActors]);
+        assert_eq!(t.identity_readings.len(), 2);
+        assert_ne!(t.identity_readings[0].person, t.identity_readings[1].person);
+        assert_eq!(
+            t.response,
+            "ยังแยกชื่อกับส่วนอื่นของข้อความไม่ได้ จึงไม่ได้บันทึกครับ กรุณาบอกเรื่องเดิมอีกครั้งโดยระบุบุคคลให้ชัดเจน"
+        );
+        assert_eq!(t.clarification_cause(), ClarificationCause::Referent);
+    }
+
+    #[test]
+    fn fc2_integrity_relation_vs_missing_topic() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        let t = e.turn(&mut s, "เขาชื่ออะไร");
+        assert_eq!(t.issues, [ReferenceIssue::CompetingActors]);
+        assert!(t.topic_before.is_none());
+        assert_eq!(t.clarification_cause(), ClarificationCause::Undetermined);
+        for raw in ["เพื่อนผมชื่อ«หยก»", "เพื่อนผมชื่อ«แก้ว»"]
+        {
+            assert_eq!(e.turn(&mut s, raw).plan, Plan::Named);
+        }
+        let t = e.turn(&mut s, "เพื่อนผมชื่ออะไร");
+        assert_eq!(t.issues, [ReferenceIssue::CompetingActors]);
+        assert!(t.chosen.is_none() && t.response.contains("หมายถึงใคร"));
+        assert_eq!(t.clarification_cause(), ClarificationCause::Referent);
+    }
+
+    #[test]
+    fn fc2_integrity_producer_orders() {
+        let mut rows = [
+            "ซซหมารวม feel feel -",
+            "กี่เล่ม what what -",
+            "ซซหมารวม motion go -",
+            "ซซ verb possess -",
+        ];
+        for _ in 0..2 {
+            let e = Engine::with_resources(&rows.join("\n")).unwrap();
+            rows.reverse();
+            let raw = "ผมซซหมารวมกี่เล่ม";
+            let t = e.turn(&mut Session::default(), raw);
+            assert_eq!(t.clarification_cause(), ClarificationCause::Predicate);
+            for (input, marker) in [
+                (raw, "context.referent_force"),
+                ("ผมซซหมารวมกี่เล่ม?", "context.person_question"),
+            ] {
+                let t = provenance_turn(&e, &[raw], input);
+                let pos = |rule| t.rules.iter().position(|r| *r == rule).unwrap();
+                assert_eq!(pos(marker) < pos("state.competing_predicate"), input != raw);
+                use ClarificationSource::*;
+                let sources = if input == raw {
+                    [StatePredicate, AnswerIntent]
+                } else {
+                    [PersonQuestion, StatePredicate]
+                };
+                assert_eq!(t.clarification_sources.producers, sources);
+                assert_eq!(t.clarification_cause(), ClarificationCause::Mixed);
+                assert_eq!(
+                    t.response,
+                    "ข้อความนี้ตีความได้หลายแบบ กรุณาอธิบายใหม่เป็นประโยคเต็มครับ"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn fc2_integrity_shared_actors() {
+        use ClarificationSource::*;
+        let t = provenance_turn(&Engine::default(), &["แสง", "แสง", "แสงครับ"], "แสงครับ");
+        assert_eq!(t.issues, [ReferenceIssue::CompetingActors]);
+        assert_eq!(t.clarification_sources.producers, [SameName, AnswerActors]);
+        assert_eq!(t.clarification_cause(), ClarificationCause::Referent);
+        assert!(t.response.contains("หลายคน"));
+    }
+
+    #[test]
+    fn fc2_integrity_mixed_actor_sources() {
+        use ClarificationSource::*;
+        let e = Engine::with_resources("เพื่อนผม owner speaker -\nชื่อ feel feel -\nชื่อ motion go -")
+            .unwrap();
+        let mut s = Session::default();
+        for raw in ["เพื่อน ผมชื่อ«แสง»", "เพื่อน ผมชื่อ«แก้ว»"]
+        {
+            assert_eq!(e.turn(&mut s, raw).plan, Plan::Named);
+        }
+        let t = e.turn(&mut s, "เพื่อนผมชื่ออะไร");
+        assert_eq!(
+            t.clarification_sources.producers,
+            [RelatedPeople, StatePredicate]
+        );
+        assert_eq!(t.clarification_cause(), ClarificationCause::Mixed);
+        assert_eq!(t.issues, [ReferenceIssue::CompetingActors]);
+    }
+
+    #[test]
+    fn fc2_integrity_topic_and_label() {
+        use ClarificationSource::*;
+        let e = Engine::default();
+        for (raw, source) in [("เขาชื่ออะไร", NameTopic), ("เขาชอบอะไร", ContextTopic)]
+        {
+            let mut s = Session::default();
+            e.turn(&mut s, "เพื่อนผมชื่อ«แสง»");
+            e.turn(&mut s, "น้องผมชื่อ«แก้ว»");
+            let t = e.turn(&mut s, raw);
+            assert!(t.topic_before.as_ref().unwrap().competitor.is_some());
+            assert_eq!(t.clarification_sources.producers, [source]);
+            assert_eq!(t.clarification_cause(), ClarificationCause::Referent);
+            assert!(t.chosen.is_none() && t.response.contains("หมายถึงใคร"));
+        }
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«ผมฟ้า»");
+        let t = e.turn(&mut s, "ผมฟ้าเหนื่อย");
+        assert_eq!(t.clarification_sources.producers, [LabelIntent]);
+        assert_eq!(t.clarification_cause(), ClarificationCause::Referent);
+        assert!(t.chosen.is_none() && t.response.contains("หากเป็นชื่อ"));
+    }
+
+    #[test]
+    fn fc2_integrity_transfer_label() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«นอนพักผ่อน»");
+        let t = e.turn(&mut s, "ผมให้แมวนอนพักผ่อน");
+        assert!(!t.predicate_readings.is_empty());
+        assert_eq!(
+            t.clarification_sources.producers,
+            [ClarificationSource::TransferRecipient]
+        );
+        assert!(t.response.contains("หากเป็นชื่อ"));
+        assert_eq!(t.clarification_cause(), ClarificationCause::Referent);
+    }
+
+    #[test]
+    fn fc2_s2_provenance_survives_shared_issue() {
+        use ClarificationCause::*;
+        let e = Engine::with_resources("อ่าน feel feel -").unwrap();
+        let mut s = Session::default();
+        let q = "ผมอ่านอะไร?";
+        let t = e.turn(&mut s, q);
+        assert_eq!(t.clarification_cause(), Predicate);
+        e.turn(&mut s, "เพื่อนผมชื่อ«ผมอ่านอะไร»");
+        e.turn(&mut s, "เหนื่อยมาก");
+        let t = e.turn(&mut s, q);
+        assert_eq!(t.clarification_cause(), Mixed);
+        assert_eq!(t.plan, Plan::Clarify);
+        assert!(t.chosen.is_none() && t.pending.is_none());
+        e.turn(&mut s, "เหนื่อยมาก");
+        let mut t = e.turn(&mut s, "มาลี?");
+        assert_eq!(t.clarification_cause(), Referent);
+        // จำลองหลักฐานที่มาหาย แต่ยังมี Issue เดิม ห้ามเดาว่ากำลังตอบชื่อ
+        t.rules.retain(|r| *r != "context.person_question");
+        assert_eq!(t.clarification_cause(), Referent);
+        assert_eq!(
+            t.clarification_sources.producers,
+            [ClarificationSource::PersonQuestion]
+        );
+        t.clarification_sources.producers.clear();
+        assert!(t.issues.contains(&ReferenceIssue::CompetingIntent));
+        assert_eq!(t.clarification_cause(), Undetermined);
+        assert_eq!(
+            e.realize(&t, ReportEvidence::Other),
+            "ข้อความนี้ตีความได้หลายแบบ กรุณาอธิบายใหม่เป็นประโยคเต็มครับ"
+        );
+    }
 
     #[test]
     fn mention_requires_intact_selected_path_and_current_context() {
@@ -3163,9 +3498,28 @@ mod partial_clarification_tests {
         let e = Engine::default();
         let mut s = Session::default();
         e.turn(&mut s, "ผมเหนื่อยมาก");
-        let t = check(&e, &mut s, "ผมรู้สึกอะไร", Role::Experiencer);
-        assert!(t.partials.iter().all(|p| p.missing == [Role::Condition]));
-        assert!(t.response.contains("ความรู้สึก"));
+        let t = e.turn(&mut s, "ผมรู้สึกอะไร");
+        assert_eq!(
+            (&t.status, &t.plan),
+            (&Status::Understood, &Plan::Retrieved)
+        );
+        assert_eq!((t.revision_before, t.revision_after), (1, 1));
+        assert_eq!((t.context_before, t.context_after), (1, 2));
+        assert!(
+            t.pending.is_none()
+                && s.pending().is_none()
+                && t.focus_after.is_none()
+                && t.topic_after.is_none()
+        );
+        assert!(t.proof_source.is_none() && s.discourse.proof.is_none());
+        let c = t.chosen.as_ref().unwrap();
+        assert_eq!(c.fact_turn, Some(1));
+        assert!(c.semantic_key().is_none() && !c.writes());
+        assert!(interpret::SelectedPath::capture(&t).is_some());
+        assert_eq!(t.query.as_ref().unwrap().role, Role::Condition);
+        assert!(t.response.contains("เหนื่อยมาก") && t.response.contains("เคยบอก"));
+        assert!(e.turn(&mut s, "นิยาย").chosen.is_none());
+        assert_eq!(s.revision(), 1);
     }
 
     #[test]
@@ -3234,24 +3588,33 @@ mod partial_clarification_tests {
     #[test]
     fn shared_targets_transfer_and_order() {
         let e=Engine::with_resources("ข้าพเจ้า owner speaker -\nสำรวจ transitive explore readable\nเหิน motion soar -\nสัมผัสใจ feel feel -").unwrap();
+        for raw in ["ดิฉันสัมผัสใจอะไร", "ฉัน รู้สึก อะไรครับ"]
+        {
+            let mut s = Session::default();
+            let t = e.turn(&mut s, raw);
+            assert_eq!((&t.status, &t.plan), (&Status::Understood, &Plan::Unknown));
+            assert_eq!(t.query.as_ref().unwrap().role, Role::Condition);
+            assert!(matches!(
+                t.chosen.as_ref().unwrap().frame,
+                Frame::StateInquiry {
+                    experiencer: Entity::Speaker
+                }
+            ));
+            assert!(
+                t.reports.is_empty()
+                    && t.pending.is_none()
+                    && t.focus_after.is_none()
+                    && t.proof_source.is_none()
+            );
+            assert_eq!((t.revision_after, t.context_after), (0, 1));
+            assert_eq!(e.realize(&t, ReportEvidence::Other), t.response);
+        }
         for (raw, role, missing, target) in [
             ("ผมไปอะไร", Role::Actor, Role::Destination, "จุดหมาย"),
             ("ฉันเหินอะไร", Role::Actor, Role::Destination, "จุดหมาย"),
             ("ข้าพเจ้าสำรวจอะไร", Role::Actor, Role::Object, "สิ่งที่"),
             ("ผมกินอะไร", Role::Actor, Role::Object, "สิ่งที่"),
             ("ฉันทานอะไรครับ", Role::Actor, Role::Object, "สิ่งที่"),
-            (
-                "ดิฉันสัมผัสใจอะไร",
-                Role::Experiencer,
-                Role::Condition,
-                "ความรู้สึก",
-            ),
-            (
-                "ฉัน รู้สึก อะไรครับ",
-                Role::Experiencer,
-                Role::Condition,
-                "ความรู้สึก",
-            ),
         ] {
             let mut t = check(&e, &mut Session::default(), raw, role);
             assert!(t.partials.iter().all(|p| p.missing == [missing]));
@@ -3301,10 +3664,12 @@ mod partial_clarification_tests {
     // เปลี่ยนหลักฐานในสำเนารอบที่วิเคราะห์จริง ตรวจเฉพาะการสร้างข้อความ
     #[test]
     fn invalid_or_incomplete_support_cannot_narrow_prompt() {
-        let e = Engine::default();
-        for raw in ["ผมอ่านอะไร", "ฉันรู้สึกอะไร"] {
+        // Which ยังไม่ใช่คำถามสภาวะ มีทั้งทางคำรวมและทางแยกคำ
+        let e = Engine::with_resources("อะใด which which -\nใด which which -").unwrap();
+        for raw in ["ผมอ่านอะไร", "ฉันรู้สึกอะใด"] {
             for change in 0..23 {
                 let mut t = e.turn(&mut Session::default(), raw);
+                assert!(t.shared_missing_role().is_some());
                 let p = &mut t.partials[1];
                 let owner = p.anchors[0].edge;
                 let pred = p.anchors[1].edge;

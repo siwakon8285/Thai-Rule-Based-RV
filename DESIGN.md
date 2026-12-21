@@ -3790,3 +3790,310 @@ Owner ตรวจรับ RV-007-FC-1 ขั้นสุดท้ายตา�
 ข้อจำกัดทั้งสี่ใน Roadmap หลังตรวจรับ FC1-QA-02 ยังคง OPEN ได้แก่ Question Intent vs Missing Role, Clarification Naturalness, Search Completeness across Grammar Alternatives และ Performance with larger Resources and Partial Alternatives
 
 คงสถานะ Foundation Gaps ทุกข้อตามประวัติ FC-0 และ FC-1 รวมถึง G07 PARTIALLY SUPPORTED, G08/G09 OPEN และ G19-B DEFERRED ยังไม่ปิดช่องว่างระหว่าง Event กับ Caretaking และข้อจำกัดของ Session Actor ส่วน RAW Input Anomaly ยังไม่ทราบต้นเหตุ และ Whitespace NOT REPRODUCED สำหรับปัญหาการรับข้อความเดิม ยังคงแยกจากความต่างทางความหมายที่รอยต่อคำใน S05 ซึ่งทำซ้ำได้
+
+## RV-007-FC-2 — คำถามหาสภาวะตาม v0.2 และ Selection Safety Addendum S1
+
+**ประวัติการส่งตรวจ S1** ส่งตรวจ Independent QA และ Owner Evaluation ยังไม่ DONE และ RV-007 OPEN ประวัติ FC-1 ด้านบนคงไว้ตามรอบเดิม Owner แจ้งภายหลังว่า FC-1 Merged และ CI Passed (REPORTED) รอบนี้ตรวจในเครื่องเท่านั้น
+
+### VERIFIED — การตัดสินใจและขอบเขต
+
+Owner อนุมัติ A01–A08, CT-01 ถึง CT-04 และ SS-01 ถึง SS-08 แก้ FI02 เฉพาะการทวนรายงานสภาวะจากผู้ประสบที่ระบุด้วย Owner ในคลังและผ่าน Grounding เดิม ไม่ขยายการค้นกิจกรรม ความต้องการ แผน สถานที่ ความรู้ หรือชื่อเปิดใน session
+
+**Selection Safety Gate ผ่านภายใน S1** เดิม Clause::predicate ต้องเห็น State หลัง Feel และ Predicate::State ต้องมี Condition จริง เมื่อสร้างคำถามเต็มได้ resolve อาจข้ามการค้น Partial โดยชอบตามเงื่อนไขเดิม จึงต้องตรวจคู่แข่งที่ยังลงท้ายด้วย What หรือ How และประกอบเป็นคำค้นของตนไม่ได้ก่อนออกจากการเดินทางเต็ม
+
+- src/interpret.rs — Clause::timed_body และ state_inquiry (669–714) ใช้ส่วนหัวและตำแหน่งเวลาเดียวกับรายงาน ยอมรับ Owner + Feel + What/How เมื่อไม่เป็นคำถามขั้ว ไม่ใช่อนาคตหรือสมมติฐาน และไม่มีตัวดำเนินการอื่นในทางนั้น ใช้ Ending เดิมกับคำสุภาพและเครื่องหมายคำถาม คำบอกเล่าที่ขาดส่วนเติมเต็มยังใช้เส้นทางเดิม
+- Search::compose_path (1304 เป็นต้นไป) สร้าง Frame::StateInquiry และ Act::AskInfo ผ่าน statement และ finish_candidate (2095 เป็นต้นไป) ผูก Experiencer และ Condition กับขอบต้นฉบับ Search::compose ตรวจ owner_available ตามเดิม เก็บทุกทางที่เทียบเท่าผ่าน group_equivalent
+- Search::walk และ guard_state_inquiry (1080–1249) พิจารณาเฉพาะทางเต็มที่เดินถึงจาก RAW ตามขอบ UTF-8 ภายใต้งบ search เดิม รวมทางแยกย่อยที่ขอบคำต่างจากทาง Feel ใช้ Ending และ Clause::read ของทางนั้นเอง ตรวจ Owner, Transitive หรือ Motion, ส่วนถาม What/How และชุด Scope ที่รองรับ ตัวอย่างคำซ้อนที่เดินไม่ครบหรือเหลือส่วนเกินไม่คัดค้าน คิด Work::compare ต่อทางที่ส่งให้ Guard เก็บ PredicateReading พร้อมขอบและ Scope ของคู่แข่งที่ผ่าน ตรวจครบก่อนงด StateInquiry แล้วปล่อยให้ fallback เดิมทำงาน ไม่ใช้ Partial เลือก ไม่ประกอบ Event Query และไม่อ่านผลรายงานเพื่อเลือก
+- เมื่อมี Full Candidate อื่นร่วมด้วย คงการตัดสินความกำกวมเดิม ระวังการงดคำถามจนเหลือทางเขียนเดี่ยว หากช่วงที่ถามมีทั้งทางบอก Condition และคำถามอื่นที่ใช้ขอบคำถามเดียวกันอยู่แล้ว คงคู่ที่ขัดกันไว้และงดเฉพาะคำถามสภาวะที่ซ้อนกัน ไม่ใช้ Reason เป็นพยานคำถามในเงื่อนไขนี้เพราะยังต้องผ่าน check_types หลัง walk กรณีมีเพียงรายงานกับ StateInquiry ต้องเก็บทั้งคู่ ไม่เปลี่ยน resolve (16–112), SelectedPath, group_equivalent, งบ หรือการรับรองสิทธิ์ทั่วระบบ
+- src/memory.rs — QueryPredicate (106–121), from_candidate (144–213), matches_report (214–247), consult (401–511) แยก Bound(Predicate) กับ StateCondition คำถามกลางมี role Condition, positive และ degree เป็น None ใช้เฉพาะ current ของแต่ละ Key::Semantic ที่มีคนและเวลาตรงกัน เป็น State จริง ชนิด Polarity, UserReported และ Historical คงขั้วและระดับรายรายการ ไม่ใช้ previous หรือสร้าง wildcard ลงใน Fact คิด memory_step ก่อนค้นและทุกกุญแจ หากงบไม่พอ Engine::analyze ล้างผลและใช้ Retry
+- semantic_plan (587 เป็นต้นไป) ใช้ Retrieved หรือ Unknown กับ Change::Clear ทวนผ่าน render_memory (699 เป็นต้นไป) จากกุญแจของแต่ละรายการ fact_turn มีค่าเฉพาะผลเดียวที่เข้าเกณฑ์ Context เดินหนึ่งรอบ ล้าง Topic และ Focus คง Fact และทะเบียนเดิม ไม่สร้าง Pending หรือ Proof ใหม่ อายุและการส่งคำตอบใช้ขั้นตอนเดิมใน src/lib.rs
+
+```mermaid
+flowchart TD
+    A[เดินทางเต็มจากหลักฐานคำ] --> B[ประกอบคำถามและตรวจผู้ประสบ]
+    A --> C[ตรวจทางภาคแสดงที่แข่งขันด้วย Clause และ Scope]
+    B --> D[ตรวจสิทธิ์เฉพาะ StateInquiry]
+    C --> D
+    D --> E[resolve และการรวมทางอ่านเดิม]
+    E -->|ยังไม่ชัด| F[ถามกลับตามหลักฐานเดิม]
+    E -->|เลือก StateInquiry ได้| G[สแกนรายงานปัจจุบันตามคนและเวลา]
+    G -->|มีรายงาน| H[ทวนรายงานพร้อมขั้วและระดับ]
+    G -->|ไม่พบ| I[แจ้งว่ายังไม่มีข้อมูล]
+    D -->|งบไม่พอ| J[Incomplete และ Retry]
+    G -->|งบไม่พอ| J
+    H --> K[Change::Clear]
+    I --> K
+```
+
+### VERIFIED — Behavioral RED และ Contract Transition
+
+Baseline ก่อนแก้ผ่าน 463 วิธี ใช้ cargo test --locked --offline --test query fc2_ กับ Public API เดิมก่อนแก้ Runtime คอมไพล์สำเร็จ ผ่าน 2 ล้มเหลวจากพฤติกรรม 6 วิธี
+
+|Test ID|ผลก่อนแก้|
+|---|---|
+|fc2_empty_and_forms, fc2_transfer_and_dead_edges, fc2_isolated|Clarify แทน Unknown ในการตรวจแผนครั้งแรก|
+|fc2_budget_and_authority, fc2_current_signed_reports|Clarify แทน Retrieved จึงยังไม่ถึงการตรวจขั้นถัดไป|
+|fc2_natural_history|ขอให้เรียบเรียง «อย่างไร» ใหม่แทนการทวนรายงาน|
+|fc2_negative_controls, fc2_competing_roles|ผ่านก่อนแก้ การไม่เลือกเพียงอย่างเดียวยังไม่พิสูจน์ว่าตรวจคู่แข่งแล้ว|
+
+หลังเพิ่ม Runtime มีข้อผิดพลาดการยืมค่าใน assertion ที่เปลี่ยนตาม CT แก้โดยยืม Status และ Plan โดยตรง เมื่อรันทั้งชุดครั้งแรก tests/language.rs::scope_and_frame_conflicts_never_merge พบ Candidate 4 ทางแทน 3 แม้ยัง Ambiguous แก้เงื่อนไขสิทธิ์ของ StateInquiry เมื่อมีการแย่งบทบาทของช่วงคำถามตามที่อธิบายข้างต้น โดยคง Test เดิมทั้งหมด ต่อมาพบ RED เพิ่มใน fc2_rival_scope_and_budget เมื่อคำรวม Feel มีทางแยก “ตั้งใจจะอ่าน” การตรวจขาด Intend + Prospective เพิ่มการตรวจขอบเขตนั้นและคู่เปรียบต่างที่เกี่ยวข้องเฉพาะ Guard
+
+|รายการ|ก่อน|หลังและเหตุผล|
+|---|---|---|
+|CT-01 red_02_s31_6|Ambiguous / Clarify ไม่มี chosen ขาด Condition|Understood / Retrieved จากรายงานรอบ 1 ตรวจ SelectedPath, F 1→1, C 1→2 และไม่มีสิทธิ์ตอบต่อ|
+|CT-02 shared_targets_transfer_and_order|ดิฉันสัมผัสใจอะไร และ ฉัน รู้สึก อะไรครับ เป็น Clarify|ใน session ว่างเป็น Understood / Unknown ตรวจบทบาทผู้พูดและ Condition คง Motion และ Transitive เดิม|
+|CT-03 invalid_or_incomplete_support_cannot_narrow_prompt|ฉันรู้สึกอะไร เคยมี Partial สองทาง|ใช้ ฉันรู้สึกอะใด กับ Which แบบคำรวมและคำแยก ตรวจ shared_missing_role ก่อนดัดแปลง คง 23 การดัดแปลงต่อข้อความทั้งสอง พร้อมตรวจ SelectedPath ใหม่แยกต่างหาก|
+|CT-04 one_projection_per_role_with_constraint_and_source และ role_matrix|ตรวจ Predicate ตรง|ตรวจ QueryPredicate::Bound ที่ถือ Predicate ค่าเดิม รวมการเทียบกับ Fact Key|
+
+### VERIFIED — ผลตรวจรับทางวิศวกรรมในเครื่อง
+
+cargo build, build --release, test, clippy --all-targets -- -D warnings ใช้ --locked --offline และ cargo fmt --check ผ่านทั้งหมด เทียบชื่อวิธีกับไฟล์ที่รันจริง พบครบ 463/463 วิธีเดิม เพิ่ม 15 รวมผ่าน 478/478 ไม่มีวิธีเดิมหาย รวม FC1-QA-01, FC1-QA-02, Pending, Proof, Output และ Flush Failure ตามขอบเขตชุดเดิม ไม่มีผล CI ใหม่
+
+นอกจากแปดวิธีแรก เพิ่ม fc2_full_path_guard, fc2_keep_competing_assertion_and_question, fc2_unknown_and_failed_delivery, fc2_lexical_alternatives, fc2_rival_scope_and_budget, fc2_ambiguous_person_and_reset และ interpret::state_inquiry_tests::fc2_snapshot_and_alternatives ตรวจ Alias ของ Feel และ State ใหม่ การกลับลำดับ Resource, What/How ที่ให้ผลเดียวกัน, การปลอม Entity และตัดทางเลือก, Session และ Context ต่างกัน, การส่งล้มเหลว, รายงานหลายกุญแจและการหมดงบ ใช้ข้อมูลจำลองใน Test เท่านั้น
+
+**Public Replay** แยก process ต่อ Session ใช้ Release CLI ก่อนและหลังทั้ง Normal และ /debug กับ S01–S48 เดิม 329 Turns ตรวจคำตอบกับ response ใน Debug ครบทุกรอบ ผลเหมือนกันทั้งข้อความและ Debug 287 รอบ อีก 36 รอบต่างเฉพาะการห่อ Predicate ด้วย Bound ใน Debug ตรวจหลังถอดเฉพาะชั้นนั้น ส่วน 6 รอบที่เปลี่ยนตามตั้งใจมีดังนี้
+
+- S02.1 จาก Partial / AskMissing เป็น Understood / Unknown
+- S02.3, S31.5, S31.7, S44.2 จาก Partial / AskMissing เป็น Understood / Retrieved
+- S31.6 จาก Ambiguous / Clarify เป็น Understood / Retrieved
+
+ทั้งหกรอบไม่พบความต่างของ Fact Revision, Context Revision, Topic, Focus, Pending หรือ Proof source ระหว่างรุ่น ไม่พบผลต่างอื่นหลังแยก CT-04 ในชุดนี้ กรณีชื่อเปิดใน S03 คงข้อจำกัดเดิม
+
+### VERIFIED — ต้นทุนที่วัดในเครื่อง
+
+ใช้โปรแกรมวัด Rust ชั่วคราวนอกโครงการ ลิงก์ Release library จากสำเนา Baseline และ Candidate แยกกัน ใช้ Engine::turn กับ Session ที่เตรียมแล้ว อุ่นเครื่อง 100 รอบ วัด 2,000 รอบต่อชุด สลับลำดับสองรุ่น 11 ชุด ตารางแสดงมัธยฐานของเวลาเฉลี่ยต่อรอบเป็น µs และงานก่อน→หลังเรียง search / partial / expansion / grouping / memory_steps ไม่รวมการสร้าง Engine และ I/O
+
+|กรณี|เดิม µs|ใหม่ µs|งานเดิม → ใหม่|
+|---|---:|---:|---|
+|ผมเหนื่อยไหม มีรายงานเดียว|2.951|2.995|4/0/1/0/1 → 4/0/1/0/1|
+|ผมรู้สึกอะไร ว่าง|3.229|1.971|7/15/2/1/0 → 7/0/1/0/1|
+|คำถามเดิม 1 รายงาน|3.158|2.103|7/15/2/1/0 → 7/0/1/0/2|
+|คำถามเดิม 5 รายงาน|3.086|2.570|7/15/2/1/0 → 7/0/1/0/6|
+|ฉันสัมผัสใจอะไร มี Transitive แข่งขัน|3.432|3.660|10/14/4/1/0 → 10/14/5/3/0|
+|ขอบ Transitive ย่อยที่เดินไม่ครบ|4.101|2.095|7/15/4/1/0 → 7/0/1/0/2|
+|ทั้ง Transitive และ Motion แข่งขัน|4.572|4.899|14/20/6/1/0 → 14/20/7/5/0|
+
+**INFERRED** การหลีกเลี่ยง fallback เมื่อถามได้ชัดช่วยลดงาน Partial ส่วนทางแข่งขันมีค่าเปรียบเทียบเพิ่ม มัธยฐานเพิ่มราว 6.6% และ 7.2% ตามลำดับ การวัดนี้เปรียบเทียบ input เดียวกันแต่บางกรณีทำงานคนละความหมาย ค่ามีความผันผวน เช่น control รุ่นใหม่ 2.827–7.707 µs จึงไม่รับรองความเร็วทุกกรณี
+
+### VERIFIED — Manifest และอาร์ติแฟกต์
+
+ใช้ SHA-256 ของผล shasum -a 256 รายพาธของ Cargo.lock, Cargo.toml และทุกไฟล์ใน resources, src, tests เรียงด้วย LC_ALL=C จำนวน 25 พาธเท่าเดิม
+
+|หลักฐาน|SHA-256|
+|---|---|
+|Source ก่อน|`dc6f3b2b34735940776955fb72b647dbe64d3d91bce1149545aaf848b071c543`|
+|Source หลัง|`de2bdefe0506affa46195b4da1f6cb36261413bee186257da7f9a2e6a3d033d7`|
+|Release CLI ก่อน|`cd80ac05de1b1acbe0452dfba18d86c1d14e73119ecdf5180a1fdf053b3387d5`|
+|Release CLI หลัง|`13d4ae05969e63ad49bcb55598438caafc295d44f36e4cd22c697185ad6d01dd`|
+
+### ขอบเขตที่เสนอให้ Dot และ Owner ตรวจในรอบ S1
+
+Dot ตรวจซ้ำการไม่ข้ามทางแข่งขัน โดยเฉพาะการแยกคำที่มี Operator, ช่วงที่เป็นได้ทั้ง State และ What, การสลับลำดับทรัพยากร, การหมดงบก่อนเปรียบเทียบครบ และสถานะรอบถัดจากการส่งล้มเหลว Owner ประเมินถ้อยคำใน Session ว่าง หลังรายงานเชิงลบ หลาย Condition เวลาอื่นและชื่อซ้ำ แยกความเป็นธรรมชาติจากความครบถ้วนของหลักฐาน
+
+**UNKNOWN ณ วันที่ส่ง S1** ขณะนั้นยังไม่มีผล Independent QA หรือ Human Evaluation ไม่ได้วัด memory leak หรือคลังขนาดใหญ่ ยังไม่รับรองความครบถ้วนของทางเลือกนอกโครงสร้างที่ตรวจ โดยเฉพาะคำถามละบุคคล คำถามที่มีตัวดำเนินการซับซ้อน ชื่อใน Session และคำถามกิจกรรมปลายเปิด ไม่ปิดข้อจำกัด FC-1 ทั้งหมดและไม่เริ่ม FC-3 ถึง FC-6
+
+## RV-007-FC-2 — FC2-QA-01 Local Guard Correction ภายใต้ v0.2 + S1
+
+**ประวัติก่อน S2 — BLOCKED สำหรับการตรวจรับ** ผลเลือกผ่านการตรวจในเครื่อง แต่พบข้อความถามชื่อผิดบริบทในกรณีจำลอง ขณะนั้นยังไม่แก้ส่วนแสดงคำตอบ จึงส่งให้ทบทวนสถาปัตยกรรมและขอบเขตการแก้ ไม่ปิด FC2-QA-01 หรือ FC-2
+
+### VERIFIED — สาเหตุและขอบเขต
+
+ก่อนแก้ guard_state_inquiry ใน src/interpret.rs:1161–1190 ออกจากฟังก์ชันเมื่อมีกรอบอื่นก่อนตรวจ Transitive/Motion ทั้งที่ src/reasoning.rs:158–195 อาจตัด Reason Inventory ที่ระบุหน่วยภายหลัง จึงเหลือ StateInquiry ให้ resolve.unique เลือก เมื่อไม่มีข้อมูลได้ Unknown เมื่อมีรายงานได้ Retrieved
+
+แก้เฉพาะ guard_state_inquiry ให้ตรวจทางเต็มด้วย Ending, Clause, Scope, owner_available และ Work::compare ก่อนแยกกรณี Mixed เก็บ PredicateReading หลังตรวจครบเท่านั้น เมื่อมีกรอบอื่น ใช้การเปรียบเทียบเดิมตรวจว่ามีกรอบที่ไม่ขึ้นกับการตรวจหน่วยหรือไม่ ถ้าเหลือเพียง Inventory ที่ระบุหน่วยเป็นคู่แข่งกับคำถามและมีภาคแสดงที่แข่งขันได้ ให้คงคำถามพร้อม ReferenceIssue::CompetingIntent เพื่อป้องกันการเลือกเดี่ยวแม้ Inventory ถูกตัด ไม่สร้าง Query จากภาคแสดง กรณีมี Assert คงคู่ขัดแย้งตามเงื่อนไข bound และ requested เดิม ไม่ใช้ Reason เป็นพยาน requested กรณีไม่มีกรอบอื่นคง fallback เดิม ไม่แก้ resolve, check_types, group_equivalent, SelectedPath, ขีดจำกัดหรือการให้สิทธิ์
+
+### VERIFIED — RED → GREEN
+
+ใช้ cargo test --locked --offline --test query fc2_mixed ก่อนแก้ Runtime คอมไพล์ผ่าน ล้มเหลวเชิงพฤติกรรม 6 ผ่าน 1 หลังแก้ผ่าน 7 ทั้งหมด ใช้เฉพาะทรัพยากรชั่วคราวใน tests/query.rs ให้ “ซซหมารวม” เป็น Feel และ Transitive หรือ Motion, “กี่เล่ม” เป็น What และ “ซซ” เป็น Verb เพื่อเปิดทาง Inventory ใน “ผมซซหมารวมกี่เล่ม” เทียบหน่วย “ตัว” การสลับทรัพยากร และ Session ว่างหรือมีรายงาน
+
+|Test ID ต่อท้าย fc2_mixed_|RED|GREEN|
+|---|---|---|
+|transitive_rejected_unit, motion_rejected_unit|Understood / Unknown|Ambiguous / Clarify ทั้งสองสถานะความจำ|
+|surviving_inventory, assertion|PredicateReading 0 แทน 1|เก็บ 1 ไม่มี Chosen และ Fact คงเดิม|
+|budget|Understood / Retrieved เมื่องบ grouping 1|Incomplete / Retry ทั้งจำกัด search และ grouping|
+|split_scope_and_identity|เลือกคำถามทั้งที่มีทางแยกแข่งขัน|คง Negate, Possible แยกไม่ค่อยและชื่อซ้ำ|
+|controls|ผ่าน|คง Clarify เมื่อไม่มี Alias และตอบ Unknown หรือ Retrieved เมื่อไม่มีคู่แข่งจริง|
+
+cargo build ทั้ง Debug และ Release, cargo test และ cargo clippy --all-targets -- -D warnings ใช้ --locked --offline รวมทั้ง cargo fmt --check ผ่าน เทียบชื่อวิธีจากผลรันเดิม 478/478 ครบ รวม 485 ผ่าน ครอบคลุม CT-01–04, FC1-QA-01/02, SelectedPath, Memory, Session, Topic, Focus, Pending, Proof และ Output Failure ตามชุดเดิม ไม่มีผล CI ใหม่
+
+Public Replay จาก S01–S48 ในเอกสารนี้ 329 รอบ แยก process ต่อ Session เทียบ Release ก่อนและหลังทั้งปกติและ /debug เหมือนกันทุกไบต์ ตรวจ response ตรงกับคำตอบปกติครบ ไม่มีผลต่างใน Replay
+
+### VERIFIED — ข้อขัดข้องที่ Public Replay ไม่ครอบคลุม
+
+เมื่อใช้ทรัพยากรจำลอง มีภาคแสดงคู่แข่งและมีเพียง Inventory ระบุหน่วยร่วมกับ StateInquiry ทั้งกรณีหน่วยถูกและผิดได้ Ambiguous / Clarify แต่ src/lib.rs:1813–1815 แสดงข้อความของ CompetingIntent ที่กล่าวถึงการระบุบุคคลและแนะนำให้ตอบชื่อใน « » ทั้งที่ไม่ได้ถามชื่อและไม่มี Pending กรณีหน่วยถูกเดิมถามกลับกลาง ๆ นี่เป็นผลต่างที่ไม่ตั้งใจในชุดจำลอง การตรวจแผนและสิทธิ์ผ่านยังไม่รับรองถ้อยคำ หยุดที่ขอบเขต Local Guard ขอทบทวนวิธีส่งเหตุคัดค้านเฉพาะกับข้อความกลางและเพิ่ม regression ตรวจคำตอบจริงก่อนตรวจรับ ไม่แก้ Runtime นอก Guard
+
+### VERIFIED — ต้นทุนและหลักฐาน
+
+วัด Release Engine::turn หลังรายงาน “ผมร้อน” ใน Session ใหม่แต่ละรอบ ไม่รวมการตั้งต้นหรือ I/O อุ่น 100 รอบ วัด 2,000 รอบต่อชุด สลับรุ่น 11 ชุด มัธยฐานของเวลาเฉลี่ย µs ต่อรอบ
+
+|กรณี|ก่อน|หลัง|grouping ก่อน→หลัง|
+|---|---:|---:|---|
+|ผมรู้สึกอะไร|1.994|1.996|0→0|
+|หน่วยผิด ไม่มีภาคแสดงแข่งขัน|2.926|2.886|1→1|
+|แข่งขัน หน่วยถูก|3.294|3.359|2→3|
+|แข่งขัน หน่วยผิด|3.548|3.298|1→2|
+|แข่งขัน หน่วยผิด มี Assert|4.375|4.459|3→4|
+
+กรณีหน่วยผิดที่เปลี่ยนจาก Retrieved เป็น Clarify มี memory_steps 2→0 ผลวัดจึงรวมความต่างของงานด้วย ไม่รับรองความเร็วทั่วไป
+
+|SHA-256 ตามวิธี Manifest เดิม 25 พาธ|ก่อน|หลัง|
+|---|---|---|
+|Source|de2bdefe0506affa46195b4da1f6cb36261413bee186257da7f9a2e6a3d033d7|5c1c270a6c2b4f6148d98599e3a6954d625aa638a79a9efc67f283486391d8e8|
+|Release CLI|13d4ae05969e63ad49bcb55598438caafc295d44f36e4cd22c697185ad6d01dd|199be4dfccfd9a81e7be1fc5a91fda7edf4e4f1234f7336559c0b268baa4902a|
+
+### FC2-QA-02 และการส่งตรวจ
+
+REPORTED Owner พบความต่างหลังช่องว่างและ /debug ในเหตุการณ์เดิม VERIFIED ใน Investigation ก่อนหน้า ข้อความปกติรวม ASCII Space และ NBSP ไม่ทำซ้ำอาการ แต่ U+200B ท้ายคำถามหรือกลางชื่อทำซ้ำลักษณะอาการได้ UNKNOWN ไบต์เดิมของ Owner จึงไม่ปิดข้อกังวล ไม่แก้ Unicode หรือ Lexical Boundary ต้องขอ Architecture Approval แยก
+
+INFERRED การใช้เหตุคัดค้านที่แยกจากการอ้างบุคคลจะช่วยหลีกเลี่ยงข้อความชวนตอบผิดบทบาท ข้อเสนอในรอบนั้นคือให้ทบทวนขอบเขตก่อนพัฒนา ให้ Dot ตรวจทางต่างขอบ หน่วยถูกและผิด สิทธิ์เขียน งบ การตอบกลับจริง และรอบถัดไป Owner ประเมินข้อความถามกลับและตัดสินขอบเขตเพิ่ม ขณะส่ง Local Guard ยังไม่มีผล Independent QA และการตรวจรับ FC-2 NOT DONE · RV-007 OPEN
+
+## RV-007-FC-2 — FC2-QA-01 Clarification Provenance v0.2-S2
+
+Owner อนุมัติ S2 เฉพาะที่มาของเหตุคัดค้านและการเรียบเรียงคำถามกลับ สถานะ BLOCKED ด้านบนเป็นประวัติก่อน S2 เมื่อส่ง S2 รุ่นแรกให้ ChatGPT และ Dot ตรวจ สถานะขณะนั้นคือ FC2-QA-01 OPEN และยังไม่ผ่าน Owner Final Acceptance
+
+### VERIFIED — ที่มาและการตอบ
+
+ก่อนแก้ ReferenceIssue::CompetingIntent ทำให้คำถามที่มีภาคแสดงแข่งขันกับ StateInquiry ถูกตอบเหมือนกำลังระบุชื่อ แม้ไม่มี Pending ให้ตอบชื่อ ขณะเดียวกัน Transfer มี PredicateReading จากการตรวจชื่อผู้รับได้ จึงใช้เพียง Issue หรือการมี PredicateReading จำแนกไม่ได้
+
+- src/grounding.rs:914 เพิ่ม context.person_question ในทางที่ตรวจ Pending บุคคลที่ยังมีผล พร้อมขอบชื่อและคำลงท้ายคำถามหรือยืนยัน ก่อนบันทึก Issue เดิม
+- src/lib.rs:767–795 คำนวณ ClarificationCause ภายใน Turn จากร่องรอยที่ผู้ตรวจแต่ละทางสร้างจริง ใช้ state.competing_predicate จาก StateInquiry Guard และ context.person_question, context.referent_force, context.label_force, context.same_name, context.unresolved_person จากทางบุคคล แยก Predicate, Referent, Mixed และ Undetermined โดยไม่สแกน RAW หรือใช้ผลความจำ
+- src/lib.rs:1408 เป็นต้นไป ให้คำถามค้างที่มีอยู่แสดงตามเดิม เมื่อ Plan::Clarify ไม่มี Chosen และมีหลักฐานทั้งสองชนิด หรือมี CompetingIntent ที่ไม่มีหลักฐานบุคคลรองรับ ใช้ข้อความกลางเดิม “ข้อความนี้ตีความได้หลายแบบ กรุณาอธิบายใหม่เป็นประโยคเต็มครับ” คงทางตอบบุคคลและ Transfer ที่มีหลักฐานเฉพาะ ไม่เปลี่ยน resolve, Guard, SelectedPath, การเขียน, งบ, Pending หรือ Proof
+- การเพิ่มร่องรอย context.person_question ทำให้ Debug ของคำถามกำกับชื่อในทางนั้นมีข้อมูลเพิ่ม แม้ข้อความตอบบุคคลเดิมคงเดิม ไม่เพิ่มข้อมูลใน Session
+
+### VERIFIED — RED และ GREEN
+
+รัน cargo test --locked --offline --test query fc2_s2 ก่อนแก้ Runtime ผ่าน 2 ล้มเหลว 4 จากการเปรียบเทียบข้อความจริงที่แนะนำการตอบชื่อแทนการขอประโยคเต็ม หลังแก้ผ่าน 6 และเพิ่มการทดสอบภายใน 1 วิธี
+
+|Test ID ต่อท้าย fc2_s2_|ผลก่อนแก้และขอบเขตที่ตรวจหลังแก้|
+|---|---|
+|inventory_valid, inventory_rejected|RED ทั้งสอง ตรวจ Transitive และ Motion หน่วยถูกและผิด สลับทรัพยากร Session ว่างและมีรายงาน ตรวจ Candidate, PredicateReading, ไม่มี Chosen/Query/Reports, รุ่น, Topic, Focus และการตอบชื่อรอบถัดไป|
+|person_and_predicate|RED ชื่อที่แนะนำใน Session ครอบทางคำถามเดียวกัน มี Pending ผู้ประสบจริง แล้วถามกำกับชื่อพร้อมทางภาคแสดง ให้ข้อความกลาง ไม่ต่ออายุ Pending|
+|budget_and_delivery|RED ที่ข้อความส่งออกเมื่อจำลองส่งล้มเหลว ตรวจงบไม่พอได้ Incomplete/Retry และไม่มีสิทธิ์ตอบชื่อรอบต่อไป|
+|assertion, person_only|ผ่านตั้งแต่ก่อนแก้ คงข้อความกลางเมื่อมี Assert และคงข้อความเดิมทั้งคำถามกำกับชื่อและชื่อผู้รับที่มี PredicateReading|
+|tests::fc2_s2_provenance_survives_shared_issue|เพิ่มหลังมีชนิดภายใน ตรวจทั้งสี่ค่าและจำลองลบร่องรอยบุคคลโดยคง Issue เพื่อยืนยันการถามกลับกลาง|
+
+ตรวจรายชื่อผลรัน 485 วิธีเดิมครบ เพิ่ม 7 รวม 492/492 ผ่าน รวม CT-01–04, FC1-QA-01/02, Guard, SelectedPath, Memory, Pending, Proof และ Output Failure ตามชุดเดิม cargo fmt --check, cargo build ทั้ง Debug และ Release, cargo test และ cargo clippy --all-targets -- -D warnings ผ่าน ใช้ --locked --offline กับ build/test/clippy
+
+เทียบ Release ก่อนและหลังจาก S01–S48 เดิม 329 รอบ แยก process ต่อ Session ทั้งปกติและ /debug เหมือนกันทุกไบต์ ตรวจ response ตรงกับข้อความทุกครั้ง ผลต่างที่ตั้งใจใน Public Replay 0 ผลต่างไม่คาดหมาย 0 ผลต่างคำตอบที่ตั้งใจพบในกรณีจำลองข้างต้น
+
+### VERIFIED — Performance และ Fingerprints
+
+ใช้โปรแกรมวัด Release จากรอบ Local Guard เป็น baseline เทียบโปรแกรมเดียวกันลิงก์ S2 ตั้ง Session ใหม่หลังรายงาน “ผมร้อน” อุ่น 100 รอบ วัด 2,000 รอบต่อชุด สลับลำดับ 11 ชุด มัธยฐานของค่าเฉลี่ย µs ต่อรอบ ไม่รวมตั้งต้นและ I/O ค่า search, partial, expansion, grouping และ memory_steps จากรอบที่เก็บตัวอย่างตรงกันทั้งห้ากรณี
+
+|กรณี|ก่อน|S2|
+|---|---:|---:|
+|คำถามปกติ|2.122|2.034|
+|หน่วยผิด ไม่มีภาคแสดงแข่งขัน|2.950|2.968|
+|แข่งขัน หน่วยถูก|3.483|3.397|
+|แข่งขัน หน่วยผิด|3.359|3.329|
+|แข่งขัน หน่วยผิด มี Assert|4.469|4.492|
+
+|SHA-256 วิธีเดิม 25 พาธ|ก่อน|S2|
+|---|---|---|
+|Source|5c1c270a6c2b4f6148d98599e3a6954d625aa638a79a9efc67f283486391d8e8|ba4bc8c70fdd4ec9376e28fc13452ffa5dedde76ab1fcde324a824d42fcdf20f|
+|Release CLI|199be4dfccfd9a81e7be1fc5a91fda7edf4e4f1234f7336559c0b268baa4902a|b5b6462f4e63a772223b36981d62c628766c6a4fd6e1077b4bacb35c47c57210|
+
+### ประวัติการส่งตรวจ S2 รุ่นแรกและข้อจำกัด
+
+INFERRED ตัวเลขที่ต่างเล็กน้อยยังสรุปความเร็วทั่วไปไม่ได้ การเพิ่มต้นทางคัดค้านใหม่ในอนาคตต้องตรวจการจำแนกด้วย ให้ ChatGPT ทบทวนความครบถ้วนของแหล่งเหตุและลำดับ Realization ให้ Dot ตรวจชื่อที่แข่งกับคำถามบน RAW เดียวกัน สลับลำดับ ทางผู้รับ Transfer ที่มี PredicateReading งบ การส่งล้มเหลว และสิทธิ์รอบถัดไป Owner ประเมินความเป็นธรรมชาติของคำถามกลางเทียบกรณีบุคคลจริงหลังตรวจอิสระ
+
+ขณะส่ง S2 รุ่นแรก ยังไม่มีหลักฐานผลตรวจอิสระ CI ใหม่และ Owner Final Acceptance FC2-QA-02 INCONCLUSIVE ตาม Investigation เดิม ไม่แก้ Unicode หรือ Lexical Boundary FC2-QA-01 OPEN · FC-2 NOT DONE · RV-007 OPEN
+
+## RV-007-FC-2 — S2 Provenance Integrity Correction
+
+**ประวัติการส่งตรวจ** เมื่อส่ง S2 Provenance Integrity Correction ให้ตรวจอิสระ ประเด็นที่ส่งตรวจคือ FC2-S2-QA-01 P1 และ FC2-S2-QA-02-COVERAGE P2 ขณะนั้น FC2-QA-01 OPEN และ FC2-QA-02 เรื่อง Unicode ยัง INCONCLUSIVE ผลตรวจและมติล่าสุดอยู่ท้ายส่วนนี้
+
+### VERIFIED — ต้นเหตุและการเข้าถึง
+
+ก่อนแก้ resolve ที่ src/interpret.rs:37–60 รวม CompetingIntent และ CompetingActors เมื่อมี Issue เดิม เงื่อนไขเดียวกันข้าม context.referent_force ได้จริง เมื่อตั้งชื่อเพื่อน “แสง” และ “แสงไหม” แล้วส่ง “เหนื่อยมาก” และตอบ “แสงไหม” ทางชื่อสั้นพร้อมคำถามสร้าง Issue ก่อน ส่วนชื่อเต็มยังสร้าง Answer Assert และ ReferentIntent ได้ ใน Baseline มี context.person_question อยู่ จึงยังตอบเรื่องบุคคลถูก แม้ marker อีกแหล่งหาย ไม่พบการให้สิทธิ์เขียนจากกรณีนี้
+
+อีกสองกรณีเกิดจริงโดยไม่ต้องสร้าง Turn ปลอม เมื่อชื่อ “มาลีครับ” แข่งกับ Owner “มาลี” และคำสุภาพในคำตอบผู้ประสบ และเมื่อถาม “เพื่อนผมชื่ออะไร” หลังแนะนำเพื่อนสองคน S2 เดิมให้ Undetermined ทั้งที่ตรวจคู่แข่งพบ เมื่อเพิ่มทาง Motion และ Feel ผ่านทรัพยากรจำลองใน tests/query.rs:2264 พบผลต่อข้อความจริง จากขอให้ระบุว่าใครเพียงอย่างเดียวเป็นขอประโยคเต็มเมื่อมีเหตุทั้งสองชนิด
+
+### VERIFIED — แผนที่แหล่งที่มาใน Candidate
+
+Turn เก็บ ClarificationSources เฉพาะรอบปัจจุบัน เก็บแหล่งละหนึ่งครั้งตามลำดับที่พบ คงเส้นทางย่อยในหลักฐานเดิม src/lib.rs:768–858 ให้ StatePredicate เป็น Predicate ส่วนแหล่งบุคคลเป็น Referent มีสองชนิดเป็น Mixed ไม่มีแหล่งเป็น Undetermined การจำแนกไม่อาศัยข้อความ RAW, ผล Memory, Rule String หรือการเพิ่ม Issue สำเร็จ
+
+|ต้นทาง|หลักฐานและการรวม Issue|
+|---|---|
+|interpret.rs:1213–1256|StatePredicate เมื่อ Guard ตรวจทางเต็มผ่าน ก่อนเงื่อนไขรวม CompetingIntent ไม่มีการเปลี่ยน Selection|
+|grounding.rs:577–580, 918–921|LabelIntent และ PersonQuestion บันทึกก่อนเพิ่ม CompetingIntent จากขอบชื่อหรือคำตอบกำกับคำถามที่มี Pending จริง|
+|interpret.rs:2820–2832|TransferRecipient เก็บก่อนตรวจ context.label_force ที่อาจมีอยู่แล้ว ทางนี้มี PredicateReading ได้แต่เป็นความกำกวมของผู้รับ|
+|grounding.rs:651–656|SameName เมื่อพบหลายบุคคล เพิ่ม CompetingActors และ context.same_name|
+|interpret.rs:1495–1504|RelatedPeople เมื่อพบหลายรหัสในความสัมพันธ์เดียวกัน|
+|interpret.rs:1708–1725, 2068–2086|NameTopic และ ContextTopic เฉพาะเมื่อ Topic มีคู่แข่งจริง การไม่มีหัวข้ออาจสร้าง CompetingActors หรือ context.unresolved_person แต่ไม่พิสูจน์ว่ามีหลายคน|
+|interpret.rs:37–60 และ lib.rs:808–840, 1153–1154|คง resolve เดิม หลังจัดกลุ่ม อ่าน Answer Assert ใน State หรือ Interest ของรอบกำกวมที่มี Pending เดิม เก็บ AnswerIntent เมื่อมี referent_intents และเติม context.referent_force เฉพาะที่ขาด เก็บ AnswerActors เมื่อ IdentityReading อยู่นอกสิทธิ์หรือเป็นคนอื่น ไม่เพิ่ม Issue ซ้ำ|
+|interpret.rs:68–81, grounding.rs:780–786, lib.rs:1472–1488, 1906–1935|ผู้ใช้ Issue เดิมสำหรับสถานะ คำถามค้าง และการตอบ คงลำดับเดิม เมื่อมี Pending ส่งคำถามนั้นก่อน การถามกลับกลางตาม S2 ใช้ Cause ที่ตรวจได้|
+
+### VERIFIED — RED และผลตรวจ
+
+ก่อนแก้ Runtime ทดสอบผ่าน Engine::turn ภายใน lib เพื่ออ่าน Cause ส่วนตัว รอบแรกพบข้อสมมติของแบบทดสอบใหม่ผิดหนึ่งข้อ ทางคำถามไม่มี Inventory ได้ Unsupported / Clarify เปลี่ยน fixture ให้มีทาง Inventory ที่หน่วยผิดเพื่อทดสอบ Ambiguous / Clarify ตามเป้า คงค่าคาดหวัง จากนั้น RED 3/5 วิธี ได้แก่ fc2_integrity_dedup_answer_force พบ marker 0 แทน 1 และ fc2_integrity_answer_actors กับ fc2_integrity_relation_vs_missing_topic ได้ Undetermined แทน Referent ส่วน producer_orders และ transfer_label ผ่านอยู่แล้ว
+
+เพิ่ม shared_actors, mixed_actor_sources, topic_and_label และ integration test fc2_integrity_mixed_relation ซึ่งตรวจ RED เพิ่มกับ Release library เดิมหลังเริ่มแก้ Runtime แล้ว ทดสอบชื่อซ้ำ “แสง”, “แสง”, “แสงครับ” ได้ SameName และ AnswerActors แม้ CompetingActors มีหนึ่งค่า ทดสอบสลับทรัพยากรและลำดับการเกิด PersonQuestion ก่อน StatePredicate และ StatePredicate ก่อน AnswerIntent ตรวจ Cause โดยตรง กรณีเดิมที่จำลองการสูญหลักฐานปรับให้ลบหลักฐานชนิดใหม่ด้วยหลังยืนยันว่าลบ marker อย่างเดียวไม่ทำให้ Cause หาย คงผลคาดหวังเดิมทั้งหมด
+
+ผ่าน cargo fmt --check, build Debug และ Release, test และ clippy --all-targets -- -D warnings ด้วย --locked --offline สำหรับ build/test/clippy เทียบชื่อเดิม 492/492 เพิ่ม 9 รวม 501/501 รวม CT-01–04, FC1-QA-01/02, Guard, S2, Budget, Output Failure, Pending, Proof และ SelectedPath ตามชุดเดิม
+
+Public Replay S01–S48 329 รอบ คำตอบปกติเท่ากันทุกไบต์ Debug เพิ่ม clarification_sources ทั้ง 329 รอบ เมื่อตัดเฉพาะฟิลด์นี้ตรงกันทั้งหมด ทดสอบเพิ่ม 9 Session จำลอง 33 รอบเทียบ Turn และ Session::memory ทุกครั้ง ต่างเฉพาะฟิลด์ใหม่ marker ที่เติมในกรณีแสงไหม และข้อความกลางของกรณีความสัมพันธ์พร้อม Motion ไม่พบความต่างของการเลือก Query/Reports รุ่น Topic Focus Pending หรือ Proof ในหลักฐานที่เทียบ
+
+### VERIFIED — เวลาและ SHA-256
+
+วัด Release ด้วยวิธีเดิม อุ่น 100 รอบ วัด 2,000 รอบต่อชุด สลับรุ่น 11 ชุด มัธยฐานของค่าเฉลี่ย µs ต่อรอบ ไม่รวมการตั้งต้น Session หรือ I/O
+
+|กรณี|ก่อน|หลัง|
+|---|---:|---:|
+|คำถามปกติ|2.011|1.990|
+|หน่วยผิด ไม่มีคู่แข่ง|2.945|2.918|
+|แข่งขัน หน่วยถูก|3.418|3.372|
+|แข่งขัน หน่วยผิด|3.339|3.303|
+|แข่งขัน หน่วยผิด มี Assert|4.525|4.486|
+|CompetingIntent ซ้อน|1.927|2.017|
+|CompetingActors ซ้อน|2.677|2.726|
+
+|SHA-256 ตาม Manifest เดิม 25 พาธ|ก่อน|หลัง|
+|---|---|---|
+|Source|ba4bc8c70fdd4ec9376e28fc13452ffa5dedde76ab1fcde324a824d42fcdf20f|f48279ea548fdd344dda08cafa16d4bf8b37fa1a7c10870df62f8562e5358436|
+|Release CLI|b5b6462f4e63a772223b36981d62c628766c6a4fd6e1077b4bacb35c47c57210|97bfecfe93d17bd296dadace0810c84dd6ed0d8e04ca979d1512111a60dadc42|
+
+INFERRED ต้นทุนการเก็บเหตุเพิ่มอาจมีส่วนต่อเวลาที่เพิ่มในกรณีซ้อน ยังแยกผลจากความผันผวนไม่ได้ ทาง Answer Assert ที่อยู่รอดเป็นคู่ขัดแย้งที่ไม่รอตรวจหน่วย จึงไม่พบว่า Guard เป็นผู้เพิ่ม Issue ก่อน AnswerIntent โดยตรงในกรณีนั้น การทดสอบสองลำดับตรวจแหล่งเหตุและแยกจากกรณีชน Issue จริง
+
+ขอบเขตที่ส่งให้ Dot ตรวจในรอบนี้รวมการใช้หลักฐาน Answer หลัง resolve เทียบกับเงื่อนไขเดิมทั้งสอง Issue ลำดับแหล่งเหตุ การหมดงบ การส่งล้มเหลวและสิทธิ์รอบถัดไป ขณะส่งตรวจยังไม่มีผล Independent QA, CI ใหม่ หรือ Owner Final Acceptance และยังไม่รับรองความครบถ้วนของทางเลือกนอกชุดตรวจ
+
+### สถานะล่าสุดของ RV-007-FC-2 — Owner Merge Preparation Approved
+
+**Architecture v0.2 + S1 + S2 · FC-2 NOT DONE · RV-007 OPEN**
+
+Owner อนุมัติให้เตรียม Merge สำหรับ Candidate ที่ระบุด้านล่างเท่านั้น การ Merge ยังมีเงื่อนไขและ Owner Final Acceptance ยังไม่เสร็จสิ้น สถานะการส่งตรวจในหัวข้อก่อนหน้าเป็นประวัติของแต่ละรอบ
+
+|หลักฐานระบุ Candidate|SHA-256|
+|---|---|
+|Source Manifest 25 พาธ|`f48279ea548fdd344dda08cafa16d4bf8b37fa1a7c10870df62f8562e5358436`|
+|Release CLI|`97bfecfe93d17bd296dadace0810c84dd6ed0d8e04ca979d1512111a60dadc42`|
+
+#### Dot Independent QA — ผลที่ Owner แจ้ง
+
+Dot ตรวจ S2 Provenance Integrity ได้ **PASS ในขอบเขต Correction** โดยมีผลรายประเด็นดังนี้
+
+|ประเด็น|ผลตรวจอิสระ|
+|---|---|
+|FC2-S2-QA-01 (P1)|PASS การรักษาที่มาของเหตุคัดค้านเมื่อหลายแหล่งใช้ Issue ร่วมกัน|
+|FC2-S2-QA-02-COVERAGE (P2)|PASS ความครอบคลุมของ Regression ในขอบเขตที่ตรวจ|
+|FC2-QA-01|Selection Safety ของ Local Guard และ Clarification Correction ผ่านในขอบเขตที่ตรวจ|
+
+#### Codex — หลักฐาน Engineering และ Replay จากรอบก่อนแก้เอกสาร
+
+- Engineering **501/501 PASS** ครบทุก Test ID ผ่าน Build ทั้ง Debug และ Release, Format และ Clippy ในเครื่อง
+- Public Replay **48 Sessions / 329 Turns** คำตอบปกติตรงกันทุกไบต์ Debug ต่างเฉพาะฟิลด์ `clarification_sources` ที่เพิ่มใหม่
+- Controlled Replay **9 Sessions / 33 Turns** ผลต่างจำกัดที่ฟิลด์ใหม่ Marker ของ Referent Force ที่เดิมหาย และข้อความถามกลับกลางในกรณีความสัมพันธ์ร่วมกับ Motion การเลือกและข้อมูลใน Session ที่ตรวจตรงกัน
+
+ตัวเลขข้างต้นเป็นผลที่ Codex รันและรายงานไว้ ไม่มีข้อมูลยืนยันว่า Dot รันชุดเดียวกันครบตามจำนวนนี้ รอบแก้เอกสารตรวจแฮชและความสอดคล้องของสถานะโดยไม่รัน Tests หรือ Replay ซ้ำ
+
+#### FC2-QA-02 — OPEN / INCONCLUSIVE
+
+Owner เคยพบคำถามสภาวะของบุคคลเดียวกันให้ผล Unsupported และ Retrieved สลับกันใน Terminal การทดลองด้วย RAW และ Session State ที่เทียบเท่ากันทำซ้ำอาการสลับผลไม่ได้ การแทรก Hidden Unicode เช่น U+200B กลางชื่อหรือกลางคำกริยาทำให้เกิด Unsupported ได้ในชุดควบคุม แต่ยังไม่มี RAW Terminal ต้นฉบับที่พิสูจน์สาเหตุจริง ข้อกังวลนี้ยังไม่ถือว่า RESOLVED และแยกจาก FC2-S2-QA-02-COVERAGE ที่ผ่านการตรวจแล้ว
+
+Owner ยังไม่ได้อนุมัติ Unicode Normalization หรือ Lexical Boundary Correction การเปลี่ยนขอบเขตดังกล่าวต้องผ่าน Architecture Review และขออนุมัติแยก
+
+#### การส่งมอบให้ Owner
+
+Owner เป็นผู้ดำเนินการ Git ทุกขั้นตอน รวมถึง Commit, Push, เปิด PR และ Merge รวมทั้งตรวจผล CI ของ Commit ที่เกี่ยวข้อง Remote CI ของ FC-2 Candidate นี้ยังไม่ได้รับการตรวจยืนยัน การดำเนินการ Git, PR, CI, Merge และ Owner Final Acceptance ยังอยู่ระหว่างรอดำเนินการ
+
+**FC-2 NOT DONE · RV-007 OPEN**

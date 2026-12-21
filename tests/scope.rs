@@ -552,7 +552,7 @@ fn role_matrix(e: &Engine, actor: &str, core: &str, state: bool) {
                         }
                     );
                     assert!(
-                        matches!(key,Key::Semantic(person,p,Time::Present) if p==&q.predicate && q.entity.as_ref().is_none_or(|a|a==person))
+                        matches!(key,Key::Semantic(person,p,Time::Present) if matches!(&q.predicate, QueryPredicate::Bound(bound) if p==bound) && q.entity.as_ref().is_none_or(|a|a==person))
                     );
                 }
                 if state && (yes || (confirm && no)) {

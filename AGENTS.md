@@ -3,7 +3,8 @@
 ## หน้าที่และอำนาจ
 
 - Owner กำหนดทิศทาง อนุมัติ ประเมินด้วยมนุษย์ และเป็นผู้ดำเนินการ Git ที่เปลี่ยนสถานะทั้งหมด โดย ChatGPT จัดเตรียมคำสั่งให้ Owner
-- ChatGPT ดูแลสถาปัตยกรรม การวางแผน การวิเคราะห์ทางเทคนิคและโจทย์งาน Dot วิจัยอิสระ ทักท้วงทางเทคนิค และตรวจ QA แบบอ่านอย่างเดียว Codex พัฒนา ทดสอบ และดูแลเอกสาร
+- ChatGPT ดูแลสถาปัตยกรรม การวางแผน การวิเคราะห์ทางเทคนิคและโจทย์งาน Dot วิจัยอิสระ ทักท้วงทางเทคนิค และตรวจ QA และได้ตั้งค่าตรวจงานทุก 30 นาทีเมื่อมีงานเปลี่ยนแปลงหรือมีการทำงานเกิดขึ้น
+แบบอ่านอย่างเดียว Codex พัฒนา ทดสอบ และดูแลเอกสาร 
 - ต้นแบบ Python ถูกตรึงไว้ ห้ามกู้ checkout แก้ต้นแบบ พอร์ตโดยตรง หรือคัดลอก implementation ภายนอก
 - ห้ามใช้ LLM ใน runtime ชุดข้อมูลภายนอก การเก็บข้อมูลถาวร telemetry การตรวจจับกลโกง Flutter และการนำขึ้นใช้งาน ต้องได้รับอนุมัติชัดเจนก่อนเพิ่ม dependency หรือติดตั้งเครื่องมือ
 - RV-001 และ RV-002 MERGED ผ่าน PR #1 และ #2 ตามลำดับ RV-003 MERGED ผ่าน PR #3 แล้ว RV-004 MERGED ผ่าน PR #4 จาก `0a7a384ea3fd17cdb912147e655efcb60156a0e4` ที่ main `d72513c00d4086feeac436a6300adfe88727b38d` หลักฐาน PR CI และ Main CI ที่ ChatGPT ตรวจยืนยันอยู่ใน DESIGN.md
@@ -154,8 +155,22 @@
 - ห้ามใช้ผลนี้เลือกความหมาย สร้าง Fact ให้สิทธิ์ตอบสั้น หรือเปลี่ยนลำดับ Publication คงข้อห้ามใช้ Git ทุกชนิดในงานนี้
 - FC1-QA-02 OWNER ACCEPTED WITHIN CONTRACT v0.2 ตามมติใน DESIGN.md การตรวจรับงานย่อยนี้ไม่ทำให้เกิดการ Merge หรือเปลี่ยนสถานะเป็น DONE
 
-## สถานะหลัง Owner ตรวจรับ RV-007-FC-1 ขั้นสุดท้าย
+## ประวัติสถานะหลัง Owner ตรวจรับ RV-007-FC-1 ขั้นสุดท้าย
 
 - FC-1 — OWNER ACCEPTED / PENDING OWNER MERGE
 - FC-2 — NOT STARTED
 - RV-007 — OPEN
+
+## สถานะปัจจุบันและข้อกำกับ RV-007-FC-2
+
+- FC-1 — Owner แจ้งว่าอนุมัติ Merge แล้วและ CI ผ่าน
+- FC-2 — Owner อนุมัติการพัฒนาตาม v0.2 + S1 + S2 รวม A01–A08, CT-01 ถึง CT-04 และ SS-01 ถึง SS-08 Engineering GREEN และ S2 Independent QA PASS ในขอบเขต Correction ตามที่ Owner แจ้ง
+- ใช้ StateInquiry ถามหา Condition จากทางอ่านเต็มเท่านั้น ตรวจคู่แข่งของภาคแสดงก่อนเลือกภายในขอบเขตของคำถามนี้ คง resolve การรวมทางอ่าน งบค้นและ SelectedPath เดิม ห้ามใช้ Partial หรือผลค้นรายงานตัดสินเจตนา
+- คง QueryPredicate แยกจาก Predicate ใน Fact ค้นเฉพาะ current ของผู้ประสบและเวลาที่ตรงกันจาก UserReported / Historical ทวนขั้วและระดับจริงโดยไม่รับรองความรู้สึกปัจจุบัน ไม่เผยแพร่ผลบางส่วนเมื่อค้นไม่ครบ
+- คำถามนี้ใช้ Change::Clear ไม่สร้างสิทธิ์รายงานหรือแก้จำนวน คง Pending และ Proof Lifecycle เดิม ห้ามใช้ Git ทุกชนิดในงานนี้ Owner เป็นผู้ตรวจรับและดำเนินการ Git เอง
+- FC2-QA-01 — Owner อนุมัติเฉพาะ Local Guard, Tests และ Living Documentation ตาม v0.2 + S1 ตรวจภาคแสดงก่อนเลือกแม้มีกรอบอื่น ห้ามอาศัย Inventory ที่ยังรอตรวจหน่วยรับประกันความกำกวม รักษาหลักฐานและห้ามเปิดสิทธิ์เขียนจากการงดคำถาม
+- FC2-QA-01 — Owner อนุมัติ v0.2-S2 การแก้ Selection Safety และ Clarification ผ่านการตรวจในขอบเขตที่กำหนด คงผลเลือกและสิทธิ์เดิม แยก Predicate, Referent, Mixed และ Undetermined จากที่มาจริงใน Turn ห้ามใช้เพียง PredicateReading หรือ CompetingIntent เดาประเภท เมื่อเหตุซ้อนหรือไม่มีที่มารองรับการแนะนำชื่อให้ถามกลับกลางโดยไม่เปิดสิทธิ์ข้ามรอบ
+- FC2-QA-02 — OPEN / INCONCLUSIVE ยังไม่ทราบ RAW ต้นฉบับ อักขระซ่อนจำลองอาการได้เท่านั้น ห้ามแก้ Unicode หรือ Lexical Boundary โดยไม่มี Architecture Approval แยก Owner ยังไม่อนุมัติ Unicode Normalization หรือ Lexical Boundary Correction
+- S2 Provenance Integrity — เก็บแหล่งเหตุคัดค้านแยกจากการรวม Issue ใน Turn ตรวจ Answer จากหลักฐานหลัง resolve โดยไม่แก้การเลือก ห้ามใช้ CompetingActors เพียงอย่างเดียวสรุปว่ามีหลายคน FC2-S2-QA-01 และ FC2-S2-QA-02-COVERAGE ผ่าน Dot Independent QA ในขอบเขตที่ตรวจ
+- Owner Merge Preparation Approved — Owner อนุมัติเฉพาะการเตรียม Merge ตาม Candidate ใน DESIGN.md ยังรอ Owner Final Acceptance, Git, PR, CI และ Merge โดย Owner เท่านั้น Codex ห้ามใช้ Git ทุกชนิด Remote CI ของ FC-2 ยังไม่ได้ตรวจยืนยัน
+- FC-2 NOT DONE · RV-007 OPEN

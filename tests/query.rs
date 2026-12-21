@@ -281,7 +281,7 @@ fn one_projection_per_role_with_constraint_and_source() {
     assert_eq!(q.role, Role::Actor);
     assert_eq!(
         q.predicate,
-        Predicate::Preference(Some(Content::Item("coffee".into())))
+        QueryPredicate::Bound(Predicate::Preference(Some(Content::Item("coffee".into()))))
     );
     assert_eq!(t.reports[0].1.turn, 2);
     assert_eq!(t.contrasts[0].1.turn, 3);
@@ -292,7 +292,7 @@ fn one_projection_per_role_with_constraint_and_source() {
         (
             Role::Argument,
             Some(Entity::Person("malee".into())),
-            Predicate::Preference(None)
+            QueryPredicate::Bound(Predicate::Preference(None))
         )
     );
     assert_eq!(items.reports[0].1.turn, 4);
@@ -1682,4 +1682,613 @@ fn cross_frame_coincident_owner_and_label_keep_one_dispute() {
     let a = e.turn(&mut s, "สามตัว");
     assert_eq!(a.plan, Plan::Recorded(3));
     check_owner(&a, Entity::Person("malee".into()), "dog");
+}
+
+// คำถามหาสภาวะต้องผ่านทางอ่านเต็มโดยไม่มีสิทธิ์รายงานต่อ
+fn state_question(e: &Engine, s: &mut Session, raw: &str, plan: Plan) -> Turn {
+    let t = read(e, s, raw, plan);
+    let c = t.chosen.as_ref().unwrap();
+    assert_eq!(c.act, Act::AskInfo);
+    assert!(matches!(c.frame, Frame::StateInquiry { .. }));
+    assert!(c.anchors.iter().any(|a| a.role == Role::Experiencer));
+    assert!(c.anchors.iter().any(|a| a.role == Role::Condition
+        && matches!(t.evidence[a.edge].class, Class::What | Class::How)));
+    let q = t.query.as_ref().unwrap();
+    assert_eq!(q.predicate, QueryPredicate::StateCondition);
+    assert_eq!(
+        (q.role, q.positive, q.degree, q.previous),
+        (Role::Condition, None, None, false)
+    );
+    assert!(
+        t.topic_after.is_none()
+            && t.pending.is_none()
+            && t.reasoning.is_none()
+            && t.proof_source.is_none()
+    );
+    assert!(
+        t.reports
+            .iter()
+            .all(|(_, r)| r.status == UseStatus::Historical && r.source == Source::UserReported)
+    );
+    assert_eq!(
+        c.fact_turn,
+        match &t.reports[..] {
+            [(_, r)] => Some(r.turn),
+            _ => None,
+        }
+    );
+    t
+}
+
+#[test]
+fn fc2_empty_and_forms() {
+    for raw in ["ผมรู้สึกอะไร", "ผมรู้สึกอย่างไร", "ฉันรู้สึกยังไง", "ฉัน รู้สึก อะไรครับ"]
+    {
+        let t = state_question(
+            &Engine::default(),
+            &mut Session::default(),
+            raw,
+            Plan::Unknown,
+        );
+        assert!(t.reports.is_empty());
+        assert_eq!(t.query.unwrap().entity, Some(Entity::Speaker));
+    }
+}
+#[test]
+fn fc2_current_signed_reports() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for raw in ["ผมเหนื่อย", "ผมร้อน", "ผมไม่เหนื่อยมาก", "มาลีหิว", "เมื่อวานผมเศร้า"]
+    {
+        e.turn(&mut s, raw);
+    }
+    let t = state_question(&e, &mut s, "ผมรู้สึกอะไร", Plan::Retrieved);
+    assert_eq!(t.reports.len(), 2);
+    assert!(t.reports.iter().any(|(_, r)| r.turn == 3
+        && r.datum == Datum::Polarity(false)
+        && r.scope == [Operator::Negate, Operator::Intensity(Degree::High)]));
+    assert!(t.reports.iter().any(|(_, r)| r.turn == 2));
+    let p = state_question(&e, &mut s, "เมื่อวานผมรู้สึกอย่างไร", Plan::Retrieved);
+    assert_eq!(p.chosen.unwrap().fact_turn, Some(5));
+}
+#[test]
+fn fc2_isolated() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "มาลีเหนื่อย");
+    e.turn(&mut s, "เมื่อวานผมร้อน");
+    e.turn(&mut s, "ถ้าผมหิว");
+    state_question(&e, &mut s, "ผมรู้สึกอะไร", Plan::Unknown);
+    state_question(&e, &mut s, "มาลีรู้สึกอย่างไร", Plan::Retrieved);
+    s.reset();
+    state_question(&e, &mut s, "มาลีรู้สึกอย่างไร", Plan::Unknown);
+}
+#[test]
+fn fc2_transfer_and_dead_edges() {
+    for extra in [
+        "สัมผัสใจ feel feel -",
+        "สัมผัสใจ feel feel -\nสัมผัส transitive check readable",
+        "สัมผัสใจ noun feeling animal\nสัมผัสใจ feel feel -",
+        "สัมผัสใจ feel feel -\nสัมผัสใจ noun feeling animal",
+    ] {
+        let e = Engine::with_resources(extra).unwrap();
+        let mut s = Session::default();
+        state_question(&e, &mut s, "ฉันสัมผัสใจอะไร", Plan::Unknown);
+        e.turn(&mut s, "ผมเหนื่อยมาก");
+        state_question(&e, &mut s, "ฉันสัมผัสใจอะไร", Plan::Retrieved);
+    }
+}
+#[test]
+fn fc2_competing_roles() {
+    for other in [
+        "สัมผัสใจ transitive examine readable",
+        "สัมผัสใจ motion wander -",
+        "สัมผัสใจ transitive examine readable\nสัมผัสใจ motion wander -",
+    ] {
+        let feel = "สัมผัสใจ feel feel -";
+        for extra in [format!("{feel}\n{other}"), format!("{other}\n{feel}")] {
+            let e = Engine::with_resources(&extra).unwrap();
+            let mut s = Session::default();
+            for raw in ["ฉันสัมผัสใจอะไร", "ฉันสัมผัสใจอย่างไร", "เมื่อวานฉันสัมผัสใจอะไร"]
+            {
+                for seeded in [false, true] {
+                    if seeded {
+                        e.turn(&mut s, "ฉันเหนื่อยมาก");
+                    }
+                    let before = snapshot(&s);
+                    let t = e.turn(&mut s, raw);
+                    assert!(
+                        t.chosen.is_none()
+                            && t.query.is_none()
+                            && t.pending.is_none()
+                            && t.reports.is_empty(),
+                        "{raw}"
+                    );
+                    assert_eq!(snapshot(&s), before);
+                    assert!(!t.predicate_readings.is_empty());
+                    for r in &t.predicate_readings {
+                        assert!(r.edges.contains(&r.subject));
+                        assert_eq!(t.evidence[r.subject].class, Class::Owner);
+                        for &i in &r.edges {
+                            let edge = &t.evidence[i];
+                            assert_eq!(&raw[edge.span.clone()], edge.surface);
+                        }
+                    }
+                    s.reset();
+                }
+            }
+        }
+    }
+}
+#[test]
+fn fc2_negative_controls() {
+    let e = Engine::default();
+    for raw in [
+        "ผมรู้สึก",
+        "ผมอ่านอะไร",
+        "ผมอยากทำอะไร",
+        "ถ้าผมรู้สึกอะไร",
+        "ผมไม่รู้สึกอะไร",
+        "ผมรู้สึกอะไรไหม",
+        "ผมรู้สึกแปลกปริศนาอะไร",
+        "เขารู้สึกอะไร",
+    ] {
+        let t = e.turn(&mut Session::default(), raw);
+        assert!(
+            t.query.is_none() && t.reports.is_empty() && t.revision_after == 0,
+            "{raw}"
+        );
+    }
+    let mut s = Session::default();
+    assert!(e.turn(&mut s, "ผมอ่าน").pending.is_some());
+    e.turn(&mut s, "นิยาย");
+    assert_eq!(e.turn(&mut s, "ผมอ่านนิยายไหม").plan, Plan::Matches(true));
+}
+#[test]
+fn fc2_budget_and_authority() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for raw in ["ผมเหนื่อย", "ผมร้อน", "ผมมีแมวสองตัว"]
+    {
+        e.turn(&mut s, raw);
+    }
+    let raw = "ผมรู้สึกอะไร";
+    let t = state_question(&e, &mut s, raw, Plan::Retrieved);
+    assert!(t.focus_before.is_some());
+    assert_eq!(e.turn(&mut s, "แก้เป็นสามตัว").plan, Plan::Clarify);
+    for limited in [
+        e.clone().with_budget(t.steps - 1),
+        e.clone().with_memory_limits(t.memory_steps - 1, 256),
+        e.clone().with_work_limits(2048, 0, 2048),
+    ] {
+        let before = snapshot(&s);
+        let r = limited.turn(&mut s, raw);
+        assert_eq!((r.status, r.plan), (Status::Incomplete, Plan::Retry));
+        assert!(
+            r.reports.is_empty() && r.query.is_none() && r.chosen.is_none() && r.pending.is_none()
+        );
+        assert_eq!(snapshot(&s), before);
+    }
+}
+#[test]
+fn fc2_natural_history() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "ผมไม่เหนื่อยมาก");
+    let t = e.turn(&mut s, "ผมรู้สึกอย่างไร");
+    assert!(
+        t.response.contains("เคยบอก")
+            && t.response.contains("ไม่เหนื่อยมาก")
+            && t.response.contains("ตอนนี้"),
+        "{}",
+        t.response
+    );
+    e.turn(&mut s, "ผมร้อน");
+    let r = e.turn(&mut s, "ผมรู้สึกอะไร").response;
+    assert!(r.contains("ร้อน") && r.contains("ไม่เหนื่อยมาก") && !r.contains("Condition"));
+}
+
+#[test]
+fn fc2_full_path_guard() {
+    // การแยกคำเดียวกันอาจเกิดภาคแสดงที่มีขอบเขตย่อย หรือเกิดโครงสร้างที่ใช้ไม่ได้
+    for (extra, raw, viable) in [
+        ("อยากอ่าน feel feel -", "ฉันอยากอ่านอะไร", true),
+        ("ไม่ค่อยอ่าน feel feel -", "ฉันไม่ค่อยอ่านอะไร", false),
+        ("อ่านสวน feel feel -", "ฉันอ่านสวนอะไร", false),
+        ("อยากไป feel feel -", "ฉันอยากไปอะไร", true),
+    ] {
+        let e = Engine::with_resources(extra).unwrap();
+        let t = e.turn(&mut Session::default(), raw);
+        if viable {
+            assert!(
+                t.chosen.is_none() && t.query.is_none() && t.pending.is_none(),
+                "{raw}"
+            );
+            assert!(
+                t.predicate_readings
+                    .iter()
+                    .any(|p| p.scope == [Operator::Desire])
+            );
+            let r = e
+                .with_work_limits(2048, 256, 0)
+                .turn(&mut Session::default(), raw);
+            assert_eq!((r.status, r.plan), (Status::Incomplete, Plan::Retry));
+            assert!(r.chosen.is_none() && r.reports.is_empty() && r.pending.is_none());
+        } else {
+            assert_eq!(
+                (t.status, t.plan),
+                (Status::Understood, Plan::Unknown),
+                "{raw}"
+            );
+            assert_eq!(t.query.unwrap().role, Role::Condition);
+        }
+    }
+}
+
+#[test]
+fn fc2_keep_competing_assertion_and_question() {
+    let e = Engine::with_resources("เหนื่อย what what -").unwrap();
+    let t = e.turn(&mut Session::default(), "ผมรู้สึกเหนื่อย");
+    assert_eq!((t.status, t.plan), (Status::Ambiguous, Plan::Clarify));
+    assert!(
+        t.candidates
+            .iter()
+            .any(|c| matches!(c.frame, Frame::StateInquiry { .. }))
+    );
+    assert!(
+        t.candidates
+            .iter()
+            .any(|c| matches!(c.frame, Frame::State { .. }))
+    );
+    assert!(t.chosen.is_none() && t.revision_after == 0 && t.pending.is_none());
+}
+
+#[test]
+fn fc2_unknown_and_failed_delivery() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    let t = state_question(&e, &mut s, "ฉันรู้สึกอย่างไรคะ", Plan::Unknown);
+    assert!(t.response.contains("ยังไม่มีข้อมูล") && !t.response.contains("ไม่รู้สึก"));
+    e.turn(&mut s, "ผมไม่ค่อยเหนื่อย");
+    let before = snapshot(&s);
+    assert!(
+        e.turn_with_output(&mut s, "ผมรู้สึกอะไร", |answer| {
+            assert!(answer.contains("ไม่ค่อยเหนื่อย"));
+            Err(())
+        })
+        .is_err()
+    );
+    assert_eq!(snapshot(&s), before);
+    assert!(s.pending().is_none());
+    assert!(e.turn(&mut s, "คุณรู้ได้ยังไง").proof_source.is_none());
+}
+
+#[test]
+fn fc2_lexical_alternatives() {
+    let e =
+        Engine::with_resources("สัมผัสใจ feel feel -\nใด what what -\nใด how how -\nอิ่ม state full -")
+            .unwrap();
+    let mut s = Session::default();
+    e.turn(&mut s, "ฉันอิ่ม");
+    let t = state_question(&e, &mut s, "ฉันสัมผัสใจใด", Plan::Retrieved);
+    assert_eq!(t.candidates.len(), 1);
+    assert_eq!(t.chosen.unwrap().alternatives.len(), 1);
+    assert!(t.response.contains("อิ่ม"));
+}
+
+#[test]
+fn fc2_rival_scope_and_budget() {
+    for verb in ["ตั้งใจจะอ่าน", "ชอบอ่าน", "ไม่ชอบอ่าน", "ไม่อ่าน", "อาจไป"]
+    {
+        let e = Engine::with_resources(&format!("{verb} feel feel -")).unwrap();
+        let raw = format!("ฉัน{verb}อะไร");
+        let t = e.turn(&mut Session::default(), &raw);
+        assert!(
+            t.chosen.is_none() && !t.predicate_readings.is_empty(),
+            "{raw}"
+        );
+        assert!(t.pending.is_none() && t.revision_after == 0 && t.query.is_none());
+        let r = e
+            .with_work_limits(2048, 256, 0)
+            .turn(&mut Session::default(), &raw);
+        assert_eq!((r.status, r.plan), (Status::Incomplete, Plan::Retry));
+    }
+}
+#[test]
+fn fc2_ambiguous_person_and_reset() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "มาลีเหนื่อย");
+    e.turn(&mut s, "เพื่อนผมชื่อ«มาลี»");
+    let before = snapshot(&s);
+    let t = e.turn(&mut s, "มาลีรู้สึกอะไร");
+    assert_eq!(t.plan, Plan::Clarify);
+    assert!(t.chosen.is_none() && t.reports.is_empty() && t.pending.is_none());
+    assert_eq!(snapshot(&s), before);
+    s.reset();
+    state_question(&e, &mut s, "มาลีรู้สึกอะไร", Plan::Unknown);
+}
+
+// ทรัพยากรจำลองให้ทาง Inventory ใช้ขอบสั้นกว่าทั้ง Feel และภาคแสดง
+fn mixed_engine(unit: &str, rival: &str, alias: bool, assertion: bool, reverse: bool) -> Engine {
+    let mut rows = vec![
+        "ซซหมารวม feel feel -".to_owned(),
+        format!("กี่{unit} what what -"),
+    ];
+    if !rival.is_empty() {
+        rows.push(format!("ซซหมารวม {rival}"));
+    }
+    if alias {
+        rows.push("ซซ verb possess -".into());
+    }
+    if assertion {
+        rows.push(format!("กี่{unit} state tired -"));
+    }
+    if reverse {
+        rows.reverse();
+    }
+    Engine::with_resources(&rows.join("\n")).unwrap()
+}
+
+fn mixed_contrast(unit: &str, rival: &str, alias: bool, assertion: bool) {
+    let raw = format!("ผมซซหมารวมกี่{unit}");
+    for reverse in [false, true] {
+        let e = mixed_engine(unit, rival, alias, assertion, reverse);
+        for seeded in [false, true] {
+            let mut s = Session::default();
+            if seeded {
+                e.turn(&mut s, "ผมร้อน");
+            }
+            let before = snapshot(&s);
+            let t = e.turn(&mut s, &raw);
+            assert_eq!((&t.status, &t.plan), (&Status::Ambiguous, &Plan::Clarify));
+            assert!(t.chosen.is_none() && t.query.is_none() && t.reports.is_empty());
+            assert!(t.pending.is_none() && t.proof_source.is_none() && t.reasoning.is_none());
+            assert_eq!(snapshot(&s), before);
+            assert_eq!(t.revision_before, t.revision_after);
+            assert_eq!(t.context_after, t.context_before + 1);
+            assert!(t.topic_after.is_none() && t.focus_after.is_none());
+            assert_eq!(
+                t.rules.contains(&"knowledge.incompatible_unit"),
+                alias && unit == "เล่ม"
+            );
+            assert_eq!(
+                t.candidates
+                    .iter()
+                    .any(|c| matches!(c.frame, Frame::Reason(_))),
+                alias && unit == "ตัว"
+            );
+            assert_eq!(t.candidates.iter().any(|c| c.act == Act::Assert), assertion);
+            assert_eq!(t.predicate_readings.len(), 1);
+            let p = &t.predicate_readings[0];
+            assert_eq!(p.edges[0], p.subject);
+            assert_eq!(p.edges.len(), 3);
+            assert!(p.scope.is_empty());
+            for &i in &p.edges {
+                let edge = &t.evidence[i];
+                assert_eq!(&raw[edge.span.clone()], edge.surface);
+            }
+        }
+    }
+}
+
+#[test]
+fn fc2_mixed_transitive_rejected_unit() {
+    mixed_contrast("เล่ม", "transitive read readable", true, false);
+}
+
+#[test]
+fn fc2_mixed_motion_rejected_unit() {
+    mixed_contrast("เล่ม", "motion go -", true, false);
+}
+
+#[test]
+fn fc2_mixed_surviving_inventory() {
+    mixed_contrast("ตัว", "transitive read readable", true, false);
+}
+
+#[test]
+fn fc2_mixed_assertion() {
+    mixed_contrast("เล่ม", "motion go -", true, true);
+}
+
+#[test]
+fn fc2_mixed_controls() {
+    mixed_contrast("เล่ม", "motion go -", false, false);
+    let e = mixed_engine("เล่ม", "", true, false, false);
+    let mut s = Session::default();
+    let raw = "ผมซซหมารวมกี่เล่ม";
+    state_question(&e, &mut s, raw, Plan::Unknown);
+    e.turn(&mut s, "ผมเหนื่อย");
+    state_question(&e, &mut s, raw, Plan::Retrieved);
+}
+
+#[test]
+fn fc2_mixed_budget() {
+    let e = mixed_engine("เล่ม", "motion go -", true, false, false);
+    let raw = "ผมซซหมารวมกี่เล่ม";
+    let mut s = Session::default();
+    e.turn(&mut s, "ผมเหนื่อย");
+    let before = snapshot(&s);
+    for limited in [e.clone().with_budget(2), e.with_work_limits(2048, 256, 1)] {
+        let t = limited.turn(&mut s, raw);
+        assert_eq!((t.status, t.plan), (Status::Incomplete, Plan::Retry));
+        assert!(t.chosen.is_none() && t.query.is_none() && t.reports.is_empty());
+        assert!(t.pending.is_none() && t.proof_source.is_none());
+        assert_eq!(t.revision_before, t.revision_after);
+        assert_eq!(snapshot(&s), before);
+    }
+}
+
+#[test]
+fn fc2_mixed_split_scope_and_identity() {
+    for (prefix, scope) in [
+        ("ไม่", Some(vec![Operator::Negate])),
+        ("อาจ", Some(vec![Operator::Possible])),
+        ("ไม่ค่อย", None),
+    ] {
+        let e = Engine::with_resources(&format!("{prefix}อ่านหมารวม feel feel -\n{prefix}อ่าน verb possess -\nอ่านหมารวม transitive read readable\nกี่เล่ม what what -")).unwrap();
+        let raw = format!("มาลี{prefix}อ่านหมารวมกี่เล่ม");
+        let mut s = Session::default();
+        let t = e.turn(&mut s, &raw);
+        if let Some(ops) = scope {
+            assert_eq!((t.status, t.plan), (Status::Ambiguous, Plan::Clarify));
+            assert_eq!(t.predicate_readings[0].scope, ops);
+            assert!(t.chosen.is_none() && t.query.is_none());
+        } else {
+            assert_eq!((t.status, t.plan), (Status::Understood, Plan::Unknown));
+            assert!(t.predicate_readings.is_empty());
+        }
+        e.turn(&mut s, "เพื่อนผมชื่อ«มาลี»");
+        let before = snapshot(&s);
+        let t = e.turn(&mut s, &raw);
+        assert!(t.chosen.is_none() && t.query.is_none() && t.predicate_readings.is_empty());
+        assert_eq!(snapshot(&s), before);
+    }
+}
+
+const S2_NEUTRAL: &str = "ข้อความนี้ตีความได้หลายแบบ กรุณาอธิบายใหม่เป็นประโยคเต็มครับ";
+
+fn s2_check(e: &Engine, s: &mut Session, raw: &str, person: bool) {
+    let before = snapshot(s);
+    let t = e.turn(s, raw);
+    assert_eq!((&t.status, &t.plan), (&Status::Ambiguous, &Plan::Clarify));
+    assert!(t.chosen.is_none() && t.query.is_none() && t.reports.is_empty());
+    assert_eq!(t.predicate_readings.len(), 1);
+    assert!(t.rules.contains(&"state.competing_predicate"));
+    assert!(
+        t.candidates
+            .iter()
+            .any(|c| matches!(c.frame, Frame::StateInquiry { .. }))
+    );
+    assert_eq!(t.pending_before.is_some(), person);
+    assert!(t.pending.is_none() && s.pending().is_none() && t.proof_source.is_none());
+    assert!(t.focus_after.is_none() && t.topic_after.is_none());
+    assert_eq!(t.revision_before, t.revision_after);
+    assert_eq!(t.context_before + 1, t.context_after);
+    assert_eq!(snapshot(s), before);
+    let next = e.turn(s, "«มาลี»");
+    assert!(next.pending_before.is_none() && next.chosen.is_none());
+    assert_eq!(next.revision_after, t.revision_before);
+    assert_eq!(snapshot(s), before);
+    assert_eq!(t.response, S2_NEUTRAL);
+}
+
+#[test]
+fn fc2_s2_inventory_valid() {
+    s2_inventory("ตัว");
+}
+
+#[test]
+fn fc2_s2_inventory_rejected() {
+    s2_inventory("เล่ม");
+}
+
+fn s2_inventory(unit: &str) {
+    for rival in ["transitive read readable", "motion go -"] {
+        for reverse in [false, true] {
+            let e = mixed_engine(unit, rival, true, false, reverse);
+            for history in [false, true] {
+                let mut s = Session::default();
+                if history {
+                    e.turn(&mut s, "ผมร้อน");
+                }
+                s2_check(&e, &mut s, &format!("ผมซซหมารวมกี่{unit}"), false);
+            }
+        }
+    }
+}
+
+#[test]
+fn fc2_s2_assertion() {
+    let e = mixed_engine("เล่ม", "motion go -", true, true, false);
+    s2_check(&e, &mut Session::default(), "ผมซซหมารวมกี่เล่ม", false);
+}
+
+#[test]
+fn fc2_s2_person_and_predicate() {
+    // ให้ชื่อใน Session ครอบทางคำถามทั้งทางและมี Pending บุคคลที่ส่งจริง
+    let e = mixed_engine("เล่ม", "motion go -", true, false, false);
+    let mut s = Session::default();
+    assert_eq!(e.turn(&mut s, "เพื่อนผมชื่อ«ผมซซหมารวมกี่เล่ม»").plan, Plan::Named);
+    assert_eq!(
+        e.turn(&mut s, "เหนื่อยมาก").plan,
+        Plan::Prompt(Clarification::Experiencer)
+    );
+    s2_check(&e, &mut s, "ผมซซหมารวมกี่เล่ม?", true);
+}
+
+#[test]
+fn fc2_s2_person_only() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เหนื่อยมาก");
+    let t = e.turn(&mut s, "มาลี?");
+    assert!(t.pending_before.is_some() && t.pending.is_none() && t.chosen.is_none());
+    assert!(t.issues.contains(&ReferenceIssue::CompetingIntent));
+    assert_eq!(
+        t.response,
+        "ยังไม่แน่ใจว่ากำลังระบุบุคคลหรือมีเจตนาอื่น จึงไม่ได้บันทึกครับ กรุณาเริ่มรายงานเรื่องเดิมใหม่ ถ้าระบบถามว่าใคร ให้ตอบชื่อใน « » ในรอบถัดไป"
+    );
+    e.turn(&mut s, "เพื่อนผมชื่อ«นอนพักผ่อน»");
+    let t = e.turn(&mut s, "ผมให้แมวนอนพักผ่อน");
+    assert!(!t.predicate_readings.is_empty() && t.rules.contains(&"context.label_force"));
+    assert_eq!(
+        t.response,
+        "ยังแยกชื่อกับเจตนาอื่นไม่ได้ครับ หากเป็นชื่อ กรุณาใส่ « » รอบชื่อแล้วบอกทั้งประโยคอีกครั้ง"
+    );
+}
+
+#[test]
+fn fc2_s2_budget_and_delivery() {
+    let e = mixed_engine("เล่ม", "motion go -", true, false, false);
+    let raw = "ผมซซหมารวมกี่เล่ม";
+    let mut s = Session::default();
+    e.turn(&mut s, "ผมร้อน");
+    let before = snapshot(&s);
+    let t = e.clone().with_work_limits(2048, 256, 1).turn(&mut s, raw);
+    assert_eq!((t.status, t.plan), (Status::Incomplete, Plan::Retry));
+    assert!(t.chosen.is_none() && t.pending.is_none() && t.query.is_none() && t.reports.is_empty());
+    assert_eq!(t.response, "ยังวิเคราะห์ไม่ครบ จึงไม่ได้บันทึกข้อมูล");
+    let failure = e
+        .turn_with_output(&mut s, raw, |msg| Err(msg.to_owned()))
+        .unwrap_err();
+    assert!(s.pending().is_none());
+    assert!(e.turn(&mut s, "«มาลี»").chosen.is_none());
+    assert_eq!(snapshot(&s), before);
+    assert_eq!(failure, S2_NEUTRAL);
+}
+
+// ชื่อความสัมพันธ์มีเจ้าของสองคนและมีทางภาคแสดงที่ใช้ขอบต่างกัน
+#[test]
+fn fc2_integrity_mixed_relation() {
+    let mut rows = ["เพื่อนผม owner speaker -", "ชื่อ feel feel -", "ชื่อ motion go -"];
+    for _ in 0..2 {
+        let e = Engine::with_resources(&rows.join("\n")).unwrap();
+        rows.reverse();
+        let mut s = Session::default();
+        for raw in ["เพื่อน ผมชื่อ«แสง»", "เพื่อน ผมชื่อ«แก้ว»"]
+        {
+            assert_eq!(e.turn(&mut s, raw).plan, Plan::Named);
+        }
+        let before = snapshot(&s);
+        let raw = "เพื่อนผมชื่ออะไร";
+        let t = e.turn(&mut s, raw);
+        assert_eq!((t.status, t.plan), (Status::Ambiguous, Plan::Clarify));
+        assert_eq!(t.issues, [ReferenceIssue::CompetingActors]);
+        assert_eq!(t.predicate_readings.len(), 1);
+        assert!(t.chosen.is_none() && t.query.is_none() && t.reports.is_empty());
+        assert!(t.pending.is_none() && t.proof_source.is_none());
+        assert_eq!(t.revision_before, t.revision_after);
+        assert_eq!(t.context_after, t.context_before + 1);
+        assert_eq!(snapshot(&s), before);
+        assert_eq!(t.response, S2_NEUTRAL);
+        let failed = e
+            .turn_with_output(&mut s, raw, |msg| Err(msg.to_owned()))
+            .unwrap_err();
+        assert_eq!(failed, S2_NEUTRAL);
+        let next = e.turn(&mut s, "«แก้ว»");
+        assert!(next.pending_before.is_none() && next.chosen.is_none());
+        assert_eq!(snapshot(&s), before);
+    }
 }

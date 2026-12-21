@@ -103,10 +103,15 @@ pub struct Topic {
 
 // คำถามระบุช่องที่จะคืนค่า แยกจากกุญแจสำหรับบันทึก จึงไม่ต้องสร้างบุคคลสมมติ
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueryPredicate {
+    Bound(Predicate),
+    StateCondition,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SemanticQuery {
     pub role: Role,
     pub entity: Option<Entity>,
-    pub predicate: Predicate,
+    pub predicate: QueryPredicate,
     pub time: Time,
     pub previous: bool,
     pub positive: Option<bool>,
@@ -137,6 +142,23 @@ enum ScopeFit {
 }
 impl SemanticQuery {
     fn from_candidate(c: &Candidate, t: &Turn, key: Option<&Key>) -> Option<Self> {
+        let time = match c.scope.first() {
+            Some(Operator::Temporal(time)) => *time,
+            _ => Time::Present,
+        };
+        if let Frame::StateInquiry { experiencer } = &c.frame {
+            return (c.act == Act::AskInfo).then(|| Self {
+                role: Role::Condition,
+                entity: Some(experiencer.clone()),
+                predicate: QueryPredicate::StateCondition,
+                time,
+                previous: false,
+                positive: None,
+                degree: None,
+                list: false,
+                activities_only: false,
+            });
+        }
         let (entity, predicate, role) = match &c.frame {
             Frame::Identity {
                 actor, label: None, ..
@@ -168,10 +190,6 @@ impl SemanticQuery {
             }
             _ => return None,
         };
-        let time = match c.scope.first() {
-            Some(Operator::Temporal(time)) => *time,
-            _ => Time::Present,
-        };
         Some(Self {
             entity,
             role,
@@ -179,7 +197,7 @@ impl SemanticQuery {
             previous: c.requests_previous_name(),
             positive: (predicate != Predicate::Identity)
                 .then(|| !c.scope.contains(&Operator::Negate)),
-            predicate,
+            predicate: QueryPredicate::Bound(predicate),
             degree: intensity(&c.scope),
             list: c.edges.iter().any(|&i| t.evidence[i].class == Class::List),
             activities_only: matches!(
@@ -203,7 +221,15 @@ impl SemanticQuery {
         {
             return None;
         }
-        match (&self.predicate, predicate, &r.status) {
+        let QueryPredicate::Bound(bound) = &self.predicate else {
+            // คำถามกลางทวนขั้วจริงของแต่ละรายงาน ไม่ใช้ขั้วของคำถามเป็นตัวกรอง
+            return (self.entity.as_ref() == Some(person)
+                && matches!(predicate, Predicate::State(_))
+                && r.status == UseStatus::Historical
+                && matches!(r.datum, Datum::Polarity(_)))
+            .then_some(ScopeFit::Match);
+        };
+        match (bound, predicate, &r.status) {
             (Predicate::State(want), Predicate::State(actual), UseStatus::Historical)
                 if want == actual => {}
             (
@@ -380,7 +406,7 @@ impl Turn {
         let query = SemanticQuery::from_candidate(&c, self, key.as_ref());
         if let Some(q) = query
             .as_ref()
-            .filter(|q| q.predicate != Predicate::Identity)
+            .filter(|q| q.predicate != QueryPredicate::Bound(Predicate::Identity))
         {
             self.memory_step()?;
             let mut insufficient = false;
@@ -411,7 +437,9 @@ impl Turn {
             }
             self.link_report_turn();
             // ทวนรายงานสภาวะที่ขัดกันได้ตามสัญญา Historical หลังผูกเฉพาะหลักฐานสนับสนุนแล้ว
-            if q.role == Role::Confirmation && matches!(q.predicate, Predicate::State(_)) {
+            if q.role == Role::Confirmation
+                && matches!(q.predicate, QueryPredicate::Bound(Predicate::State(_)))
+            {
                 self.reports.extend_from_slice(&self.contrasts);
             }
             self.query = query;
@@ -564,7 +592,7 @@ pub(super) fn semantic_plan(t: &Turn, c: &Candidate, default: Plan) -> (Plan, Ch
             Plan::Retrieved
         }
     };
-    if matches!(c.frame, Frame::People(_)) {
+    if matches!(c.frame, Frame::People(_) | Frame::StateInquiry { .. }) {
         return (retrieved(), Change::Clear);
     }
     if c.semantic_key().is_none() {
@@ -623,9 +651,9 @@ pub(super) fn semantic_plan(t: &Turn, c: &Candidate, default: Plan) -> (Plan, Ch
         (Frame::Identity { label: None, .. }, Act::AskWhether) | (_, Act::AskInfo) => retrieved(),
         (Frame::State { .. }, Act::AskWhether) if !t.reports.is_empty() => Plan::Historical,
         (_, Act::AskWhether)
-            if t.query
-                .as_ref()
-                .is_some_and(|q| matches!(q.predicate, Predicate::Preference(_))) =>
+            if t.query.as_ref().is_some_and(|q| {
+                matches!(q.predicate, QueryPredicate::Bound(Predicate::Preference(_)))
+            }) =>
         {
             if !t.reports.is_empty() {
                 Plan::Matches(true)
@@ -678,6 +706,31 @@ impl Engine {
             };
         }
         match &c.frame {
+            Frame::StateInquiry { experiencer } => {
+                let when = query_time(t.query.as_ref().unwrap().time);
+                let who = self.entity_label(experiencer);
+                if t.reports.is_empty() {
+                    return format!("ยังไม่มีข้อมูลว่า{when}{who}รู้สึกอย่างไรครับ");
+                }
+                let states = t
+                    .reports
+                    .iter()
+                    .map(|(key, r)| {
+                        let Key::Semantic(_, Predicate::State(condition), _) = key else {
+                            unreachable!()
+                        };
+                        let degree = intensity(&r.scope);
+                        format!(
+                            "{}{}{}",
+                            polarity_label(r.datum == Datum::Polarity(false), degree),
+                            self.lex.label(Class::State, condition),
+                            degree_label(degree)
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" และ");
+                format!("คุณเคยบอกว่า{when}{who}{states} แต่ยังยืนยันความรู้สึกตอนนี้ไม่ได้ครับ")
+            }
             Frame::People(predicate) => {
                 let q = t.query.as_ref().unwrap();
                 let people = t

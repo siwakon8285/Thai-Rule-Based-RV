@@ -188,4 +188,16 @@ ChatGPT ทำ Architecture Review และ Dot ทำ Independent QA แบบ
 
 - Owner อนุมัติย้าย R3 เฉพาะทางอ่านปัจจุบันหนึ่งรายการที่ชี้คนละคนกับเจ้าของในกรอบ ระงับเจ้าของที่ขัดแย้ง ห้ามย้ายไปอีกคนเอง ห้ามใช้ยอดเลือกบุคคล คงข้อยกเว้นเมื่อค้นครบแล้วไม่มีทางอ่านมาคัดค้าน
 - ตรวจ Current และ Previous, Focus, Pending, Proof และคำสั่งรอบถัดไปทั้งส่งสำเร็จและล้มเหลว คงวงจร Direct Recall เดิมตาม D4
-- FC3-S0 พร้อมส่ง Independent QA และ Owner Evaluation ยังไม่ DONE คง FC3-AUDIT-01 CONFIRMED P1 จนผ่าน QA ห้ามเริ่ม FC3-S1 หรือ S2 ตามช่วงเวลาในแผนโดยไม่มีอนุมัติ
+- ก่อนรวม FC3-S0 เคยรอ QA และ Owner Evaluation ขณะ P1 ยังเปิด หลัง PR #10 ผ่าน Owner Acceptance, Dot และ CI แล้ว FC3-S0 DONE และ FC3-AUDIT-01 CLOSED เฉพาะ D3/R3 คง D4 OPEN
+
+## RV-007-FC3-S1 — Architecture Review
+
+ในรอบ Audit เดิมตรวจสถาปัตยกรรมและฐานพฤติกรรมเท่านั้น ให้ ChatGPT ทบทวนข้อเสนอใน DESIGN.md และรอ Owner อนุมัติก่อนแก้ Runtime, Tests หรือ Resources ห้ามเปลี่ยน Global Selection, Authority หรือ Fact Schema ห้ามเริ่ม FC3-S2 รวม Name Realization คง FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN
+
+## RV-007-FC3-S1 — หลังอนุมัติ A–D และ C1–C3
+
+Owner อนุมัติเฉพาะ StateInquiry และ Inventory แบบเต็มทั้งยอดและรายการผ่านชื่อใน session ใช้ Grounding และ Local Guard เดิม ตรวจคู่แข่งก่อนเลือกและทวน SelectedPath ด้วย snapshot เดิม คง Change::Clear และ D3/R3 ห้ามขยาย More การถามต่อเปลี่ยนเจ้าของ Activity Reporting, D4 หรือ S2 สถานะ READY FOR INDEPENDENT QA AND OWNER EVALUATION รอ Dot และ Owner ตาม DESIGN.md ยังไม่ DONE
+
+## FC3-S1-QA-01 — การรักษาหลักฐานชื่อและเวลา
+
+Dot ให้ NEEDS REVISION ต่อ S1 เดิม P1 OPEN และ MERGE BLOCKED หลังแก้สถานะ READY FOR INDEPENDENT QA RECHECK รอ Dot ยืนยัน เก็บทาง StateInquiry ที่ประกอบครบแต่เจ้าของขัดกับชื่อปัจจุบันพร้อมขอบและเวลาจริงก่อนตัด ตรวจเทียบคู่แข่งหลังตรวจชนิด ห้ามเลือกตามจำนวนรายงานหรือย้ายเวลาข้ามทาง คง Global Selection และ D3/R3 เดิม

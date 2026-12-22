@@ -8,6 +8,8 @@ enum ContextUse {
 }
 
 struct Search<'a> {
+    // ดัชนี Reading ใน Turn และทางเต็มที่ถูกระงับ ไม่มีสิทธิ์เป็น Candidate
+    blocked_inquiries: Vec<(usize, PredicateReading)>,
     knowledge: Option<&'a knowledge::Knowledge>,
     turn: &'a mut Turn,
     snapshot: &'a Session,
@@ -15,6 +17,7 @@ struct Search<'a> {
 
 pub(super) fn resolve(turn: &mut Turn, snapshot: &Session, k: &knowledge::Knowledge) {
     let mut search = Search {
+        blocked_inquiries: Vec::new(),
         turn,
         snapshot,
         knowledge: Some(k),
@@ -23,6 +26,7 @@ pub(super) fn resolve(turn: &mut Turn, snapshot: &Session, k: &knowledge::Knowle
     search.turn.identity_readings.clear();
     let complete = search.walk(false).and_then(|_| {
         search.turn.check_types(k)?;
+        search.guard_blocked_inquiries()?;
         if search.turn.candidates.is_empty()
             && search.turn.issues.is_empty()
             && search.turn.partials.is_empty()
@@ -156,7 +160,7 @@ struct ReferentialEvidence {
     intents: Vec<ReferentReading>,
 }
 
-// ใช้ Engine เดิมทวนทั้งสองทางเฉพาะเมื่ออาศัยคำประกาศข้ามกรอบ
+// ทวนทางข้ามกรอบและคำถามชื่อจาก session ด้วย Engine และคลังเดิม
 struct GroupReplay {
     engine: Engine,
     edges: Vec<Evidence>,
@@ -222,7 +226,16 @@ impl Selection {
         let c = t.chosen.as_ref()?;
         (t.status == Status::Understood).then(|| {
             Arc::new(Self {
-                group: (!t.decompositions.is_empty()).then(|| {
+                // ทางเดี่ยวไม่ผ่าน check_types และไม่เห็นคู่แข่งของชื่อใน Local Guard
+                group: (!t.decompositions.is_empty()
+                    || (matches!(
+                        c.frame,
+                        Frame::StateInquiry { .. } | Frame::Reason(Inquiry::Inventory { .. })
+                    ) && c.anchors.iter().any(|a| {
+                        matches!(a.role, Role::Actor | Role::Experiencer)
+                            && matches!(t.evidence[a.edge].class, Class::Label | Class::Quoted)
+                    })))
+                .then(|| {
                     Box::new(GroupReplay {
                         engine: engine.clone(),
                         edges: t.evidence.clone(),
@@ -425,6 +438,7 @@ impl SelectedPath {
         turn.evidence = self.words;
         let path: Vec<_> = (0..turn.evidence.len()).collect();
         let mut search = Search {
+            blocked_inquiries: Vec::new(),
             knowledge: None,
             turn: &mut turn,
             snapshot,
@@ -691,13 +705,13 @@ impl<'a> Clause<'a> {
         Some(words)
     }
 
-    fn state_inquiry(words: &'a [&'a Evidence], ending: Ending) -> Option<(Entity, Vec<Operator>)> {
+    fn state_inquiry(words: &'a [&'a Evidence], ending: Ending) -> Option<(usize, Vec<Operator>)> {
         if ending.polar {
             return None;
         }
         let (mut scope, time, body) = Self::header(words)?;
         let (actor, rest) = body.split_first()?;
-        if actor.class != Owner || !scope.is_empty() {
+        if !matches!(actor.class, Owner | Class::Label | Class::Quoted) || !scope.is_empty() {
             return None;
         }
         let [feel, requested] = Self::timed_body(&mut scope, time, rest)? else {
@@ -709,7 +723,7 @@ impl<'a> Clause<'a> {
         {
             return None;
         }
-        Some((Entity::named(&actor.concept), scope))
+        Some((words.len() - body.len(), scope))
     }
 
     fn predicate(
@@ -1175,7 +1189,7 @@ impl Search<'_> {
             else {
                 continue;
             };
-            if actor.class != Owner
+            if !matches!(actor.class, Owner | Class::Label | Class::Quoted)
                 || !matches!(head.class, Class::Transitive | Class::Motion)
                 || !matches!(slot.class, Class::What | Class::How)
             {
@@ -1201,7 +1215,12 @@ impl Search<'_> {
                 .iter()
                 .position(|w| w.span == actor.span)
                 .expect("ขอบประธานจาก Clause")];
-            if t.owner_available(self.snapshot, subject, false)? {
+            let available = if actor.class == Owner {
+                t.owner_available(self.snapshot, subject, false)?
+            } else {
+                t.query_person(self.snapshot, subject)?.is_some()
+            };
+            if available {
                 rivals.push(PredicateReading {
                     subject,
                     edges: path.clone(),
@@ -1263,6 +1282,33 @@ impl Search<'_> {
         Ok(())
     }
 
+    // ตรวจหลังเห็นทางเต็มทั้งหมดและตัดหน่วยผิดแล้ว ไม่ใช้รายงานตัดสินบุคคล
+    fn guard_blocked_inquiries(&mut self) -> Result<(), &'static str> {
+        let t = &mut self.turn;
+        let time = |scope: &[Operator]| match scope.first() {
+            Some(Operator::Temporal(time)) => *time,
+            _ => Time::Present,
+        };
+        for (index, path) in self.blocked_inquiries.drain(..) {
+            let person = &t.identity_readings[index].person;
+            for c in &t.candidates {
+                t.work.compare(t.limits)?;
+                if matches!(&c.frame, Frame::StateInquiry {experiencer}
+                    if experiencer == person && time(&c.scope) == time(&path.scope))
+                {
+                    continue;
+                }
+                t.predicate_readings.push(path);
+                t.clarification_sources
+                    .record(ClarificationSource::OwnerConflict);
+                if !t.issues.contains(&ReferenceIssue::CompetingActors) {
+                    t.issues.push(ReferenceIssue::CompetingActors);
+                }
+                break;
+            }
+        }
+        Ok(())
+    }
     fn compose(&mut self, path: &[usize]) -> Result<(), &'static str> {
         let first = self.turn.candidates.len();
         let offer = self.turn.offers.len();
@@ -1299,7 +1345,23 @@ impl Search<'_> {
             })
         };
         if let Some((edge, count_owner)) = binding {
+            let before = t.identity_readings.len();
             let available = t.owner_available(self.snapshot, edge, count_owner);
+            // เก็บเฉพาะคำถามที่ประกอบครบและค้นสำเร็จแต่ชื่อปัจจุบันชี้คนละคน
+            if available == Ok(false)
+                && matches!(&t.identity_readings[before..], [r] if !r.authorized)
+                && let Some(c) = t.candidates.get(first)
+                && matches!(c.frame, Frame::StateInquiry { .. })
+            {
+                self.blocked_inquiries.push((
+                    before,
+                    PredicateReading {
+                        subject: edge,
+                        edges: c.edges.clone(),
+                        scope: c.scope.clone(),
+                    },
+                ));
+            }
             if available != Ok(true) {
                 if t.rules.contains(&"context.same_name") && first < t.candidates.len() {
                     t.rules.push(
@@ -1429,12 +1491,47 @@ impl Search<'_> {
                 });
             }
         }
+        let inventory = if !ending.polar
+            && matches!(
+                kinds,
+                [
+                    Owner | Class::Label | Class::Quoted,
+                    Verb,
+                    Noun,
+                    Class::What,
+                    Class::List
+                ] | [
+                    Owner | Class::Label | Class::Quoted,
+                    Verb,
+                    Noun,
+                    Class::Total,
+                    Query,
+                    Class::Classifier
+                ]
+            ) {
+            let Some(owner) = t.query_person(s, path[0])? else {
+                return Ok(());
+            };
+            Some((
+                Frame::Reason(Inquiry::Inventory {
+                    owner,
+                    category: Concept(t.evidence[path[2]].concept.clone()),
+                    unit: (kinds[3] == Class::Total)
+                        .then(|| Classifier(t.evidence[path[5]].concept.clone())),
+                }),
+                Act::AskInfo,
+                "knowledge.inquiry",
+            ))
+        } else {
+            None
+        };
+        let explicit = inventory.is_some() || matches!(kinds.first(), Some(Owner | Noun));
         let edges = &t.evidence;
-
         let token = |i: usize| &edges[path[i]];
 
-        if let Some((frame, mut act, rule)) =
-            inquiry(kinds, token, ending).or_else(|| conversation(kinds, token, ending))
+        if let Some((frame, mut act, rule)) = inventory
+            .or_else(|| inquiry(kinds, token, ending))
+            .or_else(|| conversation(kinds, token, ending))
         {
             // หลังเริ่มบทสนทนาแล้ว ให้ตอบรับอย่างเป็นกลาง ไม่เดาว่าเป็นคำตอบเรื่องสภาวะ
             if act == Act::Greet && token(0).concept == "opening" && s.discourse.turn > 0 {
@@ -1448,7 +1545,7 @@ impl Search<'_> {
                 act,
                 rules: vec![rule],
                 scope: vec![],
-                reference: if matches!(kinds.first(), Some(Owner | Noun)) {
+                reference: if explicit {
                     Reference::Explicit
                 } else {
                     Reference::DirectSpeech
@@ -1531,8 +1628,11 @@ impl Search<'_> {
         let owned: Vec<_> = path[..end].iter().map(|&i| edges[i].clone()).collect();
         let mut words: Vec<_> = owned.iter().collect();
         if kinds.contains(&Class::Feel)
-            && let Some((experiencer, scope)) = Clause::state_inquiry(&words, ending)
+            && let Some((index, scope)) = Clause::state_inquiry(&words, ending)
         {
+            let Some(experiencer) = t.query_person(s, path[index])? else {
+                return Ok(());
+            };
             return t.statement(
                 Frame::StateInquiry { experiencer },
                 scope,
@@ -2180,6 +2280,8 @@ impl Turn {
             && matches!(
                 c.frame,
                 Frame::State { .. }
+                    | Frame::StateInquiry { .. }
+                    | Frame::Reason(Inquiry::Inventory { .. })
                     | Frame::Identity { .. }
                     | Frame::Possession(_)
                     | Frame::Interest { .. }
@@ -2193,7 +2295,7 @@ impl Turn {
                 .find(|a| !CLAUSE_HEADER.contains(&self.evidence[a.edge].class))
             && matches!(self.evidence[a.edge].class, Class::Label | Class::Quoted)
         {
-            a.role = if matches!(c.frame, Frame::State { .. }) {
+            a.role = if matches!(c.frame, Frame::State { .. } | Frame::StateInquiry { .. }) {
                 Role::Experiencer
             } else {
                 Role::Actor
@@ -2503,9 +2605,7 @@ fn inquiry<'a>(
     token: impl Fn(usize) -> &'a Evidence,
     ending: Ending,
 ) -> Option<(Frame, Act, &'static str)> {
-    use Class::{
-        Classifier, Compare, Copula, Greater, How, List, Pair, Property, Total, What, Which,
-    };
+    use Class::{Compare, Copula, Greater, How, List, Pair, Property, What, Which};
     let id = |i| Concept(token(i).concept.clone());
     let owner = || Entity::named(&token(0).concept);
     let q = match kinds {
@@ -2565,13 +2665,6 @@ fn inquiry<'a>(
         }
         [Noun, Verb, Property, What] | [Noun, Verb, Property, What, List] => {
             Inquiry::Properties(id(0))
-        }
-        [Owner, Verb, Noun, What, List] | [Owner, Verb, Noun, Total, Query, Classifier] => {
-            Inquiry::Inventory {
-                owner: owner(),
-                category: id(2),
-                unit: (kinds[3] == Total).then(|| super::Classifier(token(5).concept.clone())),
-            }
         }
         [Owner, Verb, Noun, Pair, Noun, Which | What, Greater] => Inquiry::More {
             owner: owner(),
@@ -3387,5 +3480,91 @@ mod state_inquiry_tests {
         e.turn(&mut s, "ผมรู้สึกใด");
         assert_eq!(s.people, people);
         assert!(!path.matches_candidate(&s, &c, false));
+    }
+
+    #[test]
+    fn s1_snapshot_and_read_only_path() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«กานต์»");
+        e.turn(&mut s, "กานต์ร้อนมาก");
+        e.turn(&mut s, "กานต์มีหมาห้าตัว");
+        for raw in ["กานต์รู้สึกอย่างไร", "กานต์มีสัตว์รวมกี่ตัว", "«กานต์»มีสัตว์อะไรบ้าง"]
+        {
+            let mut t = e.analyze(&s, raw);
+            let (_, delta) = prepare(&t, &s);
+            assert!(matches!(delta.change, Change::Clear));
+            let c = t.chosen.clone().unwrap();
+            let role = if matches!(c.frame, Frame::StateInquiry { .. }) {
+                Role::Experiencer
+            } else {
+                Role::Actor
+            };
+            assert!(
+                c.anchors
+                    .iter()
+                    .any(|a| a.edge == c.edges[0] && a.role == role)
+            );
+            let capture = || SelectedPath::capture(&t).unwrap();
+            assert!(capture().matches_candidate(&s, &c, false), "{raw} {c:?}");
+            assert!(!capture().matches_candidate(&Session::default(), &c, false));
+            let mut path = capture();
+            path.words[0].span.end -= 1;
+            assert!(!path.matches_candidate(&s, &c, false));
+            let mut changed = c.clone();
+            match &mut changed.frame {
+                Frame::StateInquiry { experiencer: who }
+                | Frame::Reason(Inquiry::Inventory { owner: who, .. }) => *who = Entity::Speaker,
+                _ => unreachable!(),
+            }
+            assert!(!capture().matches_candidate(&s, &changed, false));
+            t.identity_readings[0].person = Entity::Speaker;
+            assert!(SelectedPath::capture(&t).is_none());
+        }
+    }
+
+    #[test]
+    fn qa01_replay_and_provenance() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        for x in [
+            "มาลีชื่อ«มาลี»",
+            "มาลีเปลี่ยนชื่อเป็น«ฟ้า»",
+            "เพื่อนผมชื่อ«เมื่อวานมาลี»",
+            "«เมื่อวานมาลี»เหนื่อยมาก",
+        ] {
+            e.turn(&mut s, x);
+        }
+        // ไม่มีผู้ใช้ชื่อเดิม ทาง Owner ที่ไม่มี Reading ไม่คัดค้านชื่อเต็ม
+        let raw = "เมื่อวานมาลีรู้สึกอย่างไร";
+        let t = e.analyze(&s, raw);
+        let c = t.chosen.as_ref().unwrap();
+        assert!(t.clarification_sources.producers.is_empty());
+        assert!(
+            SelectedPath::capture(&t)
+                .unwrap()
+                .matches_candidate(&s, c, false)
+        );
+        let path = SelectedPath::capture(&t).unwrap();
+        assert!(path.selection.group.is_some());
+        e.turn(&mut s, "เพื่อนผมชื่อ«มาลี»");
+        assert!(!path.matches_candidate(&s, c, false));
+        let blocked = e.analyze(&s, raw);
+        assert_eq!(
+            blocked.clarification_sources.producers,
+            [ClarificationSource::OwnerConflict]
+        );
+        assert_eq!(blocked.clarification_cause(), ClarificationCause::Referent);
+        assert!(SelectedPath::capture(&blocked).is_none());
+        // เวลาอนาคตอยู่นอกกรอบคำถามนี้ จึงไม่คัดค้านชื่อเต็ม
+        e.turn(&mut s, "เพื่อนผมชื่อ«พรุ่งนี้มาลี»");
+        let t = e.analyze(&s, "พรุ่งนี้มาลีรู้สึกอย่างไร");
+        assert!(matches!(
+            t.chosen.unwrap().frame,
+            Frame::StateInquiry {
+                experiencer: Entity::Related(_, 6)
+            }
+        ));
+        assert!(t.predicate_readings.is_empty());
     }
 }

@@ -4204,3 +4204,154 @@ Competition Topic / Scoring Criteria **UNKNOWN** ไม่ตั้งเป้�
 จำลองเฉพาะเงื่อนไขเดิม count_owner ที่ยอมรับไม่เกินหนึ่ง Reading ในสำเนาชั่วคราวก่อนตรวจเทียบ CLI พบ RED 7 จาก 97 ใน grounding ได้แก่ 6 ข้อเดิมและ s0_preserves_count_history_with_live_focus ที่เพิ่มภายหลัง มี warning ว่าไม่ได้สร้าง OwnerConflict เฉพาะสำเนาจำลอง Candidate ผ่าน 509 รวมเดิม 501 และ S0 อีก 8 ผ่าน build ทั้งสองแบบ test fmt และ Clippy ตามคำสั่ง Owner ครบ
 
 Release CLI กฎจำลองเปิดให้แก้ 5 → 3 หลังนำชื่อกลับมาใช้ ส่วน Candidate ขอระบุบุคคล ปฏิเสธการแก้สั้น และถามด้วยชื่อใหม่ได้ 5 ตามตั้งใจ เทียบ Public S01–S48 รวม 329 รอบแยก process ต่อ session ทั้งปกติและ /debug กับกฎจำลอง ตรงทุกไบต์ ผลต่างตั้งใจ 0 ไม่คาดหมาย 0 ผลจับเวลาใช้บันทึกเดิม คงสถานะพร้อมส่ง Dot และ Owner ยังไม่ปิด P1
+
+## FC3-S0 — POST-MERGE / CI VERIFIED · 22 ธันวาคม 2026
+
+ตรวจ GitHub API แบบอ่านอย่างเดียว [PR #10](https://github.com/siwakon8285/Thai-Rule-Based-RV/pull/10) merged เข้า main เมื่อ 04:44:28 UTC ตรงกับ [PR CI 50974453087](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/50974453087) pull_request SUCCESS ที่ head `cc41fe2a5ce4e9b1b0353e7336a644fa1c56ed2f` และ [Main CI 50974656851](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/50974656851) push SUCCESS ที่ merge `c45984f78dbc82942da82318c9733aff2a676f38` ตามผลที่ Owner แจ้ง Owner Human Evaluation และ Dot Independent QA ผ่านเฉพาะ D3/R3 พร้อม Owner Acceptance จึงให้ **FC3-S0 DONE within D3/R3 · FC3-AUDIT-01 CLOSED within verified scope** บันทึก Candidate ก่อนหน้านี้เป็นประวัติก่อนรวม
+
+ตรวจในเครื่อง 25 พาธตามสูตรเดิม SHA-256 `7e2cbcf61ffff51a21694a69ed0f70e017259110a6ccbe617dec485fe66cffd4` และ Release CLI `695eb27ed700a12e6aa224c275de21b01074d04d93ee398e94fd1f2f01dc75cd` ตรง Candidate ผ่าน build ทั้งสองแบบและ test 509/509 แบบ locked offline รวม fmt และ Clippy ทุก target ที่ปฏิเสธ warning อ้างฐานด้วยลายนิ้วมือและข้อมูล PR ไม่ตรวจ branch ในเครื่อง
+
+## FC3-S1 — Shared Semantic Identity Architecture Review
+
+22 ธันวาคม 2026 · **READY FOR FC3-S1 ARCHITECTURE AND CONTRACT REVIEW** ตรวจฐานและเสนอเท่านั้น ไม่มีสิทธิ์แก้ Runtime, Tests หรือ Resources คง D4 Focus after Output Failure OPEN, FC2-QA-02 OPEN / INCONCLUSIVE, FC3-S2 NOT AUTHORIZED และ RV-007 OPEN
+
+### ผลจริงก่อนกำหนดสัญญา
+
+ใช้ตัวเรียกชั่วคราวนอกโครงการเชื่อม Release library เรียก Engine::turn และ turn_with_output ตรวจ Turn ร่วมกับ CLI /debug แยก Session ตามชุด เริ่มด้วย “เพื่อนผมชื่อ«กานต์»” ได้ Named และ Related("friend", 1) เรียกบุคคลนี้ว่า F ในตาราง ตัวเลขงานคือ scan_steps / steps / memory_steps
+
+|ข้อความต่อจากการแนะนำ|Frame และหลักฐานจริง|Plan และผลที่เห็น|
+|---|---|---|
+|กานต์ร้อนมาก|State(F, hot), Intensity(High) รายงานรอบ 2|Describe เข้าใจว่ากานต์ร้อนมากครับ|
+|กานต์รู้สึกอย่างไร|ไม่มี Label, Reading, Chosen, Query หรือ Reports งาน 38/1/0|Unsupported / Decline ยังไม่เข้าใจข้อความนี้|
+|กานต์ร้อนมากไหม|State(F, hot), Confirmation, Present, positive=true, High, previous=false พบ UserReported รอบ 2 Historical|Historical คุณเคยบอกว่าเพื่อนร้อนมาก แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ|
+|เริ่มใหม่แล้วรายงาน กานต์มีหมาห้าตัว|Possession(F, dog, animal) จำนวน 5|Recorded(5)|
+|กานต์มีหมากี่ตัว|Possession Requested เจ้าของ F เปิด Focus(F,dog)|Recall(5) ตามที่คุณบอก กานต์มีหมา 5 ตัว|
+|กานต์มีสัตว์รวมกี่ตัว|มี Label ไม่มี Candidate หรือ Reading งาน 43/7/3|Partial / AskMissing(Explain(0..15)) จับคำว่าสัตว์ได้แต่ถามว่ากานต์เกี่ยวข้องอย่างไร|
+|กานต์มีสัตว์อะไรบ้าง ทั้งหลังถามรวมและหลังรายงานโดยตรง|มี Label ไม่มี Candidate หรือ Reading งาน 42/9/3 หลังถามรวม|Ambiguous / Clarify ขอเรียบเรียงใหม่เป็นประโยคเต็ม|
+
+สามทางที่ขาดไม่เลือก Entity ไม่มี Focus หรือ Pending หลังถาม Revision คง 2 สองคำถามหมวดไม่มี Reasoning และ ReasonWork เป็นศูนย์ จึงยังประเมินความครบของยอดไม่ได้ การขอชี้แจงรายการในที่นี้ไม่มีหลักฐานว่าเป็นชื่อซ้ำ
+
+- ควบคุมด้วยมาลีจากคลัง รายงานร้อนมากและหมา 5 ได้ StateInquiry Retrieved และ Reason(Inventory) Entailed ทั้งยอดและรายการ owner Person("malee") หมวด animal หน่วย animal สำหรับยอดและ None สำหรับรายการ หลังทักทายเปลี่ยนหัวข้อในชุด F การถามตรงยังได้ 5 ช่องว่างทั้งสามยังอยู่
+- ทั้งกานต์และ «กานต์» ให้ช่องว่างเดิม เมื่อเพิ่ม Speaker ชื่อเดียวกัน คำถามยืนยันและจำนวนตรงเห็นสองคนแล้ว Clarify แม้มีรายงานเพียงคนเดียว สามทางที่ขาดยังไม่มี Reading ทั้งสองรูป หลัง reset ถามจำนวนตรงชื่อเปล่าได้ Partial ไม่มีข้อมูลเก่า Revision 0
+- มาลีมี 5 เปลี่ยนชื่อเป็นฟ้า แนะนำเพื่อนชื่อมาลี ขอบ Owner เดิมทั้งสามคำถามจำนวนถูกระงับด้วย CompetingActors หนึ่ง Reading ไม่ได้รับสิทธิ์ «มาลี» ถามตรงได้ Unknown สำหรับเพื่อน ส่วนฟ้าถามตรงได้ 5 สำหรับเจ้าของเดิม ทั้งสองรูปหลังยังถามหมวดได้เพียง Partial / Clarify
+- คลังในหน่วยความจำเพิ่ม “ตูบ noun dog animal” และ “อรุณ owner dawn -” รายงานตูบให้ F ถามหมาได้ 5 แต่หมวดยังขาด อรุณถามรวมได้ Entailed
+- งบค้น 1 หรือ memory 0 ทำให้สองคำถามหมวดได้ Incomplete / Retry ส่วนคำถามสภาวะยัง Decline เพราะไม่ถึงขั้นค้นชื่อ ตั้ง ReasonWork ทุกช่อง 0 ในยอดมาลีได้ Retry ไม่มี Chosen หลัง Recall(5) จำลองส่งสามคำถามที่ขาดล้มเหลวต่อเนื่องแล้วแก้เป็นสามตัวได้ MissingFocus ถามเหตุผลไม่มีข้อสรุปให้ทวน ยังไม่พิสูจน์การส่งคำตอบสำเร็จของทางใหม่
+- Public Development S01–S48 รัน 48 process ต่อโหมด 329 รอบครบทั้งปกติและ /debug ตรวจจำนวนคำตอบและ Turn ใช้ SHA-256 ของ stdout ต่อกันตามลำดับ session รวม newline ปกติ `46f5653ad38fe9e6bb4a7d153a854ac9bd5190fea9d53affff5bbb1ef0aac157` Debug `ca60646753965d37fb7514c567ec8356278de660544159d7e3238ff2e3450f96` เป็นฐานก่อน S1 ยังไม่มีผลเปรียบเทียบหลังพัฒนา
+
+### แผนที่ซอร์สและต้นเหตุ
+
+1. src/grounding.rs referent_edge:242 ค้นตำแหน่งด้วย actor_starts และขอบภาคแสดง มี Verb แต่ขาด Feel ในเงื่อนไขตั้ง predicate_start จึงไม่มี Label กรณีสภาวะตัวอย่าง identity_context กับ resolve_identity_for_role:544 เทียบ exact_owners และรายงานชื่อปัจจุบันบน snapshot กรองชื่อโต้แย้งและเจตนาทับซ้อน เก็บคนต่างกันพร้อม edge และ authorized ใน IdentityReading หลายคนให้ SameName ส่วน owner_available:504 ตรวจความตรงกันและข้อยกเว้น D3/R3 ของเจ้าของจำนวน
+2. src/interpret.rs Clause::state_inquiry:694 รับ Owner เท่านั้นแล้วสร้าง Entity จาก concept ก่อนถึงทาง resolve_identity ของ Label/Quoted ที่ :1602–1635 จึงขาดแม้กำกับขอบ ทางหลังใช้ได้กับ State ยืนยันและรายงาน การครอบครองตรง ความชอบและกิจกรรมบางรูป ส่วน inquiry:2501 ใช้ Owner ต้นทางเท่านั้นใน Inventory และ More การถามต่อจาก Proof ที่ :1395 ก็รับ Owner จึงไม่มีการสร้าง Reading ของชื่อ session ในสองรูปหมวด การใช้ Entity::named กับข้อความป้ายจะสร้างรหัสผิด
+3. Search::walk เก็บทางเต็มและ guard_state_inquiry:1155 ตรวจคู่แข่ง Motion/Transitive เฉพาะ Owner รวมกรณี Inventory อาจหายหลังตรวจชนิด ต้องตรวจขอบ Label/Quoted ใน guard พร้อมกับขยายทางคำถาม ระวังการตัดทางถามจนรายงานชนะ Anchor ของ StateInquiry ระบุ Condition ที่ What/How แต่ต้องตรวจบทของชื่อแยกด้วย Selection และ SelectedPath ใน interpret.rs ตรวจหลักฐานที่เลือกแล้ว ไม่พิสูจน์ว่าทางที่ขาดถูกสร้างครบ
+4. src/memory.rs Key::Semantic(Entity, Predicate, Time) แยกจาก Count(Roles) มี current/previous แยกจาก Historical สร้าง StateCondition ที่ :149 ส่วน State ยืนยันผูกค่าขั้วและระดับ src/reasoning.rs quantities:639 กรองเจ้าของก่อนใช้ยอด inventory:962 ตรวจหน่วย ความขัดแย้งและการซ้อน จึงใช้ต่อได้เมื่อส่ง Entity ถูกคน
+5. src/lib.rs prepare ใช้ Change::Clear ในคำถามเชิงความหมายและเหตุผล ต่างจาก Recall ตรง turn_with_output:1189 ทำ finish ก่อนส่ง ล้าง Pending และจำกัดอายุ Proof ก่อนส่ง เผยแพร่ Proof ใหม่หลังส่งสำเร็จเท่านั้น การอ่านอย่างเดียวต่อ Fact ยังเปลี่ยนบริบทได้
+
+### ข้อเสนอให้ Owner ตัดสินก่อนพัฒนา
+
+- **A ขอบเขต** เสนอเฉพาะ StateInquiry และ Inventory ยอดกับรายการแบบเต็มตามไวยากรณ์เดิม รวมชื่อ session และชื่อกำกับขอบ เลื่อน More การถามต่อเปลี่ยนเจ้าของจาก Proof และสรรพนามรูปใหม่ คงการถามต่อเดิมเป็น Regression
+- **B การผูก** เสนอให้ตรวจ Feel ในการหาขอบประธานตาม CLAUSE_HEADER และงบเดิม แยกการอ่านรูปและตำแหน่งประธานออกจากการสร้าง Frame ใช้ edge จริงบนทางเต็มส่งเข้า Grounding เดิมและใช้ Entity ผลลัพธ์ทั้ง Frame, Anchor, Query, Reasoning และการตรวจซ้ำ ห้ามสร้าง Resolver ใหม่หรือเลือกจาก Fact ป้ายเปล่าทับ Owner เต็มช่วงให้ใช้เกณฑ์เจ้าของเดิมโดยรักษาหลักฐานคู่แข่ง ห้ามสร้างทางป้ายเลี่ยง OwnerConflict ชื่อกำกับขอบต้องค้นครบและเหลือคนเดียว คง R3 ศูนย์ Reading เฉพาะเจ้าของจำนวนเดิม ห้ามขยายไป State หรือป้ายที่ไม่รู้จัก
+- **C การแข่งขัน** เสนอขยาย FC-2 Local Guard ไปยังบทประธานที่ผูกแล้วบนทางเต็มทุกทางก่อนเลือก คงแหล่งชี้แจง FC-2 S2 แยก SameName, OwnerConflict, LabelIntent และเหตุภาคแสดง ตรวจหน่วยและทางคัดค้านก่อนยอมรับ ไม่เลือกตามลำดับ จำนวน Fact หรือความยาวชื่อ รวมเฉพาะความหมายและผลสถานะตรงกันพร้อมทุกหลักฐาน หยุดส่ง Review หากต้องเปลี่ยน Global Selection
+- **D สิทธิ์** เสนอ AskInfo + Change::Clear ไม่เปิด Focus, Pending หรือสิทธิ์รายงานจาก Topic คำถาม คง Proof ตามวงจรเดิมเฉพาะผลที่เผยแพร่สำเร็จ ไม่แก้ D4 หรือ Fact Schema
+
+### Behavioral RED ที่เสนอและคู่ควบคุม
+
+ยังไม่เขียนเทสต์ ให้แยกผลก่อน Selection จากการทวน SelectedPath หลังเลือก ตรวจ RAW ช่วงไบต์ ชุด Reading และคู่แข่งทุกทาง Chosen, แหล่งหลักฐาน, ค่าและรุ่น Fact ก่อนหลัง รวม context และสิทธิ์รอบถัดไปทุกชุด
+
+|ชุด|ผลความหมายที่เสนอ|
+|---|---|
+|StateInquiry|F ได้ AskInfo StateCondition / Condition, Present, previous=false ไม่กำหนดขั้วหรือระดับในคำถาม Retrieved พร้อมรายงาน hot บวก High Historical รอบ 2 ห้ามยืนยันปัจจุบัน ตรวจ Past/Today แยกเวลา ปฏิเสธระดับไม่เท่ากับปฏิเสธสภาวะ ไม่มีรายงานให้ Unknown คงยืนยันเดิมและ negative controls ของ FC-2 รวม Future สมมติ คำขาดและเจตนาซ้อน|
+|Category Total|F, animal, Some(animal) ได้ Reasoned(Entailed) 5 จาก dog รอบ 2 เฉพาะยอดที่รายงานได้ ตรวจคนอื่นมีมากกว่า หน่วยผิด รายการซ้อน โต้แย้ง ขาดยอด และยอดเดิม ห้ามอ้างผลรวมครบเมื่อหลักฐานไม่ครบ|
+|Category List|F, animal, None แสดง dog 5 ครั้งเดียวตามแนวคิด ไม่รวมคนอื่น แยกศูนย์ที่รายงานจากไม่ทราบ ไม่ดึง previous มาชดเชย current|
+|ชื่อและการแข่งขัน|สองคนแม้คนเดียวมี Fact ต้องเก็บทั้งคู่ Clarify ไม่มี Chosen ทั้งสองขอบ สลับลำดับและทดสอบไม่มีหรือมี Fact ทั้งคู่ กรณีนำชื่อกลับใช้คง D3/R3 ฟ้าได้ 5 ส่วนเพื่อนที่กำกับขอบไม่มีข้อมูล ทดลองทางภาคแสดงร่วมกับ Inventory หน่วยผิดและทางรายงาน ห้ามเหลือสิทธิ์เขียนจากการตัดคำถาม|
+|ถ่ายโอน|เพิ่ม alias ของ Feel, State, เจ้าของและสิ่งของผ่าน with_resources สลับลำดับ และชื่อใหม่ใน session โดยไม่เปลี่ยนโค้ด เปรียบเทียบ Entity และแหล่งรายงานข้ามรูป|
+|Authority และ Isolation|เปลี่ยน edge, Entity, span, session หรือ revision ในการทวนต้องไม่ผ่าน ทดสอบเปลี่ยนหัวข้อ reset ข้าม session และ Focus เดิม คำสั่งแก้สั้นและคำตอบ Pending เก่าไม่มีสิทธิ์แก้ยอด ตรวจ current/previous คงเดิม|
+|Output และ Proof|แยกส่งล้มเหลวทีละกรอบกับ session สดและที่มี Proof ก่อนหน้า ไม่มี Proof ใหม่หรือ Pending ใหม่ ตรวจอายุ Proof เดิมตามประเภทคำตอบ ส่งสำเร็จถามย้อนต้องตรงเจ้าของและรอบจริง|
+|Budget และต้นทุน|วัด scan, edges, search, partial, expansion, grouping, memory และ ReasonWork แยกกันที่พอดี ต่ำกว่าหนึ่งขั้นและเมื่อมีหลายชื่อ หากค้นไม่ครบ Incomplete / Retry ไม่คืนบางส่วน ไม่เปิดสิทธิ์ วัด Release ซ้ำเทียบฐานทั้งเวลาและขั้น โดยเฉพาะขอบ Feel และการเทียบทางเต็มที่เพิ่ม ห้ามเพิ่มงบเพื่อกลบปัญหา|
+
+ก่อนรับงานต้องผ่าน 509 ID เดิมโดยไม่แก้ Expected ตรวจ Replay แยกผลต่างตั้งใจกับผลต่างไม่คาดหมาย แยก Dev, Regression, Exploratory, Held-out และ Human ห้ามใช้ชุดปิดปรับกฎ
+
+### ส่งต่อด้านภาษา · OPEN จาก Owner Trial
+
+FC3-UX-01 ชื่อแสดงอาจไม่ใช่ชื่อปัจจุบัน (entity_label ใช้คลังหรือความสัมพันธ์) · FC3-UX-02 คำถามครบกลับถูกขอประโยคเต็ม · FC3-UX-03 เครื่องหมายขอบชื่อปรากฏในคำตอบ เสนอให้ S2 รับ Entity ที่เลือกแล้วพร้อม snapshot ชื่อ บทบาท เวลา ที่มารายงานและเหตุชี้แจง แสดงชื่อปัจจุบันเมื่อชัดเจน ใช้บทบาทที่ไม่ทำให้สับสนเมื่อชื่อไม่ชัด ถามเฉพาะจุดที่ขาดและเก็บเครื่องหมายเฉพาะเมื่อจำเป็นต่อการแยกขอบ รักษา RAW ใน Debug ห้ามใช้ข้อความตอบย้อนกำหนด Entity, Proof หรือสิทธิ์ S1 ตรวจความหมายและที่มาเท่านั้น ยังไม่อนุมัติ Name Realization
+
+## FC3-S1 — Implementation และหลักฐานส่งตรวจ 22 ธันวาคม 2026
+
+**READY FOR INDEPENDENT QA AND OWNER EVALUATION** Owner อนุมัติ A–D และเงื่อนไขความปลอดภัย C1–C3 ตามคำสั่ง Implementation หลังการทบทวนข้างต้น ขอบเขตเฉพาะคำถามเต็มสามรูป ฐาน main อ้างอิง PR #10 `c45984f78dbc82942da82318c9733aff2a676f38` ตรวจ Manifest 25 พาธและ Release CLI ตรงค่าหัวข้อ POST-MERGE ก่อนแก้ ผ่าน 509/509 และเก็บรายชื่อแยกตาม target แล้ว FC3-S0 DONE และ FC3-AUDIT-01 CLOSED เฉพาะ D3/R3
+
+### Behavioral RED → GREEN
+
+เพิ่ม s1_state, s1_total และ s1_list ใน tests/query.rs ก่อนแก้ Runtime ทดสอบกับ Related("friend", 1) ล้มเหลวครบสามข้อ ได้ Decline, AskMissing(Explain(0..15)) และ Clarify ตามลำดับ หลังแก้ได้ Retrieved พร้อมหลักฐาน hot, High, บวก, Present, Historical รอบ 2 โดยไม่ยืนยันปัจจุบัน และ Reasoned(Entailed) สองรูปในชุดที่ dog อยู่ใน animal หน่วยตรงและมีรายงาน 5 ตัว ไม่นับแมวของ Speaker ในชุดควบคุม ยอดรวมใช้ Some(animal) รายการใช้ None
+
+ระหว่าง GREEN พบว่าเทสต์ใหม่สองข้อใช้รูปแสดง “หมา 5” ขณะที่ Release ฐานตอบหมวดของมาลีด้วย “สุนัข 5 ตัว” ตามคลัง จึงแก้เฉพาะคำแสดงในเทสต์ใหม่เป็นรูปเต็มของฐาน พร้อมตรวจแยกการมี “รวม 5 ตัว” และคง Proof::Report ของ dog เจ้าของและรอบเดิม ไม่เปลี่ยน Expected เดิม 509 รายการ ไม่กำหนดให้ตอบยอดเมื่อหลักฐานไม่พอ
+
+### กลไกและสิทธิ์
+
+- src/grounding.rs เพิ่ม Feel ใน referent_edge ใช้ query_person ส่ง Label และ Quoted เข้า resolve_identity เดิม ป้ายเปล่าที่ทับ Owner เต็มช่วงไม่เปิดทางเลี่ยง owner_available ใน compose เจ้าของจากคลังยังต้องผ่านการตรวจเดิมก่อนรับ ไม่ใช้จำนวนเลือกคน
+- src/interpret.rs อ่านตำแหน่งผู้ประสบหลังส่วนหัวด้วย Clause::state_inquiry แล้วผูก edge จริง แยกการอ่าน Inventory เต็มจาก inquiry ที่ใช้ lexical concept ส่ง Entity เดิมเข้า Reasoning ตั้ง Anchor Experiencer หรือ Actor ตามบทบาท คง What/How เป็น Condition ขยาย guard_state_inquiry ให้ตรวจทางเต็มของชื่อทั้งสองรูป รวมคู่แข่งที่ต้องรักษาแม้ Inventory ถูกตัดเพราะหน่วยผิด ใช้แหล่งชี้แจงเดิม
+- เทสต์ SelectedPath พบว่าทวนทางเดี่ยวของยอดรวมไม่ได้สร้างหลักฐาน knowledge.type_unit จาก check_types จึงใช้ GroupReplay ที่มีอยู่เฉพาะสามกรอบเมื่อบทบุคคลมาจาก Label/Quoted ให้ทวนด้วย Engine และ snapshot เดิม รวมคู่แข่ง ชนิด หลักฐาน และ Chosen ตรวจ Change::Clear ก่อนยอมรับ ไม่ผ่อนการเทียบ rules ไม่เปลี่ยน Global Selection, Fact Schema, Proof Publication หรือ D4 การทวนเพิ่มงานอีกหนึ่งการวิเคราะห์ภายใต้งบเดิมต่อครั้ง ตัวนับ Turn ภายนอกไม่รวมรอบทวน
+- เพิ่ม s1_snapshot_and_read_only_path ตรวจบทบาท ข้าม session เปลี่ยน span, Entity และ Reading เพิ่ม s1_competition ตรวจภาคแสดงร่วมกับ Inventory ทั้งหน่วยถูกและผิด สลับทรัพยากรสองลำดับ s1_same_name_and_reset ตรวจชื่อซ้ำทั้งสองขอบและ reset s1_authority_and_limits ตรวจยอดปัจจุบัน 4 ก่อนหน้า 5 หลังส่งสำเร็จและล้มเหลว แก้สั้นไม่ได้ ไม่เปิด Pending ตรวจ scan/search/memory และ ReasonWork เมื่อไม่พอได้ Incomplete / Retry ไม่มี Chosen
+- s1_alias_and_reuse เพิ่ม “ตูบ noun dog animal” และ “สัมผัส feel feel -” ในคลังทดสอบสองลำดับ เปลี่ยนชื่อมาลีเป็นวารีแล้วนำชื่อเดิมกลับใช้ เปลี่ยนหัวข้อ ถามสภาวะและหมวดด้วยชื่อใหม่ได้บุคคลเดิม ชื่อเดิมแบบ Owner ถูกคัดค้าน แบบกำกับขอบได้เพื่อนที่ยังไม่มีข้อมูล จึงตอบ Unknown ไม่ใช่ศูนย์ คงชุด S0 และ FC-2 ทั้งหมด
+
+### ผลตรวจและข้อจำกัด
+
+ผ่าน cargo build ทั้ง Debug/Release และ cargo test แบบ locked offline, cargo fmt --check และ cargo clippy ทุก target แบบ locked offline ปฏิเสธ warning เปรียบเทียบ target และชื่อเทสต์ก่อนหลังครบเดิม 509 เพิ่ม integration 7 และ unit 1 รวม **517/517** ไม่มี ID หาย
+
+Public Replay ใช้ Release ฐานที่เก็บก่อนแก้ ตรวจ SHA-256 ของผลฐานตรงบันทึก Audit ทั้งสองโหมด แยก 48 Session / 329 Turn ต่อโหมด ผลต่างตั้งใจ 3 รอบ S03.3 ทวนสภาวะเดิม S15.5 และ S15.6 ตอบยอด 5 ของเพื่อนทั้งชื่อเปล่าและชื่อกำกับขอบ ผลต่างไม่คาดหมาย 0 ตรวจ Debug รวมบรรทัดคำตอบก่อนแต่ละ Turn แล้ว ไม่พบผลต่างรอบอื่น รายการหมวดตรวจแยกด้วย CLI และเทสต์ถาวร
+
+จับเวลา Release CLI ในเครื่องผ่าน pipe ต่อ process แนะนำเพื่อน รายงานร้อนมากและหมา 5 แล้วถามรูปเดิม 1,000 ครั้ง สลับฐานและ Candidate ตัดคู่อุ่นเครื่องออก ใช้มัธยฐาน 7 คู่ หน่วย ms ต่อ process รวมเริ่มโปรแกรมและ I/O สภาวะ 4.57 → 8.95 ยอดรวม 5.37 → 13.26 รายการ 6.38 → 13.98 ฐานยังตอบสามรูปไม่ได้ จึงไม่ใช้เป็นคะแนนหรือแยกต้นทุนเฉพาะ Resolver ความเสี่ยงที่ควรตรวจต่อคือเวลาและจำนวนทางเมื่อชื่อทับกันมาก การหมดงบตรงขอบ และการทวนหลักฐานเมื่อมี Pending เดิม
+
+**Candidate SHA-256** ตามสูตรเดิม ไม่รวมเอกสาร
+
+- Source Manifest 25 พาธ `3cabc86f40e4ba19547d87a9e30eb3d74c0812db2c9e29cb035c7a72e86a75a8`
+- Release CLI `f634830fdfad476f9526f612c934487f972280cfa431d6a066e0c244b2858018`
+
+ส่งต่อ Dot ตรวจชื่อทับศัพท์อื่น ขอบเวลาที่แข่งขันกัน หน่วยผิด การแก้จำนวนข้ามรอบและ Proof หลังส่งล้มเหลว แล้วให้ Owner ประเมิน ยังไม่มีผล QA, Acceptance, Merge หรือ Main CI ของ S1 คง FC3-UX-01/02/03 OPEN สำหรับ S2, D4 OPEN, FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN ตาม CURRENT PLANNING TARGETS ช่วง S1 28 ธ.ค.–8 ม.ค. เป็นแผน Owner อนุมัติเริ่มก่อนช่วงดังกล่าว S2 วันที่ 9–14 ม.ค. ยังไม่อนุมัติ วันที่ 15–20 ม.ค. จำกัด FC-4 ตามมติในอนาคต วันที่ 21–24 ม.ค. รวมระบบ QA ประเมินและซ้อม วันที่ 25–31 ม.ค. Freeze และเตรียมสาธิต 31 มกราคม 2027
+
+## FC3-S1-QA-01 — P1 การแข่งขันระหว่างชื่อกับเวลา
+
+22 ธันวาคม 2026 · Dot Independent QA ให้ **NEEDS REVISION** ต่อ Candidate S1 ก่อนหน้า **MERGE BLOCKED** Owner อนุมัติแก้เฉพาะการรักษาหลักฐานก่อนเลือกตาม A–D และ C1–C3 ฐาน main อ้างอิง PR #10 `c45984f78dbc82942da82318c9733aff2a676f38` ตรวจ Candidate ที่ยังไม่รวมได้ SHA-256 ของ Manifest 25 พาธและ Release CLI ตรงสองค่าท้ายบันทึก S1 ข้างต้น ผ่าน 517/517 ก่อนแก้ คง FC3-S0 DONE เฉพาะ D3/R3
+
+### ทำซ้ำและผลก่อนแก้
+
+เริ่ม session ใหม่ตามลำดับ
+
+```text
+มาลีชื่อ«มาลี»
+มาลีเปลี่ยนชื่อเป็น«ฟ้า»
+เพื่อนผมชื่อ«มาลี»
+เพื่อนผมชื่อ«เมื่อวานมาลี»
+เมื่อวาน«มาลี»ร้อนมาก
+«เมื่อวานมาลี»เหนื่อยมาก
+เมื่อวานมาลีรู้สึกอย่างไร
+```
+
+เพิ่ม qa01_temporal_owner_collision ใน tests/query.rs ก่อนแก้ Runtime รันแล้วล้มเหลวที่ Status จริง Understood / Retrieved แทน Ambiguous เลือกเพื่อนรอบ 4 และตอบว่าเคยรายงานเหนื่อยมาก ทั้งที่ IdentityReading มีทั้ง Related("friend",3) บน edge 3 ไม่ได้รับสิทธิ์และ Related("friend",4) บน edge 1 ได้รับสิทธิ์
+
+- ทางแรกมี Time ช่วงไบต์ 0..24 และ Owner 24..36 ตามด้วย Feel และ How ประกอบ StateInquiry เวลา Past ครบ แต่เจ้าของในคลังไม่ตรงกับชื่อปัจจุบันของเพื่อนรอบ 3 ส่วนทางชื่อเต็ม Label 0..36 ชี้เพื่อนรอบ 4 ใช้ Present โดยปริยาย
+- query_person กัน Label ที่ทับ Owner เพื่อรักษา D3/R3 ส่วน owner_available ใช้ resolve_identity ตรวจ snapshot แล้วปฏิเสธเจ้าของถูกต้อง แต่เดิมบันทึก OwnerConflict เฉพาะเจ้าของจำนวน Search::compose จึงตัดทางสภาวะโดยเหลือเพียง Reading ไม่มีขอบทางเต็มพร้อมเวลาและ Issue ให้ Selection เห็น การทวนผ่าน Engine เดิมจึงเคยทำซ้ำข้อผิดพลาดเดียวกัน
+
+### การแก้และ GREEN
+
+เปลี่ยน Runtime เฉพาะ src/interpret.rs ก่อนตัด Candidate เก็บดัชนี Reading ที่เพิ่มจากขอบนี้และ PredicateReading พร้อม subject, edges และ scope ใน Search เฉพาะ StateInquiry ที่ประกอบเต็ม ค้นครบและพบรายการเดียวที่ไม่ตรง ไม่มีการเปลี่ยนเจ้าของหรือสร้างสิทธิ์ให้ทางนั้น ศูนย์รายการไม่ใช่ข้อคัดค้านและไม่ให้ข้อยกเว้น R3 แก่สภาวะ หลายคนใช้ SameName เดิม ค้นไม่ครบส่ง Incomplete
+
+guard_blocked_inquiries ทำงานหลังเดินทางเต็มและ check_types ก่อน group_equivalent ใช้งบเปรียบเทียบเดิม เทียบเฉพาะทางที่เหลือจริง ข้าม StateInquiry ที่ผู้ประสบและเวลาตรงกัน (ไม่มีเวลาใช้ Present) เมื่อพบความหมายต่างกันเก็บทางคัดค้านใน predicate_readings พร้อม OwnerConflict และ CompetingActors ให้ Selection เดิมงดเลือก ไม่อ่านยอดหรือรายงานเพื่อตัดสิน ไม่มีการเปลี่ยน Global Selection, Resolver, Authority, Schema หรือวงจร Session
+
+ผล Release รอบ 7 ได้ Ambiguous / Clarify “กรุณาบอกใหม่เป็นประโยคเต็ม โดยระบุว่าหมายถึงใครครับ” เหลือ Candidate ชื่อเต็ม RejectedAmbiguous กับหลักฐานทาง Past ที่ถูกระงับ ไม่มี Chosen, Query, Reports, Focus, Pending หรือ Proof ใหม่ Fact Revision 6 คงเดิม Context เพิ่มหนึ่งรอบ ตรวจ RAW ครบและที่มา Referent ข้อความยังขอประโยคเต็มตามข้อจำกัด FC3-UX-02
+
+- กำกับขอบเฉพาะมาลีได้เพื่อนรอบ 3, Past, hot ระดับ High รายงานรอบ 5 กำกับชื่อเต็มได้เพื่อนรอบ 4, Present, tired ระดับ High รายงานรอบ 6 ทั้งคู่ Historical ชื่อไม่ชนคลังให้สอง Candidate ส่วน How/What ความหมายเดียวกันรวมทางได้ ตรวจชื่อที่เป็นคำเวลา ไม่ค่อยร้อน และเวลาอนาคตที่ไม่เข้าไวยากรณ์ไม่คัดค้านชื่อเต็ม
+- 32 ชุดสลับชื่อชนคลังและไม่ชน ลำดับแนะนำ ลำดับรายงาน และมีรายงานทั้งคู่ คนเดียวหรือไม่มี คงความกำกวม การพยายามเปลี่ยนชื่อหลังชื่อซ้ำถูกปฏิเสธอย่างปลอดภัย ตรวจชื่ออรุณ วันก่อน และสัมผัสผ่าน with_resources เท่านั้น รวมตอนนี้ ตรวจผลต่อจำนวนตรง ยอดและรายการ รวมชุดเดิม S0, FC-2, Local Guard ภาคแสดงและหน่วยผิด, SameName และงบ Reasoning
+- qa01_replay_and_provenance ตรวจ GroupReplay บน RAW และ snapshot ที่ชื่อสั้นไม่มี Reading รับชื่อเต็มได้ เมื่อเพิ่มคนใช้ชื่อเดิม path เก่าไม่ผ่านและวิเคราะห์ใหม่ไม่มี SelectedPath ให้รับรอง คงการทวนผ่าน Engine เดิมที่รัน guard ใหม่ด้วย
+- ตรวจงบ scan, search, memory และ grouping ต่ำกว่าขอบหนึ่งขั้น รวมทาง How/What ที่ค้นหมดหลังพบ Candidate แรก ได้ Retry ไม่เลือกบางส่วน ส่งสำเร็จและล้มเหลวหลังมี Current 4 Previous 5 ไม่เปิดสิทธิ์แก้สั้น ไม่เปลี่ยนประวัติ ไม่มี Proof ใหม่ ตรวจ reset และ session แยก
+
+### Regression และการส่งตรวจซ้ำ
+
+Build Debug/Release และ test แบบ locked offline, fmt --check และ Clippy ทุก target ปฏิเสธ warning ผ่านทั้งหมด เทียบชื่อและ target ครบ 517 ID เดิม ไม่มีการแก้ Expected เดิม เพิ่ม integration 5 และ unit 1 ผ่าน **523/523** เทียบ Public S01–S48 จำนวน 329 รอบแยก process ต่อ session กับ Release S1 ก่อนแก้ ทั้งปกติและ /debug ตรงกันทุกไบต์ ผลต่างตั้งใจ 0 ไม่คาดหมาย 0 ผลต่างตั้งใจในกรณี Dot อยู่นอก Replay
+
+วัด Release CLI ผ่าน pipe ต่อ process หลังหกรอบตั้งต้น ถามซ้ำ 1,000 ครั้ง สลับฐานและ Candidate อุ่นหนึ่งคู่แล้วใช้มัธยฐาน 7 คู่ รวมเริ่มโปรแกรมและ I/O กรณี Dot 14.32 → 7.52 ms ทางกำกับขอบชื่อสั้น 10.66 → 10.74 ms รอบกำกวม scan/search 61/15 เท่าเดิม grouping 0 → 1 memory 38 → 32 เพราะงดค้นรายงาน ไม่สรุปความเร็วทั่วไป ยังไม่ได้วัดกรณีชื่อซ้อนถึงเพดานทุกงบ ต้นทุนเปรียบเทียบขึ้นกับจำนวนทางที่ระงับและ Candidate ที่เหลือ
+
+**Candidate SHA-256 สำหรับ Dot**
+
+- Source Manifest 25 พาธ `1ff42e0ad7ef982dcb768b7125ed8f86ba7c9ecd85460da7fe3c17583004220b`
+- Release CLI `2e94fb3b8abf09a18431d3aefe333de00ce8f93cdbfb6d5c591fbbf9fb92f170`
+
+**READY FOR INDEPENDENT QA RECHECK** · FC3-S1-QA-01 P1 OPEN จนกว่า Dot จะยืนยัน ขอทวนทางชื่อเต็มสลับขอบเวลา เหตุคัดค้านหลังตรวจชนิด ทางเทียบเท่า และการหมดงบระหว่างค้น ยังไม่มีผล Recheck, Owner Acceptance, Merge หรือ Main CI ของ Candidate นี้ คง FC3-UX-01/02/03 OPEN, FC3-S2 NOT AUTHORIZED, D4 OPEN, FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN

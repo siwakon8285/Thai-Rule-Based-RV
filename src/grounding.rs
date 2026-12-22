@@ -249,7 +249,12 @@ impl Turn {
         for e in &self.evidence {
             if matches!(
                 e.class,
-                Class::State | Class::Verb | Class::Care | Class::Natural | Class::Phenomenon
+                Class::State
+                    | Class::Feel
+                    | Class::Verb
+                    | Class::Care
+                    | Class::Natural
+                    | Class::Phenomenon
             ) || motion_place && e.class == Class::Motion
                 || e.class == Class::Operator && e.concept == "prefer"
             {
@@ -498,6 +503,28 @@ impl Turn {
             }
         }
         Ok(())
+    }
+    // Owner ผ่าน owner_available ใน compose อีกครั้งก่อนรับ Candidate
+    // ป้ายที่ทับ Owner เต็มช่วงต้องไม่สร้างทางเลี่ยงการตรวจเจ้าของเดิม
+    pub(super) fn query_person(
+        &mut self,
+        s: &Session,
+        edge: usize,
+    ) -> Result<Option<Entity>, &'static str> {
+        let word = &self.evidence[edge];
+        match word.class {
+            Class::Owner => Ok(Some(Entity::named(&word.concept))),
+            Class::Label
+                if self
+                    .evidence
+                    .iter()
+                    .any(|w| w.class == Class::Owner && w.span == word.span) =>
+            {
+                Ok(None)
+            }
+            Class::Label | Class::Quoted => self.resolve_identity(s, None, edge),
+            _ => Ok(None),
+        }
     }
     // ตรวจหลักฐานของ Owner ที่รับบทบุคคลในกรอบหรือคำถามค้าง
     // รหัสของทางอ่านต้องไม่ถูกเปลี่ยนเป็นคนอื่นเพราะตัวเลือกที่เหลือมีเพียงคนเดียว

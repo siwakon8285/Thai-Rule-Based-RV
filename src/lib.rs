@@ -782,6 +782,7 @@ enum ClarificationSource {
     LabelIntent,
     TransferRecipient,
     SameName,
+    OwnerConflict,
     RelatedPeople,
     NameTopic,
     ContextTopic,
@@ -2277,6 +2278,24 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn s0_owner_conflict_has_referent_provenance() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        for raw in ["มาลีชื่อ«มาลี»", "มาลีเปลี่ยนชื่อเป็น«ฟ้า»", "เพื่อนผมชื่อ«มาลี»"]
+        {
+            assert_eq!(e.turn(&mut s, raw).plan, Plan::Named);
+        }
+        let t = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+        assert_eq!(t.issues, [ReferenceIssue::CompetingActors]);
+        assert_eq!(
+            t.clarification_sources.producers,
+            [ClarificationSource::OwnerConflict]
+        );
+        assert_eq!(t.clarification_cause(), ClarificationCause::Referent);
+        assert!(t.chosen.is_none() && t.focus_after.is_none());
     }
 
     #[test]

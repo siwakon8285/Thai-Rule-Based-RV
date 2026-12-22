@@ -1368,7 +1368,11 @@ fn boundary_disputed_lexical_label_is_local() {
                 ..
             }
         ));
-        assert_eq!(e.turn(&mut s, "สมชายมีแมวสองตัว").plan, Plan::Recorded(2));
+        // R3 หลังย้ายสัญญา ชื่อปัจจุบันของเพื่อนคัดค้านเจ้าของจากคลัง
+        let before = s0_facts(&s);
+        let t = e.turn(&mut s, "สมชายมีแมวสองตัว");
+        s0_blocked(&t, &s, 7);
+        assert_eq!(s0_facts(&s), before);
         let mut other = Session::default();
         e.turn(&mut other, "เหนื่อยมาก");
         assert_eq!(e.turn(&mut other, name).revision_after, 1);
@@ -2105,4 +2109,257 @@ fn completeness_late_competitor_stops_prefix_write() {
             assert!(t.focus_after.is_none() && s.pending().is_none());
         }
     }
+}
+
+fn s0_facts(s: &Session) -> Vec<(Key, Value, Option<Value>)> {
+    s.memory()
+        .map(|(k, v)| (k.clone(), v.current.clone(), v.previous.clone()))
+        .collect()
+}
+
+fn s0_blocked(t: &Turn, s: &Session, introduced: u64) {
+    assert_eq!(t.identity_readings.len(), 1, "{}", t.input);
+    let r = &t.identity_readings[0];
+    assert_eq!(r.person, Entity::Related("friend".into(), introduced));
+    assert!(!r.authorized);
+    assert_eq!(
+        &t.input[t.evidence[r.edge].span.clone()],
+        t.evidence[r.edge].surface
+    );
+    assert!(t.chosen.is_none(), "{} {:?}", t.input, t.chosen);
+    assert_eq!(t.plan, Plan::Clarify);
+    assert!(t.response.contains("ใคร") && !t.response.contains('5'));
+    assert!(t.focus_after.is_none() && t.pending.is_none() && s.pending().is_none());
+    assert!(
+        t.query.is_none()
+            && t.reports.is_empty()
+            && t.reasoning.is_none()
+            && t.proof_source.is_none()
+    );
+    assert_eq!(t.revision_before, t.revision_after);
+}
+
+fn s0_session(e: &Engine) -> Session {
+    let mut s = Session::default();
+    for raw in [
+        "มาลีชื่อ«มาลี»",
+        "มาลีมีหมาห้าตัว",
+        "มาลีเปลี่ยนชื่อเป็น«ฟ้า»",
+        "เพื่อนผมชื่อ«มาลี»",
+    ] {
+        assert_eq!(e.turn(&mut s, raw).status, Status::Understood);
+    }
+    s
+}
+
+#[test]
+fn s0_rename_reuse_and_next_turn() {
+    let e = Engine::default();
+    for next in ["แก้เป็นสามตัว", "สามตัว", "มาลีมีหมากี่ตัว", "สวัสดี"]
+    {
+        let mut s = s0_session(&e);
+        let before = s0_facts(&s);
+        let t = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+        s0_blocked(&t, &s, 4);
+        assert_eq!(s0_facts(&s), before);
+        let t = e.turn(&mut s, next);
+        assert!(t.focus_before.is_none() && t.focus_after.is_none());
+        assert_eq!(s0_facts(&s), before);
+        let old = e.turn(&mut s, "ฟ้ามีหมากี่ตัว");
+        assert_eq!(old.plan, Plan::Recall(5));
+        assert_eq!(
+            old.chosen.unwrap().frame.possession().unwrap().roles.owner,
+            Entity::Person("malee".into())
+        );
+        let new = e.turn(&mut s, "«มาลี»มีหมากี่ตัว");
+        assert_eq!(new.plan, Plan::Unknown);
+        assert_eq!(
+            new.chosen.unwrap().frame.possession().unwrap().roles.owner,
+            Entity::Related("friend".into(), 4)
+        );
+        assert_eq!(s0_facts(&s), before);
+    }
+}
+
+#[test]
+fn s0_r3_absent_matching_and_multiple() {
+    let e = Engine::default();
+    for action in ["มาลีไม่ได้ชื่อ«มาลี»", "มาลีเปลี่ยนชื่อเป็น«ฟ้า»"]
+    {
+        let mut s = Session::default();
+        e.turn(&mut s, "มาลีชื่อ«มาลี»");
+        let t = e.turn(&mut s, "มาลีมีหมาห้าตัว");
+        assert_eq!(t.plan, Plan::Recorded(5));
+        assert_eq!(t.identity_readings.len(), 1);
+        assert!(t.identity_readings[0].authorized);
+        e.turn(&mut s, action);
+        let t = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+        assert!(t.identity_readings.is_empty());
+        assert_eq!(t.plan, Plan::Recall(5));
+        let t = e.turn(&mut s, "มาลีมีแมวสองตัว");
+        assert!(t.identity_readings.is_empty());
+        assert_eq!(t.plan, Plan::Recorded(2));
+        for _ in 0..2 {
+            assert_eq!(e.turn(&mut s, "เพื่อนผมชื่อ«มาลี»").plan, Plan::Named);
+        }
+        let before = s0_facts(&s);
+        for raw in ["มาลีมีหมากี่ตัว", "«มาลี»มีหมากี่ตัว"]
+        {
+            let t = e.turn(&mut s, raw);
+            assert!(t.identity_readings.len() >= 2 && t.chosen.is_none());
+            assert_eq!(t.plan, Plan::Clarify);
+            assert!(t.focus_after.is_none() && t.pending.is_none());
+            assert_eq!(s0_facts(&s), before);
+        }
+    }
+}
+
+#[test]
+fn s0_inventory_frames_and_proof() {
+    let e = Engine::default();
+    for raw in [
+        "มาลีมีหมากี่ตัว",
+        "มาลีมีสัตว์รวมกี่ตัว",
+        "มาลีมีสัตว์อะไรบ้าง",
+        "มาลีมีหมาสามตัว",
+        "มาลีไม่มีหมาห้าตัว",
+    ] {
+        let mut s = s0_session(&e);
+        let before = s0_facts(&s);
+        let t = e.turn(&mut s, raw);
+        s0_blocked(&t, &s, 4);
+        assert_eq!(s0_facts(&s), before);
+        assert!(e.turn(&mut s, "รู้ได้ไง").proof_source.is_none());
+        assert_eq!(s0_facts(&s), before);
+    }
+}
+
+#[test]
+fn s0_delivery_and_existing_focus_lifecycle() {
+    let e = Engine::default();
+    for raw in ["มาลีมีหมากี่ตัว", "มาลีมีสัตว์รวมกี่ตัว", "มาลีมีสัตว์อะไรบ้าง"]
+    {
+        for next in ["แก้เป็นสามตัว", "สามตัว", "รู้ได้ไง"]
+        {
+            let mut s = s0_session(&e);
+            assert_eq!(e.turn(&mut s, "ฟ้ามีหมากี่ตัว").plan, Plan::Recall(5));
+            let before = s0_facts(&s);
+            let msg = e
+                .turn_with_output(&mut s, raw, |msg| Err(msg.to_owned()))
+                .unwrap_err();
+            assert!(msg.contains("ใคร") && !msg.contains('5'));
+            assert!(s.pending().is_none());
+            assert_eq!(s0_facts(&s), before);
+            let t = e.turn(&mut s, next);
+            assert!(t.focus_before.is_none() && t.proof_source.is_none());
+            assert_eq!(s0_facts(&s), before);
+        }
+    }
+    // D4 การส่งล้มเหลวไม่เปลี่ยนวงจร Focus ของคำถามที่เลือกเจ้าของถูกต้อง
+    let mut s = s0_session(&e);
+    assert!(
+        e.turn_with_output(&mut s, "ฟ้ามีหมากี่ตัว", |_| {
+            Err(())
+        })
+        .is_err()
+    );
+    assert_eq!(e.turn(&mut s, "แก้เป็นสามตัว").plan, Plan::Recorded(3));
+    assert_eq!(e.turn(&mut s, "ฟ้ามีหมากี่ตัว").plan, Plan::Recall(3));
+}
+
+#[test]
+fn s0_limits_and_session_isolation() {
+    let e = Engine::default();
+    let mut s = s0_session(&e);
+    let before = s0_facts(&s);
+    let raw = "มาลีมีหมากี่ตัว";
+    for limited in [
+        e.clone().with_budget(1),
+        e.clone().with_memory_limits(0, 256),
+    ] {
+        let t = limited.turn(&mut s, raw);
+        assert_eq!((t.status, t.plan), (Status::Incomplete, Plan::Retry));
+        assert!(t.chosen.is_none() && t.focus_after.is_none() && s.pending().is_none());
+        assert_eq!(s0_facts(&s), before);
+    }
+    assert_eq!(e.turn(&mut Session::default(), raw).plan, Plan::Unknown);
+    s0_blocked(&e.turn(&mut s, raw), &s, 4);
+    s.reset();
+    assert_eq!(e.turn(&mut s, raw).plan, Plan::Unknown);
+    assert!(s0_facts(&s).is_empty());
+}
+
+#[test]
+fn s0_resource_transfer_and_fact_independence() {
+    let mut rows = ["อรุณ owner dawn -", "รุ่ง owner dawn -", "ตูบ noun dog animal"];
+    for _ in 0..2 {
+        let e = Engine::with_resources(&rows.join("\n")).unwrap();
+        rows.reverse();
+        for label in ["อรุณ", "รุ่ง"] {
+            for old in [false, true] {
+                for new in [false, true] {
+                    let mut s = Session::default();
+                    assert_eq!(
+                        e.turn(&mut s, &format!("{label}ชื่อ«{label}»")).plan,
+                        Plan::Named
+                    );
+                    if old {
+                        assert_eq!(
+                            e.turn(&mut s, &format!("{label}มีตูบห้าตัว")).plan,
+                            Plan::Recorded(5)
+                        );
+                        assert_eq!(
+                            e.turn(&mut s, &format!("{label}มีแมวสองตัว")).plan,
+                            Plan::Recorded(2)
+                        );
+                    }
+                    assert_eq!(
+                        e.turn(&mut s, &format!("{label}เปลี่ยนชื่อเป็น«พิม»")).plan,
+                        Plan::Named
+                    );
+                    let intro = e.turn(&mut s, &format!("เพื่อนผมชื่อ«{label}»"));
+                    assert_eq!(intro.plan, Plan::Named);
+                    if new {
+                        assert_eq!(
+                            e.turn(&mut s, &format!("«{label}»มีตูบสองตัว")).plan,
+                            Plan::Recorded(2)
+                        );
+                    }
+                    let before = s0_facts(&s);
+                    for suffix in ["มีตูบกี่ตัว", "มีสัตว์รวมกี่ตัว", "มีสัตว์อะไรบ้าง"]
+                    {
+                        let t = e.turn(&mut s, &format!("{label}{suffix}"));
+                        s0_blocked(&t, &s, if old { 5 } else { 3 });
+                        assert_eq!(s0_facts(&s), before);
+                    }
+                    assert_eq!(
+                        e.turn(&mut s, "พิมมีตูบกี่ตัว").plan,
+                        if old { Plan::Recall(5) } else { Plan::Unknown }
+                    );
+                    assert_eq!(
+                        e.turn(&mut s, &format!("«{label}»มีตูบกี่ตัว")).plan,
+                        if new { Plan::Recall(2) } else { Plan::Unknown }
+                    );
+                    assert_eq!(s0_facts(&s), before);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn s0_preserves_count_history_with_live_focus() {
+    let e = Engine::default();
+    let mut s = s0_session(&e);
+    assert_eq!(e.turn(&mut s, "ฟ้ามีหมากี่ตัว").plan, Plan::Recall(5));
+    assert_eq!(e.turn(&mut s, "แก้เป็นสี่ตัว").plan, Plan::Recorded(4));
+    let before = s0_facts(&s);
+    assert!(before.iter().any(|(k,current,previous)| matches!(k,Key::Count(r) if r.owner==Entity::Person("malee".into()) && r.item=="dog")
+        && matches!(current,Value::Count(Fact{count:4,..})) && matches!(previous,Some(Value::Count(Fact{count:5,..})))));
+    let t = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+    assert!(t.focus_before.is_some());
+    s0_blocked(&t, &s, 4);
+    assert_eq!(s0_facts(&s), before);
+    e.turn(&mut s, "แก้เป็นสามตัว");
+    assert_eq!(s0_facts(&s), before);
 }

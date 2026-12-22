@@ -3414,7 +3414,7 @@ S48 U/Named/1 U/Recorded/2 U/Describe/3 U/Retrieved/3 U/Retrieved/3 U/Recall/3
 
 **จุดที่ยังไม่มีหลักฐานให้ปิด** G07 PARTIALLY SUPPORTED, G08/G09 OPEN และ G19-B DEFERRED ในภาพรวม RAW Input Anomaly ยังไม่ทราบต้นเหตุ Whitespace NOT REPRODUCED สำหรับความผิดปกติด้านการรับหรือเปลี่ยนข้อความ ผลต่างทางความหมายรอยต่อคำใน S05 ทำซ้ำได้แม้ไบต์ที่รับถูกต้อง จึงติดตามแยกจากปัญหา RAW การตรวจนี้ไม่ได้เปิดหรือปิด G อื่นใหม่
 
-### 7. PROPOSED — ชุดงานและสัญญาที่ขอให้ทบทวน
+### 7. Historical Proposal — ชุดงานและสัญญาที่ขอให้ทบทวน
 
 **ข้อเสนอหลัก** เริ่มจาก FI01 และ FI04 ที่เปลี่ยนคุณภาพคำตอบได้โดยไม่เพิ่มสิทธิ์เขียน จากนั้นเลือกคำถามสภาวะเป็นกรณีแรกที่เชื่อมการสร้างคำถาม การผูกบุคคล และการทวนรายงาน ไม่เพิ่ม Frame เพียงเพื่อให้ Status เปลี่ยน ชื่อ FC ต่อไปนี้เป็นข้อเสนอ ยังไม่ใช่คำสั่งเริ่มพัฒนา
 
@@ -4120,3 +4120,87 @@ FC-2 ตาม Architecture v0.2 + S1 + S2 มีสถานะ **MERGED / CI V
 **FC2-QA-02 — OPEN / INCONCLUSIVE** ยังไม่มี RAW Terminal ต้นฉบับที่พิสูจน์สาเหตุของผล Unsupported และ Retrieved สลับกัน การจำลองด้วยอักขระซ่อนไม่ยืนยันสาเหตุของเหตุการณ์จริง ยังไม่มีการอนุมัติแก้ Unicode Normalization หรือ Lexical Boundary
 
 **RV-007 OPEN**
+
+### RV-007-FC-2 — หลักฐานประกอบการปิดงานหลัง PR #9
+
+- Implementation **MERGED** ผ่าน [PR #8](https://github.com/siwakon8285/Thai-Rule-Based-RV/pull/8) ที่ `4b2ff127c6a189c0f2ad5fea33f3dcac996f6aa0` และ [Main CI](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/50783473811) **SUCCESS**
+- Documentation Synchronization **MERGED** ผ่าน [PR #9](https://github.com/siwakon8285/Thai-Rule-Based-RV/pull/9) ต่อจาก PR #8 ที่ `62e602ad2ede2a09db42bf118ffaa32bbeb0c5ef` ผล [Main CI](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/50785446477) **SUCCESS** รวมขั้น Build, Test, fmt และ Clippy
+- ผลเดิมของ Candidate v0.2 + S1 + S2 คือ Engineering **501/501 PASS** และ Dot Independent QA สำหรับ S2 **PASS เฉพาะขอบเขตที่ตรวจ** รอบนี้ตรวจหลักฐานการรวมและ CI โดยไม่ได้รันชุด Engineering หรือ Independent QA ซ้ำ
+
+**FC-2 — Eligible for DONE** รอ Owner ยืนยัน Final Closure โดยชัดแจ้ง การรวมโค้ดและเอกสารยังไม่ถือเป็น Final Acceptance คง **FC2-QA-02 OPEN / INCONCLUSIVE** ตามข้อจำกัด RAW Terminal ข้างต้น และ **RV-007 OPEN** การตรวจสถาปัตยกรรม FC-3 ยังไม่อนุญาตให้เริ่ม Implementation
+
+#### มติ Owner D1 — FC-2 DONE
+
+Owner ยืนยัน Final Closure เฉพาะ Architecture v0.2 + S1 + S2 หลัง PR #8 และ #9 รวมเข้า main และ Main CI ผ่านตามหลักฐานข้างต้น คง **FC2-QA-02 OPEN / INCONCLUSIVE** และ **RV-007 OPEN** มตินี้ไม่ครอบคลุม FC3-AUDIT-01 ซึ่ง Dot ยืนยันเป็น P1
+
+## RV-007 — Updated Project Objective and Showcase Roadmap
+
+### CURRENT PLANNING TARGETS — 21 ธันวาคม 2026
+
+PROJECT RULE-BASED AI มุ่งพัฒนา AI ภาษาไทยด้วย Rust ให้ตอบคำถามทั่วไปอย่างแม่นยำและเป็นธรรมชาติ โดยใช้กฎและหลักฐานโดยไม่ใช้ LLM เป็นแกนประมวลผล หลักการคือ **รู้ → ประกอบความหมาย → เข้าใจเจตนา → ให้เหตุผล → สื่อสาร** ต้องถ่ายทอดความเข้าใจข้ามรูปประโยค รักษาบุคคล บริบทและความจำใน session และอธิบายที่มาของคำตอบได้ ออกแบบให้ต่อยอดเป็น Library, Automation หรือ Interactive Applications ได้ในอนาคต ยังไม่ได้อนุมัติการพัฒนาผลิตภัณฑ์
+
+กำหนดพร้อมสาธิต **31 January 2027** ตารางนี้ใช้วางแผนปัจจุบัน เก็บแผนเดิมใน Foundation Integration Audit ส่วน 7 เป็น Historical Proposal วันที่ในตารางไม่ให้สิทธิ์เริ่มงานเอง
+
+|ช่วงเวลา|เป้าหมายและเงื่อนไข|
+|---|---|
+|21–27 ธ.ค. 2026|FC3-S0 แก้ความขัดแย้งของตัวตนกับสิทธิ์เจ้าของจำนวน และตรวจความปลอดภัย|
+|28 ธ.ค. 2026 – 8 ม.ค. 2027|FC3-S1 Shared Semantic Identity เมื่อ S0 ผ่านและ Owner อนุมัติ|
+|9–14 ม.ค. 2027|FC3-S2 Name Realization เมื่อ S1 ผ่านและ Owner อนุมัติ|
+|15–20 ม.ค. 2027|จำกัด FC-4 ที่เหตุผลและที่มาของคำตอบ พร้อมปรับความเป็นธรรมชาติเมื่ออนุมัติ|
+|21–24 ม.ค. 2027|Integration, QA, Owner Human Evaluation และซ้อมสาธิต|
+|25–31 ม.ค. 2027|Final Freeze งดเพิ่มฟีเจอร์ รักษาเสถียรภาพและเตรียม Showcase|
+
+Competition Topic / Scoring Criteria **UNKNOWN** ไม่ตั้งเป้า Benchmark หรือคะแนนจนกว่า Owner จะกำหนด แยกหลักฐาน Dev ที่ใช้พัฒนา, Regression ของสัญญาเดิม, Exploratory สำหรับค้นความเสี่ยง, Held-out สำหรับประเมินอิสระ และ Human สำหรับประเมินโดยผู้ใช้ ห้ามใช้ชุดปิดหรือคำติชมส่วนตัวปรับกฎ หาก Safety หรือ Regression ไม่ผ่าน ให้ลดขอบเขตฟีเจอร์และคงเกณฑ์ตรวจเดิม
+
+### FC3-S0 — Decision Record การโยกย้าย R3 และสิทธิ์เจ้าของจำนวน
+
+**ฐานงาน** หลัง PR #9 ที่ `62e602ad2ede2a09db42bf118ffaa32bbeb0c5ef` ตามฐานที่ Owner ระบุ ตรวจ Source Manifest 25 พาธและ Release CLI ตรง S2 ก่อนแก้ FC-2 DONE ตาม D1 คง FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN
+
+**Finding และมติ** Dot ยืนยัน FC3-AUDIT-01 P1 หลังเปลี่ยนชื่อเจ้าของและนำชื่อเดิมไปแนะนำเพื่อน ระบบพบตัวตนเพื่อนแต่เลือกเจ้าของจากคลัง เปิด Focus แล้วแก้ยอดเดิม 5 เป็น 3 ได้ สาเหตุคือ owner_available ยอมรับจำนวนทางอ่านไม่เกินหนึ่งโดยไม่ตรวจว่าเป็นคนเดียวกัน Owner อนุมัติ D3 และการย้ายสัญญา R3 เฉพาะ Single Mismatching Current IdentityReading หลังตรวจคู่เปรียบต่าง
+
+|กรณี|ข้อกำหนด|
+|---|---|
+|ค้นครบ ไม่มี Reading คัดค้าน|คง R3 สำหรับเจ้าของจำนวนจากคลัง รวมชื่อที่ถูกโต้แย้งหรือเปลี่ยนโดยไม่มีผู้ใช้ชื่อเดิม|
+|หนึ่ง Reading ตรงกับเจ้าของ|อนุญาตตามการผูกเดิม|
+|หนึ่ง Reading ชี้คนละคน|ระงับเจ้าของที่ขัดแย้งและขอให้ระบุบุคคล ห้ามเปลี่ยนเจ้าของให้เอง|
+|หลายคน|รักษา SameName และคู่แข่งทั้งหมด|
+|ค้นไม่ครบ|Incomplete / Retry ไม่มีการเลือกบางส่วน|
+|ชื่อกำกับขอบ|ใช้ Entity ที่ตรวจได้จริง ขอบชื่อไม่ให้สิทธิ์ข้ามชื่อซ้ำ|
+
+**Old Expected → New Expected** ใน tests/grounding.rs เฉพาะ boundary_disputed_lexical_label_is_local เดิม “สมชายมีแมวสองตัว” หลังแนะนำเพื่อนชื่อเดียวกับชื่อที่ถูกโต้แย้งคาด Recorded(2) ซึ่งเขียนให้ Person("somchai") แม้ Reading ชี้ Related("friend", 7) ทั้งสองลำดับชื่อ Owner อนุมัติให้เปลี่ยนเป็น Clarify ไม่มี Chosen, Focus, Pending, Proof และไม่เปลี่ยน Current/Previous เพราะเจ้าของขัดกับหลักฐานปัจจุบัน ไม่บังคับ Status จากจำนวนทางอ่าน รักษา Recorded(2) เมื่อไม่มีผู้ใช้ชื่อเดิมในชุดควบคุม ไม่แก้ Expected เดิมรายการอื่น
+
+**RED** ก่อนแก้ Runtime รันชุด grounding 96 วิธี ผ่าน 90 ล้มเหลวจากพฤติกรรม 6 วิธี ได้แก่ R3 ข้างต้น และ s0_rename_reuse_and_next_turn, s0_inventory_frames_and_proof, s0_delivery_and_existing_focus_lifecycle, s0_limits_and_session_isolation, s0_resource_transfer_and_fact_independence ส่วน s0_r3_absent_matching_and_multiple ผ่านตั้งแต่ก่อนแก้
+
+**กลไก** src/grounding.rs ใช้ resolve_identity เดิมจาก snapshot และตรวจเฉพาะ Reading ที่เพิ่มจากขอบเจ้าของนั้น หลังค้นสำเร็จเท่านั้นจึงใช้ข้อยกเว้นศูนย์รายการ เมื่อหนึ่งรายการขัดกัน บันทึก ClarificationSource::OwnerConflict ในกลุ่ม Referent พร้อม CompetingActors แล้วใช้ผลเทียบ Entity เดิม การรับ Candidate ใน src/interpret.rs จึงตัดทางและข้อเสนอที่ขัดแย้งโดยยังเก็บหลักฐาน ไม่ค้นยอดเพื่อตัดสินคน ไม่เปลี่ยน resolve, SelectedPath, Fact Schema, งบ หรือเวลายอมรับการเปลี่ยนสถานะ
+
+**ผลตรวจ** เดิม 501/501 วิธี หลังแก้ 509/509 ผ่าน ID เดิมครบ เพิ่ม 7 integration และ 1 unit รวมตรวจชนิดเหตุ S2 และประวัติยอดจริง ขณะมี Focus เดิม Current 4 และ Previous 5 คงเดิมแม้สั่งแก้ต่อ กรณี Rename + Reuse จากรายงาน 5 ระบบขอให้ระบุบุคคลและปฏิเสธคำสั่งแก้สั้น ยอดเดิมยัง 5 ส่วนเพื่อนที่กำกับขอบชื่อไม่มีข้อมูล ผ่าน Debug/Release build, test, fmt และ Clippy ทุก target โดยปฏิเสธ warning
+
+**Replay** เปรียบเทียบ Release CLI ก่อนและหลังแยก 48 sessions / 329 turns ของ Public Development ทั้งโหมดปกติและ Debug ตรงกันทุกไบต์ รวม Selection, Fact Revision และ Authority ที่แสดง ไม่มี Incomplete ใหม่ Intended Differences ในชุดนี้ 0 และ Unexpected Differences 0 การเปลี่ยนที่ตั้งใจเกิดใน Controlled Collision และ R3 ข้างต้น
+
+**Resource-only Transfer** คลังทดสอบเพิ่ม Owner แนวคิด dawn สองรูปและคำพ้อง dog สลับลำดับสองแบบ ทดสอบทั้งสองคนมีหรือไม่มี Fact แยกกัน รวม 16 ชุด ตรวจจำนวนตรง ยอดรวมและรายการตามหมวด รวมกรณีเจ้าของมีหลายรายการ ไม่มีการเปลี่ยนคลังจริง ยังไม่รองรับการขยายรูปคำถามใหม่ใน S0
+
+**ผลวัดเฉพาะเครื่อง** ใช้ Release Engine ถามจำนวนเดิมหลังเปลี่ยนชื่อและเพิ่มเพื่อนชื่อซ้ำ อุ่นเครื่อง 30 รอบต่อกรณี จับเวลา 1,000 รอบต่อชุด สลับก่อนและหลัง 7 คู่ แสดงมัธยฐานไมโครวินาทีต่อรอบ ตัวนับเป็นจำนวนขั้นของคำถามตัวอย่าง ค่าเท่ากันก่อนและหลัง ไม่มีตัวจับเวลาแยก Grounding
+
+|เพื่อนชื่อซ้ำ|ก่อน / หลัง (µs)|Scan / Search / Memory steps|Plan ก่อน → หลัง|
+|---:|---:|---:|---|
+|0|5.120 / 5.055|31 / 7 / 11|Recall → Recall|
+|1|6.178 / 2.798|32 / 12 / 14|Recall → Clarify|
+|8|3.608 / 3.554|32 / 12 / 35|Clarify → Clarify|
+|24|5.514 / 5.410|32 / 12 / 83|Clarify → Clarify|
+
+หนึ่งคู่แข่งเปลี่ยนเส้นทางการตอบ จึงไม่สรุปความเร็วโดยรวมจากเวลานี้ การอ่านหน่วยความจำเพิ่มตามจำนวนชื่อ ชุดวัดไม่พบ Incomplete
+
+**Candidate SHA-256** ใช้สูตร Manifest เดิม ไม่รวมเอกสาร
+
+- Source 25 พาธ `7e2cbcf61ffff51a21694a69ed0f70e017259110a6ccbe617dec485fe66cffd4`
+- Release CLI `695eb27ed700a12e6aa224c275de21b01074d04d93ee398e94fd1f2f01dc75cd`
+
+**ข้อจำกัดและการส่งต่อ** D4 คง Focus หลังการส่ง Direct Recall ที่เลือกเจ้าของถูกต้องล้มเหลวไว้รอ Contract Review แยก กรณีขัดแย้งต้องไม่เกิดสิทธิ์แม้ส่งล้มเหลว การแสดงชื่อจากคลังหลังเปลี่ยนชื่อยังอาจต่างจากชื่อที่ถาม รอทบทวนใน S2 ยังไม่อนุมัติ S1/S2 สถานะ S0 **READY FOR INDEPENDENT QA AND OWNER EVALUATION** คง FC3-AUDIT-01 CONFIRMED P1 จนผ่าน QA ยังไม่มีผล CI ของ Candidate นี้ รอ Owner Acceptance, Merge และ CI ก่อน DONE
+
+### FC3-S0 — ตรวจซ้ำ 22 ธันวาคม 2026
+
+เริ่มจาก Candidate ที่มีอยู่แล้ว ตรวจ SHA-256 ทั้ง 25 พาธรวมและ Release CLI ตรงกับ Candidate ด้านบน จึงคงซอร์สและ Expected ทุกข้อ ฐาน S2 และการเทียบ ID ก่อนย้ายใช้หลักฐานเดิมใน Decision Record รอบนี้ไม่มีสำเนาฐาน S2 ที่ยืนยัน SHA ได้โดยตรง
+
+จำลองเฉพาะเงื่อนไขเดิม count_owner ที่ยอมรับไม่เกินหนึ่ง Reading ในสำเนาชั่วคราวก่อนตรวจเทียบ CLI พบ RED 7 จาก 97 ใน grounding ได้แก่ 6 ข้อเดิมและ s0_preserves_count_history_with_live_focus ที่เพิ่มภายหลัง มี warning ว่าไม่ได้สร้าง OwnerConflict เฉพาะสำเนาจำลอง Candidate ผ่าน 509 รวมเดิม 501 และ S0 อีก 8 ผ่าน build ทั้งสองแบบ test fmt และ Clippy ตามคำสั่ง Owner ครบ
+
+Release CLI กฎจำลองเปิดให้แก้ 5 → 3 หลังนำชื่อกลับมาใช้ ส่วน Candidate ขอระบุบุคคล ปฏิเสธการแก้สั้น และถามด้วยชื่อใหม่ได้ 5 ตามตั้งใจ เทียบ Public S01–S48 รวม 329 รอบแยก process ต่อ session ทั้งปกติและ /debug กับกฎจำลอง ตรงทุกไบต์ ผลต่างตั้งใจ 0 ไม่คาดหมาย 0 ผลจับเวลาใช้บันทึกเดิม คงสถานะพร้อมส่ง Dot และ Owner ยังไม่ปิด P1

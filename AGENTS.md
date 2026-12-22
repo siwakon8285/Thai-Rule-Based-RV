@@ -1,5 +1,13 @@
 # แนวทางทำงานใน Thai-Rule-Based-RV
 
+## เป้าหมายและการส่งต่องาน
+
+พัฒนา AI ภาษาไทยแบบกฎด้วย Rust ให้ตอบคำถามทั่วไปได้ถูกต้อง เป็นธรรมชาติ ใช้บริบทและอธิบายหลักฐานได้ ใช้หลักรู้ → ประกอบความหมาย → เข้าใจเจตนา → ให้เหตุผล → สื่อสาร การพัฒนาผลิตภัณฑ์ต้องรอ Owner อนุมัติ เป้าหมายพร้อมสาธิต 31 มกราคม 2027 ให้ลดขอบเขตฟีเจอร์ก่อนลดคุณภาพ ห้ามข้ามการตรวจความปลอดภัยและ Regression
+
+อ่าน [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) เพื่อเริ่มงาน แล้วตรวจ [DESIGN.md](DESIGN.md) ซึ่งเป็น Source of Truth ของ Roadmap มติและสถานะละเอียด เทียบกับซอร์สและ Tests ก่อนลงมือ เมื่อส่งต่อให้อัปเดตวันที่ ฐานงาน สถานะและขั้นถัดไปในดัชนี เก็บผลตรวจและเหตุผลใน DESIGN.md รักษา README.md เป็นคู่มือผู้ใช้
+
+ChatGPT ทำ Architecture Review และ Dot ทำ Independent QA แบบอ่านอย่างเดียว Owner ควบคุม Git ทั้งหมด Codex ห้ามใช้ Git ทุกชนิด ให้สถานะ DONE เฉพาะเมื่อผ่าน Owner Acceptance, Merge และ CI ครบแล้ว
+
 ## หน้าที่และอำนาจ
 
 - Owner กำหนดทิศทาง อนุมัติ ประเมินด้วยมนุษย์ และเป็นผู้ดำเนินการ Git ทุกขั้นตอน รวมถึง Commit, Push, เปิด PR และ Merge โดย ChatGPT จัดเตรียมคำสั่งให้ Owner
@@ -173,5 +181,11 @@
 - FC2-QA-02 — OPEN / INCONCLUSIVE ยังไม่ทราบ RAW ต้นฉบับ อักขระซ่อนจำลองอาการได้เท่านั้น ห้ามแก้ Unicode หรือ Lexical Boundary โดยไม่มี Architecture Approval แยก Owner ยังไม่อนุมัติ Unicode Normalization หรือ Lexical Boundary Correction
 - S2 Provenance Integrity — เก็บแหล่งเหตุคัดค้านแยกจากการรวม Issue ใน Turn ตรวจ Answer จากหลักฐานหลัง resolve โดยไม่แก้การเลือก ห้ามใช้ CompetingActors เพียงอย่างเดียวสรุปว่ามีหลายคน FC2-S2-QA-01 และ FC2-S2-QA-02-COVERAGE ผ่าน Dot Independent QA ในขอบเขตที่ตรวจ
 - ประวัติ FC-2 — Owner อนุมัติการเตรียม Merge สำหรับ Candidate ใน DESIGN.md ก่อนรวมผ่าน PR #8
-- **สถานะปัจจุบัน FC-2 — MERGED / CI VERIFIED** รวมผ่าน PR #8 ที่ Merge Commit `4b2ff127c6a189c0f2ad5fea33f3dcac996f6aa0` ตรวจยืนยัน PR CI และ Main CI ผ่านทั้งสองรอบ หลักฐานอยู่ใน DESIGN.md
-- FC-2 ยังไม่ DONE จนกว่า Owner ยืนยัน Closure คง FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN
+- **ประวัติ FC-2 — MERGED / CI VERIFIED** รวมผ่าน PR #8 ที่ Merge Commit `4b2ff127c6a189c0f2ad5fea33f3dcac996f6aa0` ตรวจยืนยัน PR CI และ Main CI ผ่านทั้งสองรอบ หลักฐานอยู่ใน DESIGN.md
+- **สถานะปัจจุบัน FC-2 — DONE** เอกสารรวมผ่าน PR #9 ที่ `62e602ad2ede2a09db42bf118ffaa32bbeb0c5ef` และ Main CI ผ่านแล้ว ตามบันทึกใน DESIGN.md Owner ยืนยัน Final Closure ตาม D1 เฉพาะ v0.2 + S1 + S2 คง FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN
+
+## RV-007-FC3-S0 — สิทธิ์เจ้าของจำนวน
+
+- Owner อนุมัติย้าย R3 เฉพาะทางอ่านปัจจุบันหนึ่งรายการที่ชี้คนละคนกับเจ้าของในกรอบ ระงับเจ้าของที่ขัดแย้ง ห้ามย้ายไปอีกคนเอง ห้ามใช้ยอดเลือกบุคคล คงข้อยกเว้นเมื่อค้นครบแล้วไม่มีทางอ่านมาคัดค้าน
+- ตรวจ Current และ Previous, Focus, Pending, Proof และคำสั่งรอบถัดไปทั้งส่งสำเร็จและล้มเหลว คงวงจร Direct Recall เดิมตาม D4
+- FC3-S0 พร้อมส่ง Independent QA และ Owner Evaluation ยังไม่ DONE คง FC3-AUDIT-01 CONFIRMED P1 จนผ่าน QA ห้ามเริ่ม FC3-S1 หรือ S2 ตามช่วงเวลาในแผนโดยไม่มีอนุมัติ

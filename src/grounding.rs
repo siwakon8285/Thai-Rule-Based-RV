@@ -518,12 +518,19 @@ impl Turn {
         for reading in readings.iter_mut() {
             reading.authorized = reading.person == person;
         }
-        // รักษารหัสเจ้าของจำนวนตรงตาม RV-006 R3 แต่ชื่อพ้องหลายคนยังคัดค้านได้
-        Ok(if count_owner {
-            readings.len() <= 1
-        } else {
-            resolved == Some(person)
-        })
+        // R3 คงเจ้าของจากคลังเฉพาะเมื่อค้นครบแล้วไม่มีตัวตนมาคัดค้าน
+        if count_owner {
+            if readings.is_empty() {
+                return Ok(true);
+            }
+            // ชื่อปัจจุบันชี้คนละคนกับเจ้าของในกรอบ ห้ามโอนสิทธิ์ให้ฝ่ายใด
+            if matches!(readings, [reading] if !reading.authorized) {
+                self.clarification_sources
+                    .record(ClarificationSource::OwnerConflict);
+                self.issues.push(ReferenceIssue::CompetingActors);
+            }
+        }
+        Ok(resolved == Some(person))
     }
     // ขอบป้ายบอกเพียงข้อความที่จะค้น ตัวตนต้องตรงกับบทบาทและข้อเสนอเดิม
     pub(super) fn resolve_identity(

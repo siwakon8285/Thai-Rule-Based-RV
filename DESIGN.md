@@ -5706,3 +5706,103 @@ Miss ใช้ยืนยันการไม่พบคำเฉพาะช
 **Integration Manifest** Owner รวม DESIGN.md และ PROJECT_HANDOVER.md พร้อม tests/if_r2a/paths.rs, tests/if_r2a/harness.rs และ tests/if_r2a/extra.txt เท่านั้น หลัง Merge ต้องรอ Main CI ผ่านและตรวจฐานหลังรวม ขอบเขตไฟล์และลายนิ้วมือเทียบ Candidate ก่อนเสนอ Owner ปิดงาน
 
 ChatGPT และ Dot เสนอให้ Architecture Review ในอนาคตศึกษาวิธีสังเกต Production Traversal รวมการเปิดและตัด Full/Partial Search, Gap Traversal, Open Label และ Candidate Eligibility ก่อนพิจารณา IF-R2-B ข้อเสนอนี้ไม่อนุญาตให้เริ่ม Prototype หรือแก้ Runtime คง NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN
+
+## IF-R2-A Post-Merge Closure
+
+23 ธันวาคม 2026 · **POST-MERGE VERIFIED / DONE** เฉพาะ Isolated Cross-representation Evidence & Lexical Path Research ตาม IF-R2A-ACC-01–06 และคำสั่งปิดหลังตรวจของ Owner
+
+**VERIFIED** ก่อนแก้เอกสาร git status --short -b สะอาดบน research/if-r2a-cross-representation ที่ HEAD `bcd50833a8b7653f3ded24bf213a680e78e22d65` มี parent `2ac416d28fc5be41f13ba49d258b411f6c078475` ตาม git log --format='%H %T %P' ไม่มี merge object ในเครื่อง จึงอ่าน [GitHub Git Commit API](https://api.github.com/repos/siwakon8285/Thai-Rule-Based-RV/git/commits/1e1738dfb4bfe0ed2a92ae5e9e0823ff5bd24b73) โดยตรง พบ Merge PR #18 `1e1738dfb4bfe0ed2a92ae5e9e0823ff5bd24b73` มี parents เป็นฐานและ Candidate ตามลำดับ และ tree.sha เท่ากับ %T ของ HEAD คือ `ea74555fbadad21099bff54bbaaf17f844b01257` จึงยืนยันเนื้อหาทั้ง Tree ได้โดยไม่ย้าย branch ส่วน git diff --no-ext-diff --no-textconv --name-status 2ac416d HEAD พบ M DESIGN.md, PROJECT_HANDOVER.md และ A tests/if_r2a/{extra.txt,harness.rs,paths.rs} ครบห้าไฟล์
+
+ทวนด้วยวิธี [QA Handover](#if-r2-a-qa-handover) ตรง SHA-256 ที่รับทั้งหกค่า (Manifest 26/29/32 พาธ, Harness A ที่มีอยู่, Release CLI และ rlib) และไฟล์วิจัยทั้งสาม ผลนี้ยืนยันไบต์ในเครื่อง ไม่อ้างการสร้างใหม่บน CI **หลักฐานจาก Owner ที่ ChatGPT ตรวจ GitHub** PR #18 MERGED, PR CI #33 และ Main CI #34 SUCCESS รอบนี้ไม่ได้ตรวจ log CI เอง ไม่รัน Regression หรือ QA ซ้ำ
+
+คง [ข้อจำกัดเดิม](#if-r2-a-owner-acceptance) ทั้งหมด รวม IF-R1-QA-01 P2 ใน M1, IF-R2-A-QA-01 P2 Global Search Scope และ P3 Oracle Coverage รับรอง Mapping และ Lexical Path ตามขอบเขตที่ทดลองเท่านั้น Semantic Path Preservation ยัง UNVERIFIED
+
+## IF-R2-O Production Traversal Observability
+
+23 ธันวาคม 2026 · **READY FOR ARCHITECTURE REVIEW / IMPLEMENTATION NOT AUTHORIZED** · ชื่อวิจัยเสนอ ใช้ Tree ของ PR #18 ข้างต้น เลขบรรทัดอ้าง Tree นี้ คง IF-C01–12, IF-G01–05, AR-01–05 และ IF-R2-G01–04 ทั้งหมด
+
+**ข้อเสนอ** เริ่มด้วย Turn และ CLI เดิมสำหรับคำถามที่ตอบได้อยู่แล้ว ขออนุมัติเพิ่มจุดสังเกตเฉพาะการตัดสินใจที่หายไปเมื่อคืน Turn ในรุ่นทดสอบเท่านั้น คำถามแรกคือ ณ ตำแหน่งนี้ระบบเคยเดินมาถึงหรือไม่ แล้วเงื่อนไขใดอนุญาตให้เดินต่อ การพยายามสร้างทางย้อนหลังจาก lattice จะสร้างทางที่ Runtime อาจไม่เคยเดิน
+
+### Source Map และ Observability Gap Register
+
+**VERIFIED จาก Source** [Turn](src/lib.rs#L1251) เป็นภาพผลปลายรอบ ฟิลด์ pub อ่านได้ผ่าน API ส่วน [CLI](src/main.rs#L55) แสดง Debug ของค่าที่เหลือเมื่อส่งสำเร็จ รูปพิมพ์ของข้อมูลภายในไม่ใช่สัญญา API ตารางนี้แยกสิ่งที่อ่านได้จากสาเหตุที่ยัง **UNVERIFIED รายครั้ง** แม้ตรวจเงื่อนไขในซอร์สได้
+
+|จุดและหน้าที่จริง|หลักฐานเดิม|สิ่งที่หายไปหรืออนุมานได้เท่านั้น|
+|---|---|---|
+|O1 รู้คำ [analyze](src/lib.rs#L1682) → [scan](src/lexicon.rs#L445) → [open_slots](src/lexicon.rs#L559) เริ่มหลัง Name/Rename/Link ลดปลายเมื่อพบ Particle/Question งดเมื่อชนชนิดต้องห้าม ใช้ Owner เดิมหากตรงช่วง ตรวจอักขระและความยาว|input, evidence ตามลำดับ ช่วงไบต์ class, concept, scan_steps, rules|ไม่มีประวัติข้อเสนอ Label ที่ถูกตัด สาเหตุแรกและขอบที่ขวางทุกตำแหน่ง การไม่มี Label ไม่พิสูจน์ว่าไม่รู้จักชื่อ|
+|O2 [referent_edge](src/grounding.rs#L280) ใช้ตำแหน่ง predicate, transfer และ Pending ที่ยังมีผล ตรวจชื่อจาก [identity_context](src/grounding.rs#L396) ก่อน [collect_unmatched](src/anchors.rs#L112) รวมพื้นที่ที่ขอบทุกเส้นคลุม|pending_before, identity_readings, referent_intents, unmatched, evidence|ไม่เห็นทุกตำแหน่งที่ไม่ขอชื่อหรือทางที่ไม่ได้ใช้ขอบนั้น unmatched ว่างไม่พิสูจน์ว่ามีทางเต็มเดียวที่ครอบคลุม|
+|O3 [walk](src/interpret.rs#L1126) ใช้ stack เริ่ม 0 ตัดช่องว่างหัวก่อนหา first..last ดันย้อนลำดับ Full ถึงท้ายจึง compose แล้วตรวจคู่แข่ง State/Transfer หลังเดินครบ|steps, budget, predicate_readings และร่องรอยทางที่เหลือ|ขาดลำดับ pop/push ทางตัน ทางเต็มที่ compose แล้วไม่เกิดผล และสถานะค้างเมื่อหยุด|
+|O4 [resolve](src/interpret.rs#L18) หลัง Full สำเร็จ ตรวจ [ชนิด](src/reasoning.rs#L158) และ [blocked inquiries](src/interpret.rs#L1318) จึงเปิด Partial เมื่อ candidates, issues, partials ว่างทั้งสาม และไม่มี classifier.incompatible หรือ context.unknown_person|rules, issues, partials, work, limits|ไม่มีภาพขณะเปิดประตูนี้ หาก Err ก่อนถึงจะไม่ประเมินเงื่อนไข การล้มเหลวภายหลังไม่เปิดค้นซ้ำ|
+|O5 [Gap](src/interpret.rs#L1175) เฉพาะ Partial เมื่อ first == last จึงข้ามถึงต้นขอบถัดไปหรือท้ายข้อความ ทางถึงท้ายใช้ [inspect_path](src/anchors.rs#L137) ซึ่งอาจงด Social หรือไม่ผูกคำฝัง|partials และช่วงที่คงอยู่|ไม่มีรายการ Gap ต่อ prefix หรือเหตุที่ไม่ข้าม work.partial ยังใช้ที่ inspect_path, [ungrounded_label](src/anchors.rs#L530) และ [clause_pair](src/interpret.rs#L2902)|
+|O6 ประกอบและกำหนดเจตนา [compose](src/interpret.rs#L1344) ตรวจบุคคลหลัง compose_path ผูกบทบาท [Ending](src/interpret.rs#L561) และ [preference_inquiry](src/interpret.rs#L916) มีผลต่อเจตนา [finish_candidate](src/interpret.rs#L2414) คิดงบได้สองผลเมื่อคำยืนยันยังอ่านได้สองแบบ|candidates, anchors, frame, act, scope, reference, decision|ไม่เห็นทุก early return หรือข้อเสนอที่หายก่อนตรวจชนิด ไม่มี Boolean eligibility เดียวที่แทนทุกขั้น|
+|O7 [group_equivalent](src/interpret.rs#L2657) แยก decomposition ที่ผูกต้นทางได้หนึ่งเดียว รวม alternatives เมื่อ slot/frame/act/ending/scope/reference/focus_turn/fact_turn/rules ตรงกัน จากนั้นตรวจคู่แข่งการอ้างถึงและ [fragments](src/anchors.rs#L562)|alternatives, decompositions, issues, work.grouping|ขาดสมาชิกก่อนรวม เหตุแยกแต่ละคู่และการเปรียบเทียบที่ไม่เคยเกิด|
+|O8 [guard_actor_boundary](src/interpret.rs#L2086) หลังผ่านเงื่อนไข fragments/issues/partials/clauses ตรวจ Candidate เดี่ยว Explicit ที่เข้าเกณฑ์ รวมทางเลือก ตรวจหัวชื่อหรือท้าย Time/Negation/Operator และส่วนเหลือ [unbound_competition](src/interpret.rs#L2158) แยก suspension กับ competition|ActorBoundary, scope.actor_* และผล Ambiguous, Partial หรือ [select](src/interpret.rs#L122)|ไม่มีเหตุงด Guard ทุกครั้ง การพบคำปฏิเสธในชื่ออย่างเดียวไม่ให้สิทธิ์คัดค้านหรือเขียน|
+|O9 [หลัง resolve](src/lib.rs#L1714) consult → reason → pending_question ตามเงื่อนไข หากเกินงบอาจล้าง chosen และ resolve.unique ก่อน [Selection::capture](src/interpret.rs#L229)|chosen, query, reports, reasoning, rules, reason_work|chosen ว่างท้ายรอบแยกไม่ได้ทุกกรณีว่าไม่เคยเลือกหรือเลือกแล้วถูกถอน Selection ภายในและการทวน [matches_candidate](src/interpret.rs#L363) ไม่ใช่บันทึกทุกทาง|
+|O10 [prepare](src/lib.rs#L2574) → [finish](src/lib.rs#L1794) ตรวจแหล่งและ [validate](src/lib.rs#L415) ก่อน commit แล้ว [ส่ง](src/lib.rs#L1748) สำเร็จจึงเผยแพร่ Pending, ชื่อและ Proof ตามเงื่อนไข|plan, response, Fact/Context Revision, topic, focus, pending, proof_source และผลถามต่อ|Turn ที่ส่งล้มเหลวไม่ถูกคืนผ่าน Result ต้องดู Session และรอบถัดไป การได้คำตอบหรือ Fact คงเดิมไม่พิสูจน์ Context Authority|
+
+### Controlled Contrasts
+
+**REPRODUCED** ใช้ Release CLI ตาม SHA-256 ข้างต้น จากรากโครงการแทนค่า x ทีละข้อความ เปิด process ใหม่ต่อแถว อ่าน steps / work.partial ตามลำดับ ไม่ใช้ limits.partial เป็นงานที่ทำ
+
+```bash
+x='ผมชอบABCDEFGHIชา'
+printf '/debug\n%s\n' "$x" | target/release/thai-rule-based-rv
+printf '/debug\nเพื่อนผมชื่อ«นภาไม่»\n«นภาไม่»ชอบชา\nนภาไม่ชอบอะไร\nเขาชอบอะไร\n«นภาไม่»ชอบอะไร\nเขาชอบอะไร\n' | target/release/thai-rule-based-rv
+```
+
+|RAW|steps / work.partial|หลักฐานที่อ่านได้ตรง|
+|---|---|---|
+|ผมทำงาน (U+0E33)|4 / 0|Owner, Action, Activity · Understood · revision 1|
+|ผมทํางาน (U+0E4D U+0E32)|2 / 4|เหลือ Owner · Partial · revision 0|
+|ผมชอบชา|4 / 0|Object · Understood · revision 1|
+|ผมชอบABCDEFGHIชา|3 / 6|unmatched 15..24, Object 24..30 · Partial ไม่มี Candidate|
+|ผมชอบไม่ชา|5 / 6|Negation 15..24, Object 24..30, unmatched ว่าง · Partial ไม่มี Candidate|
+|ผมชอบว่ายน้ำมาก|5 / 6|Owner, Operator, Link, Label, Motion, Degree · unmatched ว่าง · Partial ไม่มี Candidate คำถามกลับรวม «ว่ายน้ำมาก»|
+|ผมชื่อดาว|4 / 1|Label, RejectedUngrounded, slot.unverified, chosen ว่าง · Partial|
+|ผมชื่อไม่|4 / 5|Negation ไม่มี Label และ Candidate · Partial|
+
+**REPRODUCED NTU-A** คำสั่งที่สองสอดคล้องกับ [กรณีเดิม](tests/query.rs#L5136) สองรอบแรก Named → Describe จากนั้นชื่อไม่ครอบเครื่องหมายเกิด scope.actor_competition, Ambiguous/Clarify และ topic_after ว่าง ถามด้วยเขาต่อได้ Unsupported/Clarify เมื่อครอบชื่อชัดแล้วถามด้วยเขาอีกครั้งได้ Retrieved ทั้งสองรอบ Revision คง 2 ตั้งแต่รอบสอง เป็นหลักฐานว่าต้องดูหัวข้อและคำถามต่อด้วย
+
+**INFERRED จากคู่ทดลองและ O1–O9** FG-02 ต่างตั้งแต่ขอบศัพท์ ส่วน FG-03/07 มีขอบคลุมแต่คำอธิบายรวมช่วงที่ยังผูกบทบาทไม่ได้กับสิ่งที่ผู้ใช้อาจเข้าใจว่าไม่รู้จัก จึงควรแยก coverage กับ binding คู่ 15..24 ตรึงตำแหน่ง Object และค่า partial เท่ากัน แต่ทางแรกเข้าเงื่อนไข Gap ส่วนทางหลังต้องเดิน Negation เมื่อถึงจุดนั้น ขอบที่ประกอบต่อไม่ได้ก็ปิด Gap ได้เพราะ walk ทดสอบการมีขอบก่อนรู้ผล compose ไม่มี fallback ตามความสำเร็จของบทบาท กรณีชื่อดาวมี Candidate ขณะเลือกแล้วถูกงดสิทธิ์ ค่า 1 มาจากการคิดงบชื่อ ไม่พอจะอ้างว่ารัน walk(true)
+
+**UNVERIFIED** คู่ 15..24 เปลี่ยน RAW จึงยังแยกผลการเพิ่ม Edge เดี่ยวบน RAW เดิมไม่ได้ ไม่มี trace ยืนยันลำดับภายในรายครั้ง ไม่มีหลักฐานว่า Derived ผ่าน Semantic Competition หรือทำให้ Production เสียทางจริง
+
+### งานวิจัยและทางเลือก
+
+**VERIFIED จากเอกสารต้นทาง** Hu, Dakota และ Kübler (2017) [Non-Deterministic Segmentation for Chinese Lattice Parsing](https://aclanthology.org/R17-1043/) ทดลองให้ parser รับทางแบ่งคำหลายแบบใน lattice และลดประโยคที่ parse ไม่ได้ในงานภาษาจีน Ko และ Myers (2008) [Debugging Reinvented](https://faculty.washington.edu/ajko/papers/Ko2008JavaWhyline.pdf) ใช้ข้อมูล code และ execution ร่วมกันเพื่ออธิบายทั้งผลที่เกิดและเหตุที่ไปไม่ถึงบางคำสั่ง
+
+**INFERRED สำหรับโครงการ** ควรเก็บตัวเลือกการแบ่งคำจนถึงจุดประกอบจริงและถามเหตุที่จุดควบคุมซึ่งมีโอกาสพิจารณาทางนั้น งานทั้งสองไม่ได้พิสูจน์การรักษาทางไทย งบ หรือสิทธิ์ของระบบนี้ ไม่เสนอรับโมเดล ชุดข้อมูล หรือระบบติดตามทั้งโปรแกรม
+
+|ทางเลือก|ความถูกต้องและการทำซ้ำ|ต้นทุนและความเสี่ยง|
+|---|---|---|
+|Turn + Debug เดิม|ทำซ้ำผลปลายรอบได้ทันที เหมาะกับ O9–10 เมื่อส่งสำเร็จ|ไม่มีการแก้ Runtime แต่ข้อความ Debug ไม่เสถียรข้ามรุ่น ไม่มีเหตุทางลบทุกจุด|
+|Harness ใช้ API เดิมและคู่ทดลอง|ตรึง RAW เปลี่ยน Resource หรืองบทีละตัว ตรวจ Session และส่งล้มเหลวได้|ต้นทุนรันหลายครั้ง การเปลี่ยนคลังอาจเปลี่ยน Label และ scan ด้วย ยังพิสูจน์ลำดับไม่ได้|
+|จุดสังเกตในรุ่นทดสอบที่ branch จริง ประกอบกับสองวิธีแรก|ให้เหตุการณ์ตามลำดับและผูกกับ prefix เดิมได้ ตรวจซ้ำแบบกำหนดลำดับได้|ต้องขออนุมัติแตะ Source มีค่าเวลาและ RAM ในรุ่นทดสอบ ต้องเทียบรุ่นปิดและ Release|
+|จำลองจาก lattice หรือรัน Parser รอบสองเพื่อทำนายเหตุ|อาจสร้างทางที่ถูกระงับ ขาด Snapshot ตอนตัดสินใจและเสี่ยง Oracle วนกลับ|ซ้ำต้นทุนและผิดข้อกำกับ ตัดออก|
+
+### Proposed Observability Contract
+
+**ข้อเสนอเท่านั้น** ขอ Owner พิจารณา O ระยะแรกเฉพาะรุ่นทดสอบภายใน crate ที่ O3–O5 และผลเข้าออก compose/inspect ที่ O6 ใน src/interpret.rs กับ unit tests ภายใน ใช้ API เดิมตรวจส่วนอื่นก่อน ไม่เพิ่ม public API, CLI flag, Cargo feature, dependency หรือเปลี่ยนรูป Turn หากต้องการเหตุเฉพาะของ O1–O2 หรือ O6–O10 ที่ยังหาไม่ได้ ให้ขอขยายขอบเขตแยกหลังมีกรณีพิสูจน์ช่องว่าง
+
+1. แยกข้อมูลต่อการเรียกและต่อ session ในหน่วยความจำชั่วคราว ระบุ run, turn, phase (วิเคราะห์หลักหรือทวนสิทธิ์), ลำดับเหตุการณ์, parent prefix, Full/Partial, offset ก่อนและหลัง trim, ช่วงดัชนี first..last, edge index ที่เดินและช่วง RAW ใช้ดัชนีกับ evidence ของรอบเดียว รักษาทางซ้ำ ไม่รวม prefix ที่ถึง offset เดียวกัน ห้ามบันทึก RAW เพิ่มลงไฟล์หรือใช้ global sink
+2. อ่านเฉพาะค่าที่ Runtime คำนวณอยู่แล้ว ณ pop, expand, dead end, gap ไปตำแหน่งถัดไป, terminal, ผล compose/inspect และประตู Partial เก็บจำนวนก่อนและหลังกับผล Err ตามจริง ไม่ตีความจำนวนคงเดิมว่าไม่มีการทำงาน เก็บเฉพาะเงื่อนไขที่ประเมินจริงตาม short circuit ส่วนที่เหลือเป็น NotEvaluated ห้ามเรียก predicate ซ้ำ แม้เพื่อบอกเหตุที่สอง
+3. แยก **Absent** ตรวจครบในโดเมนจำกัด เช่น ไม่มีขอบเริ่มตรง offset นี้ใน lattice ที่สร้างครบ, **Blocked** ไม่มีทางตรวจในรูปนั้น เช่น ขอบฉายไม่ได้, **Suppressed** จุดตัดสินใจที่ไปถึงห้ามเปิดทาง เช่น มีขอบจึงไม่ข้าม หรือมี Candidate จึงไม่เปิด Partial, **Incomplete** ระบุ limit และขั้นที่ขาด ห้ามสรุปเชิงลบเกินขอบเขต หากไม่เคยถึงจุดหรือไม่มีข้อมูลให้ Unknown พร้อมเหตุจาก ancestor เท่าที่มี ไม่สร้าง Miss จากความเงียบ
+4. จำกัด Diagnostic แยกจาก Work ทั้งหมด เสนอเริ่มทดลอง 1,024 records ขนาดคงที่รวม payload ไม่เกิน 64 KiB ต่อการทดลอง รวมการเรียกซ้อน เตรียมพื้นที่ก่อนเดิน ไม่ clone ทาง ไม่ทำ I/O และไม่ใช้ callback ที่ชี้นำ Runtime เมื่อเต็มหยุดเก็บ ตั้ง trace_truncated นอก buffer ให้ผลวิจัยส่วนที่ขาดเป็น Unknown ต่อให้ Runtime สำเร็จ ห้ามย้อนเป็น Status::Incomplete ของผู้ใช้ ตัวเลขนี้เป็นข้อเสนอ ยังไม่ได้วัดเวลา allocation หรือ RSS
+5. ผูกผลกับ SHA ของ Source/Resource, limits, ลำดับอินพุตและ Snapshot ก่อนรอบ แยก replay ภายในออกจากทางหลัก ถ้าแยกไม่ได้ให้ลดข้ออ้าง ไม่ตีความว่าเดินซ้ำใน Full ห้าม Diagnostic ให้สิทธิ์เลือก คัดค้าน เขียน หรือเผยแพร่ ข้อมูลที่หายก่อน finish ต้องรายงานตามขอบเขตที่เห็น
+
+**ผลของ IF-R2-A-QA-01** การแจกแจงทุก world ต่อ Probe มีต้นทุน Q × 2^k และใช้เพดานร่วมแม้จุดอยู่นอกช่วง จึงไม่ควรคูณ trace ของ Runtime ด้วยจำนวน world ห้ามสรุปว่า Miss ในช่วงเดียวหมายถึงไม่มีขอบเริ่มตรงนั้น หรือรวม positive/negative จากคนละ world ถ้าศึกษาการจำกัดเฉพาะช่วงภายหลังต้องพิสูจน์ความเข้ากันได้ตลอดทาง รวมขอบที่ข้ามช่วงและ Guard ก่อน ไม่ได้อนุมัติ Optimization
+
+### Test-first และเกณฑ์ส่งต่อ
+
+**UNVERIFIED / แผนรอบถัดไป** ไม่มีการสร้าง Harness หรือแก้ Tests รอบนี้
+
+1. ก่อนเพิ่มจุดสังเกต ตรึง Oracle ด้วยมือจาก RAW UTF-8, แถวคำและเงื่อนไขที่อนุมัติ วาด prefix, จุดตาย, ลำดับทางซ้ำและเหตุที่ควรหยุดบนตัวอย่างสั้นโดยอิสระจาก walk ให้ RED เชิงหลักฐานเมื่อผลปลายทางบอกเหตุไม่ได้ ห้ามสร้าง Expected จาก trace หรือทำให้เทสต์ผ่านด้วยการเปลี่ยน Expected เดิม
+2. ตรึง RAW ที่มีช่องว่างระหว่าง Operator กับ Object เทียบคลังเดิมกับ Engine::with_resources เพิ่มแถวเดียวที่กินช่องแต่ผูกบทบาทไม่ได้ ตรวจ diff ทุกขอบและ Label ก่อนอ้างสาเหตุ ถ้าเปลี่ยนหลายจุดให้แยกเป็นกรณีปฏิสัมพันธ์ คู่ควบคุมเพิ่มคำไม่เกี่ยวข้องและคำที่ผูกได้ ทวนด้วยคำใหม่อีกชุดโดยไม่แก้โค้ด เทียบ [NTU resource และ output failure](tests/query.rs#L5188) เพิ่มกรณี Full ถึงท้ายแต่ไม่เกิด Candidate, ขอบซ้อน, ทางรวมที่ offset เดียว, Full ถูกตัดก่อน gate และมี Candidate แต่ slot ไม่ผ่าน
+3. แยกทดสอบ [งบเดิม](src/lib.rs#L1594) scan, edges, Full, Partial, expansion, grouping ทีละชนิดที่ต่ำกว่าจุดใช้จริงหนึ่งขั้น พอดี และสูงกว่าหนึ่งขั้น แยกจาก Diagnostic ปิด/ศูนย์/เต็มพอดี/ล้นหนึ่งรายการ ให้ GREEN เมื่อเหตุที่สังเกตตรง Oracle และการขาด trace ไม่เปลี่ยนผล Runtime วัดเวลาและความจำแยกจาก Work
+4. **Expected Production Migration = 0** เทียบฐานที่ตรึงกับรุ่นปิด/เปิดและ Release ใช้ IDs เดิม 598 รายการ, IF-R1 10, IF-R2-A 13, Public Replay 48/329 Normal และ Debug เทียบไบต์ผลส่งและ Debug เดิม รวม RAW, ordered evidence, Work, alternatives, SelectedPath, issues, intent, rules, plan, response, proof และสถานะก่อนหลัง ทวนลำดับเหตุการณ์ที่เก็บได้กับ Oracle และ replay ซ้ำ ตรวจ fingerprint แยกไฟล์ที่อนุมัติให้เปลี่ยนจากไฟล์คงเดิม ห้ามอ้างว่า hash Source ใหม่ต้องเหมือนเดิมเมื่อแก้ Source
+5. สลับสอง Session ที่ใช้ชื่อเดียวกัน ทดลอง reset, stale Fact/Context Revision, เปลี่ยนหัวข้อ, Pending, Focus และส่งสำเร็จ/ล้มเหลวผ่าน turn_with_output ถามต่อจริง ตรวจการคง Fact ที่ commit แล้วและการไม่เผยแพร่ Prompt/Proof ใหม่เมื่อส่งล้มเหลว ห้ามข้อมูลตรวจข้าม Session หรือให้อำนาจจากข้อความเหมือนกัน
+6. **Stop Conditions** หยุดส่ง Owner เมื่อพบ P0/P1, ขอบหรือทางเดิมหาย ลำดับหรือ Work เปลี่ยน ผลหรือสิทธิ์ต่าง ข้อมูลรั่ว trace ล้นแล้วอ้างครบ ใช้ผลจากตัวเองเป็น Oracle หรือต้องขยาย Scope/API/Expected/งบ ห้ามแก้ Contract เอง หากหลักฐานขาดให้ระบุ Unknown และงดรับรองส่วนนั้น
+
+**Roadmap** ทบทวน Contract และเพดานก่อน → Owner อนุมัติขอบเขตทดลองต่างหาก → ตรวจ RED/GREEN และ Zero Migration → Dot ตรวจอิสระและ Owner ตรวจรับ ก่อนเสนอ IF-R2-B ต้องอธิบายทางที่เกี่ยวข้องได้ตั้งแต่ Label/Gap ถึง Candidate, Competition, Decision และ Authority รวมเหตุทางลบและกรณีงบหมด หากระยะแรกยังขาดหลักฐานให้ขอมติสังเกตเฉพาะช่องว่างนั้นก่อน ห้ามให้ Exact ชนะโดยอัตโนมัติหรือให้ Derived ยืมสิทธิ์เพราะรูปเทียบเท่า
+
+IF-R2-B และ Production Semantic Integration NOT AUTHORIZED, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN

@@ -6,13 +6,44 @@
 
 อ่าน [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) เพื่อเริ่มงาน แล้วตรวจ [DESIGN.md](DESIGN.md) ซึ่งเป็น Source of Truth ของ Roadmap มติและสถานะละเอียด เทียบกับซอร์สและ Tests ก่อนลงมือ เมื่อส่งต่อให้อัปเดตวันที่ ฐานงาน สถานะและขั้นถัดไปในดัชนี เก็บผลตรวจและเหตุผลใน DESIGN.md รักษา README.md เป็นคู่มือผู้ใช้
 
-ChatGPT ทำ Architecture Review และ Dot ทำ Independent QA แบบอ่านอย่างเดียว Owner ควบคุม Git ทั้งหมด Codex ห้ามใช้ Git ทุกชนิด ให้สถานะ DONE เฉพาะเมื่อผ่าน Owner Acceptance, Merge และ CI ครบแล้ว
-
 ## หน้าที่และอำนาจ
 
-- Owner กำหนดทิศทาง อนุมัติ ประเมินด้วยมนุษย์ และเป็นผู้ดำเนินการ Git ทุกขั้นตอน รวมถึง Commit, Push, เปิด PR และ Merge โดย ChatGPT จัดเตรียมคำสั่งให้ Owner
-- ChatGPT ดูแลสถาปัตยกรรม การวางแผน การวิเคราะห์ทางเทคนิคและโจทย์งาน Dot วิจัยอิสระ ทักท้วงทางเทคนิค และตรวจ QA และได้ตั้งค่าตรวจงานทุก 30 นาทีเมื่อมีงานเปลี่ยนแปลงหรือมีการทำงานเกิดขึ้น
-แบบอ่านอย่างเดียว Codex พัฒนา ทดสอบ และดูแลเอกสาร 
+ใช้มติ [RV-007-GOV-ROLES-01](DESIGN.md#rv-007-gov-roles-01) ตั้งแต่ FC3-S2 Phase 1 และงานที่ได้รับอนุมัติต่อไป แยกการออกแบบ การตรวจอิสระ และการอนุมัติออกจากกัน สิทธิ์ Git ใช้ [RV-007-GOV-ROLES-02](DESIGN.md#rv-007-gov-roles-02--owner-git-read-only-authorization-for-codex) ตามมติล่าสุด
+
+| ผู้รับผิดชอบ | อำนาจและผลงานที่ส่งต่อ |
+|---|---|
+| Owner | กำหนดเป้าหมายและตัดสินขั้นสุดท้าย อนุมัติ Scope, Contract, Expected Migration, ข้อยกเว้นเงื่อนไขหยุด และ Governance ทำ Human Evaluation ตรวจรับ Candidate และควบคุมการเปลี่ยนสถานะ Git, PR, Merge, CI, Release และการปิดงานแต่เพียงผู้เดียว |
+| ChatGPT | ทบทวน Architecture และ Contract วางแผน เสนอ Prompt และเตรียมคำสั่งให้ Owner พิจารณาหลักฐานของ Codex และ Dot อย่างเป็นกลาง ไม่อนุมัติแทน Owner หรือแก้ Workspace โดยพลการ |
+| Codex — Engineering Design Contributor | วิเคราะห์ ออกแบบ พัฒนา ทดสอบ และดูแลเอกสารภายในขอบเขตที่ Owner อนุมัติ ใช้ Git อ่านฐานงานและตรวจความต่างได้ตามนโยบายด้านล่าง รายงานผลตรวจของตนเอง ห้ามรับรอง Independent QA หรือปิดงานแทน Owner |
+| Dot — Independent QA & Adversarial Research Contributor | ตั้งสมมติฐานและออกแบบการตรวจอิสระ ทักท้วงและเสนอทางเลือกได้ อ่านอย่างเดียวต่อ Candidate และ Repo ห้ามแก้ Source, Tests, Resources, Docs หรือ Expected Results ห้ามใช้ Git ทุกชนิด ห้ามอนุมัติหรือเลือกแทน Owner |
+
+### หลักการตัดสินใจ
+
+- เริ่มโจทย์ด้วยเป้าหมาย ขอบเขต สัญญาที่อนุมัติ สิ่งที่ต้องคงเดิมด้านความหมายและความปลอดภัย ผลที่คาดหวัง หลักฐาน และเงื่อนไขหยุด วิธีลงมือ ลำดับไฟล์ และตัวอย่างทดสอบเป็นแนวทางตั้งต้น เว้นแต่ Owner กำหนดให้ต้องทำ คงข้อบังคับและกรณีตรวจที่ระบุไว้ทั้งหมด
+- Codex และ Dot ต้องทบทวนสมมติฐานของ ChatGPT ของกันและกัน และผลเดิมตามหลักฐาน แม้เทสต์ผ่านแล้ว ให้แก้ต้นเหตุผ่านกลไกกลางที่ถ่ายโอนข้ามรูปภาษาและทรัพยากรได้ ห้ามปรับตามข้อสอบหรือใช้ Sealed Held-out และข้อเสนอแนะส่วนตัวเพื่อปรับกฎทั้งทางตรงและทางอ้อม
+- หากต้องเปลี่ยน Scope, Contract, Expected Results, Safety, Authority, วงจร Memory หรือ Publication, Dependencies หรือ Governance ให้หยุดส่วนที่ต้องขออนุมัติและส่ง Owner ตัดสินก่อน ให้ปฏิบัติตาม Stop Conditions ของงานนั้นเสมอ รวมถึงกรณีที่กำหนดให้หยุดทั้งงาน
+
+### Codex — การออกแบบและตรวจงานวิศวกรรม
+
+1. ตรวจซอร์ส Tests, Logs และ Resources ที่เกี่ยวข้องก่อนออกแบบ แยกอาการจากต้นเหตุ ชี้ช่องว่างของสัญญาและการทดสอบ เมื่อมีหลายทางเลือกที่มีสาระให้เทียบความถูกต้อง ความปลอดภัย การถ่ายโอน ความซับซ้อน และต้นทุนคำนวณ พร้อมเหตุผลที่เลือก
+2. เลือกกลไก ปรับโครงสร้างโค้ดและรูปแบบการทดสอบในขอบเขตที่อนุมัติได้เอง รักษาความหมาย สิทธิ์ และ Expected ที่ตรึงไว้ ทำ Behavioral RED ก่อนแก้พฤติกรรม ตรวจคู่เปรียบต่าง กรณีปฏิเสธ การเปลี่ยนรูปที่ควรรักษาหรือเปลี่ยนผลตามสัญญา การถ่ายโอนด้วยทรัพยากร งบค้น การแยก session และความถูกต้องของ Output กับ Proof
+3. ส่งผล RED → GREEN, IDs เดิมและรายการย้ายที่อนุมัติ, Regression, Replay, Fingerprints, ผลข้างเคียง ข้อจำกัดประสิทธิภาพและความเสี่ยง หากพบ P0/P1 หรือข้อขัดแย้งสำคัญให้ส่งกรณีทำซ้ำที่สั้นที่สุด ผลที่คาดและผลจริง ผลกระทบและทางเลือกต่อ Owner ห้ามแก้ Expected เพื่อให้ผ่านหรือเริ่มงานต่อยอดเอง
+
+### Dot — การตรวจอิสระและวิจัยกรณีล้มเหลว
+
+1. ทวน Fingerprints และความสัมพันธ์ระหว่าง Source กับ Artifact เท่าที่พิสูจน์ได้ แยก Source Review, การรัน Release CLI, Harness และการอนุมาน ห้ามอ้างการ Rebuild หรือยืนยัน CI โดยไม่มีหลักฐานจริง ทดลองเฉพาะการอ่านหรือรันที่ได้รับอนุญาต ใช้พื้นที่ชั่วคราวแยกจาก Candidate โดยไม่เปลี่ยนฐานที่ตรวจ
+2. ออกแบบกรณีท้าทายเพิ่มเติมเอง ทั้งคู่เปรียบต่าง การเปลี่ยนรูป กรณีปฏิเสธ ข้ามกรอบและ session ขอบเขตและงบ ตรวจ RAW/UTF-8 Span, ทางเลือก Candidate, การแข่งขันของบุคคลและเวลา, Snapshot, SelectedPath, Fact/Context Revision, Focus, Pending, Proof, Output Failure และ Resource-only Transfer ตามขอบเขต ลองทำตามคำถามกลับจริงและแยกข้อสังเกตทางภาษาออกจากผลด้านความปลอดภัย
+3. เสนอสมมติฐานต้นเหตุและทางเลือกด้านสถาปัตยกรรมหรือการทดสอบพร้อมข้อแลกเปลี่ยน หากพบ P0/P1 หรือความเสียหายต่อความหมายหรือสิทธิ์ ให้หยุดรับรอง ส่งกรณีทำซ้ำขั้นต่ำ Expected/Actual หลักฐาน Severity ขอบเขตและวิธีตรวจซ้ำ ห้ามแก้ Candidate เอง
+4. ให้ผล PASS / CONDITIONAL / NEEDS REVISION เฉพาะขอบเขตที่ตรวจ แยก Safety Blocker จาก Non-blocking Improvement และระบุความเสี่ยงค้าง ไม่เปิดรอบแก้ใหม่โดยไม่มีหลักฐาน บันทึกเดิมระบุการตั้งค่าตรวจทุก 30 นาทีเมื่อมีงานเปลี่ยนแปลงหรือกำลังทำงาน ให้ยืนยันผลจากรายงานแต่ละรอบเท่านั้น
+
+### หลักฐานและการส่งต่อ
+
+แยก VERIFIED (ตรวจหลักฐานโดยตรง), REPRODUCED (ทำซ้ำได้), INFERRED (อนุมานพร้อมเหตุผล) และ UNVERIFIED (ยังพิสูจน์ไม่ได้) พร้อมแหล่งที่มาและขอบเขตในทุกรายงาน เมื่อเห็นต่างให้ ChatGPT ตรวจเหตุผลทุกฝ่ายแล้วส่งทางเลือกให้ Owner ตัดสิน หากสิทธิ์อ่านอย่างเดียวไม่พอให้ขอมติใหม่
+
+Owner กำหนดและอนุมัติโจทย์ที่ผ่าน Architecture Review → Codex ส่ง Candidate และผล Engineering → Dot ตรวจอิสระ → เมื่อ QA ผ่าน Owner ทำ Human Evaluation ตรวจความตรงกันของ Candidate และ Release และดำเนินการ Git ทุกขั้นตอนที่เปลี่ยนสถานะ ให้ DONE เฉพาะเมื่อผ่านเกณฑ์ที่กำหนดครบ รวม Owner Acceptance, Merge และ CI ผล Engineering ไม่แทน QA และผล QA ไม่อนุญาตให้ Merge โดยอัตโนมัติ
+
+### ข้อจำกัดเดิมและประวัติงาน
+
 - ต้นแบบ Python ถูกตรึงไว้ ห้ามกู้ checkout แก้ต้นแบบ พอร์ตโดยตรง หรือคัดลอก implementation ภายนอก
 - ห้ามใช้ LLM ใน runtime ชุดข้อมูลภายนอก การเก็บข้อมูลถาวร telemetry การตรวจจับกลโกง Flutter และการนำขึ้นใช้งาน ต้องได้รับอนุมัติชัดเจนก่อนเพิ่ม dependency หรือติดตั้งเครื่องมือ
 - RV-001 และ RV-002 MERGED ผ่าน PR #1 และ #2 ตามลำดับ RV-003 MERGED ผ่าน PR #3 แล้ว RV-004 MERGED ผ่าน PR #4 จาก `0a7a384ea3fd17cdb912147e655efcb60156a0e4` ที่ main `d72513c00d4086feeac436a6300adfe88727b38d` หลักฐาน PR CI และ Main CI ที่ ChatGPT ตรวจยืนยันอยู่ใน DESIGN.md
@@ -42,10 +73,32 @@ ChatGPT ทำ Architecture Review และ Dot ทำ Independent QA แบบ
 - RV-007-FC-0 READY FOR ARCHITECTURE AND ROADMAP REVIEW เป็น Audit-only รายงานอยู่ใน DESIGN.md ขณะส่ง FC-0 ยังไม่อนุมัติ Implementation ของ FC-1 หรือชุดงานถัดไป RV-007 OPEN
 - README.md เป็นคู่มือผู้ใช้งานเสมอ เก็บสถานะรายรอบ RV ประวัติผลการพัฒนา จำนวนการทดสอบที่ผ่าน หลักฐาน CI และแผนงานไว้ใน DESIGN.md เท่านั้น ยกเว้นสถานะกำกับการทำงานในไฟล์นี้
 
-## นโยบาย Git สำหรับ Codex
+## นโยบาย Git สำหรับ Codex และ Dot
 
-- **Codex ห้ามใช้คำสั่ง Git ทุกชนิด รวมถึงคำสั่งอ่านอย่างเดียว** ยกเลิกสิทธิ์เดิมที่เคยอนุญาตให้ใช้ Git แบบอ่านอย่างเดียวในทุกงาน
-- ห้ามใช้ Git เพื่อเปลี่ยน working tree, index, branch, commit หรือ remote และห้ามแก้ไข `.git` โดยตรง ให้ Owner ดำเนินการ Git เท่านั้น
+**มีผลตั้งแต่มติ RV-007-GOV-ROLES-02 วันที่ 22 ธันวาคม 2026** ก่อนมตินี้ Owner ห้ามทั้ง Codex และ Dot ใช้ Git แม้เพื่ออ่าน มติใหม่เปลี่ยนเฉพาะสิทธิ์อ่านของ Codex
+
+- **Codex ใช้ Git อ่านอย่างเดียว** เพื่อตรวจฐานงาน ประวัติ ความต่าง ขอบเขต Candidate และที่มาของไฟล์หรือเทสต์ ต้องไม่เปลี่ยน Working Tree, Index, metadata ใน `.git`, refs, branches, config หรือ remote การแก้ไฟล์ภายในขอบเขตที่อนุมัติยังทำผ่านเครื่องมือแก้ไฟล์ตามปกติ ห้ามใช้ Git แก้ไฟล์หรือแก้ `.git` ผ่านเครื่องมือใด
+- **Dot อ่าน Candidate และ Repo ได้ตามขอบเขตเดิม แต่ห้ามใช้ Git ทุกชนิด** รวมคำสั่งอ่าน ห้ามแก้ไฟล์หรือเปิด PR
+- **Owner เท่านั้น** ที่ดำเนินการ Git ที่เปลี่ยนสถานะ รวมถึง Stage, Commit, Push, เปิด PR และ Merge
+
+### วิธีตรวจแบบอ่านอย่างเดียว
+
+ตรวจทั้งคำสั่ง ตัวเลือก และสภาพแวดล้อมก่อนรัน ตัวอย่างต่อไปนี้อนุญาตเฉพาะเมื่อไม่มีผลข้างเคียง ใช้ `GIT_OPTIONAL_LOCKS=0` เพื่อลดการเขียน Index จากการ refresh ตามความเหมาะสม ตัวแปรนี้ไม่ได้ป้องกันการเขียนทุกชนิด
+
+```bash
+GIT_OPTIONAL_LOCKS=0 git status --short
+GIT_OPTIONAL_LOCKS=0 git diff --no-ext-diff --no-textconv --stat
+GIT_OPTIONAL_LOCKS=0 git diff --no-ext-diff --no-textconv -- src/lib.rs tests/query.rs
+GIT_OPTIONAL_LOCKS=0 git diff --cached --name-only
+GIT_OPTIONAL_LOCKS=0 git log --oneline -n 10
+GIT_OPTIONAL_LOCKS=0 git show --no-ext-diff --no-textconv --stat HEAD
+GIT_OPTIONAL_LOCKS=0 git rev-parse HEAD
+GIT_OPTIONAL_LOCKS=0 git branch --show-current
+GIT_OPTIONAL_LOCKS=0 git ls-files
+```
+
+- สิทธิ์นี้ไม่ครอบคลุมทุกโหมดของคำสั่งข้างต้น ห้ามใช้ `--output` เขียนไฟล์หรือ `--ext-diff` เรียกโปรแกรมภายนอกที่อาจเปลี่ยนข้อมูล ระวังการโหลด object จาก remote อัตโนมัติ หากไม่แน่ใจว่างดผลข้างเคียงได้ ให้งดรันและขอ Owner ดำเนินการ รายงานคำสั่งและสิ่งที่ตรวจได้จริง
+- ห้าม `add`, `commit`, `push`, `fetch`, `pull`, `checkout`, `switch`, `merge`, `rebase`, `reset`, `restore`, `stash`, `clean`, `update-index`, `apply`, `am`, `cherry-pick`, `revert`, `gc`, `repack` และการสร้าง แก้ หรือลบ branch, tag หรือ worktree รวมถึงการเขียน config หรืออัปเดต remote แม้ `fetch` ไม่แก้ซอร์สก็อาจเปลี่ยน remote-tracking refs และ metadata
 
 ## การตรวจใน GitHub Actions
 
@@ -145,7 +198,7 @@ ChatGPT ทำ Architecture Review และ Dot ทำ Independent QA แบบ
 - Owner อนุมัติ Implementation เฉพาะ A/A และตรวจรับ FC-1 ตามมติล่าสุดใน DESIGN.md
 - ใช้หลักฐานอ่านอย่างเดียวจาก Change ที่ผ่าน Validation ร่วมกับเกณฑ์ตรวจค่าซ้ำเดียวกับ Commit ห้ามใช้เลขรุ่นหรือสิทธิ์เขียนเพียงอย่างเดียวเพื่อยืนยันผล คงลำดับสร้างคำตอบ ยอมรับการเปลี่ยน ส่ง แล้วเผยแพร่
 - คำขอให้ตอบสั้นต้องมี Pending ที่รองรับ หากไม่มีให้ขอประโยคเต็มตามส่วนที่ขาด ห้ามสร้างสิทธิ์จากถ้อยคำ คงขอบเขต H.3.1 และไม่ถือว่าการแก้ข้อความตอบปิดช่องว่างของทางอ่าน
-- ประวัติ FC-1 — Owner ห้าม Codex ใช้ Git ทุกชนิดในรอบนั้น ต่อมา Owner กำหนดข้อห้ามนี้เป็นนโยบายทั่วไปสำหรับทุกงาน
+- ประวัติ FC-1 — Owner ห้าม Codex ใช้ Git ทุกชนิดในรอบนั้น ต่อมาใช้เป็นนโยบายทั่วไป จน GOV-ROLES-02 วันที่ 22 ธันวาคม 2026 อนุญาตเฉพาะการอ่านของ Codex
 
 ## สถานะหลัง Controlled Re-baseline ของ RV-007-FC-1
 
@@ -160,7 +213,7 @@ ChatGPT ทำ Architecture Review และ Dot ทำ Independent QA แบบ
 ## ขอบเขต FC1-QA-02 v0.2
 
 - Owner อนุมัติการตรวจหลักฐานแบบอ่านอย่างเดียวใน Generic Partial Fallback ของ Plan::Clarify ให้เจาะจงส่วนที่ขาดเฉพาะเมื่อทุกทางที่เกี่ยวข้องรองรับและตรวจขอบเขตการค้นได้ หากไม่พอให้ขอประโยคเต็มแบบกลาง เมื่อค้นไม่ครบคง Retry
-- ห้ามใช้ผลนี้เลือกความหมาย สร้าง Fact ให้สิทธิ์ตอบสั้น หรือเปลี่ยนลำดับ Publication คงข้อห้ามใช้ Git ทุกชนิดในงานนี้
+- ห้ามใช้ผลนี้เลือกความหมาย สร้าง Fact ให้สิทธิ์ตอบสั้น หรือเปลี่ยนลำดับ Publication ข้อห้าม Git ทุกชนิดเป็นเงื่อนไขของรอบเดิมก่อน GOV-ROLES-02 วันที่ 22 ธันวาคม 2026
 - FC1-QA-02 OWNER ACCEPTED WITHIN CONTRACT v0.2 ตามมติใน DESIGN.md การตรวจรับงานย่อยนี้ไม่ทำให้เกิดการ Merge หรือเปลี่ยนสถานะเป็น DONE
 
 ## ประวัติสถานะหลัง Owner ตรวจรับ RV-007-FC-1 ขั้นสุดท้าย
@@ -175,7 +228,7 @@ ChatGPT ทำ Architecture Review และ Dot ทำ Independent QA แบบ
 - FC-2 — Owner อนุมัติการพัฒนาตาม v0.2 + S1 + S2 รวม A01–A08, CT-01 ถึง CT-04 และ SS-01 ถึง SS-08 Engineering GREEN และ S2 Independent QA PASS ในขอบเขต Correction ตามที่ Owner แจ้ง
 - ใช้ StateInquiry ถามหา Condition จากทางอ่านเต็มเท่านั้น ตรวจคู่แข่งของภาคแสดงก่อนเลือกภายในขอบเขตของคำถามนี้ คง resolve การรวมทางอ่าน งบค้นและ SelectedPath เดิม ห้ามใช้ Partial หรือผลค้นรายงานตัดสินเจตนา
 - คง QueryPredicate แยกจาก Predicate ใน Fact ค้นเฉพาะ current ของผู้ประสบและเวลาที่ตรงกันจาก UserReported / Historical ทวนขั้วและระดับจริงโดยไม่รับรองความรู้สึกปัจจุบัน ไม่เผยแพร่ผลบางส่วนเมื่อค้นไม่ครบ
-- คำถามนี้ใช้ Change::Clear ไม่สร้างสิทธิ์รายงานหรือแก้จำนวน คง Pending และ Proof Lifecycle เดิม ห้ามใช้ Git ทุกชนิดในงานนี้ Owner เป็นผู้ตรวจรับและดำเนินการ Git เอง
+- คำถามนี้ใช้ Change::Clear ไม่สร้างสิทธิ์รายงานหรือแก้จำนวน คง Pending และ Proof Lifecycle เดิม ข้อห้าม Git ทุกชนิดเป็นประวัติของรอบก่อน GOV-ROLES-02 วันที่ 22 ธันวาคม 2026 ปัจจุบัน Owner ตรวจรับและควบคุมการเปลี่ยนสถานะ Git ทั้งหมด
 - FC2-QA-01 — Owner อนุมัติเฉพาะ Local Guard, Tests และ Living Documentation ตาม v0.2 + S1 ตรวจภาคแสดงก่อนเลือกแม้มีกรอบอื่น ห้ามอาศัย Inventory ที่ยังรอตรวจหน่วยรับประกันความกำกวม รักษาหลักฐานและห้ามเปิดสิทธิ์เขียนจากการงดคำถาม
 - FC2-QA-01 — Owner อนุมัติ v0.2-S2 การแก้ Selection Safety และ Clarification ผ่านการตรวจในขอบเขตที่กำหนด คงผลเลือกและสิทธิ์เดิม แยก Predicate, Referent, Mixed และ Undetermined จากที่มาจริงใน Turn ห้ามใช้เพียง PredicateReading หรือ CompetingIntent เดาประเภท เมื่อเหตุซ้อนหรือไม่มีที่มารองรับการแนะนำชื่อให้ถามกลับกลางโดยไม่เปิดสิทธิ์ข้ามรอบ
 - FC2-QA-02 — OPEN / INCONCLUSIVE ยังไม่ทราบ RAW ต้นฉบับ อักขระซ่อนจำลองอาการได้เท่านั้น ห้ามแก้ Unicode หรือ Lexical Boundary โดยไม่มี Architecture Approval แยก Owner ยังไม่อนุมัติ Unicode Normalization หรือ Lexical Boundary Correction
@@ -201,3 +254,21 @@ Owner อนุมัติเฉพาะ StateInquiry และ Inventory แ�
 ## FC3-S1-QA-01 — การรักษาหลักฐานชื่อและเวลา
 
 Dot ให้ NEEDS REVISION ต่อ S1 เดิม P1 OPEN และ MERGE BLOCKED หลังแก้สถานะ READY FOR INDEPENDENT QA RECHECK รอ Dot ยืนยัน เก็บทาง StateInquiry ที่ประกอบครบแต่เจ้าของขัดกับชื่อปัจจุบันพร้อมขอบและเวลาจริงก่อนตัด ตรวจเทียบคู่แข่งหลังตรวจชนิด ห้ามเลือกตามจำนวนรายงานหรือย้ายเวลาข้ามทาง คง Global Selection และ D3/R3 เดิม
+
+## สถานะหลัง PR #11 และ FC3-S2
+
+FC3-S1 DONE เฉพาะ A–D / C1–C3 หลังผ่าน Dot Correction Recheck, Owner Acceptance, Merge และ CI ที่ main `d44ca6cde12e3067f881db35a8fbf3032fd145af` ปิด FC3-S1-QA-01 เฉพาะ P1 ที่ตรวจ บันทึก NEEDS REVISION และ MERGE BLOCKED ด้านบนเป็นประวัติก่อนรวม
+
+FC3-S2 ARCHITECTURE REVIEW เท่านั้น ยังไม่อนุมัติ Implementation ให้ ChatGPT ตรวจสัญญาการแสดงชื่อ การชี้แจงและขอบชื่อใน DESIGN.md ก่อนส่ง Owner ห้ามเปลี่ยนการเลือก ความจำ สิทธิ์หรือวงจรเผยแพร่เพื่อปรับถ้อยคำ คง FC3-UX-01/02/03 OPEN, D4 OPEN, FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN
+
+## FC3-S2 Phase 1 — มติหลัง Architecture Review
+
+Owner อนุมัติ A, C, D และ R1–R4 ตาม v0.1 คง B สำหรับ Phase 2 ที่ยังไม่อนุมัติ หากถ้อยคำชน Expected เดิมให้หยุดขอมติแยกรายการตาม DESIGN.md ขณะส่งต่อนี้ EM-01 รอ Owner อนุมัติ ห้ามลดการตรวจความหมายและสิทธิ์
+
+## FC3-S2 Phase 1 — หลังมติ EM-01
+
+Owner อนุมัติ EM-01 เฉพาะ cross_frame_friend_report_and_recall แยกการตรวจ RAW และ Actor จากข้อความชื่อแสดง รักษา Expected อื่นและสิทธิ์เดิมทั้งหมด ใช้ RealizationView อ่าน snapshot ที่ผ่าน validation เท่านั้น คง Frozen FC-2 และวงจรเผยแพร่ ห้ามแก้ B (Inventory / Proof) จนกว่าจะอนุมัติ Phase 2 สถานะ READY FOR INDEPENDENT QA AND OWNER EVALUATION ยังไม่ DONE
+
+## FC3-S2-QA-01 — หลัง Dot พบ P1 ชื่อแสดงชนเจ้าของ
+
+Phase 1 READY FOR INDEPENDENT QA RECHECK · P1 OPEN · MERGE BLOCKED ให้ตรวจชื่อแสดงกับทั้งรายงานปัจจุบันและเจ้าของจากคลังใน snapshot เดียวกัน รักษาประวัติชื่อและสิทธิ์เดิม หากตรวจไม่ครบให้งดชื่อ ห้ามใช้ยอดตัดสินบุคคล ดูผลและฐานตรวจซ้ำท้าย DESIGN.md คง Phase 2 NOT AUTHORIZED

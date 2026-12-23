@@ -97,7 +97,45 @@ impl Clarification {
     }
 }
 
+impl Session {
+    // ใช้เกณฑ์ตัดชื่อเดิมและชื่อที่โต้แย้งร่วมกันทั้งก่อนเลือกและก่อนแสดงผล
+    pub(super) fn excluded_owner_label(
+        &self,
+        person: &Entity,
+        label: &str,
+    ) -> Option<&'static str> {
+        let entry = self.facts.get(&Key::Semantic(
+            person.clone(),
+            Predicate::Identity,
+            Time::Present,
+        ))?;
+        let Value::Report(Report {
+            datum: Datum::Label(current),
+            status,
+            ..
+        }) = &entry.current
+        else {
+            return None;
+        };
+        if current == label && matches!(status, UseStatus::Disputed(_)) {
+            return Some("context.disputed_name");
+        }
+        if current != label
+            && matches!(&entry.previous,Some(Value::Report(Report{datum:Datum::Label(old),..})) if old==label)
+        {
+            return Some("context.previous_name");
+        }
+        None
+    }
+}
+
 impl IdentityContext {
+    // ผู้เรียกตรวจรายงานชื่อปัจจุบันแล้ว ที่นี่ตรวจเฉพาะชื่อซ้ำในชุดที่ค้นครบ
+    pub(super) fn unique_label(&self, person: &Entity, label: &str) -> Option<bool> {
+        self.loaded
+            .then(|| !self.names.iter().any(|(p, n)| p != person && n == label))
+    }
+
     fn choices(&self, kind: &Clarification) -> Vec<(Entity, String)> {
         self.names
             .iter()
@@ -637,25 +675,9 @@ impl Turn {
                 }
                 let person = Entity::named(id);
                 self.memory_step()?;
-                let key = Key::Semantic(person.clone(), Predicate::Identity, Time::Present);
-                if let Some(entry) = s.facts.get(&key)
-                    && let Value::Report(Report {
-                        datum: Datum::Label(current),
-                        status,
-                        ..
-                    }) = &entry.current
-                {
-                    if *current == label && matches!(status, UseStatus::Disputed(_)) {
-                        self.rules.push("context.disputed_name");
-                        continue;
-                    }
-                    if *current != label
-                        && matches!(&entry.previous,
-                        Some(Value::Report(Report{datum:Datum::Label(old),..})) if *old==label)
-                    {
-                        self.rules.push("context.previous_name");
-                        continue;
-                    }
+                if let Some(reason) = s.excluded_owner_label(&person, &label) {
+                    self.rules.push(reason);
+                    continue;
                 }
                 // เขา อ้างบุคคลในบทสนทนา รหัสในคลังลำพังไม่ยืนยันว่าบุคคลนั้นอยู่ในเรื่อง
                 if kind != Some(&Clarification::Person)

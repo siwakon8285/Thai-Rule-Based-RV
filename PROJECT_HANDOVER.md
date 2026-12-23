@@ -1,6 +1,8 @@
 # PROJECT RULE-BASED AI — ดัชนีส่งต่องาน
 
-**IF-R2-A — OWNER ACCEPTED / READY FOR INTEGRATION / NOT DONE** · 23 ธันวาคม 2026 · ฐาน main `2ac416d28fc5be41f13ba49d258b411f6c078475` หลัง PR #17 MERGED (Owner ยืนยัน PR CI #31 และ Main CI #32 SUCCESS) พร้อม Working Tree 5 ไฟล์ ดู [มติ ผลตรวจและ SHA-256](DESIGN.md#if-r2-a-cross-representation-evidence-and-path-preservation) ชุดวิจัยใหม่ [Harness](tests/if_r2a/harness.rs), [ทางศัพท์](tests/if_r2a/paths.rs) และ [คำทดลอง](tests/if_r2a/extra.txt) ต้องส่งครบ รันแยกจาก cargo test
+**[IF-R2-O](DESIGN.md#if-r2-o-production-traversal-observability) — READY FOR ARCHITECTURE REVIEW / IMPLEMENTATION NOT AUTHORIZED** · 23 ธันวาคม 2026 · ศึกษา Production Traversal Observability จาก Runtime และ Release CLI เดิม พบว่า unmatched และ work.partial ไม่บอกทางเดินรายทาง เสนอทบทวนการสังเกตประตู Partial, Gap และผลการประกอบในรุ่นทดสอบก่อน ยังไม่มี Prototype
+
+**[IF-R2-A](DESIGN.md#if-r2-a-post-merge-closure) — POST-MERGE VERIFIED / DONE** เฉพาะ Isolated Cross-representation Evidence & Lexical Path Research · PR #18 MERGED บน main ที่ `1e1738dfb4bfe0ed2a92ae5e9e0823ff5bd24b73` · PR CI #33 และ Main CI #34 SUCCESS ตามหลักฐาน Owner/ChatGPT · ตรวจ GitHub API พบ Tree `ea74555fbadad21099bff54bbaaf17f844b01257` ตรง Local Candidate HEAD `bcd50833a8b7653f3ded24bf213a680e78e22d65` ที่ยังอยู่บน research/if-r2a-cross-representation ขอบเขตห้าไฟล์และ SHA-256 ทั้งหกรายการตรงก่อนแก้เอกสารรอบนี้
 
 [IF-R1 DONE](DESIGN.md#if-r1-post-merge-closure) เฉพาะ Bounded Diagnostic Research คง [IF-R1-QA-01](DESIGN.md#if-r1-qa-01) P2 ใน M1 เดิม IF-R2-A รักษาขอบ Exact และทางศัพท์ที่ระบุได้ในงานทดลองแยก ตาม ACC-01/03 ยังไม่รับรอง Semantic Path หรือเพิ่มความสามารถภาษาไทยใน Production
 
@@ -70,9 +72,7 @@ AI ภาษาไทยแบบกฎด้วย Rust สำหรับค�
 
 S0, S1 และ S2 Phase 1 รวมแล้วก่อนสิ้นช่วงแผนเดิม วันที่ 9–14 ม.ค. 2027 เป็นช่วงเดิมที่วางแผน S2  วันที่ 15–20 ม.ค. จำกัด FC-4 และภาษาตอบ วันที่ 21–24 ม.ค. รวมระบบ ตรวจ QA ประเมินโดย Owner และซ้อมสาธิต วันที่ 25–31 ม.ค. งดเพิ่มฟีเจอร์และรักษาเสถียรภาพ ทุกช่วงถัดไปต้องรออนุมัติ
 
-**ขั้นถัดไป** ACC-05 ให้เตรียม Integration โดย Owner รวม DESIGN.md, PROJECT_HANDOVER.md และสามไฟล์วิจัยด้านบนเท่านั้น ต้อง Merge ผ่าน Main CI และตรวจขอบเขตกับ SHA-256 หลังรวมก่อน Owner ปิดงาน
-
-ChatGPT และ Dot เสนอให้ Architecture Review ในอนาคตศึกษาวิธีสังเกต Production Traversal รวมการเปิดและตัด Full/Partial Search, Gap Traversal, Open Label และ Candidate Eligibility ก่อนพิจารณา IF-R2-B ข้อเสนอนี้ไม่อนุญาตให้เริ่ม Prototype หรือแก้ Runtime ตาม ACC-06 ยังไม่อนุมัติ IF-R2-B, Production Semantic Integration หรือเปลี่ยน Expected คง FG-02/03/07 และ RV-007 OPEN, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
+**ขั้นถัดไป** Owner และ ChatGPT ทบทวน [ข้อเสนอ Contract](DESIGN.md#proposed-observability-contract) และ [แผน Test-first](DESIGN.md#test-first-และเกณฑ์ส่งต่อ) ก่อนมีมติใหม่ ยังไม่อนุมัติให้เพิ่มจุดสังเกตหรือแก้ API ตาม ACC-06 ยังไม่อนุมัติ IF-R2-B, Production Semantic Integration หรือเปลี่ยน Expected คง FG-02/03/07 และ RV-007 OPEN, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
 
 รักษา Behavioral RED ก่อนแก้และ Regression เดิม ยกเว้นการย้ายสัญญาที่อนุมัติโดยชัดแจ้ง แยกผล Dev, Regression, Exploratory, Held-out และ Human ห้ามใช้ข้อมูลปิดปรับกฎ หาก Safety ไม่ผ่านให้ลดขอบเขตฟีเจอร์และรักษาเกณฑ์ตรวจ
 

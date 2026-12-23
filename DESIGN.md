@@ -5600,3 +5600,109 @@ resource_probe รับกรณีที่คาดว่าจะเพิ�
 **Expected Migration = 0** ทั้ง Semantic, Output ปกติและ Debug, Work, Authority และ Expected เดิม เกณฑ์ก่อนเสนอ Candidate ในอนาคตต้องรักษา Regression ID เดิมและ Public Replay 48/329 ทั้งสองโหมดเทียบฐาน ณ เวลานั้น แยกผล RED ที่แสดงกลไกผิดจริงจาก Stub และผล Oracle จาก Replay หยุดส่ง Owner หาก RAW/ขอบผิด ทางเดิมหาย พบทางเทียม ค้นไม่ครบแต่เลือกได้ สิทธิ์หรือ Session เปลี่ยน เกิด P0/P1 หรือจำเป็นต้องแก้ API, Expected, งบหรือขยาย Scope
 
 **UNVERIFIED** ยังไม่มีการสร้างหรือวัดทางเลือก IF-R2 ไม่มีหลักฐานว่าทางที่เสนอเร็วที่สุด รักษาทุก Traversal ได้จริง หรือเพิ่มความเข้าใจใน Production ยังไม่อนุมัติ IF-R2 Implementation, NTU-B, NTU-DEC-08, FC3-S2 Phase 2 หรือ Scam Detection
+
+## IF-R2-A Cross-representation Evidence and Path Preservation
+
+23 ธันวาคม 2026 · มติ Owner IF-R2A-DEC-01–06 อนุมัติเฉพาะ Isolated Research Implementation ให้เลือกวิธีขยาย Harness, Tests และ Fixtures ภายใต้ IF-C01–12, IF-G01–05 และ AR-01–05 คง Expected Production Migration = 0 รับ IF-R2-G01 ไม่สร้างระบบเข้าใจคู่ขนาน G02 การรักษา Exact ไม่ให้ลำดับชนะ G03 ใช้ Oracle อิสระขนาดเล็ก G04 แยกผล Mapping, Lexical และ Semantic ยังไม่อนุมัติ IF-R2-B หรือ Production Semantic Integration มตินี้แทนสถานะก่อนอนุมัติเฉพาะส่วนวิจัย A
+
+**ฐานก่อนพัฒนา** main `2ac416d28fc5be41f13ba49d258b411f6c078475` สะอาด parent เป็น Merge PR #16 ต่างเพียง DESIGN.md และ PROJECT_HANDOVER.md ตาม PR #17 ที่ Owner แจ้งว่า CI #31/32 ผ่าน ตรวจ Manifest 26 และ 29 พาธ CLI, rlib และ Harness สร้างใหม่ตรง IF-R1 ทั้งห้ารายการ Regression 598 ผ่าน IF-R1 10 ผ่าน Public 48/329 ทั้งสองโหมดตรง hash เดิม
+
+**ขอบเขตและงบก่อนทดลอง** เพิ่มเฉพาะ tests/if_r2a/ แยกจาก IF-R1 และ Cargo targets ใช้ M1 และ visit_exact เดิมกับช่วงที่ระบุเท่านั้น หนึ่งคำขอรับ RAW ≤1,024 ไบต์ คลังเพิ่ม ≤4,096 ไบต์ ช่วงค้น ≤32 ใช้เพดาน M1 เดิมแยกสำหรับ Exact และสร้างแผนที่สองทิศ คงนโยบายงดป้ายทั้งข้อความ จำกัดตำแหน่งเลือกแปลง 6 จุดเพื่อเก็บทางเลือกร่วมได้ถึง 64 แบบใน u64 เดียว รูปหนึ่ง ≤2,048 ไบต์ ไม่สร้างชุดข้อความเต็มทุกแบบพร้อมกัน ส่วนเพิ่มจำกัดการฉาย 2,048 ครั้ง ข้อมูลรูปค้นสะสม 131,072 ไบต์ ค้นเพิ่ม 512 ครั้ง 16,384 ขั้น Trie และ 512 ผลเพิ่ม แผนทางที่ผู้ทดลองระบุหนึ่งแผนมี ≤32 ช่วงและ ≤32 เงื่อนไขไม่มีคำ ตรวจความเข้ากันได้ ≤8,192 ครั้ง และสร้างสถานะทางสะสม ≤2,048 รวมจุดเริ่ม นับงานใหม่ทุกครั้งที่ Replay เกินงบให้ Incomplete ไม่รับรองชุดทางทั้งหมด ห้ามดึงงบจาก Runtime
+
+### IF-R2-A Engineering Candidate
+
+**สถานะเมื่อส่ง Engineering ให้ QA** · แก้ DESIGN.md, PROJECT_HANDOVER.md และเพิ่ม [harness.rs](tests/if_r2a/harness.rs), [paths.rs](tests/if_r2a/paths.rs), [extra.txt](tests/if_r2a/extra.txt) ชุดใหม่คอมไพล์แยกรวม Harness เดิมทาง include! โดยไม่แก้ IF-R1, Production, API, Cargo targets, คลังจริง, Expected หรือ CI
+
+**VERIFIED Root cause และวิธีเลือก** [M1](tests/if_r1/mapping.rs#L214) เรียก forward ก่อนค้น RAW ในคำขอ Join แม้ Exact ใช้ขอบนั้นได้ [study](tests/if_r2a/paths.rs#L108) จึงเรียก M1 Policy::Exact ก่อนด้วยงบเดิม เก็บผลแยกจาก Result ของการขยาย ใช้แผนที่ Join กับ Split แบบไม่ส่งช่วงค้นเพื่อระบุกลุ่มเปลี่ยนใน RAW เรียงซ้ายไปขวา แต่ละจุดเลือก Copy หรือการแปลงที่ใช้ได้ตามต้นทาง สร้างเฉพาะรูปของช่วงที่ขอ รวมรูปเหมือนกันภายในช่วงแล้วเรียก Lexicon::visit_exact เดิมสำหรับรูปใหม่ ไม่สร้าง Scanner หรือ Parser และไม่ใช้ชื่อคำเป็นกฎ
+
+การเลือกทั้งข้อความแบบเดียวพลาดทางผสม การรวม Edge โดยไม่เก็บเงื่อนไขเสี่ยงได้ทางเทียม จึงใช้บิตที่ w ของ u64 แทนชุดการเลือกหนึ่งชุด โดยบิตกลุ่มในเลข w เป็น 0 เมื่อ Copy และ 1 เมื่อแปลง บิตที่ 0 ของเซตจึงเป็นการคัดลอกทั้งข้อความ เก็บที่มาช่วง RAW รูปค้น ชนิดและแนวคิดของแต่ละแถวพร้อมเซตดังกล่าว เก็บ blocked เมื่อฉายไม่ได้และ miss เมื่อฉายได้แต่ไม่มีคำแยกกัน เครื่องหมาย « หรือ » คืน Unsupported ทั้งข้อความ ขอบ RAW ไม่ถูกต้องคืน Invalid งบไม่พอคืน Incomplete พร้อมชื่องบ ถ้า Exact สำเร็จแต่ส่วนขยายไม่ครบจะยังได้ exact และ derived เป็น Err ห้ามนับผลรวมว่าครบ
+
+**Path Contract** ตรวจลำดับช่วงที่ผู้ทดลองระบุเท่านั้น บังคับเรียงและไม่ซ้อน หาจุดร่วมของชุดการเลือกตลอดทาง รวมเงื่อนไขไม่มีคำที่ระบุด้วย miss เท่านั้น ไม่ใช้ blocked เป็นหลักฐานว่าไม่มีคำ ไม่ให้ลำดับชนะกับ Exact การมีช่องว่างระหว่างช่วงไม่ได้พิสูจน์ว่าระบบข้ามช่องนั้นได้ Replay รับ RAW, Resource, ช่วง, งบและแผนทางจากผู้เรียกอีกครั้ง ตรวจแผนที่ กลุ่ม ที่มา ผลคำ และชุดทางพร้อมตัวนับ การแปลงจำกัดตามนโยบายที่ตรึงในไบนารี ไม่มีการเลือกสิทธิ์ทางความหมายจากผลวิจัย
+
+### ผลตรวจ IF-R2-A
+
+**REPRODUCED Behavioral RED → GREEN** ก่อนสร้าง paths.rs ทดลองกับ M1 จริง เพิ่มแถวคำทดลอง ค + U+0E4D และ าราม ในคลังแยก ใช้ RAW ค + U+0E4D + U+0E32 + ราม และช่วง 0..6, 6..18, 0..18 คำขอ Exact พบ first แต่ Join ล้มเหลวตรงข้อกำหนดรักษาขอบแรกด้วย Err(Boundary) เก็บ M1 เดิมเป็นตัวควบคุมลบใน exact_inside_join ชั้นใหม่รักษาทาง 0..6 ต่อ 6..18 ขณะเลือก Copy ส่วน Join ยังห้ามขอบ 6 ภายใน 3..9 และพบทางเต็มอีกสองแถว Activity และ Owner ที่ 0..18 การสลับช่วงค้นไม่ทำให้ผลช่วงดีหาย ปิดอาการเฉพาะระดับ Mapping และทางศัพท์ที่กำหนดใน IF-R2-A รอบ Engineering ยังไม่ปิด P2 ของ IF-R1 เดิมหรือรับรอง Production Semantic Path
+
+**REPRODUCED ชุดใหม่ 13/13** แยกจาก IF-R1 เดิม 10/10
+
+|Contract|การตรวจ|ผลและข้อจำกัด|
+|---|---|---|
+|C01–03, C05, G03|reverse_boundary, boundaries_oracle|ตารางไบต์อิสระ Copy/Join/Split หกจุดสลับกัน 64 ชุด ตรวจย้อนกลับ 36,336 ช่วง รวมกลาง UTF-8 และกลุ่มที่แบ่งย่อยไม่ได้ ไม่อ้าง Unicode ครบมาตรฐาน|
+|C04, C06, G02–03|exact_inside_join, mixed, global_absence, oracle|Oracle จากคู่รูปคำที่กำหนดแยก 1–5 ตำแหน่ง × 3 ลำดับเริ่ม × 64 ชุดคลัง รวม 960 กรณี เทียบรายการเรียงของรูปคำและชุดการเลือกจริงทั้งทาง พบ Copy + Join + Split ในทางเดียว ปฏิเสธการใช้ RAW ซ้ำ ทางย้อนกลับ และกรณีเงื่อนไขลบสามข้อที่ผ่านทุกคู่แต่ไม่ผ่านทั้งทาง|
+|C08–09|budgets, replay, stress|ตรวจงบเพิ่มที่ 0, 1, W−1, W, W+1 เกินหกกลุ่มไม่ลดรูปเป็นผลครบ แม้เพิ่มเพดานเอง รักษา Exact แยก ตรวจแก้ RAW, Resource, ช่วง, งบ, ที่มา, ชนิดกลุ่ม, ลำดับ, เงื่อนไขและผลทาง รวม Replay เมื่อหมดงบ|
+|C04–05, C07, C10–11, G01/04|isolation, public_turns|Engine เดิมปิด/เปิดงานวิจัย A=B, C=D ในชุด 18 รอบต่อสภาพ เทียบ Turn Debug, คำตอบและสถานะที่ตรวจได้ รวม Open Label, Partial, ขอบ Actor/Operator, คำถามต่อ, Proof, ส่งล้มเหลวสองรอบ, Session แยก และ reset เทียบ Public 329 รอบแยก Session พร้อม Facts, Published Name และ Proof พบ Unsupported 21 รอบที่มีป้าย|
+|C12, AR-05|resource_only, resource_gap|เปลี่ยนคำจากลำธารเป็นทำนองโดยส่ง Resource ผ่าน environment ของ process เดิม พบคู่แข่งสอง Class ที่ขอบเดียวกัน คลังไม่เกี่ยวข้องไม่เพิ่มผล ทวนการแยกผล Resource จาก Diagnostic กับ Engine เดิม|
+
+**บทเรียนจากผลที่ต่างระหว่างคลัง** รอบแรกชุดควบคุมคาดช่องว่าง 15..33 ใน ผมชอบทํางานมาก เหมือนกันทุกคลัง แต่เมื่อใส่แถวสระอาเดี่ยว การปิด Diagnostic ก็ให้ 15..21, 24..27, 30..33 อยู่แล้ว ทวนด้วยคลังเพิ่มเพียง า activity vowel - และคลังเต็ม พบขอบ RAW 21..24 และ 27..30 ทั้งสองคลัง เป็นผลจาก Resource ที่เปลี่ยนการครอบคลุมจริง จึงแยกคลังของการทดสอบช่องว่างเดิมออกจากการทดลองสระเดี่ยว คงข้อกำหนด 15..33 และทดสอบคู่เปรียบต่างครบใน resource_gap ไม่เปลี่ยน Existing Expected ผลปิด/เปิดตรงกันภายในแต่ละคลัง ไม่กำหนด A=C
+
+**REPRODUCED Regression** Rust 1.98.0 aarch64-apple-darwin ตรวจ cargo fmt, build Debug และ Release แยกใน CARGO_TARGET_DIR ว่างสำหรับ Release, cargo test -- --test-threads=1 และ clippy --all-targets -- -D warnings แบบ locked/offline ตาม README รวม rustfmt กับ clippy-driver ของ Harness แยก ผ่าน 598/598 ก่อนและหลัง cmp รายการ target และชื่อเรียง LC_ALL=C ตรง SHA-256 `e90d3a6aca67d912b84adbd9727f015c562ecc0f25eb9b77946d4da989480b09` เทียบ Release CLI และ rlib ใหม่ด้วย cmp ตรงฐาน Public FC-0 จากบล็อก S01–S48 ใน DESIGN.md แยก process ต่อชุด คงช่องว่าง รวม 329 รอบต่อโหมด stdout ตรงทุกไบต์รายชุด SHA-256 รวม Normal `05e80abbda11c837c2ec58621b2bc68d4274025d6d8c78d5adb3c8e6fd3556dd` และ Debug `9436452c27e4cafa62c0ee713e519db061c1f2bf21e39185c888247bf085d323` ไม่พบ Migration ด้านคำตอบ ความหมาย ตัวนับหรือ Authority ในสิ่งที่ตรวจได้
+
+### ต้นทุนและข้อจำกัด IF-R2-A
+
+**REPRODUCED** ตัวอย่าง stress จาก rustc --test ไม่เปิด optimization ใช้คำสองรูปต่อช่วง ตัวนับขั้น Trie และ Edge ใหม่ไม่รวม M1 Exact ซึ่งมีหนึ่งคำเดิมต่อช่วง เวลาสร้างรวมโหลดคลัง สร้างแผนที่ ค้น และตรวจทาง เวลาทวนรวมสร้างใหม่และเปรียบเทียบ
+
+|กลุ่ม / RAW ไบต์|จำนวนฉาย / ไบต์รูปค้นสะสม|ค้นเพิ่ม / ขั้น Trie / Edge เพิ่ม|สถานะสะสม / ตรวจ / ทางสุดท้าย|สร้าง / Replay (ms)|
+|---|---|---|---|---|
+|1 / 6|2 / 15|1 / 4 / 1|3 / 3 / 2|1.27 / 1.15|
+|3 / 18|24 / 180|3 / 12 / 3|15 / 17 / 8|1.16 / 1.15|
+|6 / 36|384 / 2880|6 / 24 / 6|127 / 132 / 64|1.27 / 1.21|
+
+/usr/bin/time -l ของ process stress ทั้งชุดรวมทดสอบหมดงบให้ maximum resident set size 4,849,664 ไบต์ และ peak memory footprint 2,507,112 ไบต์ เป็นคนละตัววัด ไม่ใช่หน่วยความจำของ Mapper เดี่ยวหรือเพดานสูงสุดทุก Input ตัวนับงบไม่ครอบคลุม allocation ชั่วคราว การสร้างคลัง การคัดลอกเส้นทางและ CPU ทั้งหมด การฉาย Q ช่วงบน k จุดยังใช้ Q × 2 ยกกำลัง k ครั้ง แม้รวมรูปซ้ำเพื่อลดการค้นแล้ว และจุดที่อยู่นอกช่วงก็ถูกนับในเพดานหกจุด
+
+**INFERRED** IF-R03/17/18 ลดความเสี่ยงในกลุ่มสระอำและแผนที่ระบุเท่านั้น IF-R04/05/10/11/13/15/16/20/22 ยังเปิดสำหรับการผนวกจริง โดยเฉพาะ [เงื่อนไขเปิด Partial](src/interpret.rs#L27), [การข้ามเมื่อไม่มี Edge](src/interpret.rs#L1175), [Open Label](src/lexicon.rs#L559), [Actor Guard](src/interpret.rs#L2086) และการรวม Candidate ผล miss ในช่วงหนึ่งไม่พิสูจน์ว่าไม่มี Edge อื่นเริ่มตรงนั้น
+
+**UNVERIFIED** ไม่เห็นทุก Full/Partial Traversal ที่ถูกทิ้ง ไม่พิสูจน์ Candidate Eligibility ของ Derived เมื่อแข่งขันจริง หรือ Semantic Path Preservation การแยก Production และผลเทียบที่ตรงไม่แทนหลักฐานเหล่านี้ เสนอ Owner พิจารณาวิธีสังเกตเหตุผลของการเปิด/ข้าม Partial และการระงับป้ายในชุดทดสอบก่อนคิดเรื่องส่งข้อมูลเข้า Resolver หากต้องแก้ Runtime/API ต้องขอมติใหม่ ยังไม่เริ่ม IF-R2-B
+
+### IF-R2-A QA Handover
+
+|รายการ|SHA-256|
+|---|---|
+|Production 26 พาธ|18bfcc1d0869615e9279483cc6ce88b4aab91a676d1b4f27f69fd086ad4d34ac|
+|รวม IF-R1 29 พาธ|d8bfedaf06ce7903c5bc9d229d3fcc92330d9f39b42b2e704085ea78e4465c39|
+|รวม IF-R2-A 32 พาธ|94e2b0f01a782c2d3fde7884db9155bfe8fa259e11b7b7c6d9c9216537a584b9|
+|tests/if_r2a/extra.txt|1a987988ccb73a64c288e9144c4bff7de8acd9aa85ba5f1d2ffbffd7a1e5fb42|
+|tests/if_r2a/harness.rs|5be8524532a71e8e77e32dfdf5c6cbb45233ca660dfb9202e9f2e4b41bf1a4d1|
+|tests/if_r2a/paths.rs|5ef0b2281fb847bcb8f750c86c93061270bdf6e03c6bec728645088640f9bb53|
+|Release CLI|f54344fb398e5a7669c2c8dc98f14a201b88527ef81e304117a75300d7e2de93|
+|Release rlib|2c9493fc435904c6f8a2597ce29dd2ddffb14386335b17f48b013858fd1fd3ec|
+|Harness IF-R1 แยก|91fbceaa75c41db316f162260f9a059bdd4cef70b01491c0f5759e73fe71932c|
+|Harness IF-R2-A ชั่วคราว|2129780a9eccb74693f2f4cadb7ced0463911a00d39781d898d46d9413b9b64b|
+
+วิธี Manifest เดิมเรียง Cargo.lock, Cargo.toml และไฟล์ใน resources, src, tests แบบ LC_ALL=C แล้ว hash stdout ของ shasum -a 256 อีกครั้ง ตัดเฉพาะ tests/if_r2a/ สำหรับฐาน 29 และตัด tests/if_r1/ อีกชุดสำหรับฐาน 26 ตรวจห้าไฟล์ Working Tree รวมสามไฟล์ใหม่ที่ยังไม่ Stage คำสั่ง Engineering จากรากโครงการใช้พื้นที่ชั่วคราว ไม่เปลี่ยน CI
+
+```bash
+d=$(mktemp -d)
+rustc --edition=2024 --test tests/if_r2a/harness.rs -o "$d/if_r2a"
+"$d/if_r2a" if_r2a:: --test-threads=1 --nocapture
+IF_R2_RAW='ทํานอง' IF_R2_ROWS=$'ทำนอง activity tune -\nทำนอง owner musician -' "$d/if_r2a" --exact if_r2a::resource_only
+/usr/bin/time -l "$d/if_r2a" --exact if_r2a::stress --nocapture
+```
+
+### IF-R2-A Owner Acceptance
+
+**IF-R2-A — OWNER ACCEPTED / READY FOR INTEGRATION / NOT DONE** · 23 ธันวาคม 2026
+
+|มติ Owner|ขอบเขตที่รับรอง|
+|---|---|
+|IF-R2A-ACC-01|รับเฉพาะ Isolated Cross-representation Evidence & Lexical Path Research|
+|IF-R2A-ACC-02|รับรอง Independent QA PASS ของ Dot ตามหลักฐานด้านล่าง|
+|IF-R2A-ACC-03|รับการแก้อาการ IF-R1-QA-01 เฉพาะ Mapping และ Lexical Path ใน A คง P2 ใน M1 เดิม|
+|IF-R2A-ACC-04|รับทราบ P2 และ P3 ด้านล่าง ทั้งสองข้อไม่ขวาง Integration ในขอบเขตนี้|
+|IF-R2A-ACC-05|อนุมัติ Integration Preparation แก้เฉพาะเอกสารสองไฟล์|
+|IF-R2A-ACC-06|IF-R2-B และ Production Semantic Integration ยัง NOT AUTHORIZED|
+
+**VERIFIED โดย Codex** ตรวจ HEAD บน main ที่ `2ac416d28fc5be41f13ba49d258b411f6c078475` และตรวจ SHA-256 ตรง [ตาราง Candidate](#if-r2-a-qa-handover) ทั้ง Manifest 26/29/32 พาธ ไฟล์วิจัยใหม่ทั้งสาม Harness IF-R2-A, Release CLI และ rlib เอกสารอยู่นอก Manifest ไม่มีรายการ Stage ไม่รัน Regression หรือ QA ซ้ำเพราะ Candidate ตรงกับที่รับรอง
+
+**หลักฐานจาก Owner** PR #17 MERGED, PR CI #31 และ Main CI #32 SUCCESS เป็นผลของฐานเดิม Dot ให้ PASS — READY FOR OWNER ACCEPTANCE เฉพาะ Isolated Research Implementation ตาม Owner-certified Summary ที่ได้รับในรอบนี้ ลายนิ้วมือก่อนและหลังตรงกัน การสร้าง Harness อิสระได้ผลตรง Engineering ทุกไบต์ IF-R2-A ผ่าน 13/13 ทั้งต้นฉบับและที่สร้างใหม่ IF-R1 ผ่าน 10/10 Production Regression ผ่าน 598/598 ครบ IDs เดิม Public Replay 48 Sessions / 329 Turns ตรงทั้ง Normal และ Debug ตรวจ Path/Guard 28,672 กรณีและ Reverse Boundary 79,264 กรณี ยืนยัน Whole-path Compatibility และ Negative Evidence ในการตรวจเชิงท้าทาย ไม่พบ P0/P1 การออกนอกขอบเขตหรือ Production Migration ในส่วนที่ตรวจ
+
+**UNVERIFIED ในรอบเอกสาร** ไม่ได้รับ Final QA Report ฉบับเต็ม ไม่ได้ตรวจ CI หรือทำซ้ำผลของ Dot เอง Mapping Preservation รักษาขอบ RAW ของ Exact แม้ Join ฉายขอบนั้นไม่ได้ Lexical Path Preservation รักษาทางศัพท์ตามช่วงและเงื่อนไขที่ระบุภายใต้ชุดการเลือกที่เข้ากัน ส่วน Semantic Path Preservation ใน Production ยังไม่พิสูจน์
+
+**IF-R2-A-QA-01 P2 Global Search Scope** ทุก Probe ยังใช้ Representation Worlds ของ RAW ทั้งข้อความ จุดนอกช่วงใช้งบหกจุดด้วย การฉาย Q ช่วงบน k จุดใช้ Q × 2^k ครั้ง ต้นทุนยังไม่เป็นเชิงเส้นตามจำนวนจุด แม้รวมรูปซ้ำก่อนค้น
+
+**P3 Oracle Coverage** เป็นข้อสังเกตด้านการออกแบบทดสอบ สรุปของ Owner ไม่ระบุกรณีย่อยที่ขาด จึงไม่อนุมานเพิ่ม ตัวเลขการตรวจอิสระของ Dot แยกจาก Oracle เดิมใน Harness ไม่มีการแก้ Research Tests รอบนี้
+
+Miss ใช้ยืนยันการไม่พบคำเฉพาะช่วงและรูปที่ฉายได้ในชุดการเลือกที่เข้ากันทั้งทาง ไม่ยืนยันว่าไม่มีขอบอื่นที่จุดเริ่มเดียวกัน Blocked คือฉายไม่ได้ ใช้แทน Miss ไม่ได้ เมื่อเกินงบวิจัยให้ Incomplete แม้ยังมี Exact ก็รับรองผลรวมไม่ได้ คงเพดานวิจัยแยกจาก Runtime ตัวนับไม่ครอบคลุม CPU และ allocation ทั้งหมด ค่า RSS และ peak footprint วัดทั้ง process ของ stress แยกกัน ใช้เป็นเพดาน Mapper ไม่ได้ พบเครื่องหมาย « หรือ » ให้ Unsupported ทั้งข้อความ
+
+**Integration Manifest** Owner รวม DESIGN.md และ PROJECT_HANDOVER.md พร้อม tests/if_r2a/paths.rs, tests/if_r2a/harness.rs และ tests/if_r2a/extra.txt เท่านั้น หลัง Merge ต้องรอ Main CI ผ่านและตรวจฐานหลังรวม ขอบเขตไฟล์และลายนิ้วมือเทียบ Candidate ก่อนเสนอ Owner ปิดงาน
+
+ChatGPT และ Dot เสนอให้ Architecture Review ในอนาคตศึกษาวิธีสังเกต Production Traversal รวมการเปิดและตัด Full/Partial Search, Gap Traversal, Open Label และ Candidate Eligibility ก่อนพิจารณา IF-R2-B ข้อเสนอนี้ไม่อนุญาตให้เริ่ม Prototype หรือแก้ Runtime คง NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN

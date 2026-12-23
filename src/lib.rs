@@ -569,6 +569,559 @@ enum ReportEvidence {
     Other,
 }
 
+const GIVER_PREFIX: &str = "ผู้ให้คือ";
+const RECIPIENT_PREFIX: &str = "ผู้รับคือ";
+const THEME_PREFIX: &str = "สิ่งของคือ";
+const PEOPLE_SEPARATOR: &str = " และ ";
+const REPORT_PERSON: &str = "คนที่คุณพูดถึงในรอบที่";
+const NAMED_PERSON: &str = "คนที่คุณแจ้งชื่อในรอบที่";
+const INTRO_TURN: &str = "แนะนำรอบที่";
+
+// กำกับขอบเฉพาะข้อมูลชื่อก่อนประกอบประโยค ไม่ตีความเครื่องหมายในชื่อเป็นโครงสร้าง
+fn display_name(name: &str) -> std::borrow::Cow<'_, str> {
+    bounded_name(name, false)
+}
+
+fn bounded_name(name: &str, ambiguous: bool) -> std::borrow::Cow<'_, str> {
+    let structural = [
+        GIVER_PREFIX,
+        RECIPIENT_PREFIX,
+        THEME_PREFIX,
+        PEOPLE_SEPARATOR.trim(),
+        REPORT_PERSON,
+        NAMED_PERSON,
+        INTRO_TURN,
+    ];
+    if !ambiguous
+        && name.trim() == name
+        && !name.contains(['«', '»'])
+        && !structural.iter().any(|part| name.contains(part))
+    {
+        return name.into();
+    }
+    let mut text = String::from("«");
+    for ch in name.chars() {
+        if matches!(ch, '«' | '»') {
+            text.push(ch);
+        }
+        text.push(ch);
+    }
+    text.push('»');
+    text.into()
+}
+
+// เทียบคำเรียกก่อนกำกับขอบ เพื่อคงการตรวจชื่อชนคำอธิบายของระบบ
+enum PersonText<'a> {
+    Label(&'a str),
+    Description(String),
+}
+
+impl PersonText<'_> {
+    fn raw(&self) -> &str {
+        match self {
+            Self::Label(name) => name,
+            Self::Description(text) => text,
+        }
+    }
+}
+
+// ช่องที่มีป้ายบทหรือข้อความคงที่ทั้งสองข้างไม่รับเวลาหรือภาคแสดงเพิ่ม
+#[derive(Clone, Copy)]
+enum NameSlot<'a> {
+    Fixed,
+    // ส่งเฉพาะเวลาและภาคแสดงที่ติดกับชื่อนี้จริง ค่าว่างหมายถึงไม่มีรอยต่อนั้น
+    Predicate(&'a str, &'a str),
+}
+
+// ทุกกลุ่มแข่งขันกับชื่อทั้งป้าย แต่ตำแหน่งที่แบ่งชื่อบางส่วนได้ต่างกัน
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ScopePosition {
+    Clause,    // นำอนุประโยคได้ รวมหลังคำเชื่อมรายการ
+    Time,      // นำอนุประโยคได้ และอาจต่อกับเวลาเดิมเป็นคำที่ยาวขึ้น
+    Predicate, // อยู่ระหว่างประธานกับภาคแสดง
+    WholeOnly, // ระดับท้ายภาคแสดงไม่กินขอบชื่อบางส่วน
+}
+
+fn scope_position(class: Class) -> Option<ScopePosition> {
+    match class {
+        Class::Condition | Class::Uncertainty => Some(ScopePosition::Clause),
+        Class::Time => Some(ScopePosition::Time),
+        Class::Negation | Class::Operator | Class::Modal | Class::Changed | Class::Feel => {
+            Some(ScopePosition::Predicate)
+        }
+        Class::Degree | Class::EventDegree => Some(ScopePosition::WholeOnly),
+        _ => None,
+    }
+}
+
+// รูปเวลาที่ผู้อ่านอาจแยกออกจากชื่อ ใช้เฉพาะขาออก ไม่เพิ่มทางอ่านใน Lexicon
+// ขยายคู่ที่เข้ากันได้ตอนคอมไพล์ ไม่สร้างผลคูณหรือจัดสรรข้อความในแต่ละ Turn
+macro_rules! temporal_row {
+    ($prefix:literal, [$($suffix:literal),+]) => {
+        &[ $(concat!($prefix, $suffix)),+ ] as &[&str]
+    };
+}
+
+macro_rules! temporal_groups {
+    ($([$($prefix:literal),+] => $tails:tt;)+) => {
+        &[ $($(temporal_row!($prefix, $tails)),+,)+ ]
+    };
+}
+
+fn response_times() -> impl Iterator<Item = &'static str> {
+    const GROUPS: &[&[&str]] = include!("../resources/response_times.in");
+    [Time::Past, Time::Today, Time::Present, Time::Future]
+        .into_iter()
+        .map(memory::query_time)
+        .map(str::trim)
+        .filter(|word| !word.is_empty())
+        .chain(GROUPS.iter().flat_map(|row| row.iter().copied()))
+}
+
+impl NameSlot<'_> {
+    // ตำแหน่งในรายการกำหนดเพียงส่วนที่ติดกัน ไม่เปลี่ยนความเสี่ยงในตัวป้าย
+    fn member(self, index: usize, len: usize) -> Self {
+        match self {
+            Self::Fixed => Self::Fixed,
+            Self::Predicate(when, right) => Self::Predicate(
+                if index == 0 { when } else { "" },
+                if index + 1 == len { right } else { "" },
+            ),
+        }
+    }
+
+    fn render<'a>(self, lex: &Lexicon, name: &'a str) -> std::borrow::Cow<'a, str> {
+        bounded_name(name, self.ambiguous(lex, name))
+    }
+
+    fn ambiguous(self, lex: &Lexicon, name: &str) -> bool {
+        // ประธานอาจละได้ จึงตรวจการเสียป้ายทั้งคำก่อนพิจารณา
+        // การเลื่อนขอบบางส่วน แม้เป็นคนกลางรายการหรืออยู่หลังป้ายบท
+        let opens_clause =
+            |word: &str| matches!(self, Self::Predicate(..)) && name.starts_with(word);
+        if RESPONSE_PREFIXES.contains(&name)
+            || response_times().any(|word| word == name || opens_clause(word))
+        {
+            return true;
+        }
+        // ใช้งบแสดงผลเดียวกันทั้งการเดิน Trie และตรวจรอยต่อ ไม่ใช้งบค้นตัวตน
+        const EDGE_WORK: usize = 65_536;
+        let mut budget = EDGE_WORK;
+        // ตรวจคำเปิดอนุประโยคก่อนตัดคนกลางรายการออกจากการตรวจขอบกลุ่ม
+        let risk = lex.matches_response_prefix(name, &mut budget, |row| {
+            scope_position(row.class).is_some_and(|position| {
+                row.surface == name
+                    || (matches!(position, ScopePosition::Clause | ScopePosition::Time)
+                        && opens_clause(&row.surface))
+            })
+        });
+        if risk != Some(false) {
+            return true;
+        }
+        let Self::Predicate(when, right) = self else {
+            return false;
+        };
+        if when.is_empty() && right.is_empty() {
+            return false;
+        }
+        // เช่น เมื่อวาน + นี้ฟ้า มีทางอ่านเป็น เมื่อวานนี้ + ฟ้า
+        let extends_time = |word: &str| {
+            !when.is_empty()
+                && word
+                    .strip_prefix(when)
+                    .is_some_and(|extra| !extra.is_empty() && name.starts_with(extra))
+        };
+        let crosses = |word: &str| {
+            !right.is_empty()
+                && word
+                    .char_indices()
+                    .skip(1)
+                    .take_while(|(i, _)| *i <= name.len())
+                    .any(|(i, _)| name.ends_with(&word[..i]) && right.starts_with(&word[i..]))
+        };
+        let right_edge = |word: &str| !right.is_empty() && (name.ends_with(word) || crosses(word));
+        if response_times().any(|word| extends_time(word) || right_edge(word)) {
+            return true;
+        }
+        if RESPONSE_PREFIXES.iter().any(|&part| right_edge(part)) {
+            return true;
+        }
+        // จำกัดการตรวจรูปทรัพยากรแยกจากงบค้นตัวตน ถ้าไม่ครบให้กำกับขอบ
+        // กริยาที่ต้องมีส่วนเติมเต็มจะเลื่อนขอบทั้งคำได้เมื่อส่วนต่อเข้ากัน
+        let (mut motion, mut destination, mut action, mut object) = (false, false, false, false);
+        for row in lex.response_words() {
+            let word = row.surface.as_str();
+            let Some(rest) = budget.checked_sub(word.len() + 1) else {
+                return true;
+            };
+            budget = rest;
+            if !right.is_empty() {
+                let ends = || name.ends_with(word);
+                match row.class {
+                    Class::Motion => motion |= ends(),
+                    Class::Activity | Class::Place => destination |= right.starts_with(word),
+                    Class::Transitive => action |= ends(),
+                    Class::Object => object |= right.starts_with(word),
+                    _ => {}
+                }
+            }
+            if let Some(position) = scope_position(row.class) {
+                if (position == ScopePosition::Time && extends_time(word))
+                    || (position != ScopePosition::WholeOnly && right_edge(word))
+                {
+                    return true;
+                }
+                continue;
+            }
+            match row.class {
+                Class::State
+                | Class::Activity
+                | Class::Motion
+                | Class::Transitive
+                | Class::Verb
+                | Class::Natural
+                | Class::Phenomenon
+                | Class::Care
+                | Class::Object
+                | Class::Noun
+                    if crosses(word) =>
+                {
+                    return true;
+                }
+                _ => {}
+            }
+        }
+        (motion && destination) || (action && object)
+    }
+}
+
+const NEGATIVE: &str = "ไม่";
+const DENIAL: &str = "ไม่ได้";
+const ATTENUATED: &str = "ไม่ค่อย";
+const SOFTENER: &str = "ค่อย";
+const FEEL: &str = "รู้สึก";
+const OBLIGATION: &str = "ต้อง";
+const DESIRE: &str = "อยาก";
+const PREFER: &str = "ชอบ";
+const INTEND: &str = "ตั้งใจ";
+const POSSIBLE: &str = "อาจ";
+const PROSPECTIVE: &str = "จะ";
+const CONDITIONAL: &str = "ถ้า";
+const RESPONSE_PREFIXES: &[&str] = &[
+    NEGATIVE,
+    DENIAL,
+    ATTENUATED,
+    SOFTENER,
+    FEEL,
+    OBLIGATION,
+    DESIRE,
+    PREFER,
+    INTEND,
+    POSSIBLE,
+    PROSPECTIVE,
+    CONDITIONAL,
+];
+
+// ยืมหลักฐานเฉพาะระหว่างตรวจผ่านกับ commit ไม่มีสิทธิ์เลือกหรือเขียนข้อมูล
+struct RealizationView<'a> {
+    remaining: std::cell::Cell<usize>,
+    engine: &'a Engine,
+    turn: &'a Turn,
+    snapshot: Option<&'a Session>,
+}
+
+impl<'a> RealizationView<'a> {
+    fn new(engine: &'a Engine, turn: &'a Turn, snapshot: Option<&'a Session>) -> Self {
+        Self {
+            engine,
+            turn,
+            snapshot,
+            remaining: std::cell::Cell::new(turn.memory_budget.saturating_sub(turn.memory_steps)),
+        }
+    }
+
+    fn current_label(&self, entry: &'a Entry) -> Option<&'a str> {
+        let Value::Report(Report {
+            datum: Datum::Label(name),
+            status: UseStatus::Usable,
+            source: Source::UserReported,
+            turn,
+            ..
+        }) = &entry.current
+        else {
+            return None;
+        };
+        (0 < *turn && *turn <= self.snapshot?.discourse.turn).then_some(name)
+    }
+
+    fn verified_name(&self, person: &Entity, entry: &'a Entry) -> Option<&'a str> {
+        let name = self.current_label(entry)?;
+        self.safe_reference(person, name, false).then_some(name)
+    }
+
+    // ใช้เฉพาะงบที่เหลือร่วมกันทั้งคำตอบ ไม่แก้ Turn หรือเลือกบุคคลใหม่
+    fn spend(&self, n: usize) -> Result<(), &'static str> {
+        self.remaining
+            .set(self.remaining.get().checked_sub(n).ok_or("limit.memory")?);
+        Ok(())
+    }
+
+    fn safe_reference(&self, person: &Entity, name: &str, grouped: bool) -> bool {
+        let Some(s) = self.snapshot else { return false };
+        let unique = self
+            .turn
+            .identity_context
+            .unique_label(person, name)
+            .unwrap_or_else(|| {
+                self.spend(s.facts.len()).is_ok()
+                    && !s.memory().any(|(k, v)| {
+                        matches!(k, Key::Semantic(p, Predicate::Identity, Time::Present)
+                    if p != person && self.current_label(v) == Some(name))
+                    })
+            });
+        if !unique {
+            return false;
+        }
+        let mut safe = true;
+        let complete = self.engine.lex.visit_exact(
+            name,
+            || self.spend(1),
+            |word| match word.class {
+                Class::Address | Class::Pronoun | Class::Who => safe = false,
+                Class::Relation if grouped => safe = false,
+                Class::Owner => {
+                    let owner = Entity::named(&word.concept);
+                    if &owner != person
+                        && (owner == Entity::Speaker
+                            || self.spend(1).is_err()
+                            || s.excluded_owner_label(&owner, name).is_none())
+                    {
+                        safe = false;
+                    }
+                }
+                _ => {}
+            },
+        );
+        complete.is_ok() && safe
+    }
+
+    fn identity(&self, person: &Entity) -> Option<&'a Entry> {
+        self.snapshot?.facts.get(&Key::Semantic(
+            person.clone(),
+            Predicate::Identity,
+            Time::Present,
+        ))
+    }
+
+    fn short_reference(&self, person: &'a Entity, grouped: bool) -> Option<&'a str> {
+        if *person == Entity::Speaker {
+            return Some("คุณ");
+        }
+        let name = match self.identity(person) {
+            Some(entry) => self.current_label(entry)?,
+            None if matches!(person, Entity::Related(..)) => return None,
+            None if self.snapshot.is_none() && !grouped => {
+                return Some(self.engine.entity_label(person));
+            }
+            None => self.engine.entity_label(person),
+        };
+        self.safe_reference(person, name, grouped).then_some(name)
+    }
+
+    fn person_label(&self, person: &'a Entity) -> &'a str {
+        self.short_reference(person, false)
+            .unwrap_or_else(|| match person {
+                Entity::Related(..) => self.engine.entity_label(person),
+                _ => "บุคคลนี้",
+            })
+    }
+
+    fn at_slot(&self, person: &'a Entity, slot: NameSlot<'_>) -> std::borrow::Cow<'a, str> {
+        let name = self.person_label(person);
+        slot.render(&self.engine.lex, name)
+    }
+
+    // ผูกคำเรียกกับหลักฐานของคนเดิมเท่านั้น ตรวจซ้ำหลังประกอบคำขยายด้วย
+    fn references(
+        &self,
+        people: &[(&'a Entity, Option<&Report>)],
+        slot: NameSlot<'_>,
+    ) -> Option<Vec<String>> {
+        // หากชื่อจริงชนกับข้อความขยาย ให้ใช้หลักฐานทุกรายโดยไม่ค้นชื่อซ้ำ
+        for expanded in [false, true] {
+            let labels = people
+                .iter()
+                .map(|&(person, report)| {
+                    let related_report = report.is_some() && matches!(person, Entity::Related(..));
+                    if !expanded && !related_report {
+                        if people.len() == 1 {
+                            return Some(PersonText::Label(self.person_label(person)));
+                        }
+                        if let Some(name) = self.short_reference(person, true) {
+                            return Some(PersonText::Label(name));
+                        }
+                    }
+                    match person {
+                        Entity::Related(_, turn) => Some(PersonText::Description(format!(
+                            "{}ของคุณ ({INTRO_TURN} {turn})",
+                            self.engine.entity_label(person)
+                        ))),
+                        Entity::Person(_) => {
+                            if let Some(r) = report {
+                                return Some(PersonText::Description(format!(
+                                    "{REPORT_PERSON} {}",
+                                    r.turn
+                                )));
+                            }
+                            let entry = self.identity(person)?;
+                            self.current_label(entry)?;
+                            let Value::Report(r) = &entry.current else {
+                                return None;
+                            };
+                            Some(PersonText::Description(format!(
+                                "{NAMED_PERSON} {}",
+                                r.turn
+                            )))
+                        }
+                        Entity::Speaker => Some(PersonText::Label("คุณ")),
+                    }
+                })
+                .collect::<Option<Vec<_>>>()?;
+            let mut seen = std::collections::BTreeSet::new();
+            if labels.iter().all(|label| seen.insert(label.raw())) {
+                return Some(
+                    labels
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, label)| match label {
+                            PersonText::Label(name) => slot
+                                .member(i, people.len())
+                                .render(&self.engine.lex, name)
+                                .into_owned(),
+                            PersonText::Description(text) => text,
+                        })
+                        .collect(),
+                );
+            }
+        }
+        None
+    }
+
+    // อ่านบุคคลจากบทของกรอบที่เลือกแล้ว คงรูปคำเดิมสำหรับช่องอื่น
+    fn role_text(
+        &self,
+        c: &'a Candidate,
+        role: Role,
+        slot: NameSlot<'_>,
+    ) -> std::borrow::Cow<'a, str> {
+        let Some(anchor) = c.anchors.iter().find(|a| a.role == role) else {
+            return "".into();
+        };
+        let person = match (&c.frame, role) {
+            (
+                Frame::EnvironmentalState { location, .. }
+                | Frame::NaturalEvent {
+                    location: Some(location),
+                    ..
+                }
+                | Frame::Caretaking {
+                    context: CareContext::Household(location),
+                    ..
+                },
+                Role::Associate,
+            ) => &location.associate,
+            (
+                Frame::Caretaking {
+                    context: CareContext::Individual(who),
+                    ..
+                },
+                Role::Caretaker,
+            ) => who,
+            _ => return self.turn.evidence[anchor.edge].surface.as_str().into(),
+        };
+        self.at_slot(person, slot)
+    }
+
+    // ใช้เฉพาะคู่ทางเต็มที่ต่างกันตรงขอบชื่อและเวลา แต่มีภาคแสดงชุดเดียวกัน
+    fn temporal_clarification(&self) -> Option<String> {
+        let t = self.turn;
+        if t.status != Status::Ambiguous
+            || t.pending_before.is_some()
+            || t.clarification_sources.producers != [ClarificationSource::OwnerConflict]
+            || t.issues != [ReferenceIssue::CompetingActors]
+        {
+            return None;
+        }
+        let [path] = t.predicate_readings.as_slice() else {
+            return None;
+        };
+        let [c] = t.candidates.as_slice() else {
+            return None;
+        };
+        let Frame::StateInquiry { experiencer } = &c.frame else {
+            return None;
+        };
+        let [time, short, tail @ ..] = path.edges.as_slice() else {
+            return None;
+        };
+        let [long, suffix @ ..] = c.edges.as_slice() else {
+            return None;
+        };
+        if path.subject != *short
+            || !matches!(path.scope.as_slice(), [Operator::Temporal(_)])
+            || !c.scope.is_empty()
+            || tail != suffix
+            || !matches!(tail, [_, _])
+            || c.decision != Decision::RejectedAmbiguous
+            || !c.alternatives.is_empty()
+        {
+            return None;
+        }
+        let word = |i: usize| t.evidence.get(i);
+        let (when, name, full) = (word(*time)?, word(*short)?, word(*long)?);
+        if when.class != Class::Time
+            || name.class != Class::Owner
+            || full.class != Class::Label
+            || word(tail[0])?.class != Class::Feel
+            || !matches!(word(tail[1])?.class, Class::How | Class::What)
+            || when.span.start != full.span.start
+            || name.span.end != full.span.end
+            || when.span.end > name.span.start
+            || full.surface.len() > 128
+            || t.input.len() + "«»".len() > 1024
+            || t.input.get(full.span.clone())? != full.surface
+            || t.input.get(name.span.clone())? != name.surface
+            || t.input.get(when.span.clone())? != when.surface
+        {
+            return None;
+        }
+        let s = self.snapshot?;
+        let [a, b] = t.identity_readings.as_slice() else {
+            return None;
+        };
+        let (small, big) = if a.edge == *short { (a, b) } else { (b, a) };
+        if small.edge != *short
+            || small.authorized
+            || big.edge != *long
+            || !big.authorized
+            || &big.person != experiencer
+            || small.person == big.person
+            || self.verified_name(&small.person, self.identity(&small.person)?)? != name.surface
+            || self.verified_name(experiencer, self.identity(experiencer)?)? != full.surface
+            || s.discourse.turn != t.context_before
+        {
+            return None;
+        }
+        let prefix = t.input.get(..name.span.start)?;
+        let end = t.input.get(name.span.end..)?;
+        let start = t.input.get(..full.span.start)?;
+        Some(format!(
+            "“{}” เป็นคำบอกเวลาหรือเป็นส่วนหนึ่งของชื่อครับ ลองถามว่า “{prefix}«{}»{end}” หรือ “{start}«{}»{end}”",
+            when.surface, name.surface, full.surface
+        ))
+    }
+}
+
 impl Session {
     fn same_count(&self, roles: &Roles, fact: &Fact) -> bool {
         self.usable_fact(roles)
@@ -1248,7 +1801,8 @@ impl Engine {
             })
             && let Some(validated) = s.validate(delta)
         {
-            t.response = self.realize(&t, validated.report_evidence());
+            t.response =
+                self.realize_with_view(&t, validated.report_evidence(), Some(validated.session));
             validated.commit();
             if t.chosen.as_ref().is_some_and(Candidate::writes) {
                 t.rules.push("memory.semantic_report");
@@ -1302,7 +1856,8 @@ impl Engine {
         t.revision_after = s.revision;
         t
     }
-    fn describe(&self, c: &Candidate, t: &Turn, evidence: ReportEvidence) -> String {
+    fn describe(&self, c: &Candidate, view: &RealizationView, evidence: ReportEvidence) -> String {
+        let t = view.turn;
         use Operator::*;
         let (actor, mut content) = match &c.frame {
             Frame::State {
@@ -1358,19 +1913,7 @@ impl Engine {
             ),
             _ => return "รับทราบครับ".into(),
         };
-        let name = if matches!(c.frame, Frame::MotionActivity { .. } | Frame::State { .. })
-            && matches!(actor, Entity::Related(..))
-        {
-            c.anchors
-                .iter()
-                .find(|a| matches!(a.role, Role::Actor | Role::Experiencer))
-                .map_or_else(
-                    || self.entity_label(actor),
-                    |a| t.evidence[a.edge].concept.as_str(),
-                )
-        } else {
-            self.entity_label(actor)
-        };
+
         let mut when = "";
         for op in c.scope.iter().rev() {
             let prefix = match op {
@@ -1402,7 +1945,7 @@ impl Engine {
                         .unwrap_or("");
                     continue;
                 }
-                Intensity(Degree::Attenuated) => "ค่อย",
+                Intensity(Degree::Attenuated) => SOFTENER,
                 Intensity(level) => {
                     content.push_str(memory::degree_label(Some(*level)));
                     continue;
@@ -1414,9 +1957,9 @@ impl Engine {
                                 && t.evidence[a.edge].concept == "deny"
                         }) =>
                 {
-                    "ไม่ได้"
+                    DENIAL
                 }
-                Negate | NegatePossession => "ไม่",
+                Negate | NegatePossession => NEGATIVE,
                 Can | Skill | Well => {
                     content.push_str(match op {
                         Can => "ได้",
@@ -1425,13 +1968,13 @@ impl Engine {
                     });
                     continue;
                 }
-                Obligation => "ต้อง",
-                Desire => "อยาก",
-                Prefer => "ชอบ",
-                Intend => "ตั้งใจ",
-                Possible => "อาจ",
-                Prospective => "จะ",
-                Conditional => "ถ้า",
+                Obligation => OBLIGATION,
+                Desire => DESIRE,
+                Prefer => PREFER,
+                Intend => INTEND,
+                Possible => POSSIBLE,
+                Prospective => PROSPECTIVE,
+                Conditional => CONDITIONAL,
             };
             content.insert_str(0, prefix);
         }
@@ -1441,7 +1984,7 @@ impl Engine {
                     .iter()
                     .any(|a| t.evidence[a.edge].class == Class::Feel))
         {
-            content.insert_str(0, "รู้สึก");
+            content.insert_str(0, FEEL);
         }
         if matches!(c.frame, Frame::Possession(_)) && c.scope.last() == Some(&Negate) {
             return "ยังสรุปจำนวนจริงจากการปฏิเสธจำนวนนี้ไม่ได้ครับ".into();
@@ -1449,6 +1992,7 @@ impl Engine {
         if matches!(c.frame, Frame::Possession(_)) && !when.is_empty() {
             return format!("คุณกล่าวถึงช่วง «{when}» จึงยังไม่เปลี่ยนจำนวนที่บันทึกไว้ครับ");
         }
+        let name = view.at_slot(actor, NameSlot::Predicate(when, &content));
         if matches!(c.frame, Frame::MotionActivity { .. }) {
             return format!(
                 "เข้าใจว่า{when}{name}{content}ครับ ยังไม่ได้บันทึก เพราะตอนนี้ผมยังเก็บกิจกรรมกับจุดหมายร่วมกันไม่ได้"
@@ -1471,6 +2015,15 @@ impl Engine {
         format!("เข้าใจว่า{when}{name}{content}ครับ")
     }
     fn realize(&self, t: &Turn, evidence: ReportEvidence) -> String {
+        self.realize_with_view(t, evidence, None)
+    }
+    fn realize_with_view(
+        &self,
+        t: &Turn,
+        evidence: ReportEvidence,
+        snapshot: Option<&Session>,
+    ) -> String {
+        let view = RealizationView::new(self, t, snapshot);
         const NEUTRAL_CLARIFICATION: &str = "ข้อความนี้ตีความได้หลายแบบ กรุณาอธิบายใหม่เป็นประโยคเต็มครับ";
         const SCOPE_QUESTION: &str =
             "ยังไม่แน่ใจว่าต้องการปฏิเสธส่วนไหน กรุณาบอกใหม่เป็นประโยคเต็มโดยแยกส่วนที่ต้องการปฏิเสธครับ";
@@ -1478,6 +2031,14 @@ impl Engine {
             return p.question.clone();
         }
         if t.plan == Plan::Clarify && t.chosen.is_none() {
+            if let Some(question) = view.temporal_clarification() {
+                return question;
+            }
+            if t.clarification_sources.producers == [ClarificationSource::OwnerConflict]
+                && t.issues.contains(&ReferenceIssue::CompetingActors)
+            {
+                return "ยังไม่ชัดว่าหมายถึงใครครับ กรุณาถามอีกครั้งโดยใช้ชื่อปัจจุบันที่ระบุคนได้ชัดเจน".into();
+            }
             let cause = t.clarification_cause();
             if cause == ClarificationCause::Mixed
                 || (t.issues.contains(&ReferenceIssue::CompetingIntent)
@@ -1506,17 +2067,14 @@ impl Engine {
         if t.plan != Plan::Retry
             && let Some(c) = t.chosen.as_ref().filter(|c| c.frame.setting())
         {
-            let label = |role| {
-                c.anchors.iter().find(|a| a.role == role).map_or("", |a| {
-                    let w = &t.evidence[a.edge];
-                    if w.class == Class::Owner && w.concept == "speaker" {
-                        "คุณ"
-                    } else {
-                        &w.surface
-                    }
-                })
+            let label = |role| view.role_text(c, role, NameSlot::Fixed);
+            let place = |content: &str| {
+                format!(
+                    "{}{}",
+                    label(Role::Location),
+                    view.role_text(c, Role::Associate, NameSlot::Predicate("", content))
+                )
             };
-            let place = format!("{}{}", label(Role::Location), label(Role::Associate));
             let when = label(Role::Time);
             let degree = label(Role::Degree);
             let ops: String = c
@@ -1529,17 +2087,20 @@ impl Engine {
                 .collect();
             let verb = label(Role::Predicate);
             let (subject, message) = match &c.frame {
-                Frame::EnvironmentalState { .. } => (
-                    format!("{when}ที่{place}{ops}{}{degree}", label(Role::Condition)),
-                    "ผมเข้าใจว่าคุณบอกสภาพของสถานที่ ยังสรุปไม่ได้ว่าใครรู้สึกอย่างไร",
-                ),
-                Frame::NaturalEvent { .. } => (
-                    format!(
-                        "{when}{place}{}{ops}{verb}{degree}",
-                        label(Role::Phenomenon)
-                    ),
-                    "ผมรับรู้เหตุการณ์ได้เฉพาะในข้อความนี้ ไม่ได้ตรวจสภาพอากาศจริง",
-                ),
+                Frame::EnvironmentalState { .. } => {
+                    let content = format!("{ops}{}{degree}", label(Role::Condition));
+                    (
+                        format!("{when}ที่{}{content}", place(&content)),
+                        "ผมเข้าใจว่าคุณบอกสภาพของสถานที่ ยังสรุปไม่ได้ว่าใครรู้สึกอย่างไร",
+                    )
+                }
+                Frame::NaturalEvent { .. } => {
+                    let content = format!("{}{ops}{verb}{degree}", label(Role::Phenomenon));
+                    (
+                        format!("{when}{}{content}", place(&content)),
+                        "ผมรับรู้เหตุการณ์ได้เฉพาะในข้อความนี้ ไม่ได้ตรวจสภาพอากาศจริง",
+                    )
+                }
                 Frame::Caretaking {
                     context, quantity, ..
                 } => {
@@ -1547,20 +2108,22 @@ impl Engine {
                         Quantity::Exact(n) => format!(" {n} {}", label(Role::Classifier)),
                         _ => String::new(),
                     };
+                    let content = format!("{ops}{verb}{}{count}", label(Role::Theme));
                     let (who, note) = match context {
                         CareContext::Household(_) => (
-                            place.as_str(),
+                            std::borrow::Cow::Owned(place(&content)),
                             "ยังระบุผู้ดูแลในครัวเรือนไม่ได้ ข้อความนี้ไม่ได้ใช้ปรับข้อมูลกิจกรรมหรือยอดของใคร",
                         ),
                         CareContext::Individual(_) => (
-                            label(Role::Caretaker),
+                            view.role_text(
+                                c,
+                                Role::Caretaker,
+                                NameSlot::Predicate(&when, &content),
+                            ),
                             "ข้อความนี้ไม่ได้ใช้ปรับข้อมูลกิจกรรมหรือจำนวนที่ครอบครอง",
                         ),
                     };
-                    (
-                        format!("{when}{who}{ops}{verb}{}{count}", label(Role::Theme)),
-                        note,
-                    )
+                    (format!("{when}{who}{content}"), note)
                 }
                 _ => unreachable!(),
             };
@@ -1588,7 +2151,12 @@ impl Engine {
             return "เข้าใจว่ากล่าวถึงสถานที่ แต่ยังผูกส่วนที่เหลือกับสถานที่หรือบุคคลไม่ได้ ช่วยบอกประโยคเต็มอีกครั้งได้ไหมครับ".into();
         }
         if let Some(c) = &t.chosen
-            && let Frame::Transfer { quantity, .. } = &c.frame
+            && let Frame::Transfer {
+                giver,
+                recipient,
+                quantity,
+                ..
+            } = &c.frame
             && t.plan != Plan::Retry
         {
             if c.act == Act::AskWhether
@@ -1598,14 +2166,18 @@ impl Engine {
             {
                 return "ยังยืนยันการส่งมอบไม่ได้ครับ ข้อมูลที่มีไม่เพียงพอที่จะบอกว่าส่งมอบแล้วหรือยัง".into();
             }
-            let label = |role| {
-                let edge = c.anchors.iter().find(|a| a.role == role).unwrap().edge;
-                let w = &t.evidence[edge];
-                if w.class == Class::Owner && w.concept == "speaker" {
-                    "คุณ"
-                } else {
-                    w.surface.as_str()
-                }
+            let label = |role| view.role_text(c, role, NameSlot::Fixed);
+            let (from, to) = if giver == recipient {
+                let name = view.at_slot(giver, NameSlot::Fixed);
+                (name.to_string(), name.into_owned())
+            } else {
+                let Some([from, to]) = view
+                    .references(&[(giver, None), (recipient, None)], NameSlot::Fixed)
+                    .and_then(|names| <[String; 2]>::try_from(names).ok())
+                else {
+                    return "ยังระบุผู้ให้และผู้รับให้ชัดเจนในคำตอบไม่ได้ครับ ยังยืนยันการส่งมอบไม่ได้และไม่ได้เปลี่ยนจำนวนครับ".into();
+                };
+                (from, to)
             };
             let amount = match quantity {
                 Quantity::Exact(n) => format!(" {n} {}", label(Role::Classifier)),
@@ -1623,10 +2195,10 @@ impl Engine {
                 _ => "ข้อความ",
             };
             return format!(
-                "{act}นี้กล่าวถึง “{context}{}” โดยมีผู้ให้คือ{} ผู้รับคือ{} สิ่งของคือ{}{amount} ยังยืนยันการส่งมอบไม่ได้และไม่ได้เปลี่ยนจำนวนครับ",
+                "{act}นี้กล่าวถึง “{context}{}” โดยมี{GIVER_PREFIX}{} {RECIPIENT_PREFIX}{} {THEME_PREFIX}{}{amount} ยังยืนยันการส่งมอบไม่ได้และไม่ได้เปลี่ยนจำนวนครับ",
                 label(Role::Predicate),
-                label(Role::Giver),
-                label(Role::Recipient),
+                from,
+                to,
                 label(Role::Theme)
             );
         }
@@ -1653,7 +2225,7 @@ impl Engine {
             }) = t.chosen.as_ref().map(|c| &c.frame)
                 && t.plan == Plan::Named
             {
-                return format!("ยินดีที่ได้รู้จักครับ คุณ{name}");
+                return format!("ยินดีที่ได้รู้จักครับ คุณ{}", display_name(name));
             }
         }
         if t.status == Status::Partial
@@ -1692,27 +2264,15 @@ impl Engine {
                 .as_ref()
                 .and_then(|c| c.frame.possession())
                 .expect("ต้องระบุเป้าหมายได้ก่อนตอบจำนวน");
-            // เมื่อมีเพื่อนหลายคน ให้ทวนชื่อที่ผูกกับเจ้าของในข้อความนี้
-            let owner = t
-                .chosen
-                .as_ref()
-                .and_then(|c| {
-                    c.anchors.iter().find_map(|a| {
-                        let edge = &t.evidence[a.edge];
-                        (a.role == Role::Actor
-                            && matches!(frame.roles.owner, Entity::Related(..))
-                            && matches!(edge.class, Class::Label | Class::Quoted))
-                        .then_some(edge.surface.as_str())
-                    })
-                })
-                .unwrap_or_else(|| self.entity_label(&frame.roles.owner));
             let item = self.lex.label(Class::Noun, &frame.roles.item);
             let unit = self.lex.label(Class::Classifier, &frame.classifier.0);
-            match count {
-                Some(0) => format!("{owner}ไม่มี{item} (0 {unit})"),
-                Some(n) => format!("{owner}มี{item} {n} {unit}"),
-                None => format!("{owner}มี{item}"),
-            }
+            let content = match count {
+                Some(0) => format!("{NEGATIVE}มี{item} (0 {unit})"),
+                Some(n) => format!("มี{item} {n} {unit}"),
+                None => format!("มี{item}"),
+            };
+            let owner = view.at_slot(&frame.roles.owner, NameSlot::Predicate("", &content));
+            format!("{owner}{content}")
         };
         match t.plan {
             Plan::Withdrawn => "รับทราบครับ ผมจะไม่ตอบคำถามนั้น".into(),
@@ -1725,11 +2285,11 @@ impl Engine {
             Plan::NameDenied => "รับทราบว่าชื่อนี้ไม่ถูกต้องครับ".into(),
             Plan::Named | Plan::Retrieved | Plan::Historical | Plan::NameUncertain
             | Plan::PreviousName | Plan::NoPreviousName | Plan::PreviousNameDisputed => {
-                self.render_memory(t)
+                self.render_memory(&view)
             }
             Plan::Mentioned => format!("คุณเคยบอกว่า{} แต่ยังไม่ระบุจำนวนครับ",report(None)),
             Plan::Existence => format!("เข้าใจว่า{} แต่ยังไม่ได้ระบุจำนวนครับ", report(None)),
-            Plan::Describe => self.describe(t.chosen.as_ref().expect("ต้องมีกรอบความหมาย"), t, evidence),
+            Plan::Describe => self.describe(t.chosen.as_ref().expect("ต้องมีกรอบความหมาย"), &view, evidence),
             Plan::Greet => "สวัสดีครับ".into(),
             Plan::Welcome => "ยินดีครับ".into(),
             Plan::Acknowledge => "รับทราบครับ".into(),
@@ -1754,7 +2314,7 @@ impl Engine {
             }
             Plan::Unknown if t.chosen.as_ref().is_some_and(|c|
                 matches!(c.frame, Frame::Identity {label:None,..} | Frame::People(_) | Frame::Inquiry{..} | Frame::StateInquiry{..})
-            ) => self.render_memory(t),
+            ) => self.render_memory(&view),
             Plan::Unknown
                 if matches!(t.count_before, Some(CountStatus::Disputed { .. }))
                     && t.chosen.as_ref().is_some_and(Candidate::uses_current_count) =>
@@ -1902,14 +2462,14 @@ impl Engine {
                 format!(
                     "เข้าใจว่าหมายถึง{}ของ{} ยังไม่ได้แก้จำนวน กรุณาบอกเจ้าของ สิ่งของ และจำนวนใหม่พร้อมลักษณนามในประโยคเดียวครับ",
                     self.lex.label(Class::Noun, &roles.item),
-                    self.entity_label(&roles.owner)
+                    view.at_slot(&roles.owner, NameSlot::Fixed)
                 )
             }
             Plan::Clarify if t.rules.contains(&"context.same_name") => {
                 if t.rules.contains(&"context.blocked_report") && !t.rules.contains(&"context.blocked_other_act") && t.candidates.is_empty() {
                     "มีหลายคนชื่อนี้ครับ ยังระบุไม่ได้ว่าหมายถึงคนไหน จึงไม่ได้บันทึก".into()
                 } else {
-                    "มีหลายคนชื่อนี้ครับ กรุณาระบุว่าหมายถึงคนไหนในประโยคเต็ม".into()
+                    "มีหลายคนชื่อนี้ครับ จึงยังระบุไม่ได้ว่าหมายถึงใคร แม้จะใส่ชื่อใน « »".into()
                 }
             }
             Plan::Clarify if t.rules.contains(&"context.label_force") => {
@@ -2151,6 +2711,148 @@ fn prepare(t: &Turn, s: &Session) -> (Plan, ProposedDelta) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn temporal_position_every_time_form_and_only_adjacent_fragments() {
+        let lex = Lexicon::load("วันก่อน time past -\nวันก่อนโน้น time past -").unwrap();
+        // กวาดรูปเวลาที่คลังรับจริงและรูปที่สร้างเฉพาะขาออก
+        let mut forms: std::collections::BTreeSet<_> = lex
+            .response_words()
+            .filter(|r| r.class == Class::Time)
+            .map(|r| r.surface.as_str())
+            .collect();
+        for word in response_times() {
+            forms.insert(word);
+        }
+        for word in forms {
+            let name = format!("{word}ฟ้า");
+            let middle = format!("ดาว{word}ฟ้า");
+            for when in ["", "วันก่อน", "ในอดีต ", "วันนี้ "]
+            {
+                for len in 1..=4 {
+                    for i in 0..len {
+                        let slot = NameSlot::Predicate(when, "ไม่ร้อน").member(i, len);
+                        assert_eq!(slot.render(&lex, &name), format!("«{name}»"));
+                        assert_eq!(slot.render(&lex, &middle), middle);
+                        let fragment = if i == 0 && when == "วันก่อน" {
+                            "«โน้นฟ้า»"
+                        } else {
+                            "โน้นฟ้า"
+                        };
+                        assert_eq!(slot.render(&lex, "โน้นฟ้า"), fragment);
+                        let suffix = if i + 1 == len {
+                            "«ฟ้าอาจ»"
+                        } else {
+                            "ฟ้าอาจ"
+                        };
+                        assert_eq!(slot.render(&lex, "ฟ้าอาจ"), suffix);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn boundary_coverage_prefix_budget_and_overlapping_words() {
+        let lex = Lexicon::load("มิ negation not -\nมิทราบว่า uncertainty unknown -").unwrap();
+        let clause = |row: &Evidence| scope_position(row.class) == Some(ScopePosition::Clause);
+        let name = "มิทราบว่าดาว";
+        let mut remaining = 100;
+        assert_eq!(
+            lex.matches_response_prefix(name, &mut remaining, clause),
+            Some(true)
+        );
+        let cost = 100 - remaining;
+        for mut budget in 0..cost {
+            assert_eq!(lex.matches_response_prefix(name, &mut budget, clause), None);
+        }
+        assert_eq!(
+            lex.matches_response_prefix(name, &mut remaining, clause),
+            Some(true)
+        );
+        assert_eq!(
+            lex.matches_response_prefix("มิทราบดาว", &mut remaining, clause),
+            Some(false)
+        );
+        assert_eq!(
+            lex.matches_response_prefix("ดาวมิทราบว่าฝน", &mut remaining, clause),
+            Some(false)
+        );
+    }
+
+    #[test]
+    fn response_literal_round_trip_inside_place() {
+        for name in ["เอ«บี»", "ฟ้า»", "«ฝน", "เอ»«บีไม่"] {
+            let text = format!("«ที่บ้าน{}ร้อน»", display_name(name));
+            let inner = text
+                .strip_prefix("«ที่บ้าน«")
+                .unwrap()
+                .strip_suffix("»ร้อน»")
+                .unwrap();
+            let mut chars = inner.chars();
+            let mut decoded = String::new();
+            while let Some(c) = chars.next() {
+                if matches!(c, '«' | '»') {
+                    assert_eq!(chars.next(), Some(c));
+                }
+                decoded.push(c);
+            }
+            assert_eq!(decoded, name);
+        }
+    }
+
+    #[test]
+    fn ux03_semantic_label_preserves_delimiter_data() {
+        // จำลองค่าในชั้นแสดงผลเท่านั้น ไวยากรณ์ปัจจุบันไม่รับ « » ซ้อน
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«กานต์»");
+        let t = e.analyze(&s, "ใครร้อนบ้าง");
+        let view = RealizationView::new(&e, &t, Some(&s));
+        let mut entry = Entry {
+            current: Value::Report(Report {
+                datum: Datum::Label("เอ«บี»".into()),
+                status: UseStatus::Usable,
+                source: Source::UserReported,
+                turn: 1,
+                scope: vec![],
+            }),
+            previous: None,
+        };
+        assert_eq!(view.current_label(&entry), Some("เอ«บี»"));
+        if let Value::Report(r) = &mut entry.current {
+            r.status = UseStatus::Disputed(1);
+        }
+        assert_eq!(view.current_label(&entry), None);
+    }
+
+    #[test]
+    fn ux02_requires_both_paths_and_current_labels() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        for raw in [
+            "มาลีชื่อ«มาลี»",
+            "มาลีเปลี่ยนชื่อเป็น«ฟ้า»",
+            "เพื่อนผมชื่อ«มาลี»",
+            "เพื่อนผมชื่อ«เมื่อวานมาลี»",
+        ] {
+            e.turn(&mut s, raw);
+        }
+        let mut t = e.analyze(&s, "เมื่อวานมาลีรู้สึกอย่างไร");
+        let question =
+            |turn: &Turn| RealizationView::new(&e, turn, Some(&s)).temporal_clarification();
+        assert!(question(&t).is_some());
+        let r = t.identity_readings.pop().unwrap();
+        assert!(question(&t).is_none());
+        t.identity_readings.push(r);
+        t.predicate_readings[0].scope.clear();
+        assert!(question(&t).is_none());
+        t.predicate_readings[0]
+            .scope
+            .push(Operator::Temporal(Time::Past));
+        t.clarification_sources.producers.clear();
+        assert!(question(&t).is_none());
+    }
 
     fn provenance_turn(e: &Engine, names: &[&str], raw: &str) -> Turn {
         let mut s = Session::default();

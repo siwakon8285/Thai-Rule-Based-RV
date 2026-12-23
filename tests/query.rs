@@ -1397,8 +1397,31 @@ fn cross_frame_friend_report_and_recall() {
         let q = e.turn(&mut s, &format!("{name}มีหมากี่ตัว"));
         assert_eq!(q.plan, Plan::Recall(5));
         check_owner(&q, Entity::Related("friend".into(), 1), "dog");
+        // EM-01 ขอบที่ป้อนต้องอยู่ในหลักฐาน ส่วนคำตอบใช้ชื่อเดียวกันทั้งสองรูป
+        for turn in [&t, &q] {
+            let c = turn.chosen.as_ref().unwrap();
+            let actor = c.anchors.iter().find(|a| a.role == Role::Actor).unwrap();
+            let edge = &turn.evidence[actor.edge];
+            assert_eq!(edge.span, 0..name.len());
+            assert_eq!(edge.surface, name);
+            assert_eq!(edge.concept, "กานต์");
+            assert_eq!(
+                edge.class,
+                if name.starts_with('«') {
+                    Class::Quoted
+                } else {
+                    Class::Label
+                }
+            );
+            assert_eq!(
+                turn.focus_after.as_ref(),
+                Some(&c.frame.possession().unwrap().roles)
+            );
+            assert!(turn.pending.is_none() && turn.proof_source.is_none());
+        }
         assert_eq!(q.chosen.unwrap().fact_turn, Some(3));
-        assert!(q.response.contains('5') && q.response.contains(name));
+        assert_eq!((q.revision_before, q.revision_after), (3, 3));
+        assert_eq!(q.response, "ตามที่คุณบอก กานต์มีหมา 5 ตัว");
         assert_eq!(snapshot(&s), before);
         e.turn(&mut s, "ผมมีแมวสองตัว");
         let a = e.turn(&mut s, "แมวของผมและหมาของกานต์รวมกันเป็นกี่ตัว");
@@ -2788,4 +2811,2052 @@ fn qa01_transfer_and_counts() {
             }
         ));
     }
+}
+
+#[test]
+fn ux01_current_display_after_count() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for raw in ["มาลีชื่อ«มาลี»", "มาลีมีหมาห้าตัว", "มาลีเปลี่ยนชื่อเป็น«ฟ้า»"]
+    {
+        assert_eq!(e.turn(&mut s, raw).status, Status::Understood);
+    }
+    let before = snapshot(&s);
+    let t = e.turn(&mut s, "ฟ้ามีหมากี่ตัว");
+    assert_eq!(t.plan, Plan::Recall(5));
+    assert_eq!(t.focus_after.unwrap().owner, Entity::Person("malee".into()));
+    assert_eq!(snapshot(&s), before);
+    assert_eq!(t.response, "ตามที่คุณบอก ฟ้ามีหมา 5 ตัว");
+}
+
+#[test]
+fn ux02_temporal_restatement() {
+    let e = Engine::default();
+    let t = ambiguous_state(&e, &mut temporal_collision(&e), QA_RAW);
+    assert!(
+        t.response.contains("ชื่อ") && t.response.contains("เวลา"),
+        "{}",
+        t.response
+    );
+    for (raw, id, time) in [
+        ("เมื่อวาน«มาลี»รู้สึกอย่างไร", 3, Time::Past),
+        ("«เมื่อวานมาลี»รู้สึกอย่างไร", 4, Time::Present),
+    ] {
+        assert!(t.response.contains(raw));
+        let mut s = temporal_collision(&e);
+        ambiguous_state(&e, &mut s, QA_RAW);
+        let q = read(&e, &mut s, raw, Plan::Retrieved).query.unwrap();
+        assert_eq!(
+            (q.entity, q.time),
+            (Some(Entity::Related("friend".into(), id)), time)
+        );
+    }
+}
+
+#[test]
+fn ux03_quoted_display() {
+    let e = Engine::default();
+    for name in ["กานต์", "เอ-บี", "เอ “บี”"] {
+        let mut s = Session::default();
+        e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»"));
+        let t = e.turn(&mut s, &format!("«{name}»มีแมวสองตัว"));
+        assert_eq!(t.plan, Plan::Recorded(2));
+        assert!(t.evidence.iter().any(|w| w.class == Class::Quoted
+            && w.concept == name
+            && t.input[w.span.clone()] == format!("«{name}»")));
+        assert_eq!(t.response, format!("บันทึกแล้วว่า{name}มีแมว 2 ตัว"));
+        let q = e.turn(&mut s, &format!("«{name}»มีแมวกี่ตัว"));
+        assert_eq!(q.response, format!("ตามที่คุณบอก {name}มีแมว 2 ตัว"));
+    }
+}
+
+#[test]
+fn ux01_focus_and_report_without_explicit_name() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for raw in [
+        "มาลีชื่อ«มาลี»",
+        "มาลีร้อนมาก",
+        "มาลีมีหมาห้าตัว",
+        "มาลีเปลี่ยนชื่อเป็น«ฟ้า»",
+        "ฟ้ามีหมากี่ตัว",
+    ] {
+        assert_eq!(e.turn(&mut s, raw).status, Status::Understood);
+    }
+    let t = e.turn(&mut s, "แก้เป็นสามตัว");
+    assert_eq!(t.plan, Plan::Recorded(3));
+    check_owner(&t, Entity::Person("malee".into()), "dog");
+    assert!(t.response.contains("ฟ้ามีหมา 3 ตัว"), "{}", t.response);
+    let q = read(&e, &mut s, "ใครร้อนบ้าง", Plan::Retrieved);
+    assert!(
+        q.response.contains("ฟ้า") && !q.response.contains("มาลี") && q.response.contains("ยังยืนยัน")
+    );
+    let h = read(&e, &mut s, "ฟ้ารู้สึกอย่างไร", Plan::Retrieved);
+    assert!(h.response.contains("ฟ้าร้อนมาก") && h.response.contains("ยังยืนยัน"));
+}
+
+#[test]
+fn ux01_controls_and_publication() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "มาลีมีหมาสองตัว");
+    let q = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+    assert!(q.response.contains("มาลีมีหมา 2 ตัว"));
+    e.turn(&mut s, "มาลีชื่อ«มาลี»");
+    assert_eq!(e.turn(&mut s, "มาลีไม่ได้ชื่อ«มาลี»").plan, Plan::NameUncertain);
+    let q = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+    assert_eq!(q.plan, Plan::Recall(2));
+    assert!(!q.response.contains("มาลี"));
+    s.reset();
+    for raw in ["ผมชื่อ«ดาว»", "ผมชื่อ«เดือน»", "ผมมีหมาสามตัว"]
+    {
+        e.turn(&mut s, raw);
+    }
+    assert!(
+        read(&e, &mut s, "ชื่อเก่าผมชื่ออะไร", Plan::PreviousName)
+            .response
+            .contains("ดาว")
+    );
+    assert!(
+        read(&e, &mut s, "ผมชื่ออะไร", Plan::Retrieved)
+            .response
+            .contains("เดือน")
+    );
+    assert!(e.turn(&mut s, "ผมมีหมากี่ตัว").response.contains("คุณมีหมา 3 ตัว"));
+    s.reset();
+    for raw in ["มาลีชื่อ«มาลี»", "มาลีมีหมาห้าตัว", "มาลีเปลี่ยนชื่อเป็น«ฟ้า»"]
+    {
+        e.turn(&mut s, raw);
+    }
+    let before = snapshot(&s);
+    let failed = e
+        .turn_with_output(&mut s, "ฟ้ามีหมากี่ตัว", |x| {
+            Err(x.to_owned())
+        })
+        .unwrap_err();
+    assert_eq!(failed, "ตามที่คุณบอก ฟ้ามีหมา 5 ตัว");
+    assert_eq!(snapshot(&s), before);
+    assert!(s.pending().is_none());
+    // D4 คงวงจร Focus เดิมหลังส่ง Recall ล้มเหลว
+    let t = e.turn(&mut s, "แก้เป็นสี่ตัว");
+    assert_eq!(t.plan, Plan::Recorded(4));
+    assert_eq!(
+        t.focus_before.unwrap().owner,
+        Entity::Person("malee".into())
+    );
+    let r = read(
+        &e,
+        &mut s,
+        "ฟ้ามีสัตว์รวมกี่ตัว",
+        Plan::Reasoned(Verdict::Entailed),
+    );
+    let why = e.turn(&mut s, "รู้ได้ไง");
+    assert!(why.proof_source.is_some() && why.response.contains(&r.response));
+    for mut other in [Session::default(), {
+        s.reset();
+        s
+    }] {
+        let q = e.turn(&mut other, "มาลีมีหมากี่ตัว");
+        assert_eq!(q.plan, Plan::Unknown);
+        assert!(!q.response.contains("ฟ้า"));
+    }
+}
+
+#[test]
+fn ux02_transfer_and_no_short_answer() {
+    let mut rows = [
+        "อรุณ owner dawn -",
+        "วันก่อน time past -",
+        "สัมผัส feel feel -",
+        "ตูบ noun dog animal",
+    ];
+    for _ in 0..2 {
+        rows.reverse();
+        let e = Engine::with_resources(&rows.join("\n")).unwrap();
+        let mut s = Session::default();
+        for raw in [
+            "อรุณชื่อ«อรุณ»",
+            "อรุณมีตูบห้าตัว",
+            "อรุณเปลี่ยนชื่อเป็น«วารี»",
+            "เพื่อนผมชื่อ«อรุณ»",
+            "เพื่อนผมชื่อ«วันก่อนอรุณ»",
+        ] {
+            assert_eq!(e.turn(&mut s, raw).status, Status::Understood);
+        }
+        let q = e.turn(&mut s, "วารีมีหมากี่ตัว");
+        assert_eq!(q.plan, Plan::Recall(5));
+        assert!(q.response.contains("วารีมีหมา 5 ตัว"));
+        let raw = "วันก่อนอรุณสัมผัสอย่างไร";
+        let before = snapshot(&s);
+        let t = ambiguous_state(&e, &mut s, raw);
+        for (example, id, time) in [
+            ("วันก่อน«อรุณ»สัมผัสอย่างไร", 4, Time::Past),
+            ("«วันก่อนอรุณ»สัมผัสอย่างไร", 5, Time::Present),
+        ] {
+            assert!(t.response.contains(example), "{}", t.response);
+            let q = read(&e, &mut s, example, Plan::Unknown).query.unwrap();
+            assert_eq!(
+                (q.entity, q.time),
+                (Some(Entity::Related("friend".into(), id)), time)
+            );
+        }
+        let failed = e
+            .turn_with_output(&mut s, raw, |x| Err(x.to_owned()))
+            .unwrap_err();
+        assert_eq!(failed, t.response);
+        let next = e.turn(&mut s, "«อรุณ»");
+        assert!(
+            next.pending_before.is_none() && next.chosen.is_none() && next.focus_before.is_none()
+        );
+        assert_eq!(snapshot(&s), before);
+        let other = e.turn(&mut s, "อรุณมีหมากี่ตัว");
+        assert_eq!(other.plan, Plan::Clarify);
+        assert!(!other.response.contains("เวลา"));
+    }
+}
+
+#[test]
+fn ux03_bound_roles_keep_real_punctuation() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«เอ-บี»");
+    let before = snapshot(&s);
+    for (raw, role, part) in [
+        ("ผมให้แมวแก่«เอ-บี»สองตัว", Role::Recipient, "ผู้รับคือเอ-บี"),
+        ("«เอ-บี»ให้แมวผมสองตัว", Role::Giver, "ผู้ให้คือเอ-บี"),
+        ("บ้าน«เอ-บี»ร้อน", Role::Associate, "«ที่บ้านเอ-บีร้อน»"),
+        ("«เอ-บี»เลี้ยงแมวสองตัว", Role::Caretaker, "«เอ-บีเลี้ยงแมว 2 ตัว»"),
+    ] {
+        let t = e.turn(&mut s, raw);
+        let c = t.chosen.as_ref().unwrap();
+        let a = c.anchors.iter().find(|a| a.role == role).unwrap();
+        assert_eq!(&raw[t.evidence[a.edge].span.clone()], "«เอ-บี»");
+        assert!(t.response.contains(part), "{}", t.response);
+        assert!(t.focus_after.is_none() && s.pending().is_none());
+        assert_eq!(snapshot(&s), before);
+    }
+    let invalid = e.turn(&mut s, "เพื่อนผมชื่อ«เอ«บี»»");
+    assert_eq!(invalid.plan, Plan::AskMissing(Request::BoundLabel));
+    assert!(invalid.response.contains("« »"));
+    assert_eq!(snapshot(&s), before);
+}
+
+#[test]
+fn ux02_samename_does_not_offer_short_answer() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«สมชาย»");
+    let t = ambiguous_state(&e, &mut s, "«สมชาย»มีแมวสองตัว");
+    assert!(t.response.contains("หลายคน") && t.response.contains("« »"));
+    assert!(!t.response.contains("เวลา"));
+    assert!(e.turn(&mut s, "«สมชาย»").pending_before.is_none());
+}
+
+fn display_collision(e: &Engine, name: &str, other: bool) -> Session {
+    let mut s = Session::default();
+    e.turn(&mut s, "มาลีมีหมาห้าตัว");
+    if other {
+        e.turn(&mut s, "สมชายมีหมาสองตัว");
+    }
+    e.turn(&mut s, "มาลีชื่อ«มาลี»");
+    assert_eq!(
+        e.turn(&mut s, &format!("มาลีเปลี่ยนชื่อเป็น«{name}»")).plan,
+        Plan::Named
+    );
+    s
+}
+
+#[test]
+fn display_collision_recall_and_correction() {
+    let e = Engine::default();
+    for other in [true, false] {
+        let mut s = display_collision(&e, "สมชาย", other);
+        let before = snapshot(&s);
+        let q = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+        assert_eq!(q.plan, Plan::Recall(5));
+        assert_eq!(snapshot(&s), before);
+        assert!(q.focus_after.is_some());
+        let c = e.turn(&mut s, "แก้เป็นสามตัว");
+        assert_eq!(c.plan, Plan::Recorded(3));
+        assert_eq!(c.revision_after, q.revision_after + 1);
+        for t in [&q, &c] {
+            check_owner(t, Entity::Person("malee".into()), "dog");
+            assert_eq!(t.status, Status::Understood);
+            assert!(t.pending_before.is_none() && s.pending().is_none());
+        }
+        assert!(
+            q.response.contains("บุคคลนี้มีหมา 5 ตัว") && c.response.contains("บุคคลนี้มีหมา 3 ตัว"),
+            "{} / {}",
+            q.response,
+            c.response
+        );
+        assert_eq!(e.turn(&mut s, "มาลีมีหมากี่ตัว").plan, Plan::Recall(3));
+    }
+}
+
+#[test]
+fn display_collision_resource_and_deictic_controls() {
+    let e = Engine::with_resources("วารี owner river -").unwrap();
+    for (name, shown) in [
+        ("วารี", "บุคคลนี้"),
+        ("คุณ", "บุคคลนี้"),
+        ("เขา", "บุคคลนี้"),
+        ("ผม", "บุคคลนี้"),
+        ("วารีใส", "วารีใส"),
+        ("คุณดาว", "คุณดาว"),
+    ] {
+        let mut s = display_collision(&e, name, false);
+        let t = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+        assert_eq!(t.plan, Plan::Recall(5));
+        check_owner(&t, Entity::Person("malee".into()), "dog");
+        assert!(
+            t.response.contains(&format!("{shown}มีหมา 5 ตัว")),
+            "{name} {}",
+            t.response
+        );
+    }
+}
+
+#[test]
+fn display_collision_reuse_and_session_boundary() {
+    let e = Engine::default();
+    for change in ["สมชายเปลี่ยนชื่อเป็น«ทะเล»", "สมชายไม่ได้ชื่อ«สมชาย»"]
+    {
+        let mut s = Session::default();
+        for raw in [
+            "สมชายชื่อ«สมชาย»",
+            change,
+            "มาลีมีหมาห้าตัว",
+            "มาลีชื่อ«มาลี»",
+            "มาลีเปลี่ยนชื่อเป็น«สมชาย»",
+        ] {
+            assert_eq!(e.turn(&mut s, raw).status, Status::Understood);
+        }
+        let q = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+        assert_eq!(q.plan, Plan::Recall(5));
+        assert!(q.response.contains("สมชายมีหมา 5 ตัว"), "{}", q.response);
+        s.reset();
+        let t = e.turn(&mut s, "สมชายมีหมาสองตัว");
+        assert!(t.response.contains("สมชายมีหมา 2 ตัว"));
+        check_owner(&t, Entity::Person("somchai".into()), "dog");
+    }
+}
+
+#[test]
+fn display_collision_failed_output_and_history() {
+    let e = Engine::default();
+    let mut s = display_collision(&e, "สมชาย", true);
+    let before = snapshot(&s);
+    let text = e
+        .turn_with_output(&mut s, "มาลีมีหมากี่ตัว", |x| Err(x.to_owned()))
+        .unwrap_err();
+    assert!(text.contains("บุคคลนี้มีหมา 5 ตัว"));
+    assert_eq!(before, snapshot(&s));
+    assert!(s.pending().is_none());
+    // รักษา D4 เดิม ตรวจการแก้หลังส่งคำตอบไม่สำเร็จแยกจากสิทธิ์เผยแพร่
+    let t = e.turn(&mut s, "แก้เป็นสามตัว");
+    assert_eq!(t.plan, Plan::Recorded(3));
+    assert!(t.proof_source.is_none());
+    assert!(t.response.contains("บุคคลนี้มีหมา 3 ตัว"));
+    let mut checked = 0;
+    for (key, entry) in s.memory() {
+        if let Key::Count(r) = key {
+            checked += 1;
+            if r.owner == Entity::Person("malee".into()) {
+                assert!(matches!(entry.current, Value::Count(Fact { count: 3, .. })));
+                assert!(matches!(
+                    entry.previous,
+                    Some(Value::Count(Fact {
+                        count: 5,
+                        turn: 1,
+                        ..
+                    }))
+                ));
+            } else {
+                assert_eq!(r.owner, Entity::Person("somchai".into()));
+                assert!(matches!(
+                    entry.current,
+                    Value::Count(Fact {
+                        count: 2,
+                        turn: 2,
+                        ..
+                    })
+                ));
+                assert!(entry.previous.is_none());
+            }
+        }
+    }
+    assert_eq!(checked, 2);
+    let t = e.turn(&mut s, "มาลีมีแมวสองตัว");
+    assert_eq!(t.plan, Plan::Recorded(2));
+    assert!(t.response.contains("บุคคลนี้มีแมว 2 ตัว"));
+}
+
+#[test]
+fn display_collision_budget_and_multiple_sources() {
+    let e = Engine::default();
+    let mut s = display_collision(&e, "ฟ้า", false);
+    let full = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+    assert!(full.response.contains("ฟ้ามีหมา 5 ตัว"));
+    let mut s = display_collision(&e, "ฟ้า", false);
+    let t = e
+        .clone()
+        .with_memory_limits(full.memory_steps, 256)
+        .turn(&mut s, "มาลีมีหมากี่ตัว");
+    assert_eq!(t.plan, Plan::Recall(5));
+    assert_eq!(t.memory_steps, full.memory_steps);
+    assert_eq!(t.focus_after, full.focus_after);
+    assert_eq!(t.chosen, full.chosen);
+    assert!(t.response.contains("บุคคลนี้มีหมา 5 ตัว"));
+    let mut s = display_collision(&e, "ฟ้า", false);
+    assert_eq!(e.turn(&mut s, "เพื่อนผมชื่อ«ฟ้า»").plan, Plan::Named);
+    let q = e.turn(&mut s, "มาลีมีหมากี่ตัว");
+    assert_eq!(q.plan, Plan::Recall(5));
+    assert!(q.response.contains("บุคคลนี้มีหมา 5 ตัว"));
+}
+
+#[test]
+fn display_collision_people_and_exact_owner() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for raw in ["มาลีร้อนมาก", "มาลีชื่อ«มาลี»"] {
+        assert_eq!(e.turn(&mut s, raw).status, Status::Understood);
+    }
+    let original = read(&e, &mut s, "ใครร้อนบ้าง", Plan::Retrieved);
+    assert!(original.response.contains("มาลีร้อน"));
+    assert_eq!(e.turn(&mut s, "มาลีเปลี่ยนชื่อเป็น«สมชาย»").plan, Plan::Named);
+    let q = read(&e, &mut s, "ใครร้อนบ้าง", Plan::Retrieved);
+    assert_eq!(q.reports, original.reports);
+    assert_eq!(q.query, original.query);
+    assert!(q.response.contains("บุคคลนี้ร้อน") && q.response.contains("ยังยืนยัน"));
+    assert!(!q.response.contains("สมชาย"));
+}
+
+#[test]
+fn referents_follow_roles_and_introduction_order() {
+    let e = Engine::default();
+    for (a, b) in [("คุณ", "เขา"), ("เขา", "คุณ"), ("เพื่อน", "เขา")]
+    {
+        let mut s = Session::default();
+        for label in [a, b] {
+            assert_eq!(
+                e.turn(&mut s, &format!("เพื่อนผมชื่อ«{label}»")).plan,
+                Plan::Named
+            );
+        }
+        let before = snapshot(&s);
+        for (x, y, i, j) in [(a, b, 1, 2), (b, a, 2, 1)] {
+            let raw = format!("«{x}»ให้แมวแก่«{y}»");
+            let t = e.turn(&mut s, &raw);
+            assert_eq!(t.plan, Plan::Describe, "{}", t.response);
+            let Frame::Transfer {
+                giver, recipient, ..
+            } = &t.chosen.as_ref().unwrap().frame
+            else {
+                panic!()
+            };
+            assert_eq!(giver, &Entity::Related("friend".into(), i));
+            assert_eq!(recipient, &Entity::Related("friend".into(), j));
+            assert_eq!(snapshot(&s), before);
+            assert_eq!(t.revision_before, t.revision_after);
+            assert!(
+                t.response.contains(&format!(
+                    "ผู้ให้คือเพื่อนของคุณ (แนะนำรอบที่ {i}) ผู้รับคือเพื่อนของคุณ (แนะนำรอบที่ {j})"
+                )),
+                "{}",
+                t.response
+            );
+        }
+    }
+}
+
+#[test]
+fn referents_follow_reports_across_resources() {
+    let e = Engine::with_resources("วารี owner river -").unwrap();
+    for (a, b) in [("มาลี", "สมชาย"), ("วารี", "มาลี")] {
+        let mut s = Session::default();
+        for raw in [
+            format!("{a}ร้อน"),
+            format!("{b}ร้อน"),
+            format!("{a}ชื่อ«{a}»"),
+            format!("{b}ชื่อ«{b}»"),
+            format!("{a}เปลี่ยนชื่อเป็น«คุณ»"),
+            format!("{b}เปลี่ยนชื่อเป็น«เขา»"),
+        ] {
+            assert_eq!(e.turn(&mut s, &raw).status, Status::Understood, "{raw}");
+        }
+        let t = read(&e, &mut s, "ใครร้อนบ้าง", Plan::Retrieved);
+        assert_eq!(t.reports.len(), 2);
+        let expected = t
+            .reports
+            .iter()
+            .map(|(_, r)| format!("คนที่คุณพูดถึงในรอบที่ {}", r.turn))
+            .collect::<Vec<_>>()
+            .join(" และ ");
+        assert!(t.response.contains(&expected), "{}", t.response);
+        assert!(t.response.contains("ยังยืนยัน"));
+    }
+}
+
+#[test]
+fn referents_short_names_same_party_and_budget() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    let same = e.turn(&mut s, "มาลีให้แมวแก่มาลี");
+    assert!(same.response.contains("ผู้ให้คือมาลี ผู้รับคือมาลี"));
+    let raw = "มาลีให้แมวแก่สมชาย";
+    let full = e.turn(&mut Session::default(), raw);
+    assert!(full.response.contains("ผู้ให้คือมาลี ผู้รับคือสมชาย"));
+    let limited = e
+        .clone()
+        .with_memory_limits(full.memory_steps, 256)
+        .turn(&mut Session::default(), raw);
+    assert_eq!(limited.chosen, full.chosen);
+    assert_eq!(limited.plan, full.plan);
+    assert_eq!(limited.memory_steps, full.memory_steps);
+    assert!(
+        limited.response.contains("ยังระบุผู้ให้และผู้รับ"),
+        "{}",
+        limited.response
+    );
+    for name in ["ฟ้า", "ฝน"] {
+        assert_eq!(
+            e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+            Plan::Named
+        );
+    }
+    let t = e.turn(&mut s, "«ฟ้า»ให้แมวแก่«ฝน»");
+    assert!(t.response.contains("ผู้ให้คือฟ้า ผู้รับคือฝน"));
+}
+
+#[test]
+fn referents_preference_mixed_people() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for raw in [
+        "มาลีชอบชา",
+        "สมชายชอบชา",
+        "ผมชอบชา",
+        "มาลีชื่อ«มาลี»",
+        "มาลีเปลี่ยนชื่อเป็น«คุณ»",
+    ] {
+        assert_eq!(e.turn(&mut s, raw).status, Status::Understood);
+    }
+    let t = read(&e, &mut s, "ใครชอบชาบ้าง", Plan::Retrieved);
+    assert_eq!(t.reports.len(), 3);
+    assert!(
+        t.response
+            .contains("คุณ และ คนที่คุณพูดถึงในรอบที่ 1 และ สมชายชอบชา")
+    );
+}
+
+#[test]
+fn referents_collision_after_expansion() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for raw in [
+        "มาลีร้อน",
+        "สมชายร้อน",
+        "มาลีชื่อ«มาลี»",
+        "สมชายชื่อ«สมชาย»",
+        "มาลีเปลี่ยนชื่อเป็น«คุณ»",
+        "สมชายเปลี่ยนชื่อเป็น«คนที่คุณพูดถึงในรอบที่ 1»",
+    ] {
+        assert_eq!(e.turn(&mut s, raw).status, Status::Understood);
+    }
+    let t = read(&e, &mut s, "ใครร้อนบ้าง", Plan::Retrieved);
+    assert!(
+        t.response
+            .contains("คนที่คุณพูดถึงในรอบที่ 1 และ คนที่คุณพูดถึงในรอบที่ 2"),
+        "{}",
+        t.response
+    );
+}
+
+#[test]
+fn structural_role_boundaries_follow_selected_entities() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    let names = ["ฟ้า ผู้รับคือฝน", "ลม", "ฟ้า", "ฝน ผู้รับคือลม"];
+    for name in names {
+        assert_eq!(
+            e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+            Plan::Named
+        );
+    }
+    let before = snapshot(&s);
+    for (i, j, expected) in [
+        (1, 2, "ผู้ให้คือ«ฟ้า ผู้รับคือฝน» ผู้รับคือลม"),
+        (3, 4, "ผู้ให้คือฟ้า ผู้รับคือ«ฝน ผู้รับคือลม»"),
+        (2, 1, "ผู้ให้คือลม ผู้รับคือ«ฟ้า ผู้รับคือฝน»"),
+        (1, 1, "ผู้ให้คือ«ฟ้า ผู้รับคือฝน» ผู้รับคือ«ฟ้า ผู้รับคือฝน»"),
+    ] {
+        let raw = format!("«{}»ให้แมวแก่«{}»", names[i - 1], names[j - 1]);
+        let t = e.turn(&mut s, &raw);
+        assert_eq!(t.plan, Plan::Describe);
+        let c = t.chosen.as_ref().unwrap();
+        let Frame::Transfer {
+            giver, recipient, ..
+        } = &c.frame
+        else {
+            panic!()
+        };
+        assert_eq!(giver, &Entity::Related("friend".into(), i as u64));
+        assert_eq!(recipient, &Entity::Related("friend".into(), j as u64));
+        for &edge in &c.edges {
+            let w = &t.evidence[edge];
+            assert_eq!(&raw[w.span.clone()], w.surface);
+        }
+        assert_eq!(snapshot(&s), before);
+        assert_eq!(t.revision_before, t.revision_after);
+        assert!(t.response.contains(expected), "{}", t.response);
+    }
+}
+
+#[test]
+fn structural_people_cardinality_and_order() {
+    let e = Engine::default();
+    for predicate in ["ร้อน", "ชอบชา"] {
+        for (entries, expected) in [
+            (vec![("มาลี", "ฟ้า และ ฝน")], "«ฟ้า และ ฝน»"),
+            (vec![("มาลี", "ฟ้า"), ("สมชาย", "ฝน")], "ฟ้า และ ฝน"),
+            (
+                vec![("สมชาย", "ฝน"), ("มาลี", "ฟ้า และ ดาว")],
+                "«ฟ้า และ ดาว» และ ฝน",
+            ),
+            (
+                vec![("มาลี", "ฝน"), ("สมชาย", "ฟ้า และ ดาว")],
+                "ฝน และ «ฟ้า และ ดาว»",
+            ),
+        ] {
+            let mut s = Session::default();
+            for &(actor, name) in &entries {
+                for raw in [
+                    format!("{actor}{predicate}"),
+                    format!("{actor}ชื่อ«{actor}»"),
+                    format!("{actor}เปลี่ยนชื่อเป็น«{name}»"),
+                ] {
+                    assert_eq!(e.turn(&mut s, &raw).status, Status::Understood, "{raw}");
+                }
+            }
+            let t = read(&e, &mut s, &format!("ใคร{predicate}บ้าง"), Plan::Retrieved);
+            assert_eq!(t.reports.len(), entries.len());
+            assert!(
+                t.response.contains(&format!("{expected}{predicate}")),
+                "{}",
+                t.response
+            );
+        }
+    }
+}
+
+#[test]
+fn structural_names_transfer_across_frames_and_resources() {
+    let e = Engine::with_resources("วารี owner river -").unwrap();
+    for (name, bounded) in [
+        ("ดาว “เอ” และ ลม สิ่งของคือฝน", true),
+        ("ผู้ให้คือแสง", true),
+        ("คนที่คุณพูดถึงในรอบที่ 3", true),
+        ("ฟ้าและฝน", true),
+        ("ริน ดาว", false),
+        ("เอ “บี”", false),
+        ("แสง-ฝน", false),
+    ] {
+        let mut s = Session::default();
+        let shown = if bounded {
+            format!("«{name}»")
+        } else {
+            name.to_string()
+        };
+        let intro = e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»"));
+        assert_eq!(intro.plan, Plan::Named);
+        assert!(intro.response.contains(&format!("ชื่อ {shown} ครับ")));
+        let t = e.turn(&mut s, &format!("«{name}»ให้แมวแก่วารี"));
+        assert_eq!(t.plan, Plan::Describe, "{}", t.response);
+        assert!(
+            t.response
+                .contains(&format!("ผู้ให้คือ{shown} ผู้รับคือวารี สิ่งของคือแมว")),
+            "{}",
+            t.response
+        );
+        for (suffix, plan) in [
+            ("มีแมวสองตัว", Plan::Recorded(2)),
+            ("มีแมวกี่ตัว", Plan::Recall(2)),
+        ] {
+            let q = e.turn(&mut s, &format!("«{name}»{suffix}"));
+            assert_eq!(q.plan, plan);
+            assert!(q.response.contains(&format!("{shown}มีแมว 2 ตัว")));
+            assert!(q.evidence.iter().any(|w| w.class == Class::Quoted
+                && w.concept == name
+                && q.input[w.span.clone()] == format!("«{name}»")));
+        }
+        let t = e.turn(&mut s, &format!("บ้าน«{name}»ร้อน"));
+        assert!(
+            t.response.contains(&format!("«ที่บ้าน{shown}ร้อน»")),
+            "{}",
+            t.response
+        );
+    }
+}
+
+#[test]
+fn structural_identity_history_keeps_literal_content() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for name in ["ฝน และ ฟ้า", "ลม ผู้รับคือดาว"] {
+        assert_eq!(e.turn(&mut s, &format!("ผมชื่อ«{name}»")).plan, Plan::Named);
+    }
+    for (raw, plan, name) in [
+        ("ผมชื่ออะไร", Plan::Retrieved, "ลม ผู้รับคือดาว"),
+        ("ชื่อก่อนหน้าผมคืออะไร", Plan::PreviousName, "ฝน และ ฟ้า"),
+    ] {
+        let t = read(&e, &mut s, raw, plan);
+        assert_eq!(t.reports[0].1.datum, Datum::Label(name.into()));
+        assert!(
+            t.response.contains(&format!("ชื่อ «{name}» ครับ")),
+            "{}",
+            t.response
+        );
+    }
+}
+
+#[test]
+fn response_scope_survives_name_boundary() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for raw in [
+        "มาลีชื่อ«มาลี»",
+        "สมชายชื่อ«สมชาย»",
+        "มาลีเปลี่ยนชื่อเป็น«ฟ้าไม่»",
+        "สมชายเปลี่ยนชื่อเป็น«ฟ้า»",
+    ] {
+        assert_eq!(e.turn(&mut s, raw).plan, Plan::Named);
+    }
+    for (raw, clause) in [
+        ("«ฟ้าไม่»ร้อน", "«ฟ้าไม่»ร้อน"),
+        ("«ฟ้า»ไม่ร้อน", "ฟ้าไม่ร้อน"),
+        ("«ฟ้าไม่»ร้อนไหม", "«ฟ้าไม่»ร้อน"),
+        ("«ฟ้า»ไม่ร้อนไหม", "ฟ้าไม่ร้อน"),
+        ("ใครร้อนบ้าง", "«ฟ้าไม่»ร้อน"),
+        ("ใครไม่ร้อนบ้าง", "ฟ้าไม่ร้อน"),
+        ("«ฟ้าไม่»รู้สึกอย่างไร", "«ฟ้าไม่»ร้อน"),
+        ("«ฟ้า»รู้สึกอย่างไร", "ฟ้าไม่ร้อน"),
+    ] {
+        let t = e.turn(&mut s, raw);
+        let expected = if t.plan == Plan::Describe {
+            format!("เข้าใจว่า{clause}ครับ")
+        } else {
+            let aspect = if raw.ends_with("อย่างไร") {
+                "ความรู้สึก"
+            } else {
+                "สภาวะ"
+            };
+            format!("คุณเคยบอกว่า{clause} แต่ยังยืนยัน{aspect}ตอนนี้ไม่ได้ครับ")
+        };
+        assert_eq!(t.response, expected, "{raw}");
+    }
+}
+
+#[test]
+fn response_edges_follow_output_language() {
+    let e = Engine::with_resources("เมื่อก่อน time past -\nอบร้อน state warm -").unwrap();
+    for (name, tail, shown) in [
+        ("วันนี้ ฟ้า", "รู้สึกอย่างไร", "«วันนี้ ฟ้า»"),
+        ("ในอดีต ฟ้า", "รู้สึกอย่างไร", "«ในอดีต ฟ้า»"),
+        ("เมื่อก่อนฟ้า", "ร้อน", "«เมื่อก่อนฟ้า»"),
+        ("ฟ้าอบ", "ร้อน", "«ฟ้าอบ»"),
+        ("ฟ้ารู้สึก", "ร้อน", "«ฟ้ารู้สึก»"),
+        ("ฟ้าอาจ", "จะร้อน", "«ฟ้าอาจ»"),
+        ("ฟ้าจะ", "ไปเที่ยวสวน", "«ฟ้าจะ»"),
+        ("ฟ้าไม่", "ชอบชา", "«ฟ้าไม่»"),
+        ("กานต์", "ไม่ร้อน", "กานต์"),
+        ("จะเด็ด", "ร้อน", "จะเด็ด"),
+        ("อาจารีย์", "ร้อน", "อาจารีย์"),
+        ("ดาวไม่ตก", "ร้อน", "ดาวไม่ตก"),
+        ("ปัทมา", "ร้อน", "ปัทมา"),
+    ] {
+        let mut s = Session::default();
+        assert_eq!(
+            e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+            Plan::Named
+        );
+        let t = e.turn(&mut s, &format!("«{name}»{tail}"));
+        let expected = match tail {
+            "รู้สึกอย่างไร" => format!("ยังไม่มีข้อมูลว่า{shown}{tail}ครับ"),
+            "ไปเที่ยวสวน" => format!(
+                "เข้าใจว่า{shown}ไปเที่ยวที่สวนครับ ยังไม่ได้บันทึก เพราะตอนนี้ผมยังเก็บกิจกรรมกับจุดหมายร่วมกันไม่ได้"
+            ),
+            _ => format!("เข้าใจว่า{shown}{tail}ครับ"),
+        };
+        assert_eq!(t.response, expected, "{name}");
+    }
+}
+
+#[test]
+fn response_position_controls_person_boundaries() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for (raw, expected) in [
+        ("เพื่อนผมชื่อ«ฟ้าไม่»", "บันทึกแล้วว่าเพื่อนชื่อ ฟ้าไม่ ครับ"),
+        ("«ฟ้าไม่»มีหมาสองตัว", "บันทึกแล้วว่า«ฟ้าไม่»มีหมา 2 ตัว"),
+        ("«ฟ้าไม่»มีหมากี่ตัว", "ตามที่คุณบอก «ฟ้าไม่»มีหมา 2 ตัว"),
+        (
+            "บ้าน«ฟ้าไม่»ร้อน",
+            "คุณกล่าวถึง «ที่บ้าน«ฟ้าไม่»ร้อน» ผมเข้าใจว่าคุณบอกสภาพของสถานที่ ยังสรุปไม่ได้ว่าใครรู้สึกอย่างไรครับ",
+        ),
+        ("«ฟ้าไม่»ชอบชา", "เข้าใจว่า«ฟ้าไม่»ชอบชาครับ"),
+        ("«ฟ้าไม่»ชอบอะไร", "ตามที่คุณบอก «ฟ้าไม่»ชอบชาครับ"),
+        ("«ฟ้าไม่»ไม่ค่อยร้อน", "เข้าใจว่า«ฟ้าไม่»รู้สึกไม่ค่อยร้อนครับ"),
+    ] {
+        assert_eq!(e.turn(&mut s, raw).response, expected, "{raw}");
+    }
+    for (first, last, expected) in [
+        ("ฝน", "ฟ้าไม่", "ฝน และ «ฟ้าไม่»"),
+        ("ฟ้าไม่", "ฝน", "ฟ้าไม่ และ ฝน"),
+        ("วันนี้ ฝน", "ฟ้าไม่", "«วันนี้ ฝน» และ «ฟ้าไม่»"),
+    ] {
+        let mut s = Session::default();
+        for (actor, name) in [("มาลี", first), ("สมชาย", last)] {
+            for raw in [
+                format!("{actor}ร้อน"),
+                format!("{actor}ชื่อ«{actor}»"),
+                format!("{actor}เปลี่ยนชื่อเป็น«{name}»"),
+            ] {
+                assert_eq!(e.turn(&mut s, &raw).status, Status::Understood);
+            }
+        }
+        let t = read(&e, &mut s, "ใครร้อนบ้าง", Plan::Retrieved);
+        assert_eq!(t.reports.len(), 2);
+        assert_eq!(
+            t.response,
+            format!("คุณเคยบอกว่า{expected}ร้อน แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ")
+        );
+        let t = e.turn(&mut s, &format!("«{last}»ให้แมวแก่«{first}»"));
+        assert!(
+            t.response
+                .contains(&format!("ผู้ให้คือ{last} ผู้รับคือ{first} สิ่งของคือแมว")),
+            "{}",
+            t.response
+        );
+    }
+}
+
+#[test]
+fn response_short_form_is_stable_with_competitors() {
+    let e = Engine::default();
+    for rivals in [false, true] {
+        let mut s = Session::default();
+        for name in ["ฟ้า", "ฟ้าจะ", "วันนี้ ฟ้า", "ฟ้าอาจ"]
+            .into_iter()
+            .take(if rivals { 4 } else { 1 })
+        {
+            assert_eq!(
+                e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+                Plan::Named
+            );
+        }
+        for (raw, expected) in [
+            ("วันนี้«ฟ้า»รู้สึกอย่างไร", "ยังไม่มีข้อมูลว่าวันนี้ ฟ้ารู้สึกอย่างไรครับ"),
+            ("«ฟ้า»อาจจะร้อน", "เข้าใจว่าฟ้าอาจจะร้อนครับ"),
+            (
+                "«ฟ้า»จะไปเที่ยวสวน",
+                "เข้าใจว่าฟ้าจะไปเที่ยวที่สวนครับ ยังไม่ได้บันทึก เพราะตอนนี้ผมยังเก็บกิจกรรมกับจุดหมายร่วมกันไม่ได้",
+            ),
+        ] {
+            let before = snapshot(&s);
+            let t = e.turn(&mut s, raw);
+            assert_eq!(t.response, expected);
+            assert_eq!(before, snapshot(&s));
+        }
+    }
+}
+
+#[test]
+fn count_boundary_preserves_fact_through_correction() {
+    let e = Engine::default();
+    for (name, bound) in [
+        ("ฟ้าไม่ได้", true),
+        ("ฟ้าอาจ", true),
+        ("ฟ้าจะ", true),
+        ("ฟ้าไม่ค่อย", true),
+        ("ฟ้าต้องการ", true),
+        ("ฟ้าได้", true),
+        ("วันนี้ฟ้า", true),
+        ("ฟ้าพรุ่งนี้", true),
+        ("กานต์", false),
+        ("อาจารีย์", false),
+        ("จะเด็ด", false),
+        ("ปัทมา", false),
+        ("เอ-บี", false),
+        ("ดาวไม่ได้ตก", false),
+        ("ฝนวันนี้ดี", false),
+    ] {
+        let mut s = Session::default();
+        let shown = if bound {
+            format!("«{name}»")
+        } else {
+            name.to_owned()
+        };
+        assert_eq!(
+            e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+            Plan::Named
+        );
+        let owner = Entity::Related("friend".into(), 1);
+        for (raw, plan, n, expected) in [
+            (
+                format!("«{name}»มีหมาสองตัว"),
+                Plan::Recorded(2),
+                2,
+                format!("บันทึกแล้วว่า{shown}มีหมา 2 ตัว"),
+            ),
+            (
+                format!("«{name}»มีหมาสองตัว"),
+                Plan::Recorded(2),
+                2,
+                format!("{shown}มีหมา 2 ตัว ตรงกับข้อมูลที่มีอยู่ครับ"),
+            ),
+            (
+                format!("«{name}»มีหมากี่ตัว"),
+                Plan::Recall(2),
+                2,
+                format!("ตามที่คุณบอก {shown}มีหมา 2 ตัว"),
+            ),
+            (
+                "แก้เป็นศูนย์ตัว".into(),
+                Plan::Recorded(0),
+                0,
+                format!("บันทึกแล้วว่า{shown}ไม่มีหมา (0 ตัว)"),
+            ),
+            (
+                format!("«{name}»มีหมากี่ตัว"),
+                Plan::Recall(0),
+                0,
+                format!("ตามที่คุณบอก {shown}ไม่มีหมา (0 ตัว)"),
+            ),
+            (
+                "แก้เป็นสามตัว".into(),
+                Plan::Recorded(3),
+                3,
+                format!("บันทึกแล้วว่า{shown}มีหมา 3 ตัว"),
+            ),
+        ] {
+            let t = e.turn(&mut s, &raw);
+            assert_eq!(t.plan, plan, "{raw}");
+            let c = t.chosen.as_ref().unwrap();
+            let Frame::Possession(f) = &c.frame else {
+                panic!("{raw}")
+            };
+            assert_eq!(f.roles.owner, owner);
+            assert_eq!(f.roles.item, "dog");
+            assert!(c.scope.is_empty(), "{raw} {:?}", c.scope);
+            assert!(s.memory().any(|(key,entry)| matches!(key,Key::Count(r) if r==&f.roles) &&
+                matches!(&entry.current,Value::Count(fact) if fact.usable_count()==Some(n))));
+            assert_eq!(t.response, expected, "{raw}");
+        }
+    }
+}
+
+#[test]
+fn count_boundary_indefinite_and_failed_delivery() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«แสงอาจ»");
+    for (raw, plan, text) in [
+        (
+            "«แสงอาจ»มีหมา",
+            Plan::Existence,
+            "เข้าใจว่า«แสงอาจ»มีหมา แต่ยังไม่ได้ระบุจำนวนครับ",
+        ),
+        (
+            "«แสงอาจ»มีหมาไหม",
+            Plan::Mentioned,
+            "คุณเคยบอกว่า«แสงอาจ»มีหมา แต่ยังไม่ระบุจำนวนครับ",
+        ),
+        ("«แสงอาจ»มีหมากี่ตัว", Plan::Unknown, "ยังไม่มีข้อมูลจำนวนนี้"),
+    ] {
+        let t = e.turn(&mut s, raw);
+        assert_eq!(t.plan, plan);
+        assert_eq!(t.response, text);
+        assert!(
+            !s.memory()
+                .any(|(_, v)| matches!(&v.current,Value::Count(f) if f.usable_count().is_some()))
+        );
+    }
+    assert_eq!(e.turn(&mut s, "«แสงอาจ»ไม่มีหมา").plan, Plan::Recorded(0));
+    let before = snapshot(&s);
+    let text = e
+        .turn_with_output(&mut s, "«แสงอาจ»มีหมากี่ตัว", |x| Err(x.to_owned()))
+        .unwrap_err();
+    assert_eq!(text, "ตามที่คุณบอก «แสงอาจ»ไม่มีหมา (0 ตัว)");
+    assert_eq!(before, snapshot(&s));
+    assert!(s.pending().is_none());
+    let t = e.turn(&mut s, "แก้เป็นสามตัว");
+    assert_eq!(t.plan, Plan::Recorded(3));
+    assert!(t.proof_source.is_none());
+    assert_eq!(t.response, "บันทึกแล้วว่า«แสงอาจ»มีหมา 3 ตัว");
+}
+
+#[test]
+fn count_boundary_resource_edges_transfer_to_state() {
+    let e = Engine::with_resources(
+        "วันหน้า time future -\nคงจะดี operator possible -\nนาก noun otter animal\nสดชื่น state fresh -",
+    )
+    .unwrap();
+    for (name, shown) in [
+        ("ดาววันหน้า", "«ดาววันหน้า»"),
+        ("วันหน้าดาว", "«วันหน้าดาว»"),
+        ("ดาวคงจะดี", "«ดาวคงจะดี»"),
+        ("ดาววันหน้าฝน", "ดาววันหน้าฝน"),
+    ] {
+        let mut s = Session::default();
+        assert_eq!(
+            e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+            Plan::Named
+        );
+        for (suffix, expected) in [
+            ("มีนากสองตัว", format!("บันทึกแล้วว่า{shown}มีนาก 2 ตัว")),
+            ("มีนากกี่ตัว", format!("ตามที่คุณบอก {shown}มีนาก 2 ตัว")),
+            ("สดชื่น", format!("เข้าใจว่า{shown}สดชื่นครับ")),
+            (
+                "รู้สึกอย่างไร",
+                format!("คุณเคยบอกว่า{shown}สดชื่น แต่ยังยืนยันความรู้สึกตอนนี้ไม่ได้ครับ"),
+            ),
+        ] {
+            let t = e.turn(&mut s, &format!("«{name}»{suffix}"));
+            assert_eq!(t.response, expected, "{name} {suffix}");
+        }
+    }
+}
+
+#[test]
+fn count_boundary_time_and_uncertainty_are_literal_after_rename() {
+    let e = Engine::default();
+    for name in ["ฟ้าไม่รู้ว่า", "ฟ้าในอนาคต", "ในอดีตฟ้า", "ฟ้าพรุ่งนี้"]
+    {
+        let mut s = Session::default();
+        for raw in ["มาลีชื่อ«มาลี»", "มาลีมีหมาสองตัว", "มาลีร้อน"]
+        {
+            assert_eq!(e.turn(&mut s, raw).status, Status::Understood);
+        }
+        let rename = e.turn(&mut s, &format!("มาลีเปลี่ยนชื่อเป็น«{name}»"));
+        assert_eq!(rename.plan, Plan::Named);
+        for (suffix, expected) in [
+            ("มีหมากี่ตัว", format!("ตามที่คุณบอก «{name}»มีหมา 2 ตัว")),
+            (
+                "รู้สึกอย่างไร",
+                format!("คุณเคยบอกว่า«{name}»ร้อน แต่ยังยืนยันความรู้สึกตอนนี้ไม่ได้ครับ"),
+            ),
+        ] {
+            let before = snapshot(&s);
+            let t = e.turn(&mut s, &format!("«{name}»{suffix}"));
+            assert_eq!(before, snapshot(&s));
+            assert_eq!(t.revision_before, t.revision_after);
+            assert_eq!(t.response, expected, "{name}");
+        }
+    }
+}
+
+#[test]
+fn count_boundary_resource_changes_only_the_display() {
+    // ทรัพยากรเพิ่มทางอ่านตรงท้ายชื่อ โดยไม่เปลี่ยนเจ้าของหรือจำนวน
+    for (extra, shown) in [("", "มั่นคง"), ("คง operator possible -", "«มั่นคง»")]
+    {
+        let e = Engine::with_resources(extra).unwrap();
+        let mut s = Session::default();
+        assert_eq!(e.turn(&mut s, "เพื่อนผมชื่อ«มั่นคง»").plan, Plan::Named);
+        let t = e.turn(&mut s, "«มั่นคง»มีแมวสองตัว");
+        assert_eq!(t.plan, Plan::Recorded(2));
+        assert_eq!(t.revision_after, 2);
+        let Frame::Possession(f) = &t.chosen.as_ref().unwrap().frame else {
+            panic!()
+        };
+        assert_eq!(f.roles.owner, Entity::Related("friend".into(), 1));
+        assert_eq!(t.response, format!("บันทึกแล้วว่า{shown}มีแมว 2 ตัว"));
+        let before = snapshot(&s);
+        let t = e.turn(&mut s, "«มั่นคง»มีแมวกี่ตัว");
+        assert_eq!(t.plan, Plan::Recall(2));
+        assert_eq!(t.focus_after.as_ref(), Some(&f.roles));
+        assert!(s.pending().is_none() && t.proof_source.is_none());
+        assert_eq!(snapshot(&s), before);
+        assert_eq!(t.revision_after, t.revision_before);
+        assert_eq!(t.context_after, t.context_before + 1);
+        assert_eq!(t.response, format!("ตามที่คุณบอก {shown}มีแมว 2 ตัว"));
+    }
+}
+
+#[test]
+fn whole_label_count_preserves_positive_owner_and_zero() {
+    let e = Engine::default();
+    for name in [
+        "ไม่",
+        "ไม่ได้",
+        "อาจ",
+        "จะ",
+        "พรุ่งนี้",
+        "ถ้า",
+        "หาก",
+        "ไม่ค่อย",
+        "ได้",
+        "ในอดีต",
+        "อาจจะ",
+    ] {
+        let mut s = Session::default();
+        assert_eq!(
+            e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+            Plan::Named
+        );
+        for (raw, n, plan, expected) in [
+            (
+                format!("«{name}»มีหมาสองตัว"),
+                2,
+                Plan::Recorded(2),
+                format!("บันทึกแล้วว่า«{name}»มีหมา 2 ตัว"),
+            ),
+            (
+                format!("«{name}»มีหมากี่ตัว"),
+                2,
+                Plan::Recall(2),
+                format!("ตามที่คุณบอก «{name}»มีหมา 2 ตัว"),
+            ),
+            (
+                "แก้เป็นศูนย์ตัว".into(),
+                0,
+                Plan::Recorded(0),
+                format!("บันทึกแล้วว่า«{name}»ไม่มีหมา (0 ตัว)"),
+            ),
+            (
+                format!("«{name}»มีหมากี่ตัว"),
+                0,
+                Plan::Recall(0),
+                format!("ตามที่คุณบอก «{name}»ไม่มีหมา (0 ตัว)"),
+            ),
+        ] {
+            let t = e.turn(&mut s, &raw);
+            assert_eq!(t.plan, plan, "{raw}");
+            let c = t.chosen.as_ref().unwrap();
+            assert!(c.scope.is_empty());
+            let Frame::Possession(f) = &c.frame else {
+                panic!("{raw}")
+            };
+            assert_eq!(f.roles.owner, Entity::Related("friend".into(), 1));
+            assert_eq!(f.roles.item, "dog");
+            assert_eq!(t.focus_after.as_ref(), Some(&f.roles));
+            assert!(s.memory().any(|(key,entry)|matches!(key,Key::Count(r) if r==&f.roles) &&
+                matches!(&entry.current,Value::Count(fact) if fact.usable_count()==Some(n))));
+            assert_eq!(t.response, expected, "{raw}");
+        }
+    }
+}
+
+#[test]
+fn whole_label_condition_is_not_a_hypothesis() {
+    let e = Engine::with_resources(
+        "สมมุติ condition if -\nคง operator possible -\nวันหน้า time future -\nนาก noun otter animal",
+    )
+    .unwrap();
+    for (name, shown) in [
+        ("ถ้าฟ้า", "«ถ้าฟ้า»"),
+        ("หากฝน", "«หากฝน»"),
+        ("สมมุติดาว", "«สมมุติดาว»"),
+        ("สมมุติ", "«สมมุติ»"),
+        ("คง", "«คง»"),
+        ("วันหน้า", "«วันหน้า»"),
+        ("ฟ้าถ้า", "«ฟ้าถ้า»"),
+        ("ฟ้าถ้าฝน", "ฟ้าถ้าฝน"),
+        ("คงเดช", "คงเดช"),
+        ("จะเด็ด", "จะเด็ด"),
+        ("อาจารีย์", "อาจารีย์"),
+        ("กานต์", "กานต์"),
+        ("ลมไม่แรง", "ลมไม่แรง"),
+        ("ถาวร", "ถาวร"),
+    ] {
+        let mut s = Session::default();
+        assert_eq!(
+            e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+            Plan::Named
+        );
+        let t = e.turn(&mut s, &format!("«{name}»มีนากสองตัว"));
+        assert_eq!(t.plan, Plan::Recorded(2));
+        assert!(t.chosen.as_ref().unwrap().scope.is_empty());
+        assert_eq!(t.response, format!("บันทึกแล้วว่า{shown}มีนาก 2 ตัว"));
+        let t = e.turn(&mut s, &format!("«{name}»ร้อน"));
+        assert_eq!(t.response, format!("เข้าใจว่า{shown}ร้อนครับ"));
+    }
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«ฟ้า»");
+    let before = snapshot(&s);
+    let t = e.turn(&mut s, "ถ้า«ฟ้า»มีนากสองตัว");
+    assert_eq!(t.plan, Plan::Conditional);
+    assert!(t.chosen.unwrap().scope.contains(&Operator::Conditional));
+    assert_eq!(before, snapshot(&s));
+    assert_eq!(t.response, "เข้าใจว่าเป็นเรื่องสมมติ จึงยังไม่บันทึก");
+}
+
+#[test]
+fn whole_label_state_keeps_report_polarity_and_time() {
+    let e = Engine::default();
+    for name in ["ไม่", "พรุ่งนี้", "จะ", "อาจ", "ถ้าฟ้า", "รู้สึก"]
+    {
+        let mut s = Session::default();
+        e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»"));
+        for (prefix, positive) in [("", true), ("ไม่", false)] {
+            let t = e.turn(&mut s, &format!("«{name}»{prefix}ร้อน"));
+            assert_eq!(t.plan, Plan::Describe);
+            let clause = format!("«{name}»{prefix}ร้อน");
+            assert_eq!(t.response, format!("เข้าใจว่า{clause}ครับ"));
+            let t = read(&e, &mut s, &format!("«{name}»รู้สึกอย่างไร"), Plan::Retrieved);
+            assert_eq!(t.reports.len(), 1);
+            let (key, r) = &t.reports[0];
+            assert_eq!(
+                key,
+                &Key::Semantic(
+                    Entity::Related("friend".into(), 1),
+                    Predicate::State("hot".into()),
+                    Time::Present
+                )
+            );
+            assert_eq!(r.datum, Datum::Polarity(positive));
+            assert_eq!(r.scope.contains(&Operator::Negate), !positive);
+            assert_eq!(
+                t.response,
+                format!("คุณเคยบอกว่า{clause} แต่ยังยืนยันความรู้สึกตอนนี้ไม่ได้ครับ")
+            );
+        }
+    }
+}
+
+#[test]
+fn whole_label_preserves_people_and_roles() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for (actor, name) in [("มาลี", "ไม่"), ("สมชาย", "อาจ")] {
+        assert_eq!(e.turn(&mut s, &format!("{actor}ร้อน")).plan, Plan::Describe);
+        assert_eq!(
+            e.turn(&mut s, &format!("{actor}ชื่อ«{actor}»")).plan,
+            Plan::Named
+        );
+        assert_eq!(
+            e.turn(&mut s, &format!("{actor}เปลี่ยนชื่อเป็น«{name}»")).plan,
+            Plan::Named
+        );
+    }
+    let t = read(&e, &mut s, "ใครร้อนบ้าง", Plan::Retrieved);
+    assert_eq!(t.reports.len(), 2);
+    assert!(
+        t.reports
+            .iter()
+            .all(|(_, r)| r.datum == Datum::Polarity(true))
+    );
+    assert_eq!(
+        t.response,
+        "คุณเคยบอกว่า«ไม่» และ «อาจ»ร้อน แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ"
+    );
+    for (giver, recipient) in [("ไม่", "อาจ"), ("อาจ", "ไม่")] {
+        let t = e.turn(&mut s, &format!("«{giver}»ให้หมาแก่«{recipient}»"));
+        assert!(
+            t.response
+                .contains(&format!("ผู้ให้คือ«{giver}» ผู้รับคือ«{recipient}» สิ่งของคือหมา"))
+        );
+    }
+}
+
+#[test]
+fn whole_label_does_not_grant_identity_or_publication() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    assert_eq!(e.turn(&mut s, "เพื่อนผมชื่อ«ไม่»").plan, Plan::Named);
+    for (raw, expected) in [
+        ("«ไม่»รู้สึกอย่างไร", "ยังไม่มีข้อมูลว่า«ไม่»รู้สึกอย่างไรครับ"),
+        (
+            "«ไม่»จะไปเที่ยวสวน",
+            "เข้าใจว่า«ไม่»จะไปเที่ยวที่สวนครับ ยังไม่ได้บันทึก เพราะตอนนี้ผมยังเก็บกิจกรรมกับจุดหมายร่วมกันไม่ได้",
+        ),
+        ("«ไม่»ชอบชา", "เข้าใจว่า«ไม่»ชอบชาครับ"),
+        ("«ไม่»ชอบอะไร", "ตามที่คุณบอก «ไม่»ชอบชาครับ"),
+        (
+            "บ้าน«ไม่»ร้อน",
+            "คุณกล่าวถึง «ที่บ้าน«ไม่»ร้อน» ผมเข้าใจว่าคุณบอกสภาพของสถานที่ ยังสรุปไม่ได้ว่าใครรู้สึกอย่างไรครับ",
+        ),
+    ] {
+        assert_eq!(e.turn(&mut s, raw).response, expected, "{raw}");
+    }
+    assert_eq!(e.turn(&mut s, "«ไม่»มีหมาสองตัว").plan, Plan::Recorded(2));
+    let before = snapshot(&s);
+    let failed = e
+        .turn_with_output(&mut s, "«ไม่»มีหมากี่ตัว", |x| Err(x.to_owned()))
+        .unwrap_err();
+    assert_eq!(failed, "ตามที่คุณบอก «ไม่»มีหมา 2 ตัว");
+    assert_eq!(before, snapshot(&s));
+    assert!(s.pending().is_none());
+    assert_eq!(e.turn(&mut s, "เพื่อนผมชื่อ«ไม่»").plan, Plan::Named);
+    let before = snapshot(&s);
+    let t = e.turn(&mut s, "«ไม่»มีหมาสามตัว");
+    assert_eq!(t.plan, Plan::Clarify);
+    assert!(t.response.contains("มีหลายคนชื่อนี้"));
+    assert_eq!(before, snapshot(&s));
+    assert!(t.proof_source.is_none());
+}
+
+#[test]
+fn whole_label_can_be_absorbed_across_a_resource_edge() {
+    for (extra, shown) in [("", "จวน"), ("จวนมี operator prospective -", "«จวน»")]
+    {
+        let e = Engine::with_resources(extra).unwrap();
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«จวน»");
+        let t = e.turn(&mut s, "«จวน»มีแมวสองตัว");
+        assert_eq!(t.plan, Plan::Recorded(2));
+        assert!(t.chosen.unwrap().scope.is_empty());
+        assert_eq!(t.response, format!("บันทึกแล้วว่า{shown}มีแมว 2 ตัว"));
+        assert_eq!(e.turn(&mut s, "«จวน»ร้อน").response, "เข้าใจว่าจวนร้อนครับ");
+    }
+}
+
+#[test]
+fn whole_label_condition_after_location_is_still_a_name() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«ถ้าฟ้า»");
+    let before = snapshot(&s);
+    let t = e.turn(&mut s, "บ้าน«ถ้าฟ้า»ร้อน");
+    assert!(matches!(
+        t.chosen.unwrap().frame,
+        Frame::EnvironmentalState { .. }
+    ));
+    assert_eq!(snapshot(&s), before);
+    assert!(t.response.contains("«ที่บ้าน«ถ้าฟ้า»ร้อน»"), "{}", t.response);
+}
+
+#[test]
+fn boundary_coverage_operator_positions_and_count_evidence() {
+    // ตำแหน่งที่คำหนึ่งคำแข่งขันกับชื่อได้ขึ้นกับบททางภาษา
+    // ค่าคู่ท้ายระบุความเสี่ยงเมื่ออยู่ต้นและท้ายชื่อ ตามลำดับ
+    let extra = "มิทราบว่า uncertainty unknown -\nสมมุติ condition if -\nวันหน้า time future -\nคง operator possible -\nนาก noun otter animal";
+    let e = Engine::with_resources(extra).unwrap();
+    let mut failures = Vec::new();
+    for (word, left, right) in [
+        ("ไม่รู้ว่า", true, true),
+        ("มิทราบว่า", true, true),
+        ("หาก", true, true),
+        ("สมมุติ", true, true),
+        ("พรุ่งนี้", true, true),
+        ("วันหน้า", true, true),
+        ("ในอดีต", true, true),
+        ("จะ", false, true),
+        ("อาจ", false, true),
+        ("คง", false, true),
+        ("ไม่", false, true),
+        ("ได้", false, true),
+        ("รู้สึก", false, true),
+        ("มาก", false, false),
+        ("หนัก", false, false),
+        ("แล้ว", false, true),
+    ] {
+        for (name, quote) in [
+            (word.to_string(), true),
+            (format!("{word}ดาว"), left),
+            (format!("ดาว{word}"), right),
+            (format!("ดาว{word}ฝน"), false),
+        ] {
+            let mut s = Session::default();
+            let shown = if quote {
+                format!("«{name}»")
+            } else {
+                name.clone()
+            };
+            assert_eq!(
+                e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+                Plan::Named
+            );
+            for (suffix, plan, preamble) in [
+                ("มีนากสองตัว", Plan::Recorded(2), "บันทึกแล้วว่า"),
+                ("มีนากกี่ตัว", Plan::Recall(2), "ตามที่คุณบอก "),
+            ] {
+                let t = e.turn(&mut s, &format!("«{name}»{suffix}"));
+                assert_eq!(t.plan, plan, "{name}");
+                let c = t.chosen.as_ref().unwrap();
+                assert!(c.scope.is_empty());
+                let Frame::Possession(f) = &c.frame else {
+                    panic!("{name}")
+                };
+                assert_eq!(f.roles.owner, Entity::Related("friend".into(), 1));
+                assert_eq!(f.roles.item, "otter");
+                assert_eq!(t.focus_after.as_ref(), Some(&f.roles));
+                assert!(s.memory().any(|(key,entry)|matches!(key,Key::Count(r) if r==&f.roles) &&
+                    matches!(&entry.current,Value::Count(fact) if fact.usable_count()==Some(2))));
+                if t.response != format!("{preamble}{shown}มีนาก 2 ตัว") {
+                    failures.push((name.clone(), t.response));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+#[test]
+fn boundary_coverage_clause_prefix_across_paths() {
+    for (extra, part, quote) in [
+        ("", "ไม่รู้ว่า", true),
+        ("", "หาก", true),
+        ("", "มิทราบว่า", false),
+        ("มิทราบว่า uncertainty unknown -", "มิทราบว่า", true),
+        ("สมมุติ condition if -", "สมมุติ", true),
+        ("คง operator possible -", "คง", false),
+        (
+            "คง operator possible -\nคง uncertainty unknown -",
+            "คง",
+            true,
+        ),
+        (
+            "คง uncertainty unknown -\nคง operator possible -",
+            "คง",
+            true,
+        ),
+    ] {
+        let e = Engine::with_resources(extra).unwrap();
+        let mut s = Session::default();
+        let name = format!("{part}ฟ้า");
+        let shown = if quote {
+            format!("«{name}»")
+        } else {
+            name.clone()
+        };
+        let intro = e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»"));
+        assert_eq!(intro.response, format!("บันทึกแล้วว่าเพื่อนชื่อ {name} ครับ"));
+        for (suffix, expected) in [
+            ("รู้สึกอย่างไร", format!("ยังไม่มีข้อมูลว่า{shown}รู้สึกอย่างไรครับ")),
+            ("ร้อน", format!("เข้าใจว่า{shown}ร้อนครับ")),
+            (
+                "รู้สึกอย่างไร",
+                format!("คุณเคยบอกว่า{shown}ร้อน แต่ยังยืนยันความรู้สึกตอนนี้ไม่ได้ครับ"),
+            ),
+            ("ไม่ชอบชา", format!("เข้าใจว่า{shown}ไม่ชอบชาครับ")),
+            (
+                "จะไปเที่ยวสวน",
+                format!(
+                    "เข้าใจว่า{shown}จะไปเที่ยวที่สวนครับ ยังไม่ได้บันทึก เพราะตอนนี้ผมยังเก็บกิจกรรมกับจุดหมายร่วมกันไม่ได้"
+                ),
+            ),
+        ] {
+            let t = e.turn(&mut s, &format!("«{name}»{suffix}"));
+            if t.plan == Plan::Retrieved {
+                assert_eq!(t.reports.len(), 1);
+                assert_eq!(t.reports[0].1.datum, Datum::Polarity(true));
+                assert_eq!(
+                    t.reports[0].0,
+                    Key::Semantic(
+                        Entity::Related("friend".into(), 1),
+                        Predicate::State("hot".into()),
+                        Time::Present
+                    )
+                );
+            }
+            assert_eq!(t.response, expected, "{name}");
+        }
+        let before = snapshot(&s);
+        let t = e.turn(&mut s, &format!("บ้าน«{name}»ร้อน"));
+        assert!(t.response.contains(&format!("«ที่บ้าน{shown}ร้อน»")));
+        let t = e.turn(&mut s, &format!("«{name}»ให้หมาแก่มาลี"));
+        assert!(
+            t.response
+                .contains(&format!("ผู้ให้คือ{name} ผู้รับคือมาลี สิ่งของคือหมา"))
+        );
+        assert_eq!(before, snapshot(&s));
+    }
+}
+
+#[test]
+fn boundary_coverage_people_preserves_role_at_each_position() {
+    let e = Engine::with_resources("วารี owner water -\nมิทราบว่า uncertainty unknown -").unwrap();
+    for part in ["มิทราบว่า", "หาก"] {
+        for pos in 0..3 {
+            let mut s = Session::default();
+            let mut labels = ["ฟ้า".to_string(), "ฝน".into(), "ลม".into()];
+            labels[pos] = format!("{part}{}", labels[pos]);
+            for (actor, name) in ["มาลี", "สมชาย", "วารี"].into_iter().zip(&labels)
+            {
+                for raw in [
+                    format!("{actor}ร้อน"),
+                    format!("{actor}ชื่อ«{actor}»"),
+                    format!("{actor}เปลี่ยนชื่อเป็น«{name}»"),
+                ] {
+                    assert_eq!(e.turn(&mut s, &raw).status, Status::Understood, "{raw}");
+                }
+            }
+            let t = read(&e, &mut s, "ใครร้อนบ้าง", Plan::Retrieved);
+            assert_eq!(t.reports.len(), 3);
+            for ((key, r), id) in t.reports.iter().zip(["malee", "somchai", "water"]) {
+                assert_eq!(
+                    key,
+                    &Key::Semantic(
+                        Entity::Person(id.into()),
+                        Predicate::State("hot".into()),
+                        Time::Present
+                    )
+                );
+                assert_eq!(r.datum, Datum::Polarity(true));
+            }
+            labels[pos] = format!("«{}»", labels[pos]);
+            assert_eq!(
+                t.response,
+                format!(
+                    "คุณเคยบอกว่า{}ร้อน แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ",
+                    labels.join(" และ ")
+                )
+            );
+        }
+    }
+}
+
+#[test]
+fn boundary_coverage_delivery_and_competing_identities() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    let intro = "เพื่อนผมชื่อ«ไม่รู้ว่าฟ้า»";
+    assert_eq!(e.turn(&mut s, intro).plan, Plan::Named);
+    assert_eq!(e.turn(&mut s, "«ไม่รู้ว่าฟ้า»มีหมาสองตัว").plan, Plan::Recorded(2));
+    let before = snapshot(&s);
+    let text = e
+        .turn_with_output(&mut s, "«ไม่รู้ว่าฟ้า»มีหมากี่ตัว", |x| Err(x.to_owned()))
+        .unwrap_err();
+    assert_eq!(text, "ตามที่คุณบอก «ไม่รู้ว่าฟ้า»มีหมา 2 ตัว");
+    assert_eq!(before, snapshot(&s));
+    assert!(s.pending().is_none());
+    let corrected = e.turn(&mut s, "แก้เป็นศูนย์ตัว");
+    assert_eq!(corrected.plan, Plan::Recorded(0));
+    assert_eq!(corrected.response, "บันทึกแล้วว่า«ไม่รู้ว่าฟ้า»ไม่มีหมา (0 ตัว)");
+    assert!(corrected.proof_source.is_none());
+    assert_eq!(e.turn(&mut s, intro).plan, Plan::Named);
+    let before = snapshot(&s);
+    let t = e.turn(&mut s, "«ไม่รู้ว่าฟ้า»มีหมาสามตัว");
+    assert_eq!(t.plan, Plan::Clarify);
+    assert!(t.response.contains("มีหลายคนชื่อนี้"));
+    assert_eq!(before, snapshot(&s));
+}
+
+#[test]
+fn temporal_position_same_entity_across_cohorts() {
+    let e = Engine::with_resources(
+        "วารี owner water -\nอรุณ owner dawn -\nสินธุ์ owner wave -\nวันหน้า time future -",
+    )
+    .unwrap();
+    let actors = [
+        ("อรุณ", "dawn"),
+        ("มาลี", "malee"),
+        ("สมชาย", "somchai"),
+        ("วารี", "water"),
+        ("สินธุ์", "wave"),
+    ];
+    // ตรึงสมชาย เปลี่ยนเฉพาะสมาชิกข้างเคียงในลำดับรายงาน และบอกข้อมูลย้อนลำดับ
+    let mut misses = Vec::new();
+    for (name, shown) in [
+        ("พรุ่งนี้ฟ้า", "«พรุ่งนี้ฟ้า»"),
+        ("วันหน้าฟ้า", "«วันหน้าฟ้า»"),
+        ("ในอดีต ฟ้า", "«ในอดีต ฟ้า»"),
+        ("ฟ้าวันหน้าฝน", "ฟ้าวันหน้าฝน"),
+        ("พรุ่งฟ้า", "พรุ่งฟ้า"),
+        ("กานต์", "กานต์"),
+    ] {
+        for (when, time, rendered) in [
+            ("", Time::Present, ""),
+            ("เมื่อวาน", Time::Past, "ในอดีต "),
+            ("วันนี้", Time::Today, "วันนี้ "),
+        ] {
+            for (neg, positive) in [("", true), ("ไม่", false)] {
+                for (start, end) in [(2, 3), (2, 4), (1, 3), (2, 5), (1, 4), (0, 3)] {
+                    let mut s = Session::default();
+                    let cohort = &actors[start..end];
+                    for &(actor, _) in cohort.iter().rev() {
+                        let raw = format!("{when}{actor}{neg}ร้อน");
+                        assert_eq!(e.turn(&mut s, &raw).plan, Plan::Describe, "{raw}");
+                    }
+                    for raw in [
+                        "สมชายชื่อ«สมชาย»".to_string(),
+                        format!("สมชายเปลี่ยนชื่อเป็น«{name}»"),
+                    ] {
+                        assert_eq!(e.turn(&mut s, &raw).plan, Plan::Named);
+                    }
+                    let t = read(
+                        &e,
+                        &mut s,
+                        &format!("{when}ใคร{neg}ร้อนบ้าง"),
+                        Plan::Retrieved,
+                    );
+                    assert_eq!(t.query.as_ref().unwrap().time, time);
+                    assert_eq!(t.reports.len(), cohort.len());
+                    let mut labels = Vec::new();
+                    for ((key, r), &(actor, id)) in t.reports.iter().zip(cohort) {
+                        assert_eq!(
+                            key,
+                            &Key::Semantic(
+                                Entity::Person(id.into()),
+                                Predicate::State("hot".into()),
+                                time
+                            )
+                        );
+                        assert_eq!(r.datum, Datum::Polarity(positive));
+                        assert_eq!(r.scope.contains(&Operator::Negate), !positive);
+                        labels.push(if id == "somchai" { shown } else { actor });
+                    }
+                    let expected = format!(
+                        "คุณเคยบอกว่า{rendered}{}{neg}ร้อน แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ",
+                        labels.join(" และ ")
+                    );
+                    if t.response != expected {
+                        misses.push((name, when, neg, start, end));
+                    }
+                }
+            }
+        }
+    }
+    assert!(misses.is_empty(), "{} {:?}", misses.len(), misses.first());
+}
+
+#[test]
+fn temporal_position_anchor_and_history_have_distinct_neighbors() {
+    let e = Engine::with_resources("วันก่อน time past -\nวันก่อนโน้น time past -\nวันหน้า time future -")
+        .unwrap();
+    for (when, time, history, name, asserted, recalled) in [
+        (
+            "เมื่อวาน",
+            Time::Past,
+            "ในอดีต ",
+            "พรุ่งนี้ฟ้า",
+            "«พรุ่งนี้ฟ้า»",
+            "«พรุ่งนี้ฟ้า»",
+        ),
+        ("วันนี้", Time::Today, "วันนี้ ", "วันนี้ฝน", "«วันนี้ฝน»", "«วันนี้ฝน»"),
+        (
+            "วันก่อน",
+            Time::Past,
+            "ในอดีต ",
+            "วันหน้าดาว",
+            "«วันหน้าดาว»",
+            "«วันหน้าดาว»",
+        ),
+        (
+            "เมื่อวาน",
+            Time::Past,
+            "ในอดีต ",
+            "ในอนาคต ฝน",
+            "«ในอนาคต ฝน»",
+            "«ในอนาคต ฝน»",
+        ),
+        ("เมื่อวาน", Time::Past, "ในอดีต ", "นี้ฟ้า", "«นี้ฟ้า»", "นี้ฟ้า"),
+        ("วันนี้", Time::Today, "วันนี้ ", "นี้ฟ้า", "นี้ฟ้า", "นี้ฟ้า"),
+        (
+            "วันก่อน",
+            Time::Past,
+            "ในอดีต ",
+            "โน้นดาว",
+            "«โน้นดาว»",
+            "โน้นดาว",
+        ),
+        ("วันนี้", Time::Today, "วันนี้ ", "โน้นดาว", "โน้นดาว", "โน้นดาว"),
+    ] {
+        let mut s = Session::default();
+        assert_eq!(
+            e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+            Plan::Named
+        );
+        let raw = |tail: &str| format!("{when}«{name}»{tail}");
+        let unknown = read(&e, &mut s, &raw("รู้สึกอย่างไร"), Plan::Unknown);
+        assert_eq!(unknown.query.unwrap().time, time);
+        let t = e.turn(&mut s, &raw("ร้อน"));
+        assert_eq!(t.plan, Plan::Describe);
+        assert_eq!(t.chosen.unwrap().scope, vec![Operator::Temporal(time)]);
+        assert_eq!(t.response, format!("เข้าใจว่า{when}{asserted}ร้อนครับ"));
+        assert_eq!(
+            unknown.response,
+            format!("ยังไม่มีข้อมูลว่า{history}{recalled}รู้สึกอย่างไรครับ")
+        );
+        let t = read(&e, &mut s, &raw("รู้สึกอย่างไร"), Plan::Retrieved);
+        assert_eq!(
+            t.reports[0].0,
+            Key::Semantic(
+                Entity::Related("friend".into(), 1),
+                Predicate::State("hot".into()),
+                time
+            )
+        );
+        assert_eq!(t.reports[0].1.datum, Datum::Polarity(true));
+        assert_eq!(
+            t.response,
+            format!("คุณเคยบอกว่า{history}{recalled}ร้อน แต่ยังยืนยันความรู้สึกตอนนี้ไม่ได้ครับ")
+        );
+    }
+}
+
+#[test]
+fn temporal_position_after_location_keeps_the_associate() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«พรุ่งนี้ฟ้า»");
+    let before = snapshot(&s);
+    let t = e.turn(&mut s, "บ้าน«พรุ่งนี้ฟ้า»ร้อน");
+    let Frame::EnvironmentalState { location, .. } = t.chosen.unwrap().frame else {
+        panic!()
+    };
+    assert_eq!(location.associate, Entity::Related("friend".into(), 1));
+    assert_eq!(before, snapshot(&s));
+    assert!(t.response.contains("«ที่บ้าน«พรุ่งนี้ฟ้า»ร้อน»"), "{}", t.response);
+}
+
+#[test]
+fn temporal_position_preference_failed_delivery_and_identity() {
+    let e = Engine::default();
+    for (neg, polarity) in [("", true), ("ไม่", false)] {
+        let mut s = Session::default();
+        let intro = "เพื่อนผมชื่อ«พรุ่งนี้ฟ้า»";
+        assert_eq!(e.turn(&mut s, intro).plan, Plan::Named);
+        let raw = format!("เมื่อวาน«พรุ่งนี้ฟ้า»{neg}ชอบชา");
+        let t = e.turn(&mut s, &raw);
+        assert_eq!(t.response, format!("เข้าใจว่าเมื่อวาน«พรุ่งนี้ฟ้า»{neg}ชอบชาครับ"));
+        let q = format!("เมื่อวาน«พรุ่งนี้ฟ้า»{neg}ชอบอะไร");
+        let before = snapshot(&s);
+        let failed = e
+            .turn_with_output(&mut s, &q, |x| Err(x.to_owned()))
+            .unwrap_err();
+        let expected = format!("ตามที่คุณบอก ในอดีต «พรุ่งนี้ฟ้า»{neg}ชอบชาครับ");
+        assert_eq!(failed, expected);
+        assert_eq!(snapshot(&s), before);
+        assert!(s.pending().is_none());
+        let t = read(&e, &mut s, &q, Plan::Retrieved);
+        assert_eq!(t.reports.len(), 1);
+        assert_eq!(
+            t.reports[0].0,
+            Key::Semantic(
+                Entity::Related("friend".into(), 1),
+                Predicate::Preference(Some(Content::Item("tea".into()))),
+                Time::Past
+            )
+        );
+        assert_eq!(t.reports[0].1.datum, Datum::Polarity(polarity));
+        assert_eq!(t.response, expected);
+        assert_eq!(e.turn(&mut s, intro).plan, Plan::Named);
+        let before = snapshot(&s);
+        let t = e.turn(&mut s, "«พรุ่งนี้ฟ้า»มีหมาสองตัว");
+        assert_eq!(t.plan, Plan::Clarify);
+        assert!(t.response.contains("มีหลายคนชื่อนี้"));
+        assert_eq!(snapshot(&s), before);
+    }
+}
+
+// กลุ่มควบคุม ใช้เครื่องหมายกำกับชื่อทั้งตอนแนะนำและอ้างอิง
+#[test]
+fn output_day_quoted_state_and_controls() {
+    let e = Engine::default();
+    for (name, guard) in [
+        ("วันพรุ่งนี้ฟ้า", true),
+        ("วันพรุ่งนี้ ดาว", true),
+        ("ในวันพรุ่งนี้ฝน", true),
+        ("เช้าวันพรุ่งนี้เมฆ", true),
+        ("บ่ายวันนี้ริน", true),
+        ("เย็นวันมะรืนแสง", true),
+        ("เช้าพรุ่งนี้ลม", true),
+        ("เย็นเมื่อวานฝน", true),
+        ("วันพรุ่งฟ้า", false),
+        ("ดาวพรุ่งนี้ฟ้า", false),
+        ("ดาววันพรุ่งนี้ฟ้า", false),
+        ("วันฟ้า", false),
+        ("วันดี", false),
+        ("วันใหม่", false),
+        ("เชาว์", false),
+        ("กานต์", false),
+    ] {
+        let mut s = Session::default();
+        let shown = if guard {
+            format!("«{name}»")
+        } else {
+            name.to_string()
+        };
+        let intro = e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»"));
+        assert_eq!(intro.plan, Plan::Named);
+        assert_eq!(intro.response, format!("บันทึกแล้วว่าเพื่อนชื่อ {name} ครับ"));
+        for (when, time, history, neg) in [
+            ("", Time::Present, "", ""),
+            ("เมื่อวาน", Time::Past, "ในอดีต ", "ไม่"),
+        ] {
+            let raw = format!("{when}«{name}»{neg}ร้อน");
+            let t = e.turn(&mut s, &raw);
+            assert_eq!(t.plan, Plan::Describe);
+            let c = t.chosen.unwrap();
+            assert!(matches!(
+                c.frame,
+                Frame::State {
+                    experiencer: Entity::Related(_, 1),
+                    ..
+                }
+            ));
+            assert_eq!(c.scope.contains(&Operator::Negate), !neg.is_empty());
+            assert_eq!(
+                c.scope
+                    .iter()
+                    .find_map(|op| if let Operator::Temporal(x) = op {
+                        Some(*x)
+                    } else {
+                        None
+                    })
+                    .unwrap_or(Time::Present),
+                time
+            );
+            let q = read(
+                &e,
+                &mut s,
+                &format!("{when}«{name}»รู้สึกอย่างไร"),
+                Plan::Retrieved,
+            );
+            assert_eq!(q.reports.len(), 1);
+            assert_eq!(
+                q.reports[0].0,
+                Key::Semantic(
+                    Entity::Related("friend".into(), 1),
+                    Predicate::State("hot".into()),
+                    time
+                )
+            );
+            assert_eq!(q.reports[0].1.datum, Datum::Polarity(neg.is_empty()));
+            assert_eq!(
+                t.response,
+                format!("เข้าใจว่า{when}{shown}{neg}ร้อนครับ"),
+                "{raw}"
+            );
+            assert_eq!(
+                q.response,
+                format!("คุณเคยบอกว่า{history}{shown}{neg}ร้อน แต่ยังยืนยันความรู้สึกตอนนี้ไม่ได้ครับ")
+            );
+        }
+    }
+}
+
+// กลุ่มผสม มีการกำกับชื่อตอนแนะนำเท่านั้น
+#[test]
+fn output_day_mixed_introduction_then_bare_count() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«วันพรุ่งนี้ฟ้า»");
+    for (raw, plan, n, expected) in [
+        (
+            "วันพรุ่งนี้ฟ้ามีหมาสองตัว",
+            Plan::Recorded(2),
+            2,
+            "บันทึกแล้วว่า«วันพรุ่งนี้ฟ้า»มีหมา 2 ตัว",
+        ),
+        (
+            "วันพรุ่งนี้ฟ้ามีหมากี่ตัว",
+            Plan::Recall(2),
+            2,
+            "ตามที่คุณบอก «วันพรุ่งนี้ฟ้า»มีหมา 2 ตัว",
+        ),
+        (
+            "แก้เป็นศูนย์ตัว",
+            Plan::Recorded(0),
+            0,
+            "บันทึกแล้วว่า«วันพรุ่งนี้ฟ้า»ไม่มีหมา (0 ตัว)",
+        ),
+    ] {
+        let t = e.turn(&mut s, raw);
+        assert_eq!(t.plan, plan);
+        let c = t.chosen.unwrap();
+        assert!(c.scope.is_empty());
+        let Frame::Possession(f) = c.frame else {
+            panic!("{raw}")
+        };
+        assert_eq!(f.roles.owner, Entity::Related("friend".into(), 1));
+        assert_eq!(f.roles.item, "dog");
+        assert_eq!(t.focus_after.as_ref(), Some(&f.roles));
+        assert!(
+            s.memory()
+                .any(|(k, v)| matches!(k,Key::Count(r) if r==&f.roles)
+                    && matches!(&v.current,Value::Count(fact) if fact.usable_count()==Some(n)))
+        );
+        assert_eq!(t.response, expected);
+    }
+}
+
+// กลุ่มธรรมชาติ ไม่มีอัญประกาศในข้อความนำเข้าทุกครั้ง รวมการแนะนำ
+#[test]
+fn output_day_natural_unquoted_grammar_limits() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    for (raw, status) in [
+        ("เพื่อนผมชื่อวันพรุ่งนี้ฟ้า", Status::Partial),
+        ("วันพรุ่งนี้ฟ้าร้อน", Status::Unsupported),
+        ("วันพรุ่งนี้ฟ้ารู้สึกอย่างไร", Status::Unsupported),
+    ] {
+        let t = e.turn(&mut s, raw);
+        assert_eq!(t.status, status);
+        assert!(t.chosen.is_none() && s.pending().is_none());
+        assert_eq!(t.revision_after, 0);
+        assert_eq!(s.memory().count(), 0);
+    }
+    let mut s = Session::default();
+    assert!(matches!(e.turn(&mut s, "เพื่อนผมชื่อฟ้า").plan, Plan::Prompt(_)));
+    assert_eq!(e.turn(&mut s, "ใช่ครับ").plan, Plan::Named);
+    let t = e.turn(&mut s, "วันพรุ่งนี้ฟ้าร้อน");
+    assert_eq!(t.status, Status::Unsupported);
+    assert!(t.chosen.is_none());
+    assert_eq!(t.revision_after, 1);
+    assert_eq!(e.turn(&mut s, "ฟ้าร้อน").response, "เข้าใจว่าฟ้าร้อนครับ");
+    let q = read(&e, &mut s, "ฟ้ารู้สึกอย่างไร", Plan::Retrieved);
+    assert_eq!(q.reports[0].1.datum, Datum::Polarity(true));
+}
+
+// กลุ่มควบคุม เปลี่ยนเจ้าของจากคลังทดสอบและย้ายชื่อระหว่างตำแหน่งในรายการ
+#[test]
+fn output_day_quoted_people_and_identity() {
+    let e = Engine::with_resources("วารี owner water -\nสดชื่น state fresh -").unwrap();
+    for pos in 0..3 {
+        let mut s = Session::default();
+        let mut labels = ["ดาว", "ฝน", "แสง"];
+        labels[pos] = "วันพรุ่งนี้ฟ้า";
+        for (actor, name) in ["มาลี", "สมชาย", "วารี"].into_iter().zip(labels)
+        {
+            for raw in [
+                format!("เมื่อวาน{actor}สดชื่น"),
+                format!("{actor}ชื่อ«{actor}»"),
+                format!("{actor}เปลี่ยนชื่อเป็น«{name}»"),
+            ] {
+                assert_eq!(e.turn(&mut s, &raw).status, Status::Understood, "{raw}");
+            }
+        }
+        let t = read(&e, &mut s, "เมื่อวานใครสดชื่นบ้าง", Plan::Retrieved);
+        assert_eq!(t.reports.len(), 3);
+        for ((k, r), id) in t.reports.iter().zip(["malee", "somchai", "water"]) {
+            assert_eq!(
+                k,
+                &Key::Semantic(
+                    Entity::Person(id.into()),
+                    Predicate::State("fresh".into()),
+                    Time::Past
+                )
+            );
+            assert_eq!(r.datum, Datum::Polarity(true));
+        }
+        labels[pos] = "«วันพรุ่งนี้ฟ้า»";
+        assert_eq!(
+            t.response,
+            format!(
+                "คุณเคยบอกว่าในอดีต {}สดชื่น แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ",
+                labels.join(" และ ")
+            )
+        );
+        assert_eq!(e.turn(&mut s, "เพื่อนผมชื่อ«วันพรุ่งนี้ฟ้า»").plan, Plan::Named);
+        let before = snapshot(&s);
+        let t = e.turn(&mut s, "«วันพรุ่งนี้ฟ้า»มีหมาสองตัว");
+        assert_eq!(t.plan, Plan::Clarify);
+        assert_eq!(before, snapshot(&s));
+    }
+}
+
+// กลุ่มธรรมชาติ ตรวจว่าขอบขาออกไม่เปลี่ยนการตีความเวลาที่มีอยู่เดิม
+#[test]
+fn output_day_natural_unquoted_future_contrast() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อฟ้า");
+    assert_eq!(e.turn(&mut s, "ใช่ครับ").plan, Plan::Named);
+    let t = e.turn(&mut s, "พรุ่งนี้ฟ้าร้อน");
+    let c = t.chosen.unwrap();
+    assert_eq!(c.scope, vec![Operator::Temporal(Time::Future)]);
+    // ชื่อเปล่าผูกกับรอบยืนยัน ไม่ใช่รอบที่เสนอชื่อ
+    assert!(matches!(c.frame,Frame::State{experiencer:Entity::Related(id,2),..} if id=="friend"));
+    assert_eq!(t.response, "เข้าใจว่าพรุ่งนี้ฟ้าร้อนครับ");
+    let before = snapshot(&s);
+    let t = e.turn(&mut s, "วันพรุ่งนี้ฟ้าร้อน");
+    assert_eq!(t.status, Status::Unsupported);
+    assert!(t.chosen.is_none());
+    assert_eq!(before, snapshot(&s));
+}
+
+#[test]
+fn composed_time_controlled_fidelity() {
+    let e = Engine::default();
+    for (name, guard) in [
+        ("คืนนี้ฟ้า", true),
+        ("คืนนี้", true),
+        ("ค่ำวันพรุ่งนี้ฟ้า", true),
+        ("คืนวันพรุ่งนี้ฟ้า", true),
+        ("บ่ายนี้ฝน", true),
+        ("เช้านี้ลม", true),
+        ("คืนวันมะรืนเมฆ", true),
+        ("เมื่อคืนดาว", true),
+        ("คืนฟ้า", false),
+        ("ดาวคืนนี้ฟ้า", false),
+        ("ค่ำวันฟ้า", false),
+        ("วันดี", false),
+        ("กานต์", false),
+    ] {
+        let mut s = Session::default();
+        assert_eq!(
+            e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»")).plan,
+            Plan::Named
+        );
+        let label = if guard {
+            format!("«{name}»")
+        } else {
+            name.into()
+        };
+        let t = e.turn(&mut s, &format!("เมื่อวาน«{name}»ร้อน"));
+        assert_eq!(t.plan, Plan::Describe);
+        assert_eq!(t.chosen.unwrap().scope, [Operator::Temporal(Time::Past)]);
+        assert_eq!((t.revision_before, t.revision_after), (1, 2));
+        let q = read(
+            &e,
+            &mut s,
+            &format!("เมื่อวาน«{name}»รู้สึกอย่างไร"),
+            Plan::Retrieved,
+        );
+        assert_eq!(q.reports.len(), 1);
+        assert_eq!(
+            q.reports[0].0,
+            Key::Semantic(
+                Entity::Related("friend".into(), 1),
+                Predicate::State("hot".into()),
+                Time::Past
+            )
+        );
+        assert_eq!(q.reports[0].1.datum, Datum::Polarity(true));
+        assert_eq!(t.response, format!("เข้าใจว่าเมื่อวาน{label}ร้อนครับ"));
+        assert_eq!(
+            q.response,
+            format!("คุณเคยบอกว่าในอดีต {label}ร้อน แต่ยังยืนยันความรู้สึกตอนนี้ไม่ได้ครับ")
+        );
+    }
+}
+
+#[test]
+fn composed_time_mixed_count() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    assert_eq!(e.turn(&mut s, "เพื่อนผมชื่อ«คืนนี้ฟ้า»").plan, Plan::Named);
+    let t = e.turn(&mut s, "คืนนี้ฟ้ามีหมาสองตัว");
+    assert_eq!(t.plan, Plan::Recorded(2));
+    let before = snapshot(&s);
+    let q = e.turn(&mut s, "คืนนี้ฟ้ามีหมากี่ตัว");
+    assert_eq!(q.plan, Plan::Recall(2));
+    assert_eq!(snapshot(&s), before);
+    assert_eq!(q.focus_after, t.focus_after);
+    assert_eq!(
+        q.focus_after.as_ref().unwrap().owner,
+        Entity::Related("friend".into(), 1)
+    );
+    assert_eq!(t.response, "บันทึกแล้วว่า«คืนนี้ฟ้า»มีหมา 2 ตัว");
+    assert_eq!(q.response, "ตามที่คุณบอก «คืนนี้ฟ้า»มีหมา 2 ตัว");
+}
+
+#[test]
+fn composed_time_natural_limits() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    assert_eq!(e.turn(&mut s, "เพื่อนผมชื่อคืนวันพรุ่งนี้ฟ้า").status, Status::Partial);
+    assert_eq!(e.turn(&mut s, "คืนวันพรุ่งนี้ฟ้าร้อน").status, Status::Unsupported);
+    assert_eq!(s.memory().count(), 0);
+    let mut s = Session::default();
+    assert!(matches!(
+        e.turn(&mut s, "เพื่อนผมชื่อคืนนี้ฟ้า").plan,
+        Plan::Prompt(_)
+    ));
+    assert_eq!(e.turn(&mut s, "ใช่ครับ").plan, Plan::Named);
+    assert_eq!(e.turn(&mut s, "คืนนี้ฟ้าร้อน").response, "เข้าใจว่า«คืนนี้ฟ้า»ร้อนครับ");
 }

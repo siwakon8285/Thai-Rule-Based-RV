@@ -675,8 +675,8 @@ pub(super) fn semantic_plan(t: &Turn, c: &Candidate, default: Plan) -> (Plan, Ch
 }
 fn polarity_label(negative: bool, degree: Option<Degree>) -> &'static str {
     match (negative, degree) {
-        (true, Some(Degree::Attenuated)) => "ไม่ค่อย",
-        (true, _) => "ไม่",
+        (true, Some(Degree::Attenuated)) => ATTENUATED,
+        (true, _) => NEGATIVE,
         _ => "",
     }
 }
@@ -687,7 +687,7 @@ pub(super) fn degree_label(degree: Option<Degree>) -> &'static str {
         None | Some(Degree::Attenuated) => "",
     }
 }
-fn query_time(time: Time) -> &'static str {
+pub(super) fn query_time(time: Time) -> &'static str {
     match time {
         Time::Past => "ในอดีต ",
         Time::Today => "วันนี้ ",
@@ -696,7 +696,8 @@ fn query_time(time: Time) -> &'static str {
     }
 }
 impl Engine {
-    pub(super) fn render_memory(&self, t: &Turn) -> String {
+    pub(super) fn render_memory(&self, view: &RealizationView) -> String {
+        let t = view.turn;
         let c = t.chosen.as_ref().unwrap();
         if t.plan == Plan::Unknown && matches!(c.frame, Frame::People(_) | Frame::Inquiry { .. }) {
             return if t.contrasts.is_empty() {
@@ -708,9 +709,11 @@ impl Engine {
         match &c.frame {
             Frame::StateInquiry { experiencer } => {
                 let when = query_time(t.query.as_ref().unwrap().time);
-                let who = self.entity_label(experiencer);
+
                 if t.reports.is_empty() {
-                    return format!("ยังไม่มีข้อมูลว่า{when}{who}รู้สึกอย่างไรครับ");
+                    let content = "รู้สึกอย่างไร";
+                    let who = view.at_slot(experiencer, NameSlot::Predicate(when, content));
+                    return format!("ยังไม่มีข้อมูลว่า{when}{who}{content}ครับ");
                 }
                 let states = t
                     .reports
@@ -729,46 +732,48 @@ impl Engine {
                     })
                     .collect::<Vec<_>>()
                     .join(" และ");
+                let who = view.at_slot(experiencer, NameSlot::Predicate(when, &states));
                 format!("คุณเคยบอกว่า{when}{who}{states} แต่ยังยืนยันความรู้สึกตอนนี้ไม่ได้ครับ")
             }
             Frame::People(predicate) => {
                 let q = t.query.as_ref().unwrap();
-                let people = t
+                let subjects = t
                     .reports
                     .iter()
-                    .map(|(key, _)| {
+                    .map(|(key, report)| {
                         let Key::Semantic(person, _, _) = key else {
                             unreachable!()
                         };
-                        match person {
-                            Entity::Related(_, turn) => {
-                                format!("{}ของคุณ (แนะนำรอบที่ {turn})", self.entity_label(person))
-                            }
-                            _ => self.entity_label(person).into(),
-                        }
+                        (person, Some(report))
                     })
-                    .collect::<Vec<_>>()
-                    .join(" และ ");
+                    .collect::<Vec<_>>();
+                let when = query_time(q.time);
                 let polarity = polarity_label(q.positive == Some(false), q.degree);
                 let degree = degree_label(q.degree);
-                let when = query_time(q.time);
-                match predicate {
+                let content = match predicate {
                     Predicate::State(condition) => {
                         let state = self.lex.label(Class::State, condition);
                         let feel = if q.degree == Some(Degree::Attenuated) {
-                            "รู้สึก"
+                            FEEL
                         } else {
                             ""
                         };
-                        format!(
-                            "คุณเคยบอกว่า{when}{people}{feel}{polarity}{state}{degree} แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ"
-                        )
+                        format!("{feel}{polarity}{state}{degree}")
                     }
-                    Predicate::Preference(Some(item)) => format!(
-                        "ตามที่คุณบอก {when}{people}{polarity}ชอบ{}{degree}ครับ",
-                        self.content_label(item)
-                    ),
+                    Predicate::Preference(Some(item)) => {
+                        format!("{polarity}{PREFER}{}{degree}", self.content_label(item))
+                    }
                     _ => unreachable!(),
+                };
+                let Some(names) = view.references(&subjects, NameSlot::Predicate(when, &content))
+                else {
+                    return "มีรายงานเกี่ยวกับหลายคน แต่ยังระบุแต่ละคนให้ชัดเจนในคำตอบไม่ได้ครับ".into();
+                };
+                let people = names.join(PEOPLE_SEPARATOR);
+                if matches!(predicate, Predicate::State(_)) {
+                    format!("คุณเคยบอกว่า{when}{people}{content} แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ")
+                } else {
+                    format!("ตามที่คุณบอก {when}{people}{content}ครับ")
                 }
             }
             Frame::State {
@@ -776,7 +781,7 @@ impl Engine {
                 experiencer,
             } => {
                 let r = &t.reports[0].1;
-                let who = self.entity_label(experiencer);
+
                 let polarity =
                     polarity_label(r.datum == Datum::Polarity(false), intensity(&r.scope));
                 let degree = degree_label(intensity(&r.scope));
@@ -786,7 +791,7 @@ impl Engine {
                         .iter()
                         .any(|a| t.evidence[a.edge].class == Class::Feel)
                 {
-                    "รู้สึก"
+                    FEEL
                 } else {
                     ""
                 };
@@ -794,18 +799,21 @@ impl Engine {
                     Some(Operator::Temporal(time)) => query_time(*time),
                     _ => "",
                 };
-                format!(
-                    "คุณเคยบอกว่า{when}{who}{feel}{polarity}{state}{degree} แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ"
-                )
+                let content = format!("{feel}{polarity}{state}{degree}");
+                let who = view.at_slot(experiencer, NameSlot::Predicate(when, &content));
+                format!("คุณเคยบอกว่า{when}{who}{content} แต่ยังยืนยันสภาวะตอนนี้ไม่ได้ครับ")
             }
             Frame::Identity { actor, label, .. } => {
                 let who = self.entity_label(actor);
                 let reported_name = || match &t.reports[0].1.datum {
-                    Datum::Label(name) => name,
+                    Datum::Label(name) => display_name(name),
                     _ => unreachable!("รายงานชื่อมีค่าเป็นป้ายชื่อ"),
                 };
                 match t.plan {
-                    Plan::Named => format!("บันทึกแล้วว่า{who}ชื่อ {} ครับ", label.as_ref().unwrap()),
+                    Plan::Named => format!(
+                        "บันทึกแล้วว่า{who}ชื่อ {} ครับ",
+                        display_name(label.as_ref().unwrap())
+                    ),
                     Plan::NameUncertain => format!("ชื่อปัจจุบันของ{who}ยังไม่ชัดเจน กรุณาบอกชื่ออีกครั้งครับ"),
                     Plan::Unknown if c.act == Act::AskWhether => {
                         format!("ยังไม่มีข้อมูลชื่อของ{who}ในบทสนทนานี้ครับ")
@@ -831,7 +839,6 @@ impl Engine {
                 }
             }
             Frame::Inquiry { actor, .. } => {
-                let who = self.entity_label(actor);
                 let items = t
                     .reports
                     .iter()
@@ -846,7 +853,9 @@ impl Engine {
                 let polarity =
                     polarity_label(c.scope.contains(&Operator::Negate), intensity(&c.scope));
                 let when = query_time(t.query.as_ref().unwrap().time);
-                format!("ตามที่คุณบอก {when}{who}{polarity}ชอบ{items}ครับ")
+                let content = format!("{polarity}{PREFER}{items}");
+                let who = view.at_slot(actor, NameSlot::Predicate(when, &content));
+                format!("ตามที่คุณบอก {when}{who}{content}ครับ")
             }
             _ => unreachable!(),
         }

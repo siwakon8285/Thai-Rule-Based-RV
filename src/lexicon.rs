@@ -165,23 +165,39 @@ impl Lexicon {
         label: &str,
         turn: &mut Turn,
     ) -> Result<Vec<&'a str>, &'static str> {
+        let mut owners = Vec::new();
+        self.visit_exact(
+            label,
+            || turn.memory_step(),
+            |e| {
+                if e.class == Owner {
+                    owners.push(e.concept.as_str());
+                }
+            },
+        )?;
+        Ok(owners)
+    }
+
+    // Grounding และการแสดงชื่อเดิน Trie เดียวกัน แต่คิดงบแยกกัน
+    pub(super) fn visit_exact<'a>(
+        &'a self,
+        label: &str,
+        mut step: impl FnMut() -> Result<(), &'static str>,
+        mut visit: impl FnMut(&'a Evidence),
+    ) -> Result<(), &'static str> {
         let mut pos = 0;
         for ch in label.chars() {
-            turn.memory_step()?;
+            step()?;
             let Some(&next) = self.nodes[pos].children.get(&ch) else {
-                return Ok(vec![]);
+                return Ok(());
             };
             pos = next;
         }
-        let mut owners = Vec::new();
         for &row in &self.nodes[pos].entries {
-            turn.memory_step()?;
-            let e = &self.rows[row];
-            if e.class == Owner {
-                owners.push(e.concept.as_str());
-            }
+            step()?;
+            visit(&self.rows[row]);
         }
-        Ok(owners)
+        Ok(())
     }
 
     pub fn load(extra: &str) -> Result<Self, String> {
@@ -391,6 +407,35 @@ impl Lexicon {
             .iter()
             .find(|r| r.class == Noun && r.concept == id && r.surface == label)
     }
+    // ใช้กับการแสดงผลเท่านั้น ตรวจทุกปลายคำตั้งแต่ต้นป้าย
+    // แม้รูปสั้นกับรูปยาวจะอยู่คนละชนิดคำ คืน None ถ้าเดินไม่ครบ
+    pub(super) fn matches_response_prefix(
+        &self,
+        name: &str,
+        budget: &mut usize,
+        matches: impl Fn(&Evidence) -> bool,
+    ) -> Option<bool> {
+        let mut node = &self.nodes[0];
+        for ch in name.chars() {
+            *budget = budget.checked_sub(1)?;
+            let Some(&next) = node.children.get(&ch) else {
+                break;
+            };
+            node = &self.nodes[next];
+            for &row in &node.entries {
+                *budget = budget.checked_sub(1)?;
+                if matches(&self.rows[row]) {
+                    return Some(true);
+                }
+            }
+        }
+        Some(false)
+    }
+
+    pub(super) fn response_words(&self) -> impl Iterator<Item = &Evidence> {
+        self.rows.iter()
+    }
+
     pub fn label<'a>(&'a self, class: Class, id: &'a str) -> &'a str {
         self.rows
             .iter()

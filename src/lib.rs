@@ -1214,6 +1214,12 @@ impl ValidatedDelta<'_> {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReferenceIssue {
+    // ขอบใน lattice ของชื่อเดิมและตัวดำเนินการที่แข่งขัน ไม่มีสิทธิ์ระบุบุคคล
+    ActorBoundary {
+        actor: usize,
+        operator: usize,
+        structural: bool,
+    },
     CompetingIntent,
     CompetingActors,
     MissingFocus,
@@ -1710,7 +1716,7 @@ impl Engine {
                 .consult(s)
                 .and_then(|_| self.reason(&mut t, s))
                 .and_then(|_| {
-                    if t.status != Status::Incomplete {
+                    if t.status != Status::Incomplete && !t.has_actor_boundary() {
                         t.pending_question(s)
                     } else {
                         Ok(())
@@ -2031,6 +2037,24 @@ impl Engine {
             return p.question.clone();
         }
         if t.plan == Plan::Clarify && t.chosen.is_none() {
+            if let [
+                ReferenceIssue::ActorBoundary {
+                    actor, operator, ..
+                },
+            ] = t.issues.as_slice()
+            {
+                let name = &t.evidence[*actor];
+                let marker = &t.evidence[*operator];
+                let short = t.actor_remainder(name, marker);
+                return format!(
+                    "ชื่อที่หมายถึงคือ {} หรือ {} ครับ กรุณาบอกใหม่เป็นประโยคเต็มโดยครอบเฉพาะชื่อด้วย « »",
+                    bounded_name(short, true),
+                    bounded_name(&name.surface, true)
+                );
+            }
+            if t.has_actor_boundary() {
+                return "ชื่อเต็มที่หมายถึงคืออะไรครับ กรุณาบอกใหม่เป็นประโยคเต็มโดยครอบเฉพาะชื่อด้วย « »".into();
+            }
             if let Some(question) = view.temporal_clarification() {
                 return question;
             }

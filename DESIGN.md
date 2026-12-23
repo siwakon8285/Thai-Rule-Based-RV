@@ -4137,7 +4137,7 @@ Owner ยืนยัน Final Closure เฉพาะ Architecture v0.2 + S1 + 
 
 ## RV-007 — Updated Project Objective and Showcase Roadmap
 
-**สถานะ 23 ธันวาคม 2026** S0, S1 และ [S2 Phase 1](#fc3-s2-phase-1-post-merge) รวมแล้วตามขอบเขตที่ตรวจรับ คงช่วงแผนเดิมเพื่ออ้างอิง RV-007 OPEN
+**สถานะ 23 ธันวาคม 2026** S0, S1 และ [S2 Phase 1](#fc3-s2-phase-1-post-merge) รวมแล้วตามขอบเขตที่ตรวจรับ Owner ตรวจรับ [NTU-A](#ntu-a-owner-acceptance) เฉพาะขอบเขตแล้ว รอ Integration แผนถัดไปยึด [Foundation-first Roadmap](#foundation-first-roadmap) เฉพาะงานวิจัยและทบทวนสถาปัตยกรรม คงช่วงแผนเดิมเพื่ออ้างอิง RV-007 OPEN
 
 ### CURRENT PLANNING TARGETS — 21 ธันวาคม 2026
 
@@ -5238,3 +5238,179 @@ Turn มี PartialReading ของ Possession ขาด Actor, candidates ว�
 3. จำกัดรอบแรกที่รายงานครอบครองจำนวนแน่นอนตามข้อ 4 หรือให้เสนอกรอบอื่นแยกด้วย เสนอจำกัดรอบแรกและใช้กรอบอื่นเป็นกรณีคัดค้านก่อน
 
 รอ Dot ท้าทายสถาปัตยกรรมและ Owner ตัดสิน ไม่เปิด FC3-S2 Phase 2, D4, FC2-QA-02 หรืองานตรวจจับกลโกง RV-007 ยัง OPEN
+
+## RV-007-NTU-A
+
+23 ธันวาคม 2026 · **READY FOR INDEPENDENT QA — NOT DONE** · Candidate ใน Working Tree บน HEAD `a10c1626927a8bc30e8f56ac1f9577b26582a777`
+
+### ขอบเขตและมติ
+
+หลัง [งานวิจัย](#natural-thai-understanding--foundation-architecture-research) และ Dot ให้ NEEDS REVISION ต่อร่างแรก Owner อนุมัติหลักการ v0.2 พร้อม SA-01 ถึง SA-06 และ NTU-DEC-01 ถึง 07 แบบมีเงื่อนไข อนุมัติพัฒนาเฉพาะ NTU-A เพื่อคัดค้านทางที่ทำให้เกิดผลต่อข้อมูลหรือสิทธิ์ก่อนเลือก ห้ามย้าย Expected เดิม NTU-DEC-08 DEFERRED ไม่มี Session Person, ธุรกรรม Identity + Fact หรือการยืนยันแบบใหม่ คง NTU-B และ FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN, FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN
+
+**VERIFIED** ตรวจ git rev-parse HEAD, status --short, ls-files และ diff --no-ext-diff --no-textconv แบบอ่านอย่างเดียว ใช้ GIT_OPTIONAL_LOCKS=0 และ GIT_NO_LAZY_FETCH=1 ฐานก่อนแก้สะอาด Manifest และ Release CLI ตรง AD-S2-03 เก็บไบนารีฐานแยกก่อน build รายงานจาก Engineering เท่านั้น
+
+### การประกอบและสิทธิ์
+
+src/interpret.rs ใช้ Clause::unbound_predicate ร่วมกับการอ่านปกติ และแยก possession_terms เพื่อให้ตรวจหน่วย จำนวน ขั้วและคำถามด้วยกฎเดียวกัน เมื่อค้นทางเดิมและรวมทางเทียบเท่าแล้ว ก่อน select ตรวจผู้สมัครเดี่ยวที่ยังเลือกได้และมีผู้กระทำชัดเจนตามทางเดิม ตรวจทุกชุดขอบที่รองรับทางนั้น ใช้ขอบ Owner หรือ Label ใน lattice เปิดส่วนหัว Condition / Time หรือขอบท้าย Time / Negation / Operator ที่ติดขอบจริง เหลือช่วงบทบาทที่ยังไม่ต้องผูก Entity แยกจากชื่อกำกับชัดเจน ไม่ยืดชื่อไปกลืนตัวดำเนินการและไม่แยกคำกลางชื่อโดยพลการ
+
+- ทางที่ประกอบได้ครบใช้ scope.actor_competition ตรวจภาคแสดงและคำลงท้ายของทางเดิม รวม State, Interest และ Event ที่มี semantic key และผลต่อข้อมูลหรือหัวข้อ สำหรับ Possession ตรวจรายงาน การกล่าวถึง การโต้แย้งและคำถามที่ให้ Focus
+- ช่องว่าง Grammar ที่รับรองเฉพาะ Negation แนวคิด deny ติดท้ายชื่อก่อนกรอบ Possession ใช้ scope.actor_suspension ตรวจแกนที่เหลือครบโดยไม่อนุญาตให้แกนนั้นเป็น Candidate ใหม่ ไม่สรุปว่าผู้ใช้กำลังปฏิเสธจริง แนวคิด attenuated ที่มีข้อจำกัดเฉพาะกรอบและ Modal ไม่ได้รับสิทธิ์นี้โดยอัตโนมัติ
+- ReferenceIssue::ActorBoundary เก็บดัชนีขอบชื่อและตัวดำเนินการพร้อมชนิดความขัดแย้ง อ้างกลับไปยัง RAW และช่วงไบต์ได้ src/lib.rs ถามแยกขอบเมื่อมีทางเดียว ถ้าหลายทางให้ถามชื่อเต็ม ไม่เปิด Pending ใหม่ ใช้ Ambiguous / Clarify และ Change::Clear เดิม ไม่มี chosen หรือ Selection สำหรับเขียน ไม่ส่งต่อ Focus หรือ Topic เดิม คงการหมดอายุ Proof และวงจรส่งคำตอบเดิม
+- กรณีไม่มีบุคคลเดิมที่ใช้ได้ยังไม่เปิดสิทธิ์ เช่น หยกมีหมาสามตัว หลัง reset คงข้อกำหนด cross_frame_history_reset_and_failed_publication การพิจารณาย้าย Pending เป็นเรื่องของ NTU-B เท่านั้น
+
+### หลักฐาน RED → GREEN
+
+**REPRODUCED** ก่อนแก้ Runtime เทสต์ ntu_competing_scope_and_structural_gap, ntu_mention_dispute_and_focus, ntu_resource_only_and_failed_delivery และ ntu_cross_frame_roles_and_budget ล้มจากการเลือกทางเดิม บันทึก 5 หรือเก็บ Existence หรือเพิ่ม Revision แม้ส่งล้มเหลว หรือรับสภาวะผิดขอบตาม Contract ใหม่ ชุดควบคุม ntu_incidental_overlap_and_known_negation ผ่านตั้งแต่ฐาน ระหว่างพัฒนาพบ RED เพิ่มใน ntu_boundary_question_and_explicit_restatement เพราะคำถามแรกไม่แสดงทางเลือก และ ntu_polar_question_cannot_publish_competing_topic เพราะคำถามยืนยันสภาวะยังตั้ง Topic แม้ Revision คงเดิม
+
+**REPRODUCED** GREEN ทั้งหกและชุดควบคุม รวม ntu_multiple_edges_and_precise_limits, ntu_preserves_proof_and_rejects_stale_focus และ ntu_resource_owners_and_unrelated_paths รวมเพิ่ม 10 ID ใน tests/query.rs ต่อท้ายเนื้อหาเดิม ตรวจชุด ID แยกตามลำดับ test target ครบเดิม 583 ไม่มีการย้าย Expected ผ่าน 593/593 ด้วย cargo test --locked --offline --no-fail-fast ผ่าน cargo build ทั้ง dev และ --release แบบ locked offline, cargo fmt --check และ cargo clippy --locked --offline --all-targets -- -D warnings
+
+- CLI จริง แนะนำ เพื่อนผมชื่อ«กานต์ไม่ได้» → «กานต์ไม่ได้»มีหมาสองตัว → กานต์ไม่ได้มีหมาห้าตัว ระบบถามชื่อ «กานต์» หรือ «กานต์ไม่ได้» ส่ง แก้เป็นเจ็ดตัว แล้วถาม «กานต์ไม่ได้»มีหมากี่ตัว ยังได้ 2 เมื่อบอกเต็มพร้อมขอบจึงบันทึก 5 การเว้นวรรคหลังชื่อยาวอย่างเดียวยังไม่ตัดทางคู่แข่ง
+- เทียบ snapshot ทั้ง current / previous กับ Revision, Context, Focus, Topic, Pending และการทวน Proof หลังระงับ ตรวจชื่อสั้นกับชื่อยาวใน session เดียว ยอดเท่าเดิม รายงานศูนย์จากการไม่มี การโต้แย้ง Mention คำถามจำนวน และคำตอบสั้นหลังระงับ ทดสอบส่งคำถามแยกขอบล้มเหลว ข้าม session และ reset
+- ทดสอบผ่าน Engine::with_resources ในหน่วยความจำ เช่น ครอบครอง verb possess, นาก noun otter, ตน classifier animal, มิได้ negation deny และอีกชุดที่ใช้ lexical owner กับคำปฏิเสธและเวลาใหม่ ไม่มีการเพิ่มคำใน resources ทดสอบ State / Interest และกรณีควบคุม Motion / Transfer โดยไม่ขยายสิทธิ์
+- Public FC-0 รัน CLI ฐานและ Release Candidate แยก process ต่อ S01–S48 รักษาช่องว่าง รวม 329 รอบต่อโหมด เปรียบเทียบ stdout ราย session ตรงทุกไบต์ทั้งปกติและ /debug ค่า SHA-256 ของ stdout ต่อกันตามลำดับคือ `05e80abbda11c837c2ec58621b2bc68d4274025d6d8c78d5adb3c8e6fd3556dd` และ `9436452c27e4cafa62c0ee713e519db061c1f2bf21e39185c888247bf085d323` ตามลำดับ
+
+### ต้นทุนและข้อจำกัด
+
+**REPRODUCED** ค่ามัธยฐานไมโครวินาทีต่อ Engine::turn ผ่าน rlib แบบ Release ในเครื่องเดียว 9 ชุด ชุดละ 1,500 รอบหลังแนะนำชื่อและทำงานหนึ่งรอบ ใช้ session เดิมซ้ำ ไม่รวม I/O
+
+|ข้อความหลังแนะนำชื่อเต็ม|ฐาน|Candidate|Expansion ฐาน → ใหม่|
+|---|---:|---:|---|
+|กานต์มีหมาห้าตัว|7.065|7.239|1 → 1|
+|กานต์ไม่ได้มีหมาห้าตัว|6.476|2.622|1 → 2|
+|«กานต์ไม่ได้»มีหมาห้าตัว|5.864|5.841|1 → 1|
+|กานต์ไม่ได้ดีมีหมาห้าตัว|8.357|8.399|1 → 1|
+|นภาไม่ร้อน|4.420|1.704|1 → 2|
+|น้ำอาจจะมีแมวสามตัว|6.346|2.484|1 → 3|
+
+**INFERRED** ทางที่ถูกระงับไม่ต้องทำงานเขียนและตรวจย้อนแบบทางที่เลือก จึงเทียบเวลาเป็นความเร็วของงานชนิดเดียวกันไม่ได้ ตัวกรองไล่ evidence ต่อชุดขอบที่รองรับ Candidate ต้นทุนส่วนนี้ขึ้นกับจำนวนขอบคูณจำนวนทาง แล้วจึงประกอบใหม่สำหรับคู่ที่ชน คิดงบ expansion ก่อนตรวจสมมติฐานแต่ละคู่รวมคู่ที่ไม่สำเร็จ ไม่คิดการไล่ดูรายการเดิมเป็นการสแกนคำใหม่ กรณี น้ำอาจจะ ตรวจขอบ จะ และ อาจจะ งบ expansion 1 และ 2 ให้ Incomplete / Retry โดยไม่เลือกหรือเขียน งบ 3 ได้ Clarify
+
+**UNVERIFIED** ห้ามสรุปว่าครอบคลุม Operator ทุกชนิดหรือทุกกลุ่มคำซ้อน ตรวจขอบที่เปิดได้ทีละหนึ่ง lexical edge ของชื่อที่มีหลักฐานแล้ว ไม่ค้นทุกการแบ่งภายใน ไม่เปลี่ยน Grammar ของ deny ไม่ใช้ response_times.in เป็นคลังขาเข้า ไม่รองรับการสร้างชื่อใหม่จากรายงานใน session ว่าง ยังไม่มีผลวัด False Clarification ของผู้ใช้จริง เวลาในตารางไม่ใช่เพดาน รอ Dot ตรวจอิสระด้วยกรณีใหม่และ Owner ทดลองจริงก่อน Integration ยังไม่มี CI หรือ Owner Acceptance ของ Candidate นี้
+
+### Candidate SHA-256
+
+ใช้วิธี Manifest เดียวกับ AD-S2-03 รวม Cargo.lock, Cargo.toml และไฟล์ใน resources, src, tests เรียง LC_ALL=C แล้ว hash stdout ของ shasum -a 256 อีกครั้ง
+
+|รายการ|SHA-256|
+|---|---|
+|Manifest 26 พาธ|8e0529aa6feb2b1f1fd40f335fe6691f585fa1b08c670023824fb6927ff325ff|
+|target/release/thai-rule-based-rv|9770be8c9cc3b202ec12e0acc45576c116a29fbf04b86c4c8b9cae65d31a7406|
+|target/release/libthai_rule_based_rv.rlib|5f93517da906843478b0e9c6fecfc1a03d7a5ca2165a5349efd07700c8b1514f|
+|src/interpret.rs|1b5b8602186977ae6d35d7e4b3bdad8509f2b4f208e198ff18c2b96909329ce1|
+|src/lib.rs|3fcd81a3b7a5ed497380206f1898acdecca3ad29a554fca735e239c8ef0064ed|
+|tests/query.rs|9d0e5920e2e718c46a24f708864fdf8ffc6a4f8d0e710c56678a150bb38b01e3|
+
+## RV-007-NTU-A-QA-01
+
+23 ธันวาคม 2026 · Preference Inquiry Context Authority · **READY FOR DOT INDEPENDENT QA RECHECK — NOT DONE · P1 ACCEPTANCE BLOCKER · MERGE BLOCKED** รอ Dot ตรวจซ้ำและ Owner ตรวจรับ
+
+### หลักฐานฐานงานและต้นเหตุ
+
+**VERIFIED** HEAD `a10c1626927a8bc30e8f56ac1f9577b26582a777` มี Candidate NTU-A ใน Working Tree ตรวจ SHA-256 ก่อนแก้ครบทั้ง Manifest, CLI และ rlib ตรงตาราง NTU-A ด้านบน เก็บสำเนา CLI และ rlib แยกก่อนแก้ รวมถึง tests/query.rs และรายการเทสต์จาก cargo test --locked --offline -- --list ใช้ git rev-parse HEAD, status --short, ls-files และ diff แบบอ่านอย่างเดียว กำหนด GIT_OPTIONAL_LOCKS=0 กับ GIT_NO_LAZY_FETCH=1
+
+**REPRODUCED** แยก process แล้วส่ง เพื่อนผมชื่อ«นภาไม่» → «นภาไม่»ชอบชา → นภาไม่ชอบอะไร → เขาชอบอะไร ฐานเดิมตอบ Retrieved ทั้งสองคำถาม มี selection, chosen และ topic_after ทั้งสองรอบ Fact Revision คง 2 แม้ไม่มีรายงานชาก็พบการตั้ง Topic จากแผน Unknown
+
+**VERIFIED** เดิม guard_actor_boundary กรองทาง Semantic ด้วยรายการ Frame และ Act ซึ่งข้าม Inquiry / AskInfo และ unbound_competition ไม่ตรวจช่องคำถามความชอบ เมื่อเลือกทางชื่อยาวแล้ว consult พบหรือไม่พบรายงานก็ได้ จากนั้น prepare เรียก semantic_plan ส่ง Change::Semantic ผ่าน SelectedPath และ Session::validate แล้ว commit_semantic ตั้ง Topic แม้ไม่ได้ store ข้อมูลใหม่ การส่งข้อความล้มเหลวภายหลังไม่สามารถใช้แก้การเลือกบุคคลที่ผิดตั้งแต่ต้นได้
+
+### การแก้ภายในขอบเขต
+
+ใช้ Candidate::semantic_effect ใน src/memory.rs ร่วมกันระหว่างการตรวจก่อนเลือกกับการวางแผน แยกกรณีที่ไม่มี semantic key บุคคลหรือชื่อยังไม่พร้อม และทางที่อาจให้สิทธิ์บริบท คงทางจำนวนและการตั้งชื่อเดิม ใน src/interpret.rs แยก preference_inquiry ให้ทางปกติและทางคัดค้านตรวจช่องกรรมหรือกิจกรรม คำลงท้าย เวลา และลำดับขั้วกับ Prefer ตามกฎเดียวกันก่อนเลือก ไม่เพิ่ม Grammar หรือสิทธิ์ใหม่ การเพิ่มเฉพาะชื่อ Frame ยังเหลือช่องโหว่ที่ Act และกฎทางคัดค้าน ส่วนการล้าง Topic หลังตอบยังเปิดเผยข้อมูลที่เลือกไปแล้ว
+
+เมื่อพบทางแข่งขันครบ ใช้ scope.actor_competition และเส้นทาง Ambiguous / Clarify เดิม ไม่มี Selection, chosen, query, reports หรือ Pending ใหม่ ใช้ Change::Clear ตามวงจรเดิม ไม่คืน Topic หรือ Focus ก่อนหน้า ไม่แก้ validate, commit, Publication, คำตอบกำกับขอบ หรือการหมดอายุ Proof ไม่เปิด NTU-B, Session Person, DEC-08 หรือชุดงานที่สงวนไว้
+
+### RED → GREEN และการตรวจซ้ำ
+
+**REPRODUCED** ก่อนแก้ Runtime เทสต์ ntu_preference_inquiry_cannot_transfer_topic, ntu_preference_scope_and_context_controls, ntu_preference_resource_limits_and_failed_output และ ntu_preference_does_not_restore_old_authority ล้มจากการเลือกทางชื่อเต็มแม้มีคู่แข่ง หลังแก้ผ่านทั้งหมด เพิ่ม ntu_preference_preserves_negation_and_expires_unrelated_prompt เป็นคู่ควบคุม ตรวจ tests/query.rs เดิมเป็น prefix ตรงทุกไบต์
+
+- Release ใหม่รอบ 3 ถามว่า “ชื่อที่หมายถึงคือ «นภา» หรือ «นภาไม่» ครับ กรุณาบอกใหม่เป็นประโยคเต็มโดยครอบเฉพาะชื่อด้วย « »” รอบ 4 ขอให้ระบุบุคคล ทั้งคู่ไม่มี selection, chosen, Topic, Focus หรือ Pending หลังรอบ Context 2 → 3 → 4 และ Fact Revision 2 คงเดิม ถาม «นภาไม่»ชอบอะไร ชัดเจนแล้วถาม เขาชอบอะไร ต่อได้ Retrieved ทั้งคู่
+- ตรวจ 10 ชื่อ × 3 รูปคำถามทั้งแบบเปล่าและกำกับ แยกทางที่ประกอบได้จริง เช่น ไม่ ไม่ได้ ไม่ค่อย เวลาอดีตและวันนี้ ออกจากคำกลางชื่อ อาจ จะ และเวลาอนาคตซึ่งไม่ผ่าน Grammar ของคำถามนี้ รวมชื่อซ้ำ สองบุคคลชื่อสั้นกับชื่อยาว คำตอบใช่หลัง Pending เดิม การแก้จำนวน และการปฏิเสธของบุคคลที่ระบุตัวได้
+- ถ่ายโอนผ่าน Engine::with_resources ด้วย มิ negation not, โปรด operator prefer, สิ่งใด what what ตรวจส่งล้มเหลวแล้วไม่อ้าง Topic เก่า ข้าม session, reset และงบ expansion ต่ำกว่าที่ใช้หนึ่งหน่วยได้ Incomplete / Retry งบพอดีได้ Clarify คง snapshot เดิม
+- ผ่าน 598/598 เทียบ ID ตาม target ครบ 593 เดิมรวม NTU-A 10 ID เพิ่ม 5 ไม่มี Expected Migration ผ่าน build dev และ release, test --no-fail-fast และ clippy --all-targets -- -D warnings แบบ locked offline รวม cargo fmt --check และ git diff --check ชุดเดิมครอบคลุม State, Possession, Motion, Mention, Dispute, Focus และ Proof
+- Public Replay FC-0 S01–S48 จำนวน 329 รอบต่อโหมด ใช้ CLI ฐาน NTU-A ที่เก็บไว้เทียบ target/release ใหม่ แยก process ต่อชุด stdout ตรงทุกไบต์ทั้งปกติและ /debug ค่า SHA-256 ตรงสองค่าในรายงาน NTU-A
+
+### ต้นทุนและข้อจำกัด
+
+**REPRODUCED** เวลามัธยฐานไมโครวินาทีต่อ Engine::turn วัดผ่าน rlib ฐานและ Candidate แยกโปรแกรม rustc -O หลังแนะนำชื่อและรายงานชอบชา ทำรอบอุ่นเครื่องแล้ววัด 9 ชุด ชุดละ 1,500 รอบซ้ำใน session เดิม
+
+|คำถาม|ฐาน|Candidate|Expansion ฐาน → ใหม่|
+|---|---:|---:|---|
+|นภาชอบอะไร|6.473|6.613|1 → 1|
+|นภาไม่ชอบอะไร|4.940|2.291|1 → 2|
+|«นภาไม่»ชอบอะไร|4.738|4.907|1 → 1|
+|นภาจะชอบอะไร|4.945|5.294|1 → 2|
+|นภาไม่ค่อยชอบอะไร|5.849|2.530|1 → 2|
+
+**INFERRED** ทางระงับใช้ memory steps 6 จากเดิม 9 เพราะไม่ไปถึงการดึงรายงาน ส่วนทางที่ตรวจแล้วคัดค้านไม่ได้ยังมีต้นทุนเพิ่ม ผลในเครื่องไม่ใช่เพดาน
+
+**UNVERIFIED** ยังไม่รับรองทุกชื่อหรือชุดตัวดำเนินการที่ซ้อนกัน กลไกยังใช้ขอบทีละหนึ่ง lexical edge ตาม NTU-A ยังไม่มี Independent QA Recheck, Owner Acceptance, CI และผลวัด False Clarification จากผู้ใช้จริง ให้ Dot ตรวจด้วยชื่อและคลังอื่น โดยเฉพาะการถามต่อหลัง Unknown หรือส่งล้มเหลว
+
+### Candidate SHA-256 หลังแก้ QA-01
+
+**VERIFIED** หลัง build เสร็จทั้งสองชุด ใช้ cmp ตรวจ target/release กับการ build แยกจากซอร์สปัจจุบันใน CARGO_TARGET_DIR ว่างตรงกันทั้ง CLI และ rlib และต่างจากฐาน Dot Manifest ใช้วิธีเดียวกับ NTU-A
+
+|รายการ|SHA-256|
+|---|---|
+|Manifest 26 พาธ|18bfcc1d0869615e9279483cc6ce88b4aab91a676d1b4f27f69fd086ad4d34ac|
+|target/release/thai-rule-based-rv|f54344fb398e5a7669c2c8dc98f14a201b88527ef81e304117a75300d7e2de93|
+|target/release/libthai_rule_based_rv.rlib|2c9493fc435904c6f8a2597ce29dd2ddffb14386335b17f48b013858fd1fd3ec|
+|src/interpret.rs|4d2abfb901062b613a8bb404c506451e5fd463085032e3dedea894fd86635d4b|
+|src/memory.rs|3d8371d506db73d244ba35aa0b52965ac772c1ada29af31f1107ffcba5ad20b8|
+|tests/query.rs|0839446b553541db56d7fc7126e2e37832d250d35359239948066bb2615d2174|
+
+## NTU-A Owner Acceptance
+
+23 ธันวาคม 2026 · RV-007-NTU-A · **OWNER ACCEPTED — READY FOR INTEGRATION — NOT DONE**
+
+Owner อนุมัติ Scope-limited Acceptance เฉพาะ Semantic Competition และ Write Safety ของ [NTU-A](#rv-007-ntu-a) รวม [QA-01](#rv-007-ntu-a-qa-01) และอนุญาตให้เข้าสู่ Git Integration แล้ว Owner ยืนยัน Independent QA Recheck โดย Dot ให้ PASS และ P1 Preference Inquiry Context Authority CLOSED เฉพาะขอบเขตที่ตรวจ มตินี้แทนสถานะรอ Recheck และ MERGE BLOCKED ของรอบก่อน เก็บผล RED ข้อทักท้วงและข้อจำกัดเดิมไว้ทั้งหมด ไม่มีการอนุมัติ Expected Migration
+
+### หลักฐานก่อนรวม
+
+- **VERIFIED** ตรวจ Manifest 26 พาธตามวิธีเดิมและ Release สองไฟล์ก่อนและหลังแก้เอกสาร ตรงกับ SHA-256 ที่ Owner รับรองด้านล่าง เอกสารอยู่นอก Manifest คำสั่ง Git อ่านอย่างเดียวใช้ GIT_OPTIONAL_LOCKS=0 และ GIT_NO_LAZY_FETCH=1 ตรวจ status, branch --show-current, rev-parse, log, ls-files, diff --cached --name-only และ diff --no-ext-diff --no-textconv รวม --check
+- **VERIFIED** GitHub REST API ณ เวลาตรวจ [main หลัง PR #13](https://github.com/siwakon8285/Thai-Rule-Based-RV/commit/f2547e06a735cfc2737b7667ad98540f4f244aa1) มี parent ที่สองเป็น HEAD ในเครื่อง `a10c1626927a8bc30e8f56ac1f9577b26582a777` บน docs/fc3-s2-post-merge-closure ทั้งสองมี tree `550031b425dce79041ae5ce37b50210df0441a56` เท่ากันก่อนรวม Working Tree ส่วน local main ยังอยู่ที่ d44ca6c และ origin/main ในเครื่องที่ 7bdfc4e [PR CI #23](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/51257516622) และ [Main CI #24](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/51257646559) ผ่านสำหรับ PR #13 เท่านั้น
+- **REPRODUCED ในรอบ Engineering QA-01** 598/598 ผ่าน ครบ 593 ID เดิมและเพิ่ม 5 จากฐาน NTU-A รอบแรก Public FC-0 48 sessions / 329 turns ต่อโหมด ตรงทุกไบต์ทั้ง Normal และ Debug รายละเอียด Rebuild และการเทียบ CLI กับ rlib อยู่ใน QA-01 รอบเตรียมเอกสารตรวจ fingerprint โดยไม่สร้างไบนารีใหม่
+- **UNVERIFIED** ยังไม่มีผล PR CI, Merge หรือ Main CI ของ NTU-A รอ Owner ตรวจ diff และ fingerprint ของ PR head และผลรวมจริง ให้ DONE เมื่อผ่านเกณฑ์รวมถึง Merge และ Main CI SUCCESS แล้วเท่านั้น RV-007 OPEN
+
+|Accepted Candidate|SHA-256|
+|---|---|
+|Source Manifest 26 พาธ|18bfcc1d0869615e9279483cc6ce88b4aab91a676d1b4f27f69fd086ad4d34ac|
+|target/release/thai-rule-based-rv|f54344fb398e5a7669c2c8dc98f14a201b88527ef81e304117a75300d7e2de93|
+|target/release/libthai_rule_based_rv.rlib|2c9493fc435904c6f8a2597ce29dd2ddffb14386335b17f48b013858fd1fd3ec|
+
+รายการสำหรับ Owner รวม 7 ไฟล์ ได้แก่ src/interpret.rs, src/lib.rs, src/memory.rs, tests/query.rs, README.md, DESIGN.md และ PROJECT_HANDOVER.md ไม่มีไฟล์ staged ณ เวลาตรวจ แยก Release ใน target ไว้ตรวจรับ ไม่รวมใน Commit
+
+### Owner Human Evaluation Triage และ Foundation Gap Register
+
+**REPRODUCED ในรอบ Triage** ใช้กรณีควบคุมที่ออกแบบจากหลักฐานสาธารณะ 20 sessions / 131 turns เทียบ Pre-NTU-A, NTU-A ก่อน QA-01, Debug และ Release QA-01 ในโหมดปกติและ /debug รวม 1,048 turn executions ตรวจ RAW และขอบ Evidence ของ Turn ปัจจุบัน 668 ช่วง ชุด Foundation 18 sessions / 121 turns ตรงทั้งสี่ไบนารี อีกสองชุดแสดงการเปลี่ยนตามสัญญาเรื่องขอบชื่อและคำถามความชอบ เทียบ Debug กับ Release ของ QA-01 ตรงทั้งชุดควบคุมและ Public Replay 48/329 สองโหมด
+
+**INFERRED** ไม่พบ Acceptance Blocker ใหม่ในขอบเขต NTU-A ที่ตรวจ หลักฐานนี้ไม่รับรองความครอบคลุมภาษาไทยทั่วไป ลำดับความสำคัญเดิมเป็นข้อเสนอประเมินผลกระทบ ลำดับงานวิจัยให้ยึดมติท้ายหัวข้อนี้
+
+|ID|การจำแนก|หลักฐานและขอบเขต|ความสำคัญที่เสนอ|
+|---|---|---|---|
+|FG-01 Greeting และ Dialogue Act|Existing Foundation Gap|กรณีควบคุม สวัสดีค่ะ ได้ Greet ส่วน สวัสดีคะ และ สวัสดีครับ! ได้ Decline รูปคำ คำลงท้ายและเครื่องหมายต่างกัน ดีครับ เปลี่ยนตามรอบตามกฎเดิม|สูง|
+|FG-02 Unicode และรูปสะกด|Existing Foundation Gap|สระ U+0E33 กับ U+0E4D ตามด้วย U+0E32 ในคำว่าทำงานให้ผลต่าง ต้องรักษาแผนที่กลับไปยัง RAW|สูง|
+|FG-03 Lexical Coverage และ Segmentation|Existing Foundation Gap|ผมชอบว่ายน้ำมาก มีขอบ Link และ Label ซ้อนกับ Degree แม้ unmatched ว่างก็ยังประกอบกิจกรรมไม่ได้|สูง|
+|FG-04 Relationship Composition|Existing Foundation Gap|ยืนยัน เพื่อนของผมชื่อพิกุล และถามยอดด้วยชื่อได้ แต่ เพื่อนของผมมีแมวกี่ตัว ยังขาดการผูกบทบาท|สูงมาก|
+|FG-05 Unseen Actor|Known NTU-B Limitation|รายงานก่อนระบุตัวไม่เกิด Fact ยืนยันชื่อภายหลังไม่ให้สิทธิ์นำยอดก่อนหน้ากลับมาเขียน|สูง|
+|FG-06 Preference, Activity และ Degree|Existing Foundation Gap บางส่วน|ชอบอ่านนิยายมาก เก็บและถามยืนยันระดับได้ คำตอบรายการไม่แสดงระดับรายกิจกรรม รูป มากๆ กับ มาก ๆ ให้ผลต่าง ยังไม่เปลี่ยน Output Contract|สูง|
+|FG-07 Unknown Span Explanation|Existing Foundation Gap ด้านคำอธิบาย|ในชุดควบคุมไม่พบ RAW หรือขอบ UTF-8 ผิด Request::Explain อาจรวมคำที่ยังผูกบทบาทไม่ได้กับช่วงไม่รู้จัก การแสดงอักขระควบคุมอาจต่างจาก RAW|สูง|
+|FG-08 Session Identity Continuity|Existing Foundation Gap บางส่วนและ Known Scope Limitation|ยอดผู้พูดคงเดิมหลังยืนยันชื่อ การแนะนำชื่อซ้ำอาจเกิดคู่แข่ง ห้ามรวมบุคคลเอง การยืนยันชื่อของบุคคลอื่นรองรับบางรูป|สูงมาก|
+|FG-09 Debug / Release|ไม่พบ Runtime / Artifact Inconsistency ในชุดตรวจ|ตรงทั้งสองโหมด ยังไม่ยืนยัน executable และสภาพแวดล้อมของ Owner ทุกเหตุการณ์|ตรวจต่อเนื่อง|
+|FG-10 NTU-A Semantic Safety|ไม่พบ NTU-A Regression ใหม่ในชุดตรวจ|ความต่างสองชุดตรงกับการระงับการเขียนยอดและการไม่ส่งต่อ Topic ที่กำกวม|Owner รับเฉพาะขอบเขตแล้ว|
+
+**UNVERIFIED — เหตุการณ์ที่ Owner รายงานแยกจากชุดควบคุม**
+
+- Greeting ที่ Owner พบยังทำซ้ำเหตุการณ์เดียวกันไม่ได้ ยังไม่ทราบต้นเหตุ ห้ามนำผล FG-01 ไปสรุปสาเหตุแทน
+- Unknown Span ที่ Owner พบยังทำซ้ำเหตุการณ์เดียวกันไม่ได้ ยังไม่ทราบต้นเหตุ ผล FG-07 ไม่ยืนยันหรือหักล้างเหตุการณ์นั้น
+- หากมีหลักฐานเพิ่มเติมให้เทียบ RAW ระดับไบต์ ขอบและทางอ่าน ลำดับรอบ สถานะ Session และ fingerprint ของ executable เดียวกันก่อนจัดประเภท ไม่ใช้ Private Feedback หรือ Sealed Held-out เพื่อปรับกฎ
+
+### Foundation-first Roadmap
+
+Owner อนุมัติเฉพาะ Research และ Architecture Review ตามลำดับต่อไปนี้ ไม่มีสิทธิ์เริ่ม Implementation หรือเปลี่ยน Expected จากแผนนี้
+
+1. **Input Fidelity & Evidence Mapping** ตรวจความสัมพันธ์ของข้อความดิบ รูปคำและช่วงไบต์
+2. **Lexical & Semantic Composition** แยกคำที่ไม่รู้จัก การแบ่งคำ และบทบาทที่ประกอบไม่ได้
+3. **Dialogue Act & Natural Thai** ทบทวนเจตนา คำลงท้ายและบริบทของรอบ
+4. **Relationship & Referential Composition** ทบทวนวลีความสัมพันธ์และการแข่งขันระหว่างบุคคลข้ามกรอบ
+5. **Predicate & Degree Generalization** ทบทวนกิจกรรม กรรม ระดับและการถ่ายทอดหลักฐานในคำตอบ
+6. **NTU-B Architecture Revalidation** ทวนสิทธิ์ยืนยันตัวตนและรายงานภายหลังการประเมิน Foundation
+
+ชะลอ NTU-B คง NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN, FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN

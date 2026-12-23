@@ -4860,3 +4860,417 @@ fn composed_time_natural_limits() {
     assert_eq!(e.turn(&mut s, "ใช่ครับ").plan, Plan::Named);
     assert_eq!(e.turn(&mut s, "คืนนี้ฟ้าร้อน").response, "เข้าใจว่า«คืนนี้ฟ้า»ร้อนครับ");
 }
+
+// NTU-A ตรวจทั้งยอดและสิทธิ์แฝงที่ไม่เพิ่มเลขรุ่น
+fn ntu_block(e: &Engine, s: &mut Session, raw: &str) -> Turn {
+    let before = snapshot(s);
+    let t = e.turn(s, raw);
+    assert_eq!(t.status, Status::Ambiguous, "{raw} {}", t.response);
+    assert_eq!(t.plan, Plan::Clarify);
+    assert!(t.response.contains("ชื่อ") && t.response.contains("ประโยค"));
+    assert!(t.chosen.is_none() && t.focus_after.is_none() && t.topic_after.is_none());
+    assert!(t.pending.is_none() && s.pending().is_none() && t.reasoning.is_none());
+    assert_eq!(t.revision_before, t.revision_after);
+    assert_eq!(t.context_before + 1, t.context_after);
+    assert_eq!(snapshot(s), before);
+    t
+}
+
+#[test]
+fn ntu_competing_scope_and_structural_gap() {
+    let e = Engine::default();
+    for name in [
+        "กานต์ไม่ได้",
+        "นภาไม่",
+        "นภาจะ",
+        "นภาอาจ",
+        "นภาวันนี้",
+        "เมื่อวานนภา",
+    ] {
+        let mut s = Session::default();
+        e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»"));
+        assert_eq!(
+            e.turn(&mut s, &format!("«{name}»มีหมาสองตัว")).plan,
+            Plan::Recorded(2)
+        );
+        ntu_block(&e, &mut s, &format!("{name} มี หมา ๕ ตัวครับ"));
+        let before = snapshot(&s);
+        e.turn(&mut s, "แก้เป็นเจ็ดตัว");
+        e.turn(&mut s, "ใช่");
+        assert_eq!(snapshot(&s), before);
+        assert_eq!(
+            e.turn(&mut s, &format!("«{name}»มีหมากี่ตัว")).plan,
+            Plan::Recall(2)
+        );
+    }
+}
+
+#[test]
+fn ntu_mention_dispute_and_focus() {
+    let e = Engine::default();
+    for raw in [
+        "รุ้งไม่ได้มีแมว",
+        "รุ้งไม่ได้มีแมวสองตัว",
+        "รุ้งไม่ได้มีแมวกี่ตัว",
+        "รุ้งไม่ได้ไม่มีแมวสองตัว",
+        "รุ้งไม่ได้ไม่มีแมว",
+    ] {
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«รุ้ง»");
+        e.turn(&mut s, "เพื่อนผมชื่อ«รุ้งไม่ได้»");
+        let mention = raw == "รุ้งไม่ได้มีแมว";
+        if !mention {
+            e.turn(&mut s, "«รุ้งไม่ได้»มีแมวสองตัว");
+        }
+        ntu_block(&e, &mut s, raw);
+        if mention {
+            assert_eq!(e.turn(&mut s, "«รุ้งไม่ได้»มีแมวไหม").plan, Plan::Unknown);
+        }
+    }
+}
+
+#[test]
+fn ntu_resource_only_and_failed_delivery() {
+    let e=Engine::with_resources("ครอบครอง verb possess -\nนาก noun otter animal\nตน classifier animal -\nมิได้ negation deny -").unwrap();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«รุ้งมิได้»");
+    let raw = "รุ้งมิได้ครอบครองนากสามตน";
+    assert!(e.turn_with_output(&mut s, raw, |_| Err(())).is_err());
+    assert_eq!(s.revision(), 1);
+    assert!(s.pending().is_none());
+    ntu_block(&e, &mut s, raw);
+    assert_eq!(
+        e.turn(&mut s, "«รุ้งมิได้»ครอบครองนากสามตน").plan,
+        Plan::Recorded(3)
+    );
+    let mut other = Session::default();
+    e.turn(&mut other, raw);
+    assert!(other.pending().is_none() && other.revision() == 0);
+}
+
+#[test]
+fn ntu_incidental_overlap_and_known_negation() {
+    let e = Engine::default();
+    for name in [
+        "ดาวไม่ได้ตก",
+        "กานต์ไม่ได้ดี",
+        "กานต์ไม่ดี",
+        "กานต์ถ้า",
+        "ฝนวันนี้ดี",
+        "กานต์ไหม",
+        "มะลิ",
+    ] {
+        let mut s = Session::default();
+        e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»"));
+        assert_eq!(
+            e.turn(&mut s, &format!("{name}มีหมาห้าตัว")).plan,
+            Plan::Recorded(5),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        e.turn(&mut Session::default(), "มาลีไม่มีหมา").plan,
+        Plan::Recorded(0)
+    );
+}
+
+#[test]
+fn ntu_cross_frame_roles_and_budget() {
+    let e = Engine::default();
+    for raw in [
+        "นภาไม่ร้อน",
+        "นภาไม่ชอบชา",
+        "นภาไม่จะไปเที่ยวสวน",
+        "นภาไม่มีหมาห้าตัว",
+    ] {
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«นภาไม่»");
+        if raw.contains("จะไป") {
+            // ลำดับปฏิเสธก่อนอนาคตไม่ผ่าน grammar ของ motion
+            assert_eq!(e.turn(&mut s, raw).plan, Plan::Describe);
+            continue;
+        }
+        let t = ntu_block(&e, &mut s, raw);
+        let limited = e.clone().with_work_limits(2048, t.work.expansion - 1, 2048);
+        let before = snapshot(&s);
+        let q = limited.turn(&mut s, raw);
+        assert_eq!((q.status, q.plan), (Status::Incomplete, Plan::Retry));
+        assert!(q.chosen.is_none() && q.focus_after.is_none() && s.pending().is_none());
+        assert_eq!(snapshot(&s), before);
+    }
+}
+
+#[test]
+fn ntu_boundary_question_and_explicit_restatement() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«กานต์ไม่ได้»");
+    let t = ntu_block(&e, &mut s, "กานต์ไม่ได้มีหมาห้าตัว");
+    assert!(t.response.contains("«กานต์»") && t.response.contains("«กานต์ไม่ได้»"));
+    assert!(t.rules.contains(&"scope.actor_suspension"));
+    let before = snapshot(&s);
+    for reply in ["ใช่", "กานต์ไม่ได้", "ห้าตัว"] {
+        e.turn(&mut s, reply);
+        assert_eq!(snapshot(&s), before);
+    }
+    assert_eq!(e.turn(&mut s, "«กานต์ไม่ได้»มีหมาห้าตัว").plan, Plan::Recorded(5));
+    assert_eq!(e.turn(&mut s, "«กานต์ไม่ได้»มีหมากี่ตัว").plan, Plan::Recall(5));
+    s.reset();
+    let fresh = e.turn(&mut s, "กานต์มีหมาห้าตัว");
+    assert!(fresh.chosen.is_none() && fresh.pending.is_none() && s.revision() == 0);
+}
+
+#[test]
+fn ntu_multiple_edges_and_precise_limits() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«น้ำอาจจะ»");
+    let raw = "น้ำอาจจะมีแมวสามตัว";
+    let t = ntu_block(&e, &mut s, raw);
+    let mut markers = Vec::new();
+    for i in &t.issues {
+        if let ReferenceIssue::ActorBoundary {
+            actor,
+            operator,
+            structural,
+        } = *i
+        {
+            assert!(!structural);
+            assert_eq!(&raw[t.evidence[actor].span.clone()], "น้ำอาจจะ");
+            markers.push(&raw[t.evidence[operator].span.clone()]);
+        }
+    }
+    assert!(markers.contains(&"อาจจะ") && markers.contains(&"จะ"));
+    let before = snapshot(&s);
+    for budget in [t.work.expansion - 2, t.work.expansion - 1] {
+        let q = e
+            .clone()
+            .with_work_limits(2048, budget, 2048)
+            .turn(&mut s, raw);
+        assert_eq!((q.status, q.plan), (Status::Incomplete, Plan::Retry));
+        assert!(q.chosen.is_none() && s.pending().is_none());
+        assert_eq!(snapshot(&s), before);
+    }
+    ntu_block(
+        &e.with_work_limits(2048, t.work.expansion, 2048),
+        &mut s,
+        raw,
+    );
+}
+
+#[test]
+fn ntu_preserves_proof_and_rejects_stale_focus() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«ดาวไม่ได้»");
+    e.turn(&mut s, "«ดาวไม่ได้»มีหมาห้าตัว");
+    let proof = e.turn(&mut s, "รวมกี่ตัว").reasoning.unwrap();
+    assert_eq!(proof.total, Some(5));
+    let blocked = ntu_block(&e, &mut s, "ดาวไม่ได้มีหมาสามตัว");
+    assert!(blocked.proof_source.is_none() && blocked.mention_turn.is_none());
+    let why = e.turn(&mut s, "ทำไมถึงเป็นห้า");
+    assert_eq!(why.proof_source, Some((3, 2)));
+    assert_eq!(why.reasoning.unwrap().trace, proof.trace);
+    for raw in ["ดาวไม่ได้มีหมากี่ตัว", "ดาวไม่ได้มีหมาห้าตัวไหม", "ดาวไม่ได้มีหมาห้าตัว"]
+    {
+        assert_eq!(e.turn(&mut s, "«ดาวไม่ได้»มีหมากี่ตัว").plan, Plan::Recall(5));
+        let t = ntu_block(&e, &mut s, raw);
+        assert!(t.focus_before.is_some());
+        let before = snapshot(&s);
+        e.turn(&mut s, "แก้เป็นสามตัว");
+        assert_eq!(snapshot(&s), before);
+    }
+}
+
+#[test]
+fn ntu_resource_owners_and_unrelated_paths() {
+    let e = Engine::with_resources("สายน้ำมิ owner stream -\nมิ negation not -\nภายหน้า time future -")
+        .unwrap();
+    let mut s = Session::default();
+    let t = ntu_block(&e, &mut s, "สายน้ำมิมีหนังสือสองเล่ม");
+    assert!(t.rules.contains(&"scope.actor_competition"));
+    assert_eq!(
+        e.turn(&mut s, "«สายน้ำมิ»มีหนังสือสองเล่ม").plan,
+        Plan::Recorded(2)
+    );
+    e.turn(&mut s, "เพื่อนผมชื่อ«ภายหน้าเมฆ»");
+    ntu_block(&e, &mut s, "ภายหน้าเมฆมีหนังสือสองเล่ม");
+    for raw in [
+        "ภายหน้าเมฆมีหนังสือสองตัว",
+        "สายน้ำมิมีแมวห้าเล่ม",
+        "ถ้าผมมีหมาสองตัว",
+        "ผมซอร์กมีแมวสองตัว",
+        "อรุณจะไปเที่ยวสวน",
+        "อรุณให้แมวแก่มาลี",
+    ] {
+        let before = snapshot(&s);
+        let t = e.turn(&mut s, raw);
+        assert!(
+            !t.issues
+                .iter()
+                .any(|i| matches!(i, ReferenceIssue::ActorBoundary { .. })),
+            "{raw}"
+        );
+        assert!(t.pending.is_none());
+        assert_eq!(snapshot(&s), before);
+    }
+}
+
+#[test]
+fn ntu_polar_question_cannot_publish_competing_topic() {
+    let e = Engine::default();
+    for raw in ["นภาไม่ร้อนไหม", "นภาไม่ชอบชาไหม"]
+    {
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«นภาไม่»");
+        ntu_block(&e, &mut s, raw);
+        let explicit = raw.replacen("นภาไม่", "«นภาไม่»", 1);
+        let q = e.turn(&mut s, &explicit);
+        assert_eq!(q.plan, Plan::Unknown);
+        assert!(q.topic_after.is_some() && q.revision_after == 1);
+    }
+}
+
+// NTU-A-QA-01 คำถามตั้งหัวข้อได้แม้ไม่ได้เพิ่ม Fact
+#[test]
+fn ntu_preference_inquiry_cannot_transfer_topic() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«นภาไม่»");
+    e.turn(&mut s, "«นภาไม่»ชอบชา");
+    let t = ntu_block(&e, &mut s, "นภาไม่ชอบอะไร");
+    assert!(t.topic_before.is_some() && t.query.is_none() && t.reports.is_empty());
+    assert!(t.rules.contains(&"scope.actor_competition"));
+    assert!(!t.rules.contains(&"scope.actor_suspension"));
+    let follow = e.turn(&mut s, "เขาชอบอะไร");
+    assert!(follow.chosen.is_none() && follow.reports.is_empty() && follow.topic_after.is_none());
+    assert_eq!(s.revision(), 2);
+    read(&e, &mut s, "«นภาไม่»ชอบอะไร", Plan::Retrieved);
+    read(&e, &mut s, "เขาชอบอะไร", Plan::Retrieved);
+}
+
+#[test]
+fn ntu_preference_scope_and_context_controls() {
+    let e = Engine::default();
+    for (name, blocked) in [
+        ("นภาไม่", true),
+        ("นภาไม่ได้", true),
+        ("นภาไม่ค่อย", true),
+        ("เมื่อวานนภา", true),
+        ("นภาวันนี้", true),
+        ("นภา", false),
+        ("นภาไม่ดี", false),
+        ("นภาอาจ", false),
+        ("นภาจะ", false),
+        ("พรุ่งนี้นภา", false),
+    ] {
+        for suffix in ["ชอบอะไร", " ชอบ อะไร บ้าง ครับ", "ชอบทำอะไร"]
+        {
+            let mut s = Session::default();
+            e.turn(&mut s, &format!("เพื่อนผมชื่อ«{name}»"));
+            let raw = format!("{name}{suffix}");
+            if blocked {
+                ntu_block(&e, &mut s, &raw);
+            } else {
+                let t = read(&e, &mut s, &raw, Plan::Unknown);
+                assert!(t.topic_after.is_some(), "{raw}");
+            }
+            assert!(
+                read(&e, &mut s, &format!("«{name}»{suffix}"), Plan::Unknown)
+                    .topic_after
+                    .is_some()
+            );
+        }
+    }
+}
+
+#[test]
+fn ntu_preference_resource_limits_and_failed_output() {
+    let e = Engine::with_resources("มิ negation not -\nโปรด operator prefer -\nสิ่งใด what what -")
+        .unwrap();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«รุ้งมิ»");
+    e.turn(&mut s, "«รุ้งมิ»โปรดชา");
+    let raw = "รุ้งมิโปรดสิ่งใด";
+    let before = snapshot(&s);
+    let err = e
+        .turn_with_output(&mut s, raw, |text| Err(text.to_owned()))
+        .unwrap_err();
+    assert!(err.contains("«รุ้งมิ»") && err.contains("«รุ้ง»"), "{err}");
+    assert!(s.pending().is_none());
+    let next = e.turn(&mut s, "เขาโปรดสิ่งใด");
+    assert!(next.topic_before.is_none() && next.chosen.is_none());
+    let t = ntu_block(&e, &mut s, raw);
+    let limit = t.work.expansion;
+    let q = e
+        .clone()
+        .with_work_limits(2048, limit - 1, 2048)
+        .turn(&mut s, raw);
+    assert_eq!((q.status, q.plan), (Status::Incomplete, Plan::Retry));
+    assert!(
+        q.chosen.is_none()
+            && q.topic_after.is_none()
+            && q.focus_after.is_none()
+            && s.pending().is_none()
+    );
+    ntu_block(&e.clone().with_work_limits(2048, limit, 2048), &mut s, raw);
+    assert_eq!(snapshot(&s), before);
+    read(&e, &mut s, "«รุ้งมิ»โปรดสิ่งใด", Plan::Retrieved);
+    let mut other = Session::default();
+    let fresh = e.turn(&mut other, raw);
+    assert!(fresh.topic_after.is_none() && fresh.chosen.is_none() && other.revision() == 0);
+    s.reset();
+    assert!(e.turn(&mut s, raw).chosen.is_none());
+}
+
+#[test]
+fn ntu_preference_does_not_restore_old_authority() {
+    let e = Engine::default();
+    for reply in ["ใช่", "แก้เป็นเจ็ดตัว", "เขาชอบอะไร"]
+    {
+        let mut s = Session::default();
+        e.turn(&mut s, "เพื่อนผมชื่อ«นภาไม่»");
+        e.turn(&mut s, "ผมมีแมวสองตัว");
+        let t = ntu_block(&e, &mut s, "นภาไม่ชอบอะไร");
+        assert!(t.focus_before.is_some());
+        let before = snapshot(&s);
+        let a = e.turn(&mut s, reply);
+        assert!(a.chosen.is_none() && a.focus_after.is_none());
+        assert_eq!(snapshot(&s), before);
+        assert_eq!(e.turn(&mut s, "ผมมีแมวกี่ตัว").plan, Plan::Recall(2));
+    }
+    let mut s = Session::default();
+    for _ in 0..2 {
+        e.turn(&mut s, "เพื่อนผมชื่อ«นภาไม่»");
+    }
+    for q in ["นภาไม่ชอบอะไร", "«นภาไม่»ชอบอะไร"]
+    {
+        let t = e.turn(&mut s, q);
+        assert_eq!(t.status, Status::Ambiguous);
+        assert!(t.topic_after.is_none() && t.chosen.is_none());
+    }
+}
+
+#[test]
+fn ntu_preference_preserves_negation_and_expires_unrelated_prompt() {
+    let e = Engine::default();
+    let mut s = Session::default();
+    e.turn(&mut s, "เพื่อนผมชื่อ«นภา»");
+    e.turn(&mut s, "นภาไม่ชอบชา");
+    for raw in ["นภาไม่ชอบอะไร", "เขาไม่ชอบอะไร"]
+    {
+        let t = read(&e, &mut s, raw, Plan::Retrieved);
+        assert!(t.response.contains("ไม่ชอบชา") && t.topic_after.is_some());
+    }
+    e.turn(&mut s, "เพื่อนผมชื่อ«นภาไม่»");
+    let both = e.turn(&mut s, "นภาไม่ชอบอะไร");
+    assert_eq!(both.status, Status::Ambiguous);
+    assert!(both.chosen.is_none() && both.topic_after.is_none());
+    s.reset();
+    e.turn(&mut s, "เพื่อนผมชื่อ«นภาไม่»");
+    assert!(e.turn(&mut s, "ผมชื่อผา").pending.is_some());
+    ntu_block(&e, &mut s, "นภาไม่ชอบอะไร");
+    let yes = e.turn(&mut s, "ใช่");
+    assert!(yes.chosen.is_none() && s.pending().is_none());
+    assert_eq!(s.revision(), 1);
+}

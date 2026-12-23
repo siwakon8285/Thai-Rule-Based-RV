@@ -584,6 +584,35 @@ impl Session {
         });
     }
 }
+// ใช้ก่อนเลือกและก่อนวางแผนร่วมกัน คำถามที่ไม่มีคำตอบก็อาจตั้งหัวข้อได้
+pub(super) enum SemanticEffect {
+    Clear,
+    UnboundPerson,
+    UnboundLabel,
+    Context,
+}
+
+impl Candidate {
+    pub(super) fn semantic_effect(&self) -> SemanticEffect {
+        if self.semantic_key().is_none() {
+            SemanticEffect::Clear
+        } else if matches!(
+            self.frame,
+            Frame::Identity {
+                actor: Entity::Related(_, 0),
+                ..
+            }
+        ) {
+            // คำถามที่มีชื่อเพื่อนยังไม่ได้แนะนำบุคคล ห้ามส่งต่อเป็นเป้าหมาย
+            SemanticEffect::UnboundPerson
+        } else if self.act == Act::Assert && !self.slot_grounded() {
+            SemanticEffect::UnboundLabel
+        } else {
+            SemanticEffect::Context
+        }
+    }
+}
+
 pub(super) fn semantic_plan(t: &Turn, c: &Candidate, default: Plan) -> (Plan, Change) {
     let retrieved = || {
         if t.reports.is_empty() {
@@ -595,21 +624,13 @@ pub(super) fn semantic_plan(t: &Turn, c: &Candidate, default: Plan) -> (Plan, Ch
     if matches!(c.frame, Frame::People(_) | Frame::StateInquiry { .. }) {
         return (retrieved(), Change::Clear);
     }
-    if c.semantic_key().is_none() {
-        return (default, Change::Clear);
-    }
-    // คำถามที่มีชื่อเพื่อนยังไม่ได้แนะนำบุคคล ห้ามส่งต่อเป็นเป้าหมาย
-    if matches!(
-        c.frame,
-        Frame::Identity {
-            actor: Entity::Related(_, 0),
-            ..
+    match c.semantic_effect() {
+        SemanticEffect::Clear => return (default, Change::Clear),
+        SemanticEffect::UnboundPerson => return (Plan::Unknown, Change::Clear),
+        SemanticEffect::UnboundLabel => {
+            return (Plan::AskMissing(Request::BoundLabel), Change::Clear);
         }
-    ) {
-        return (Plan::Unknown, Change::Clear);
-    }
-    if c.act == Act::Assert && !c.slot_grounded() {
-        return (Plan::AskMissing(Request::BoundLabel), Change::Clear);
+        SemanticEffect::Context => {}
     }
     if c.denies_name() {
         if c.slot_write_eligible()

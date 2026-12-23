@@ -63,7 +63,11 @@ pub(super) fn resolve(turn: &mut Turn, snapshot: &Session, k: &knowledge::Knowle
                 t.issues.push(ReferenceIssue::CompetingActors);
             }
         }
-        search.turn.competing_fragments()
+        let fragments = t.competing_fragments()?;
+        if !fragments && t.issues.is_empty() && t.partials.is_empty() && t.clauses.is_empty() {
+            t.guard_actor_boundary(snapshot)?;
+        }
+        Ok(fragments)
     });
     let t = search.turn;
     if let Err(limit) = complete {
@@ -728,10 +732,22 @@ impl<'a> Clause<'a> {
 
     fn predicate(
         actor: &'a Evidence,
-        mut scope: Vec<Operator>,
+        scope: Vec<Operator>,
         time: Option<&'a Evidence>,
         words: &'a [&'a Evidence],
     ) -> Option<Self> {
+        let (scope, core) =
+            Self::unbound_predicate(actor.class == Class::Phenomenon, scope, time, words)?;
+        Some(Self { actor, scope, core })
+    }
+
+    // ประกอบขอบเขตภาคแสดงโดยยังไม่ต้องมีตัวตนของผู้กระทำ
+    fn unbound_predicate(
+        phenomenon: bool,
+        mut scope: Vec<Operator>,
+        time: Option<&'a Evidence>,
+        words: &'a [&'a Evidence],
+    ) -> Option<(Vec<Operator>, &'a [&'a Evidence])> {
         use Operator::*;
         let mut words = Self::timed_body(&mut scope, time, words)?;
         let mut feel = false;
@@ -797,7 +813,7 @@ impl<'a> Clause<'a> {
             return None;
         }
         if words.last()?.class == Class::Degree
-            || actor.class == Class::Phenomenon && words.last()?.class == Class::EventDegree
+            || phenomenon && words.last()?.class == Class::EventDegree
         {
             if scope.contains(&Intensity(Degree::Attenuated)) {
                 return None;
@@ -823,11 +839,7 @@ impl<'a> Clause<'a> {
         {
             return None;
         }
-        Some(Self {
-            actor,
-            scope,
-            core: words,
-        })
+        Some((scope, words))
     }
 }
 
@@ -898,6 +910,26 @@ fn identity_question(words: &[&Evidence], ending: Ending) -> Option<Frame> {
         former,
         label: None,
     })
+}
+
+// ตรวจช่องคำถามกับขอบเขตเดียวกันทั้งทางที่ผูกบุคคลได้และทางที่คัดค้าน
+fn preference_inquiry(core: &[&Evidence], scope: &[Operator], ending: Ending) -> bool {
+    !ending.polar
+        && preference_slot(core)
+        && !scope.contains(&Operator::Temporal(Time::Future))
+        && matches!(
+            match scope {
+                [Operator::Temporal(_), ops @ ..] => ops,
+                ops => ops,
+            },
+            [Operator::Prefer]
+                | [Operator::Negate, Operator::Prefer]
+                | [
+                    Operator::Negate,
+                    Operator::Intensity(Degree::Attenuated),
+                    Operator::Prefer
+                ]
+        )
 }
 
 fn preference_slot(core: &[&Evidence]) -> bool {
@@ -1736,23 +1768,7 @@ impl Search<'_> {
         } else {
             None
         };
-        if !ending.polar
-            && preference_slot(core)
-            && !scope.contains(&Operator::Temporal(Time::Future))
-            && matches!(
-                match scope.as_slice() {
-                    [Operator::Temporal(_), ops @ ..] => ops,
-                    ops => ops,
-                },
-                [Operator::Prefer]
-                    | [Operator::Negate, Operator::Prefer]
-                    | [
-                        Operator::Negate,
-                        Operator::Intensity(Degree::Attenuated),
-                        Operator::Prefer
-                    ]
-            )
-        {
+        if preference_inquiry(core, &scope, ending) {
             let (person, reference, focus_turn) = if actor.class == Pronoun {
                 let Some((person, turn)) = t.context_person(
                     s,
@@ -1897,8 +1913,6 @@ impl Search<'_> {
         let t = &mut self.turn;
         let core = predicate_suffix(core, &mut scope);
         let classes: Vec<_> = core.iter().map(|w| w.class).collect();
-        let conditional = scope.contains(&Operator::Conditional);
-        let degree = scope.iter().any(|o| matches!(o, Operator::Intensity(_)));
         let state = classes == [Class::State];
         let (person, context) = if actor.class != Pronoun {
             (
@@ -1991,41 +2005,212 @@ impl Search<'_> {
                 _ => {}
             }
         }
-        match classes.as_slice() {
-            [Verb, Noun] | [Verb, Noun, Number | Query, Class::Classifier] if !degree => {
-                let noun = core[1];
-                let classifier = Classifier(noun.compatibility.clone().unwrap());
-                let quantity = if core.len() == 2 {
-                    if scope.last() == Some(&Operator::Negate) {
-                        *scope.last_mut().unwrap() = Operator::NegatePossession;
-                        Quantity::Exact(0)
-                    } else {
-                        Quantity::Unspecified
-                    }
-                } else {
-                    if classifier.0 != core[3].concept {
-                        t.rules.push("classifier.incompatible");
-                        return Ok(());
-                    }
-                    if core[2].class == Number {
-                        Quantity::Exact(core[2].concept.parse().unwrap())
-                    } else if conditional || ending.polar || scope.contains(&Operator::Negate) {
-                        return Ok(());
-                    } else {
-                        Quantity::Requested
-                    }
-                };
-                let mention = match person {
-                    None => Mention::ThirdPerson(&noun.concept),
-                    Some(owner) => Mention::Named(owner, &noun.concept),
-                };
-                t.memory_step()?;
-                let target = resolve_target(s, mention, &classifier);
-                t.add_possession(target, quantity, classifier, scope, ending, path)
+        let (quantity, classifier) = match possession_terms(core, &mut scope, ending) {
+            Ok(Some(terms)) => terms,
+            Ok(None) => return Ok(()),
+            Err(rule) => {
+                t.rules.push(rule);
+                return Ok(());
             }
-            _ => Ok(()),
-        }
+        };
+        let noun = core[1];
+        let mention = match person {
+            None => Mention::ThirdPerson(&noun.concept),
+            Some(owner) => Mention::Named(owner, &noun.concept),
+        };
+        t.memory_step()?;
+        let target = resolve_target(s, mention, &classifier);
+        t.add_possession(target, quantity, classifier, scope, ending, path)
     }
+}
+
+// ตรวจชนิดและจำนวนร่วมกันทั้งทางที่ผูกเจ้าของแล้วและทางคัดค้าน
+fn possession_terms(
+    core: &[&Evidence],
+    scope: &mut [Operator],
+    ending: Ending,
+) -> Result<Option<(Quantity, Classifier)>, &'static str> {
+    if !matches!(core.len(), 2 | 4)
+        || core[0].class != Verb
+        || core[1].class != Noun
+        || scope.iter().any(|o| matches!(o, Operator::Intensity(_)))
+    {
+        return Ok(None);
+    }
+    let classifier = Classifier(core[1].compatibility.clone().unwrap());
+    let quantity = if core.len() == 2 {
+        if let Some(last @ Operator::Negate) = scope.last_mut() {
+            *last = Operator::NegatePossession;
+            Quantity::Exact(0)
+        } else {
+            Quantity::Unspecified
+        }
+    } else {
+        if !matches!(core[2].class, Number | Query) || core[3].class != Class::Classifier {
+            return Ok(None);
+        }
+        if classifier.0 != core[3].concept {
+            return Err("classifier.incompatible");
+        }
+        if core[2].class == Number {
+            Quantity::Exact(core[2].concept.parse().unwrap())
+        } else if scope.contains(&Operator::Conditional)
+            || ending.polar
+            || scope.contains(&Operator::Negate)
+        {
+            return Ok(None);
+        } else {
+            Quantity::Requested
+        }
+    };
+    Ok(Some((quantity, classifier)))
+}
+
+impl Turn {
+    pub(super) fn actor_remainder(&self, name: &Evidence, marker: &Evidence) -> &str {
+        let span = if name.span.start == marker.span.start {
+            marker.span.end..name.span.end
+        } else {
+            name.span.start..marker.span.start
+        };
+        self.input[span].trim()
+    }
+
+    pub(super) fn has_actor_boundary(&self) -> bool {
+        self.issues
+            .iter()
+            .any(|i| matches!(i, ReferenceIssue::ActorBoundary { .. }))
+    }
+
+    // เปิดขอบจากชื่อที่มีหลักฐานเท่านั้น ไม่ขยายชื่อไปกินคำกำกับของทางเดิม
+    fn guard_actor_boundary(&mut self, s: &Session) -> Result<(), &'static str> {
+        let [c] = self.candidates.as_slice() else {
+            return Ok(());
+        };
+        if c.reference != Reference::Explicit || c.act == Act::Hypothesis {
+            return Ok(());
+        }
+        match &c.frame {
+            Frame::Possession(f)
+                if s.count_conflict(c).is_some()
+                    || c.uses_current_count()
+                        && (c.act != Act::AskWhether
+                            || matches!(f.quantity, Quantity::Exact(_))) => {}
+            // จำนวนที่ไม่ให้สิทธิ์และการตั้งชื่อมีวงจรเฉพาะ ไม่ใช้งบแยกภาคแสดงซ้ำ
+            Frame::Possession(_) | Frame::Identity { .. } => return Ok(()),
+            _ if matches!(c.semantic_effect(), memory::SemanticEffect::Context) => {}
+            _ => return Ok(()),
+        }
+        for path in std::iter::once(&c.edges).chain(&c.alternatives) {
+            let Some(pos) = path
+                .iter()
+                .position(|&i| !CLAUSE_HEADER.contains(&self.evidence[i].class))
+            else {
+                continue;
+            };
+            let actor = path[pos];
+            let name = &self.evidence[actor];
+            if !matches!(name.class, Class::Label | Owner) {
+                continue;
+            }
+            for (operator, w) in self.evidence.iter().enumerate() {
+                let left = w.span.start == name.span.start
+                    && w.span.end < name.span.end
+                    && CLAUSE_HEADER.contains(&w.class);
+                let right = w.span.start > name.span.start
+                    && w.span.end == name.span.end
+                    && matches!(w.class, Class::Time | Negation | Class::Operator);
+                if !left && !right {
+                    continue;
+                }
+                if self.work.expansion >= self.limits.expansion {
+                    return Err("limit.expansion");
+                }
+                self.work.expansion += 1;
+                let residual = self.actor_remainder(name, w);
+                if residual.is_empty()
+                    || residual.contains(['«', '»'])
+                    || !residual.chars().any(char::is_alphabetic)
+                {
+                    continue;
+                }
+                let Some(structural) = unbound_competition(&self.evidence, c, path, pos, w, left)
+                else {
+                    continue;
+                };
+                self.rules.push(if structural {
+                    "scope.actor_suspension"
+                } else {
+                    "scope.actor_competition"
+                });
+                self.issues.push(ReferenceIssue::ActorBoundary {
+                    actor,
+                    operator,
+                    structural,
+                });
+            }
+        }
+        Ok(())
+    }
+}
+
+// คงขอบทุกคำหลังชื่อ รวมคำลงท้าย แยกทางที่ประกอบครบจากทางที่ระงับสิทธิ์ได้อย่างเดียว
+fn unbound_competition(
+    edges: &[Evidence],
+    c: &Candidate,
+    path: &[usize],
+    pos: usize,
+    op: &Evidence,
+    left: bool,
+) -> Option<bool> {
+    let kinds: Vec<_> = path.iter().map(|&i| edges[i].class).collect();
+    let (end, ending) = Ending::read(&kinds, |i| &edges[path[i]]);
+    if pos >= end {
+        return None;
+    }
+    let mut header: Vec<_> = path[..pos].iter().map(|&i| &edges[i]).collect();
+    let mut body: Vec<_> = path[pos + 1..end].iter().map(|&i| &edges[i]).collect();
+    if left {
+        header.push(op)
+    } else {
+        body.insert(0, op)
+    }
+    // header ต้องมีคำตามหลังให้ตรวจได้ ใช้ขอบเดิมเฉพาะเป็นจุดสิ้นสุดส่วนหัว
+    header.push(&edges[path[pos]]);
+    let (scope, time, rest) = Clause::header(&header)?;
+    if rest.len() != 1 {
+        return None;
+    }
+    let structural =
+        op.class == Negation && op.concept == "deny" && matches!(c.frame, Frame::Possession(_));
+    // deny ยังไม่ประกอบกับการครอบครอง ตรวจแกนที่เหลือเพื่อห้ามเขียนเท่านั้น
+    let words = if structural { &body[1..] } else { &body[..] };
+    let (mut scope, core) = Clause::unbound_predicate(false, scope, time, words)?;
+    if scope.contains(&Operator::Conditional) && ending.explicit_question() {
+        return None;
+    }
+    let core = predicate_aspect(core, &mut scope);
+    if matches!(c.frame, Frame::Inquiry { .. }) {
+        return preference_inquiry(core, &scope, ending).then_some(false);
+    }
+    let core = predicate_suffix(core, &mut scope);
+    let supported = match &c.frame {
+        Frame::Possession(_) => possession_terms(core, &mut scope, ending).ok()?.is_some(),
+        Frame::State { .. } => core.len() == 1 && core[0].class == Class::State,
+        Frame::Interest { .. } => {
+            matches!(scope.last(), Some(Operator::Prefer | Operator::Desire))
+                && matches!(
+                    scoped_content(core, &scope),
+                    Ok(Some(ScopedContent::Simple(Content::Item(_))))
+                )
+        }
+        Frame::Event { .. } => matches!(
+            scoped_content(core, &scope),
+            Ok(Some(ScopedContent::Simple(Content::Event(..))))
+        ),
+        _ => false,
+    };
+    supported.then_some(structural)
 }
 
 // ใช้เส้นทางที่ครอบคลุมข้อความครบแล้วเท่านั้น ห้ามข้ามผู้กระทำ คำปฏิเสธ หรือเงื่อนไข

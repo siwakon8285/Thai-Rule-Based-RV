@@ -1,8 +1,8 @@
 # PROJECT RULE-BASED AI — ดัชนีส่งต่องาน
 
-RV-007-NTU-A · **OWNER ACCEPTED — READY FOR INTEGRATION — NOT DONE** · 23 ธันวาคม 2026 · RV-007 OPEN · เป้าหมายพร้อมสาธิต 31 มกราคม 2027
+RV-007-NTU-A · **DONE เฉพาะ Semantic Competition และ Write Safety** · 23 ธันวาคม 2026 · RV-007 OPEN · เป้าหมายพร้อมสาธิต 31 มกราคม 2027
 
-Owner ตรวจรับเฉพาะ Semantic Competition และ Write Safety แล้ว Dot Recheck PASS ปิด P1 Preference Inquiry Context Authority เฉพาะขอบเขตที่ตรวจ ดู [มติและ FG-01 ถึง FG-10](DESIGN.md#ntu-a-owner-acceptance) และ [หลักฐาน Engineering กับ SHA-256](DESIGN.md#rv-007-ntu-a-qa-01) สถานะ MERGE BLOCKED ในรายงานก่อนหน้าเป็นประวัติ
+[PR #14 รวมแล้ว](DESIGN.md#ntu-a-post-merge) บน main ที่ `75d7342b884b3499b325a03e02f2b37629e6ede5` · PR CI #25 และ Main CI #26 SUCCESS · Source Manifest 26 พาธตรงกับ Accepted Candidate หลัง Dot Recheck PASS และ Owner Acceptance ปิด P1 Preference Inquiry Context Authority เฉพาะขอบเขตที่ตรวจ คง [FG-01 ถึง FG-10](DESIGN.md#ntu-a-owner-acceptance) ไว้ครบ เหตุการณ์ Greeting และ Unknown Span ของ Owner ยัง UNVERIFIED
 
 ## เริ่มอ่าน
 
@@ -25,7 +25,7 @@ AI ภาษาไทยแบบกฎด้วย Rust สำหรับค�
 
 ## ฐานที่รวมแล้วและงานที่รอตรวจ
 
-- GitHub main หลัง PR #13 ที่ `f2547e06a735cfc2737b7667ad98540f4f244aa1` มี tree ตรงกับ HEAD ในเครื่อง `a10c1626927a8bc30e8f56ac1f9577b26582a777` ก่อนรวมงานใน Working Tree คง FC-2 DONE และ FC2-QA-02 OPEN / INCONCLUSIVE
+- ฐานเดิมของ GitHub main หลัง PR #13 ที่ `f2547e06a735cfc2737b7667ad98540f4f244aa1` มี tree ตรงกับ HEAD ในเครื่องขณะนั้น `a10c1626927a8bc30e8f56ac1f9577b26582a777` ก่อนรวมงานใน Working Tree คง FC-2 DONE และ FC2-QA-02 OPEN / INCONCLUSIVE
 - FC3-S0 DONE และ FC3-AUDIT-01 CLOSED เฉพาะ D3/R3 ตาม Owner Acceptance และ Dot QA คง D4 OPEN และ FC3-UX-01 ถึง 03 OPEN
 - FC3-S1 DONE เฉพาะ A–D / C1–C3 หลัง Dot Recheck และ Owner Evaluation ผ่าน FC3-S1-QA-01 CLOSED เฉพาะ P1 ที่ตรวจแล้ว เก็บเหตุการณ์ก่อนรวมใน DESIGN.md
 - FC3-S2 Phase 1 DONE ตาม Owner Acceptance และ Independent QA ที่ Owner ยืนยัน เฉพาะ A, C, D และ R1–R4 ถึง AD-S2-03 คง EM-01 ส่วน B (Phase 2 Inventory / Proof) NOT AUTHORIZED
@@ -54,7 +54,7 @@ AI ภาษาไทยแบบกฎด้วย Rust สำหรับค�
 
 S0, S1 และ S2 Phase 1 รวมแล้วก่อนสิ้นช่วงแผนเดิม วันที่ 9–14 ม.ค. 2027 เป็นช่วงเดิมที่วางแผน S2  วันที่ 15–20 ม.ค. จำกัด FC-4 และภาษาตอบ วันที่ 21–24 ม.ค. รวมระบบ ตรวจ QA ประเมินโดย Owner และซ้อมสาธิต วันที่ 25–31 ม.ค. งดเพิ่มฟีเจอร์และรักษาเสถียรภาพ ทุกช่วงถัดไปต้องรออนุมัติ
 
-**ขั้นถัดไป** Owner สร้าง branch สำหรับ NTU-A ตรวจ 7 ไฟล์และ fingerprint แล้วดำเนินการ Commit, Push, PR และ Merge ตามผล CI รอ Main CI SUCCESS และมติปิดงานของ Owner ก่อนบันทึก DONE ดู [Foundation-first Roadmap](DESIGN.md#foundation-first-roadmap) อนุมัติเฉพาะ Research และ Architecture Review ชะลอ NTU-B คง NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
+**ขั้นถัดไป** Owner ตรวจและรวมเฉพาะ DESIGN.md กับ PROJECT_HANDOVER.md จากนั้นเริ่ม [Foundation-first Roadmap](DESIGN.md#foundation-first-roadmap) ที่ Input Fidelity & Evidence Mapping อนุมัติเฉพาะ Research และ Architecture Review ยังไม่อนุมัติ Implementation หรือการเปลี่ยน Expected คง NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
 
 รักษา Behavioral RED ก่อนแก้และ Regression เดิม ยกเว้นการย้ายสัญญาที่อนุมัติโดยชัดแจ้ง แยกผล Dev, Regression, Exploratory, Held-out และ Human ห้ามใช้ข้อมูลปิดปรับกฎ หาก Safety ไม่ผ่านให้ลดขอบเขตฟีเจอร์และรักษาเกณฑ์ตรวจ
 

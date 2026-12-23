@@ -1,5 +1,9 @@
 # PROJECT RULE-BASED AI — ดัชนีส่งต่องาน
 
+**IF-R1 OWNER ACCEPTED — READY FOR INTEGRATION — NOT DONE** · 23 ธันวาคม 2026 · ฐาน docs/ntu-a-post-merge-closure ที่ `70b716f4488d7089ba49e63b120454e63aa4a228` พร้อม Working Tree 5 ไฟล์ ดู [มติตรวจรับและขั้นตอน Integration](DESIGN.md#if-r1-owner-acceptance) ชุดวิจัย [Harness](tests/if_r1/harness.rs), [M1](tests/if_r1/mapping.rs) และ [คำทดลอง](tests/if_r1/extra.txt) ต้องส่งครบ แยกจาก Cargo targets เดิม
+
+Dot PASS และ Owner รับเฉพาะ M1 แบบ Diagnostic แยก คง [IF-R1-QA-01](DESIGN.md#if-r1-qa-01) P2 เป็นข้อจำกัดที่ไม่ขวาง Integration ตรวจ Harness แยกจาก Cargo ด้วย [คำสั่งเดิม](DESIGN.md#if-r1-fingerprints-และส่งต่อ-dot) เก็บ M1 เป็นงานอ้างอิง ไม่มีการเพิ่มความสามารถภาษาไทยใน Production
+
 RV-007-NTU-A · **DONE เฉพาะ Semantic Competition และ Write Safety** · 23 ธันวาคม 2026 · RV-007 OPEN · เป้าหมายพร้อมสาธิต 31 มกราคม 2027
 
 [PR #14 รวมแล้ว](DESIGN.md#ntu-a-post-merge) บน main ที่ `75d7342b884b3499b325a03e02f2b37629e6ede5` · PR CI #25 และ Main CI #26 SUCCESS · Source Manifest 26 พาธตรงกับ Accepted Candidate หลัง Dot Recheck PASS และ Owner Acceptance ปิด P1 Preference Inquiry Context Authority เฉพาะขอบเขตที่ตรวจ คง [FG-01 ถึง FG-10](DESIGN.md#ntu-a-owner-acceptance) ไว้ครบ เหตุการณ์ Greeting และ Unknown Span ของ Owner ยัง UNVERIFIED
@@ -54,7 +58,7 @@ AI ภาษาไทยแบบกฎด้วย Rust สำหรับค�
 
 S0, S1 และ S2 Phase 1 รวมแล้วก่อนสิ้นช่วงแผนเดิม วันที่ 9–14 ม.ค. 2027 เป็นช่วงเดิมที่วางแผน S2  วันที่ 15–20 ม.ค. จำกัด FC-4 และภาษาตอบ วันที่ 21–24 ม.ค. รวมระบบ ตรวจ QA ประเมินโดย Owner และซ้อมสาธิต วันที่ 25–31 ม.ค. งดเพิ่มฟีเจอร์และรักษาเสถียรภาพ ทุกช่วงถัดไปต้องรออนุมัติ
 
-**ขั้นถัดไป** Owner ตรวจและรวมเฉพาะ DESIGN.md กับ PROJECT_HANDOVER.md จากนั้นเริ่ม [Foundation-first Roadmap](DESIGN.md#foundation-first-roadmap) ที่ Input Fidelity & Evidence Mapping อนุมัติเฉพาะ Research และ Architecture Review ยังไม่อนุมัติ Implementation หรือการเปลี่ยน Expected คง NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
+**ขั้นถัดไป** Owner สร้าง branch ใหม่จาก HEAD ที่ตรวจแล้วพร้อม Working Tree เดิม ตรวจ PR เข้า main ครบ 5 ไฟล์และรัน Harness แยก รอ Merge, Main CI SUCCESS และ Post-Merge Verification ก่อนพิจารณา DONE ยังไม่อนุมัติ Production Semantic Integration, IF-R2 หรือเปลี่ยน Expected คง FG-02/03/07 และ RV-007 OPEN, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
 
 รักษา Behavioral RED ก่อนแก้และ Regression เดิม ยกเว้นการย้ายสัญญาที่อนุมัติโดยชัดแจ้ง แยกผล Dev, Regression, Exploratory, Held-out และ Human ห้ามใช้ข้อมูลปิดปรับกฎ หาก Safety ไม่ผ่านให้ลดขอบเขตฟีเจอร์และรักษาเกณฑ์ตรวจ
 

@@ -5425,3 +5425,106 @@ Owner อนุมัติเฉพาะ Research และ Architecture Revie
 6. **NTU-B Architecture Revalidation** ทวนสิทธิ์ยืนยันตัวตนและรายงานภายหลังการประเมิน Foundation
 
 NTU-B POSTPONED คง NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN, FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN
+
+## IF-R1 Evidence Mapping Diagnostic Research Prototype
+
+23 ธันวาคม 2026 · Owner อนุมัติ IF-R0-DEC-01 ถึง 10 ตาม Addendum หลัง IF-R0 รับ IF-C01–12 และ AR-01–05 พร้อมข้อขยาย เลือก D เพื่อวิจัย ใช้ M1 เท่านั้น ศึกษาคู่ U+0E33 ↔ U+0E4D U+0E32 ใน Diagnostic แยก อนุมัติชุดตรวจและ Resource ทดลองตาม AC-01–16 และ Stop Conditions เดิม ไม่มี Expected Migration ทั้งความหมาย Output งบและ Authority ห้ามแก้ Production, API, Resource เดิม, Dependencies หรือ Expected เดิม ยังไม่อนุมัติ Semantic Integration หรือ IF-R2
+
+- IF-G01 ใช้ Trie เดิมผ่าน Lexicon::visit_exact กับช่วงที่กำหนดโดยการทดลอง ไม่สร้าง Scanner ใหม่ IF-G02 ตรึง Oracle จาก Code Points และ Byte Ranges ก่อนสร้าง Mapper
+- IF-G03 งบต่อการทดลองหนึ่งครั้งกำหนดก่อนพัฒนา RAW 1,024 ไบต์ รูป M1 ไม่เกิน 2,048 ไบต์ 1,024 กลุ่ม 341 ตำแหน่งแปลง Resource เพิ่มไม่เกิน 4,096 ไบต์ ตรวจได้ 32 ช่วง รวม 64 ครั้งค้น RAW และ M1 รวม 4,096 ขั้น Trie นับทั้งอักขระและรายการคำ และ 128 ผลตรง งบลดได้เท่านั้น หมดงบคืน Diagnostic Incomplete ไม่ให้ผลบางส่วนใช้ตัดสิน Runtime
+- IF-G04 คง RAW กับช่วงต้นทางและที่มาทุกกลุ่ม ห้ามสร้างขอบภายในกลุ่มหรืออ้างว่ากู้ RAW จากรูปแปลงได้เสมอ ไม่ใช่ Unicode Normalization เต็มรูป IF-G05 แยกสิ่งที่สังเกตจากข้ออนุมาน ไม่รับรอง Traversal ที่มองไม่เห็นหรือสิทธิ์จากคู่แข่งคำ
+- ขอบเขตไฟล์ใหม่ tests/if_r1/harness.rs สำหรับ Oracle และการทดลองแยก, tests/if_r1/mapping.rs สำหรับ M1 และการเรียก Lookup, tests/if_r1/extra.txt สำหรับ Resource แยก แก้เฉพาะ DESIGN.md กับ PROJECT_HANDOVER.md เพื่อส่งต่อ ชุดวิจัยใช้ rustc --test แยกจาก Cargo targets เดิม
+- REPRODUCED ก่อนเริ่มที่ docs/ntu-a-post-merge-closure HEAD 70b716f4488d7089ba49e63b120454e63aa4a228 Working Tree สะอาด Manifest 26 พาธและ Release CLI/rlib ตรงตาราง Accepted Candidate ของ NTU-A ครบ Regression 598 ผ่าน Public FC-0 48 ชุด 329 รอบต่อโหมด SHA-256 stdout รวมตรงทั้งสองค่าของ NTU-A
+
+### IF-R1 Engineering Candidate
+
+**IF-R1 RESEARCH PROTOTYPE READY FOR INDEPENDENT QA — NOT DONE** · 23 ธันวาคม 2026 · มติข้างต้นขยาย Roadmap เฉพาะการวิจัยนี้ คง NTU-A และ FC3-S2 Phase 1 DONE ตามขอบเขตเดิม FG-02/03/07 และ RV-007 OPEN เหตุการณ์ Greeting และ Unknown Span ของ Owner ยัง UNVERIFIED
+
+**VERIFIED โครงสร้าง** [Harness](tests/if_r1/harness.rs) ใช้ include! กับ src/lib.rs ใน crate ทดสอบแยกเพื่อเข้าถึง [visit_exact](src/lexicon.rs#L182) ที่จำกัดสิทธิ์ไว้ ไม่เปลี่ยน API หรือเพิ่ม Scanner [M1](tests/if_r1/mapping.rs#L148) ยืม RAW สร้างหนึ่งรูปตามนโยบาย Exact, Join หรือ Split เก็บคู่ช่วงครึ่งเปิด UTF-8 และที่มา Copy/Join/Split ต่อกลุ่ม ตรวจขอบทั้งสองทิศ ห้ามตัดกลางกลุ่มที่แปลง ไม่สร้างทุกชุดรูปแทน Reject ทั้งข้อความเมื่อมี « หรือ » แม้ป้ายไม่สมบูรณ์ ส่งผล Protected โดยไม่แตะ Runtime จึงยังไม่วิเคราะห์คำภายนอกป้ายในข้อความเดียวกัน ขอบอื่นที่ไม่ใช่คู่แปลงคัดลอกตาม scalar ไม่รับรอง TCC, N:M แบบจัดลำดับใหม่ หรือการผูก Actor
+
+ช่วงค้นเป็นพารามิเตอร์ RAW ของการทดลองเท่านั้น Lookup ใช้ Lexicon::load และ Trie เดิมกับ RAW และรูปที่เปลี่ยน เก็บช่วง RAW แยกจากรูปค้นและข้อมูลแถวคำ ไม่มี Session ใน Mapper ไม่มีการส่งผลกลับ Engine หรือ Cache ระหว่างคำขอ คำว่า rival ในที่นี้หมายถึงผลคำที่ทับกันและต่างขอบหรือคุณสมบัติทางศัพท์ ไม่รับรองการประกอบทางความหมายหรือสิทธิ์ คู่ช่วงที่ compatible ตรวจลำดับและการไม่ซ้อนบนแผนที่เดียว ไม่ได้ตรวจทุกชุด Transformation หรือรับรองทางอ่านข้าม Representation ทั่วไป Replay สร้างรายงานเทียบทั้ง RAW, คลังฐานและคำเพิ่ม, Policy, Limits, ช่วงค้น, ที่มาและผล ไม่ใช้ Replay เป็น Oracle
+
+**REPRODUCED RED → GREEN** ตรึงตารางช่วงก่อนสร้างกลไก ทดสอบตัวคัดลอกด้วย A + U+0E33 + ก + U+0E4D U+0E32 + Z ได้รูปเดิมแทน AำกำZ จากนั้น 7 การตรวจหลักล้มเหลวกับตัวชั่วคราวที่คืน Incomplete("pending") ก่อนมี M1 ผ่าน 7/7 หลังพัฒนา เพิ่มการตรวจ Public, เพดานงบและเปลี่ยนคำทดลองโดยไม่คอมไพล์ใหม่ รวม 10/10 ไม่แก้ Expected เดิมหรือใช้ข้อมูลปิด
+
+|สัญญาและสมมติฐาน|การตรวจใน harness.rs|ผลในขอบเขตที่ตรวจ|
+|---|---|---|
+|C01–03, H01–03, AC01–05|oracle, independent_sequences, protected_and_negative|ตารางอิสระสองทิศและ 625 ลำดับ Join จาก 5 หน่วยยาว 4 ตำแหน่ง รวม UTF-8 หลายขนาด ตรวจช่วงย่อยผิดขอบ รูปสะกด ตัวเลข Mixed Scripts อักขระที่มองไม่เห็นและ Operator|
+|C06, C09, H04/H11, AC06|replay_and_compatibility, ceiling_and_tamper|ปฏิเสธช่วงขัดกันและหลักฐานถูกเปลี่ยน รวม RAW ต่างกันแต่ผลแปลงเท่ากัน|
+|C08, C10, H08/H12, AC07/09/14|costs_and_limits, ceiling_and_tamper|ตรวจ 0, 1, W−1, W, W+1 สำหรับงบที่ปรับได้ ตรวจเพดาน RAW 1023/1024/1025 และขั้น Trie/จำนวนผล แยก Protected, Boundary, Resource และ Incomplete ไม่เสนอคำอธิบายใหม่|
+|C04–05, C07, C11, H05/H09/H10, AC08–11/13|isolation, public_isolation และ Regression เดิม|เทียบ Turn Debug รวม Candidate, Alternatives, Selection ที่ปรากฏ, Evidence, Work, Plan, Status และข้อมูล Session เท่าที่ตรวจได้ รวมสลับ Session, reset, งบ Runtime ศูนย์และส่งล้มเหลว|
+|C12, H06–07, AC12|transfer, resource_probe, isolation|A=B และ C=D สำหรับชุดควบคุม 15 รอบต่อสภาพ ตรวจ RAW และ Resource เดียวกันเมื่อปิด/เปิด Diagnostic และเพิ่มการตรวจคำอิสระ|
+|IF-G01–05, AC15–16|ตรวจขอบเขตไฟล์และแหล่งข้อมูล|ไม่มีการเพิ่ม Dependency, ข้อมูลภายนอก, Telemetry หรือ Persistence ใช้เฉพาะ Public และกรณีพัฒนาที่ออกแบบเอง|
+
+**REPRODUCED Resource** ใช้ [extra.txt](tests/if_r1/extra.txt) แยกจาก Production ค้นรำวงรูปแยกที่ 0..15 และ 0..9 เดิมไม่มีผล ได้ dance กับ dancer ที่ขอบเต็มและ sway ที่ขอบสั้นเมื่อเพิ่มคลัง คำที่ไม่เกี่ยวข้องอย่างทอผ้าไม่เพิ่มผล ตรวจคำดำน้ำที่มีส่วนดำซ้ำรวม 3 ตำแหน่งแปลงได้ dive ทดสอบ resource_probe ด้วยชำนาญและเปลี่ยนเป็นชำระโดยไม่แก้ Rust พบคำใหม่กับคู่แข่งทั้งสองชุด ไม่อ้างว่าเกิด Semantic Transfer ของทางใหม่
+
+**REPRODUCED ต้นทุน** ตัวอย่าง rustc 1.98.0 --test ไม่เปิด optimization วัด Split 100 ครั้งต่อขนาดโดยไม่ค้นคำ RAW 3/48/384/1023 ไบต์ มี 1/16/128/341 กลุ่มและจำนวนตำแหน่งเปลี่ยนเท่ากัน ผล 6/96/768/2046 ไบต์ ใช้เวลารวมประมาณ 38 µs / 288 µs / 1.81 ms / 4.43 ms ตามลำดับ แยกวัดจำนวนงานกับ RAW ทํางาน 18 ไบต์ 5 กลุ่ม 1 ตำแหน่งแปลง ค้นช่วงเดิมซ้ำ 1/8/32 ครั้ง ได้ 2/16/64 attempts, 8/64/256 ขั้น Trie, 1/8/32 hits รวมผลซ้ำ นับงาน Trie ผ่าน callback ไม่รวมต้นทุนสร้างคลังหรือค้นขอบในตาราง M1 ซึ่งเดินตามจำนวนกลุ่มต่อช่วง ไม่ได้วัด peak memory หรือยืนยันเพดานเวลา ไม่ใช้ตัวเลขนี้เลือก D เหนือแบบอื่น
+
+**REPRODUCED Regression และ Isolation** ตรวจ cargo fmt, build Debug/Release, test, clippy --all-targets -D warnings แบบ locked/offline สำหรับคำสั่ง Cargo ที่รองรับ และตรวจ rustfmt กับ clippy-driver แยกสำหรับ Harness ผ่าน Regression ก่อนและหลัง 598/598 เทียบชื่อ target และ test รายตัวครบ SHA-256 รายการที่เรียง LC_ALL=C เท่ากัน `e90d3a6aca67d912b84adbd9727f015c562ecc0f25eb9b77946d4da989480b09` สร้าง Release แยกใน CARGO_TARGET_DIR ว่าง cmp CLI และ rlib ตรงฐาน เปิด process ใหม่ต่อ FC-0 S01–S48 รักษาช่องว่าง 329 รอบต่อโหมด stdout ตรงรายชุดทุกไบต์และ SHA-256 รวมตรง NTU-A ทั้ง Normal และ /debug ใน Harness เปรียบเทียบ Turn ของ Engine จริงสอง Session ต่อชุดโดยเรียก Diagnostic แยกก่อนรอบที่สองของคู่เทียบ ครบ 329 รอบ มี Protected 21 รอบ ตรวจ Proof, Published Name และ Facts เพิ่ม ไม่มีการเปลี่ยน Expected หรือผลที่สังเกตได้
+
+**INFERRED** การรักษา Traversal ภายในและการไม่ขยาย Authority ในกรณีนอกชุดทดลองอาศัยการแยก Production, fingerprint และ Source Review ไม่อ้างว่าเห็นทุก Path โดยตรง **UNVERIFIED** ยังไม่พิสูจน์ Derived Semantic Competition, ความครบของทางคำทั้งหมด, False Clarification, ผลของการผนวกกับ Runtime หรือ Independent QA/Acceptance/Integration
+
+### IF-R1 Fingerprints และส่งต่อ Dot
+
+|รายการ|SHA-256|
+|---|---|
+|Manifest เดิม 26 พาธ ไม่รวม tests/if_r1|18bfcc1d0869615e9279483cc6ce88b4aab91a676d1b4f27f69fd086ad4d34ac|
+|Manifest รวมงานวิจัย 29 พาธ วิธีเดิม|d8bfedaf06ce7903c5bc9d229d3fcc92330d9f39b42b2e704085ea78e4465c39|
+|tests/if_r1/harness.rs|93eadebb52ca04c85d453d207dfe7a2f9efa71b0b88405e3353dad65ab203c21|
+|tests/if_r1/mapping.rs|ef71cd817ce0e1dac66a8d46d1b6eee361ded7567e1edf4ab4a35d269bf89410|
+|tests/if_r1/extra.txt|f3a02b3f0d9d95f5b72a148d857c3bcf6037ceb023f605a381d8b84c8d986dc8|
+|Release CLI|f54344fb398e5a7669c2c8dc98f14a201b88527ef81e304117a75300d7e2de93|
+|Release rlib|2c9493fc435904c6f8a2597ce29dd2ddffb14386335b17f48b013858fd1fd3ec|
+|ไบนารีวิจัยชั่วคราวของรอบ Engineering ไม่รวมใน Candidate Source|91fbceaa75c41db316f162260f9a059bdd4cef70b01491c0f5759e73fe71932c|
+
+**Risk Register หลังตรวจ** IF-R01/03/17/18 ลดความเสี่ยงเฉพาะคู่แปลงและขอบกลุ่มที่ตรวจ IF-R02/04/05/07/08/09/10/13/15 ป้องกันการกระทบ Production ผ่านการแยกงาน ยังเปิดสำหรับการผนวกจริง IF-R06/12/14 ยังเปิดด้านความเข้าใจและคำอธิบาย IF-R11 ตรวจเฉพาะ Replay ของ M1 IF-R16/19/20/21/22 มีหลักฐานจากงบแยก การเปรียบเทียบสี่สภาพ การใช้ Trie เดิม และการตรวจสถานะ แต่ยังไม่ยืนยันทุกทางภายในหรือประสิทธิภาพในงานจริง
+
+**ส่งต่อ** Dot ตรวจแบบอ่านอย่างเดียวตามสิทธิ์เดิม ไม่ใช้ Git ทวนขอบกลางกลุ่ม การสลับนโยบายและงบ หลักฐานที่ให้ผลปลายทางเหมือนกัน ชื่อซ้อน Operator และ Resource ใหม่ที่สร้างคู่แข่ง แยกผลตรวจ Source กับ Artifact ตามจริง หากมีสิทธิ์รันให้ใช้ไบนารีวิจัยในพื้นที่ชั่วคราวจากรากโครงการ ชุดนี้ไม่ถูกรันโดย cargo test อัตโนมัติ คำสั่ง Engineering สำหรับทำซ้ำในพื้นที่ชั่วคราวมีดังนี้
+
+```bash
+research_dir=$(mktemp -d)
+rustc --edition=2024 --test tests/if_r1/harness.rs -o "$research_dir/if_r1"
+"$research_dir/if_r1" if_r1:: --test-threads=1 --nocapture
+IF_R1_RAW='ชําระ' IF_R1_ROWS=$'ชำระ activity settle -\nชำระ owner payer -' "$research_dir/if_r1" --exact if_r1::resource_probe
+```
+
+resource_probe รับกรณีที่คาดว่าจะเพิ่มคำและคู่แข่งที่ขอบเดียวกัน เปลี่ยนคำทดลองพร้อมแถว Resource เท่านั้น ส่วน Negative Controls อยู่ใน transfer และ protected_and_negative ให้ Owner ตรวจรับและจัดการ Git/CI หลัง QA ไม่มีการอนุมัติ IF-R2, NTU-B, NTU-DEC-08, FC3-S2 Phase 2 หรือ Scam Detection
+
+## IF-R1 Owner Acceptance
+
+23 ธันวาคม 2026 · **OWNER ACCEPTED — READY FOR INTEGRATION — NOT DONE** · มติใหม่แทนสถานะรอ Independent QA ใน [รายงาน Engineering](#if-r1-engineering-candidate) คงหลักฐานและข้อจำกัดเดิม
+
+|มติ Owner|ขอบเขต|
+|---|---|
+|IF-R1-DEC-01|รับเฉพาะ Bounded Diagnostic M1 การแปลงคู่สระอำแบบจำกัด การผูกหลักฐานกับ RAW การถ่ายโอนคำและค้นคู่แข่งทางศัพท์ตามที่ทดสอบ|
+|IF-R1-DEC-02|รับรอง Independent QA PASS ของ Dot เฉพาะขอบเขตที่ตรวจ|
+|IF-R1-DEC-03|รับทราบ IF-R1-QA-01 ระดับ P2 เป็น Known Limitation ที่ไม่ขวาง Integration คง Candidate เดิม|
+|IF-R1-DEC-04|เก็บ M1 เป็น Research Reference ยังไม่มีข้อสรุปว่าเป็นสถาปัตยกรรมที่ดีที่สุด|
+|IF-R1-DEC-05|อนุมัติเอกสารและการเตรียม Integration เท่านั้น Owner จัดการ Git และ PR|
+|IF-R1-DEC-06|IF-R2 และ Production Semantic Integration ยัง NOT AUTHORIZED ไม่มีการเพิ่มความสามารถภาษาไทยหรือสิทธิ์ของ Production|
+
+**หลักฐานจาก Owner** ตามสรุป Independent Research Prototype QA ของ Dot ที่ Owner ส่งและรับรอง Dot ให้ PASS ตรวจ Mapping Oracle 8,403 กรณี ตรวจขอบไปกลับ 3,020,766 ครั้ง Harness ผ่าน 10/10 และ Independent Rebuild ตรง Engineering Artifact ทุกไบต์ Regression 598/598 และ Public FC-0 48 ชุด 329 รอบทั้ง Normal และ Debug ตรงฐาน ไม่พบ P0/P1 หรือการละเมิดขอบเขตในส่วนที่ตรวจ ตัวเลข QA เหล่านี้เป็นผลของ Dot รอบเตรียม Integration ได้รับสรุปในข้อความ ยังไม่ได้ตรวจรายงานฉบับเต็มหรือข้อมูลดิบของ Dot แยกต่างหาก
+
+**VERIFIED โดย Codex** ก่อนแก้เอกสารตรวจ SHA-256 ตรง [ตาราง Candidate](#if-r1-fingerprints-และส่งต่อ-dot) ครบ Manifest 26 และ 29 พาธ ไฟล์วิจัยสามไฟล์ Release CLI, rlib และ Harness เดิม รวมทั้งเอกสารทั้งสองตรงกับผลปลายรอบ Engineering ก่อนบันทึกมติ ใช้ Git อ่านอย่างเดียวตาม GOV-ROLES-02 ตรวจ branch, rev-parse, status, log, diff --no-ext-diff --no-textconv --check และรายการ staged ฐาน HEAD `70b716f4488d7089ba49e63b120454e63aa4a228` บน docs/ntu-a-post-merge-closure ส่วน main และ origin/main ในเครื่องอยู่ที่ 75d7342 ของ PR #14 ขณะตรวจ GitHub main เป็น [Merge PR #15](https://github.com/siwakon8285/Thai-Rule-Based-RV/commit/1bcb0b02172979ab1d9dbda28629456dc8310304) เพิ่มหนึ่ง commit จาก HEAD และ [เปรียบเทียบแล้วไม่มีไฟล์ต่าง](https://github.com/siwakon8285/Thai-Rule-Based-RV/compare/70b716f4488d7089ba49e63b120454e63aa4a228...1bcb0b02172979ab1d9dbda28629456dc8310304) PR #15 เป็นการรวมเอกสาร NTU-A เท่านั้น
+
+**REPRODUCED โดย Codex** จากรากโครงการใช้คำสั่งเดิม rustc 1.98.0 (88d9e12ae) บน aarch64-apple-darwin สร้าง Harness ในไดเรกทอรีชั่วคราวใหม่ cmp ตรงกับไบนารี Engineering และ SHA-256 ที่รับรอง รันตัวกรอง if_r1:: ผ่านครบ 10 รวม public_isolation ที่อ่าน DESIGN.md ไม่รัน Regression เต็มหรือ QA ใหม่เพราะ Candidate และฐาน Production ตรงเดิม รอบนี้แก้เพียง DESIGN.md และ PROJECT_HANDOVER.md
+
+### IF-R1-QA-01
+
+**P2 · OPEN / KNOWN LIMITATION · ไม่ขวาง Integration** Dot รายงานว่าใน `คําราม` (ค + U+0E4D + U+0E32 + ราม) ภายใต้ Resource ทดลองที่มีขอบดังกล่าว Exact พบ RAW Edge 0..6 แต่ Join รวมไบต์ 3..9 เป็นกลุ่มเดียว จึงไม่มีขอบที่ 6 และคืน Boundary ก่อนค้น RAW ดู [การแปลขอบ](tests/if_r1/mapping.rs#L82) และ [ลำดับตรวจช่วงก่อน visit_exact](tests/if_r1/mapping.rs#L214) ผลการพบคำมาจากสรุป Dot ยังไม่ได้ทำซ้ำด้วย Resource ต้นฉบับของ Dot
+
+**INFERRED จาก Source** การระงับขอบย่อยใน Join สอดคล้องกับ Atomic Mapping แต่คำขอที่มีช่วงนี้จะจบทั้งคำขอ จึงใช้ผล Join แทนชุดขอบ Exact ไม่ได้ ไม่มีการส่งกลับเข้า Production การคง Edge ไม่พิสูจน์ว่าทางอ่านเต็ม ทางบางส่วน การแข่งขันและสิทธิ์ยังอยู่ครบ หากมีการศึกษาต่อให้พิสูจน์ทาง Exact แยกจากความสามารถในการฉายขอบไปยังรูปแปลง ห้ามสร้างขอบเทียมหรือถ่ายโอน Authority
+
+**Risk Register เพิ่มเติม** IF-R03/15/17/18 ยังเปิดเมื่อพิจารณาข้ามรูปแทนตาม P2 ข้างต้น IF-R16/20/22 ยังมีข้อจำกัด งบนับข้อมูลและงานบางส่วน ไม่ครอบคลุม CPU และหน่วยความจำทั้งหมด รวมต้นทุนสร้างคลัง ค้นขอบ และ Replay เมื่อมี « หรือ » จะงดทั้งข้อความ ค้นเฉพาะช่วงที่ระบุ จึงไม่รับรองว่าพบทุกคู่แข่งทางศัพท์หรือทุก Traversal ข้อสังเกต P3 ของ Dot เรื่อง RED จาก Stub คงไว้เป็นบทเรียน ผลล้มเหลวจากตัวชั่วคราวที่คืน pending ยืนยันเพียงว่ายังขาดกลไก ให้แยกจาก RED ของตัวคัดลอกที่แสดงคู่เปรียบต่างจริง การตรวจครั้งต่อไปควรเก็บผลผิดเฉพาะคุณสมบัติพร้อม Expected/Actual จาก Oracle ที่กำหนดก่อนสร้างกลไก การ Replay ได้ผลเดิมอย่างเดียวไม่พิสูจน์ความถูกต้อง
+
+**UNVERIFIED** ผลทางความหมายของ Derived Path, Write/Context Authority, การรักษาทุกทางอ่านเมื่อผนวกจริงและประสิทธิภาพ Production ยังไม่รับรอง คง FG-02, FG-03, FG-07 และ RV-007 OPEN สถานะ NTU-A และ FC3-S2 Phase 1 DONE เฉพาะส่วนที่รับรองเดิม
+
+### IF-R1 Integration สำหรับ Owner
+
+1. ใช้ branch ใหม่จาก HEAD ที่ตรวจแล้วพร้อม Working Tree ปัจจุบัน ตรวจฐาน GitHub main ล่าสุดก่อนรวม หากฐานเปลี่ยนให้เทียบผลกระทบและ fingerprint ใหม่ ไม่ใช้ local main ที่ยังขาด PR #15 เป็นฐานสรุป diff
+2. Manifest ของการส่งรวมมี 5 ไฟล์ ได้แก่ DESIGN.md และ PROJECT_HANDOVER.md สำหรับหลักฐานและดัชนี กับ tests/if_r1/harness.rs, tests/if_r1/mapping.rs และ tests/if_r1/extra.txt ที่ยัง untracked ตอนเตรียมงาน Owner เลือกทั้งห้าพาธ ตรวจ staged diff และ whitespace ห้ามรวม target หรือไบนารีชั่วคราว ตรวจทั้งสอง Manifest ตามตารางก่อน Commit และที่ PR Head
+3. เปิด PR เข้า main ตรวจรายชื่อไฟล์และ PR CI รัน [Harness แยกตามคำสั่ง](#if-r1-fingerprints-และส่งต่อ-dot) จากรากโครงการ บันทึก rustc -Vv, commit, SHA-256 และผล 10/10 คู่กับหลักฐาน CI เพราะ cargo test ไม่ได้รันชุดนี้ รักษาบล็อก Public FC-0 S01–S48 ลำดับ ช่องว่าง และตัวคั่นใน DESIGN.md ซึ่งเป็นข้อมูลนำเข้าขณะรัน ทวนจำนวน 48/329 และ Replay hash เดิมเมื่อย้ายเอกสาร ควรทวนด้วย toolchain และ host เดิมก่อนสรุปกรณีไบนารีต่างกันข้ามระบบ ไม่มีการเปลี่ยน Cargo targets หรือ CI
+4. หลัง Owner Merge ตรวจ Main CI SUCCESS ของ Merge Commit, PR Head, diff หลังรวม, Manifest ทั้งสอง, Release CLI/rlib และ Harness ใหม่เทียบฐาน พร้อมยืนยันว่าไม่มี Production Migration หากหลักฐานไม่ตรงให้หยุดเสนอ Owner ก่อนประกาศ DONE
+
+**Commit ที่เสนอ** `test(if-r1): add isolated Sara Am mapping research harness`
+
+**PR ที่เสนอ** เก็บ M1 เป็นงานวิจัยการผูกช่วง UTF-8 ของสระอำและตรวจคู่แข่งทางศัพท์ผ่าน Trie เดิม แยกจาก Production Decision และ Cargo targets เดิม Owner รับเฉพาะขอบเขตที่ Dot ตรวจผ่าน Harness 10/10, Regression 598/598 และ Public Replay 48/329 สองโหมดตรงฐาน คง IF-R1-QA-01 P2 เมื่อขอบ RAW อยู่กลาง Join Group ไม่มีการเปลี่ยน Production, Expected หรือ CI และยังไม่อนุมัติ IF-R2

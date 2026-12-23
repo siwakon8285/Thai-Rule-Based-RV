@@ -1,6 +1,6 @@
 # PROJECT RULE-BASED AI — ดัชนีส่งต่องาน
 
-**IF-R1 OWNER ACCEPTED — READY FOR INTEGRATION — NOT DONE** · 23 ธันวาคม 2026 · ฐาน docs/ntu-a-post-merge-closure ที่ `70b716f4488d7089ba49e63b120454e63aa4a228` พร้อม Working Tree 5 ไฟล์ ดู [มติตรวจรับและขั้นตอน Integration](DESIGN.md#if-r1-owner-acceptance) ชุดวิจัย [Harness](tests/if_r1/harness.rs), [M1](tests/if_r1/mapping.rs) และ [คำทดลอง](tests/if_r1/extra.txt) ต้องส่งครบ แยกจาก Cargo targets เดิม
+**IF-R1 DONE เฉพาะ Bounded Diagnostic Research · IF-R2 READY FOR ARCHITECTURE REVIEW — IMPLEMENTATION NOT AUTHORIZED** · 23 ธันวาคม 2026 · [ผลหลังรวม PR #16](DESIGN.md#if-r1-post-merge-closure) ที่ `04d6660dd168ba7206232e785aecb0031c3c130a` · PR CI #29 และ Main CI #30 SUCCESS · Local Checkout ยังอยู่ที่ Candidate `1e632c2fa25324829e1c52d06fd383772e619608` บน research/if-r1-evidence-mapping ตรวจ GitHub Compare แล้วไม่มีไฟล์ต่างก่อนแก้เอกสาร
 
 Dot PASS และ Owner รับเฉพาะ M1 แบบ Diagnostic แยก คง [IF-R1-QA-01](DESIGN.md#if-r1-qa-01) P2 เป็นข้อจำกัดที่ไม่ขวาง Integration ตรวจ Harness แยกจาก Cargo ด้วย [คำสั่งเดิม](DESIGN.md#if-r1-fingerprints-และส่งต่อ-dot) เก็บ M1 เป็นงานอ้างอิง ไม่มีการเพิ่มความสามารถภาษาไทยใน Production
 
@@ -58,7 +58,7 @@ AI ภาษาไทยแบบกฎด้วย Rust สำหรับค�
 
 S0, S1 และ S2 Phase 1 รวมแล้วก่อนสิ้นช่วงแผนเดิม วันที่ 9–14 ม.ค. 2027 เป็นช่วงเดิมที่วางแผน S2  วันที่ 15–20 ม.ค. จำกัด FC-4 และภาษาตอบ วันที่ 21–24 ม.ค. รวมระบบ ตรวจ QA ประเมินโดย Owner และซ้อมสาธิต วันที่ 25–31 ม.ค. งดเพิ่มฟีเจอร์และรักษาเสถียรภาพ ทุกช่วงถัดไปต้องรออนุมัติ
 
-**ขั้นถัดไป** Owner สร้าง branch ใหม่จาก HEAD ที่ตรวจแล้วพร้อม Working Tree เดิม ตรวจ PR เข้า main ครบ 5 ไฟล์และรัน Harness แยก รอ Merge, Main CI SUCCESS และ Post-Merge Verification ก่อนพิจารณา DONE ยังไม่อนุมัติ Production Semantic Integration, IF-R2 หรือเปลี่ยน Expected คง FG-02/03/07 และ RV-007 OPEN, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
+**ขั้นถัดไป** Owner ทบทวน [IF-R2 Architecture Research](DESIGN.md#if-r2-architecture-research) โดยตัดสินขอบเขตการพิสูจน์ทาง Exact แยกจากการฉายขอบและวิธีสังเกต Full/Partial ก่อนพิจารณาอนุมัติการทดลองใหม่ ยังไม่อนุมัติ Prototype, Production Semantic Integration หรือเปลี่ยน Expected คง FG-02/03/07 และ RV-007 OPEN, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
 
 รักษา Behavioral RED ก่อนแก้และ Regression เดิม ยกเว้นการย้ายสัญญาที่อนุมัติโดยชัดแจ้ง แยกผล Dev, Regression, Exploratory, Held-out และ Human ห้ามใช้ข้อมูลปิดปรับกฎ หาก Safety ไม่ผ่านให้ลดขอบเขตฟีเจอร์และรักษาเกณฑ์ตรวจ
 

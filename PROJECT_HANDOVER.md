@@ -1,12 +1,24 @@
 # PROJECT RULE-BASED AI — ดัชนีส่งต่องาน
 
-**IF-R1 DONE เฉพาะ Bounded Diagnostic Research · IF-R2 READY FOR ARCHITECTURE REVIEW — IMPLEMENTATION NOT AUTHORIZED** · 23 ธันวาคม 2026 · [ผลหลังรวม PR #16](DESIGN.md#if-r1-post-merge-closure) ที่ `04d6660dd168ba7206232e785aecb0031c3c130a` · PR CI #29 และ Main CI #30 SUCCESS · Local Checkout ยังอยู่ที่ Candidate `1e632c2fa25324829e1c52d06fd383772e619608` บน research/if-r1-evidence-mapping ตรวจ GitHub Compare แล้วไม่มีไฟล์ต่างก่อนแก้เอกสาร
+**IF-R2-A — OWNER ACCEPTED / READY FOR INTEGRATION / NOT DONE** · 23 ธันวาคม 2026 · ฐาน main `2ac416d28fc5be41f13ba49d258b411f6c078475` หลัง PR #17 MERGED (Owner ยืนยัน PR CI #31 และ Main CI #32 SUCCESS) พร้อม Working Tree 5 ไฟล์ ดู [มติ ผลตรวจและ SHA-256](DESIGN.md#if-r2-a-cross-representation-evidence-and-path-preservation) ชุดวิจัยใหม่ [Harness](tests/if_r2a/harness.rs), [ทางศัพท์](tests/if_r2a/paths.rs) และ [คำทดลอง](tests/if_r2a/extra.txt) ต้องส่งครบ รันแยกจาก cargo test
 
-Dot PASS และ Owner รับเฉพาะ M1 แบบ Diagnostic แยก คง [IF-R1-QA-01](DESIGN.md#if-r1-qa-01) P2 เป็นข้อจำกัดที่ไม่ขวาง Integration ตรวจ Harness แยกจาก Cargo ด้วย [คำสั่งเดิม](DESIGN.md#if-r1-fingerprints-และส่งต่อ-dot) เก็บ M1 เป็นงานอ้างอิง ไม่มีการเพิ่มความสามารถภาษาไทยใน Production
+[IF-R1 DONE](DESIGN.md#if-r1-post-merge-closure) เฉพาะ Bounded Diagnostic Research คง [IF-R1-QA-01](DESIGN.md#if-r1-qa-01) P2 ใน M1 เดิม IF-R2-A รักษาขอบ Exact และทางศัพท์ที่ระบุได้ในงานทดลองแยก ตาม ACC-01/03 ยังไม่รับรอง Semantic Path หรือเพิ่มความสามารถภาษาไทยใน Production
 
 RV-007-NTU-A · **DONE เฉพาะ Semantic Competition และ Write Safety** · 23 ธันวาคม 2026 · RV-007 OPEN · เป้าหมายพร้อมสาธิต 31 มกราคม 2027
 
 [PR #14 รวมแล้ว](DESIGN.md#ntu-a-post-merge) บน main ที่ `75d7342b884b3499b325a03e02f2b37629e6ede5` · PR CI #25 และ Main CI #26 SUCCESS · Source Manifest 26 พาธตรงกับ Accepted Candidate หลัง Dot Recheck PASS และ Owner Acceptance ปิด P1 Preference Inquiry Context Authority เฉพาะขอบเขตที่ตรวจ คง [FG-01 ถึง FG-10](DESIGN.md#ntu-a-owner-acceptance) ไว้ครบ เหตุการณ์ Greeting และ Unknown Span ของ Owner ยัง UNVERIFIED
+
+**[IF-R2A-ACC-01–06](DESIGN.md#if-r2-a-owner-acceptance)** รับเฉพาะการวิจัยแยกด้าน Mapping และ Lexical Path อาการ IF-R1-QA-01 แก้ได้เฉพาะสองระดับนี้ใน A เท่านั้น Codex ตรวจ [SHA-256](DESIGN.md#if-r2-a-qa-handover) ของ Manifest ทั้งสาม Harness A และ Release CLI/rlib ตรงแล้ว
+
+**ACC-02** Dot ให้ PASS — READY FOR OWNER ACCEPTANCE เฉพาะ Isolated Research Implementation ตาม Owner-certified Summary ที่ได้รับในรอบนี้ ลายนิ้วมือก่อนและหลังตรงกัน การสร้าง Harness อิสระได้ผลตรง Engineering ทุกไบต์ IF-R2-A ผ่าน 13/13 ทั้งต้นฉบับและที่สร้างใหม่ IF-R1 ผ่าน 10/10 Production Regression ผ่าน 598/598 ครบ IDs เดิม Public Replay 48 Sessions / 329 Turns ตรงทั้ง Normal และ Debug ตรวจ Path/Guard 28,672 กรณีและ Reverse Boundary 79,264 กรณี ยืนยัน Whole-path Compatibility และ Negative Evidence ในการตรวจเชิงท้าทาย ไม่พบ P0/P1 การออกนอกขอบเขตหรือ Production Migration ในส่วนที่ตรวจ ไม่ได้รับรายงานฉบับเต็มและไม่ได้รันซ้ำ
+
+**ACC-04** Owner รับทราบข้อจำกัดต่อไปนี้โดยไม่ขวาง Integration
+
+**IF-R2-A-QA-01 P2 Global Search Scope** ทุก Probe ยังใช้ Representation Worlds ของ RAW ทั้งข้อความ จุดนอกช่วงใช้งบหกจุดด้วย การฉาย Q ช่วงบน k จุดใช้ Q × 2^k ครั้ง ต้นทุนยังไม่เป็นเชิงเส้นตามจำนวนจุด แม้รวมรูปซ้ำก่อนค้น
+
+**P3 Oracle Coverage** เป็นข้อสังเกตด้านการออกแบบทดสอบ สรุปของ Owner ไม่ระบุกรณีย่อยที่ขาด จึงไม่อนุมานเพิ่ม ตัวเลขการตรวจอิสระของ Dot แยกจาก Oracle เดิมใน Harness ไม่มีการแก้ Research Tests รอบนี้
+
+Miss ใช้ยืนยันการไม่พบคำเฉพาะช่วงและรูปที่ฉายได้ในชุดการเลือกที่เข้ากันทั้งทาง ไม่ยืนยันว่าไม่มีขอบอื่นที่จุดเริ่มเดียวกัน Blocked คือฉายไม่ได้ ใช้แทน Miss ไม่ได้ เมื่อเกินงบวิจัยให้ Incomplete แม้ยังมี Exact ก็รับรองผลรวมไม่ได้ คงเพดานวิจัยแยกจาก Runtime ตัวนับไม่ครอบคลุม CPU และ allocation ทั้งหมด ค่า RSS และ peak footprint วัดทั้ง process ของ stress แยกกัน ใช้เป็นเพดาน Mapper ไม่ได้ พบเครื่องหมาย « หรือ » ให้ Unsupported ทั้งข้อความ
 
 ## เริ่มอ่าน
 
@@ -58,7 +70,9 @@ AI ภาษาไทยแบบกฎด้วย Rust สำหรับค�
 
 S0, S1 และ S2 Phase 1 รวมแล้วก่อนสิ้นช่วงแผนเดิม วันที่ 9–14 ม.ค. 2027 เป็นช่วงเดิมที่วางแผน S2  วันที่ 15–20 ม.ค. จำกัด FC-4 และภาษาตอบ วันที่ 21–24 ม.ค. รวมระบบ ตรวจ QA ประเมินโดย Owner และซ้อมสาธิต วันที่ 25–31 ม.ค. งดเพิ่มฟีเจอร์และรักษาเสถียรภาพ ทุกช่วงถัดไปต้องรออนุมัติ
 
-**ขั้นถัดไป** Owner ทบทวน [IF-R2 Architecture Research](DESIGN.md#if-r2-architecture-research) โดยตัดสินขอบเขตการพิสูจน์ทาง Exact แยกจากการฉายขอบและวิธีสังเกต Full/Partial ก่อนพิจารณาอนุมัติการทดลองใหม่ ยังไม่อนุมัติ Prototype, Production Semantic Integration หรือเปลี่ยน Expected คง FG-02/03/07 และ RV-007 OPEN, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
+**ขั้นถัดไป** ACC-05 ให้เตรียม Integration โดย Owner รวม DESIGN.md, PROJECT_HANDOVER.md และสามไฟล์วิจัยด้านบนเท่านั้น ต้อง Merge ผ่าน Main CI และตรวจขอบเขตกับ SHA-256 หลังรวมก่อน Owner ปิดงาน
+
+ChatGPT และ Dot เสนอให้ Architecture Review ในอนาคตศึกษาวิธีสังเกต Production Traversal รวมการเปิดและตัด Full/Partial Search, Gap Traversal, Open Label และ Candidate Eligibility ก่อนพิจารณา IF-R2-B ข้อเสนอนี้ไม่อนุญาตให้เริ่ม Prototype หรือแก้ Runtime ตาม ACC-06 ยังไม่อนุมัติ IF-R2-B, Production Semantic Integration หรือเปลี่ยน Expected คง FG-02/03/07 และ RV-007 OPEN, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
 
 รักษา Behavioral RED ก่อนแก้และ Regression เดิม ยกเว้นการย้ายสัญญาที่อนุมัติโดยชัดแจ้ง แยกผล Dev, Regression, Exploratory, Held-out และ Human ห้ามใช้ข้อมูลปิดปรับกฎ หาก Safety ไม่ผ่านให้ลดขอบเขตฟีเจอร์และรักษาเกณฑ์ตรวจ
 

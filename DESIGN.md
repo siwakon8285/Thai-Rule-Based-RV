@@ -4137,7 +4137,7 @@ Owner ยืนยัน Final Closure เฉพาะ Architecture v0.2 + S1 + 
 
 ## RV-007 — Updated Project Objective and Showcase Roadmap
 
-**สถานะ 23 ธันวาคม 2026** S0, S1 และ [S2 Phase 1](#fc3-s2-phase-1-post-merge) รวมแล้วตามขอบเขตที่ตรวจรับ Owner ตรวจรับ [NTU-A](#ntu-a-owner-acceptance) เฉพาะขอบเขตแล้ว รอ Integration แผนถัดไปยึด [Foundation-first Roadmap](#foundation-first-roadmap) เฉพาะงานวิจัยและทบทวนสถาปัตยกรรม คงช่วงแผนเดิมเพื่ออ้างอิง RV-007 OPEN
+**สถานะ 23 ธันวาคม 2026** S0, S1 และ [S2 Phase 1](#fc3-s2-phase-1-post-merge) รวมแล้วตามขอบเขตที่ตรวจรับ [NTU-A](#ntu-a-post-merge) DONE เฉพาะ Semantic Competition และ Write Safety หลัง PR #14 แผนถัดไปยึด [Foundation-first Roadmap](#foundation-first-roadmap) เฉพาะงานวิจัยและทบทวนสถาปัตยกรรม คงช่วงแผนเดิมเพื่ออ้างอิง RV-007 OPEN
 
 ### CURRENT PLANNING TARGETS — 21 ธันวาคม 2026
 
@@ -5358,6 +5358,8 @@ src/interpret.rs ใช้ Clause::unbound_predicate ร่วมกับกา
 
 ## NTU-A Owner Acceptance
 
+ประวัติก่อนรวม ดู [ผลหลังรวม PR #14](#ntu-a-post-merge) สำหรับสถานะปัจจุบัน
+
 23 ธันวาคม 2026 · RV-007-NTU-A · **OWNER ACCEPTED — READY FOR INTEGRATION — NOT DONE**
 
 Owner อนุมัติ Scope-limited Acceptance เฉพาะ Semantic Competition และ Write Safety ของ [NTU-A](#rv-007-ntu-a) รวม [QA-01](#rv-007-ntu-a-qa-01) และอนุญาตให้เข้าสู่ Git Integration แล้ว Owner ยืนยัน Independent QA Recheck โดย Dot ให้ PASS และ P1 Preference Inquiry Context Authority CLOSED เฉพาะขอบเขตที่ตรวจ มตินี้แทนสถานะรอ Recheck และ MERGE BLOCKED ของรอบก่อน เก็บผล RED ข้อทักท้วงและข้อจำกัดเดิมไว้ทั้งหมด ไม่มีการอนุมัติ Expected Migration
@@ -5402,7 +5404,16 @@ Owner อนุมัติ Scope-limited Acceptance เฉพาะ Semantic Co
 - Unknown Span ที่ Owner พบยังทำซ้ำเหตุการณ์เดียวกันไม่ได้ ยังไม่ทราบต้นเหตุ ผล FG-07 ไม่ยืนยันหรือหักล้างเหตุการณ์นั้น
 - หากมีหลักฐานเพิ่มเติมให้เทียบ RAW ระดับไบต์ ขอบและทางอ่าน ลำดับรอบ สถานะ Session และ fingerprint ของ executable เดียวกันก่อนจัดประเภท ไม่ใช้ Private Feedback หรือ Sealed Held-out เพื่อปรับกฎ
 
-### Foundation-first Roadmap
+## NTU-A Post-Merge
+
+23 ธันวาคม 2026 · **RV-007-NTU-A DONE เฉพาะ Semantic Competition และ Write Safety** ตาม [มติตรวจรับของ Owner และผล Dot Recheck](#ntu-a-owner-acceptance) รวม QA-01 สถานะนี้แทน NOT DONE ก่อนรวม คง RV-007 OPEN
+
+- **VERIFIED โดย ChatGPT ตามหลักฐานที่ Owner ส่งมา** [PR #14](https://github.com/siwakon8285/Thai-Rule-Based-RV/pull/14) MERGED เปลี่ยน 7 ไฟล์ PR CI #25 SUCCESS และ Main CI #26 SUCCESS
+- **VERIFIED ในเครื่อง** ก่อนแก้เอกสาร main สะอาดที่ Merge Commit `75d7342b884b3499b325a03e02f2b37629e6ede5` มี parent ที่สองตรงกับ PR Head `c365ce83f8df615a2dd7ccb1b69a92a0a97cac59` ทั้งคู่มี tree `6e1c24f0fcfd06c1267244f7ff4ea51024494593` เท่ากัน เทียบกับ parent แรกได้ครบ 7 ไฟล์ตามรายการก่อนรวม ใช้ Git อ่านอย่างเดียวตาม GOV-ROLES-02 ด้วย branch --show-current, rev-parse, status --short และ diff --no-ext-diff --no-textconv --name-only
+- **REPRODUCED** Source Manifest หลังรวมตรงกับ Accepted Candidate ทั้งก่อนและหลังแก้เอกสาร ใช้ Cargo.lock, Cargo.toml และทุกไฟล์ใน resources, src, tests รวม 26 พาธ เรียง LC_ALL=C แล้วคำนวณ SHA-256 ของ stdout จาก shasum -a 256 ได้ `18bfcc1d0869615e9279483cc6ce88b4aab91a676d1b4f27f69fd086ad4d34ac` รอบนี้ตรวจเอกสารและซอร์สโดยไม่ build หรือรัน Regression ใหม่
+- **UNVERIFIED** เหตุการณ์ Greeting และ Unknown Span ของ Owner ยังไม่ทราบต้นเหตุ คง FG-01 ถึง FG-10 และหลักฐาน Triage เดิมทั้งหมด การตรวจรับครั้งนี้ไม่ปิดช่องว่าง Foundation
+
+## Foundation-first Roadmap
 
 Owner อนุมัติเฉพาะ Research และ Architecture Review ตามลำดับต่อไปนี้ ไม่มีสิทธิ์เริ่ม Implementation หรือเปลี่ยน Expected จากแผนนี้
 
@@ -5413,4 +5424,4 @@ Owner อนุมัติเฉพาะ Research และ Architecture Revie
 5. **Predicate & Degree Generalization** ทบทวนกิจกรรม กรรม ระดับและการถ่ายทอดหลักฐานในคำตอบ
 6. **NTU-B Architecture Revalidation** ทวนสิทธิ์ยืนยันตัวตนและรายงานภายหลังการประเมิน Foundation
 
-ชะลอ NTU-B คง NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN, FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN
+NTU-B POSTPONED คง NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN, FC2-QA-02 OPEN / INCONCLUSIVE และ RV-007 OPEN

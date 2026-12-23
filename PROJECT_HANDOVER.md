@@ -1,11 +1,13 @@
 # PROJECT RULE-BASED AI — ดัชนีส่งต่องาน
 
-Independent QA Handoff AD-S2-03 Compositional Output Temporal Boundary · Candidate FC3-S2 Phase 1 บนฐาน PR #11 วันที่ 23 ธันวาคม 2026 · RV-007 OPEN · เป้าหมายพร้อมสาธิต 31 มกราคม 2027
+FC3-S2 Phase 1 DONE เฉพาะขอบเขตที่ Owner ตรวจรับ · PR #12 · 23 ธันวาคม 2026 · RV-007 OPEN · เป้าหมายพร้อมสาธิต 31 มกราคม 2027
+
+**งานวิจัย 23 ธันวาคม 2026** [Natural Thai Understanding — Foundation Architecture Research](DESIGN.md#natural-thai-understanding--foundation-architecture-research) บนฐาน PR #12 · READY FOR INDEPENDENT ARCHITECTURE CHALLENGE BY DOT AND OWNER REVIEW · ยังไม่อนุมัติ Implementation
 
 ## เริ่มอ่าน
 
 1. [AGENTS.md](AGENTS.md) สำหรับอำนาจและข้อกำกับ และ [README.md](README.md) สำหรับพฤติกรรมที่ผู้ใช้เห็น
-2. [DESIGN.md — Updated Project Objective and Showcase Roadmap](DESIGN.md#rv-007--updated-project-objective-and-showcase-roadmap) เป็น Source of Truth ของแผน มติ ผลตรวจ และ SHA-256 ดู POST-MERGE ของ S1 และ [ผลส่งตรวจ Phase 1](DESIGN.md#fc3-s2-phase-1--em-01-approved-และผลส่งตรวจ-22-ธันวาคม-2026) ท้ายไฟล์
+2. [DESIGN.md — Updated Project Objective and Showcase Roadmap](DESIGN.md#rv-007--updated-project-objective-and-showcase-roadmap) เป็น Source of Truth ของแผน มติ ผลตรวจ และ SHA-256 ดู [หลักฐานหลังรวม Phase 1](DESIGN.md#fc3-s2-phase-1-post-merge)
 3. ตรวจ [ขอบคำและชื่อ](src/lexicon.rs), [Grounding](src/grounding.rs), [Candidate และ SelectedPath](src/interpret.rs), [Turn และ Authority](src/lib.rs), [Memory](src/memory.rs), [Reasoning](src/reasoning.rs) เทียบกับ [Grounding Tests](tests/grounding.rs) และ [Query Tests](tests/query.rs)
 
 ## เป้าหมายและหน้าที่
@@ -23,9 +25,15 @@ AI ภาษาไทยแบบกฎด้วย Rust สำหรับค�
 
 ## ฐานที่รวมแล้วและงานที่รอตรวจ
 
-- main อ้างอิง PR #11 ที่ `d44ca6cde12e3067f881db35a8fbf3032fd145af` ผ่าน PR CI และ Main CI แล้ว FC-2 DONE คง FC2-QA-02 OPEN / INCONCLUSIVE
+- ฐาน main หลัง PR #12 ที่ `7bdfc4eabc2e5ce1fc20d0b99deb2d1fcfef912e` ผ่าน Rust CI #21/#22 แล้ว FC-2 DONE คง FC2-QA-02 OPEN / INCONCLUSIVE
 - FC3-S0 DONE และ FC3-AUDIT-01 CLOSED เฉพาะ D3/R3 ตาม Owner Acceptance และ Dot QA คง D4 OPEN และ FC3-UX-01 ถึง 03 OPEN
 - FC3-S1 DONE เฉพาะ A–D / C1–C3 หลัง Dot Recheck และ Owner Evaluation ผ่าน FC3-S1-QA-01 CLOSED เฉพาะ P1 ที่ตรวจแล้ว เก็บเหตุการณ์ก่อนรวมใน DESIGN.md
+- FC3-S2 Phase 1 DONE ตาม Owner Acceptance และ Independent QA ที่ Owner ยืนยัน เฉพาะ A, C, D และ R1–R4 ถึง AD-S2-03 คง EM-01 ส่วน B (Phase 2 Inventory / Proof) NOT AUTHORIZED
+
+## ประวัติ Phase 1 ก่อนรวม PR #12
+
+สถานะ BLOCKED และ PENDING ด้านล่างเป็นผล ณ รอบส่งตรวจเดิม
+
 - ก่อน Dot พบ QA-01 **FC3-S2 Phase 1 READY FOR INDEPENDENT QA** ตาม A, C, D และ R1–R4 ย้าย Expected เฉพาะ EM-01 แล้ว รายงาน Engineering เดิมผ่าน 533/533 ครบเดิม 523 ID, Replay 48/329 เปลี่ยนข้อความตามตั้งใจ 28 รอบ ข้อความนอกแผน 0 และความหมายหรือสิทธิ์ที่ตรวจพบต่าง 0
 - ฐานก่อนแก้ QA-01 SHA-256 ของ Source Manifest 25 พาธ `fb56c87356449517c16c0b1f9d6c2aa3c5c4d69aff4381e17c88a031de0e0d81` และ Release CLI `dc785e94771d6f127221484770abfb71a4d0ad52c887a60704b7c24a6681992d`
 - ฐานก่อนแก้ QA-02 **FC3-S2-QA-01 P1 OPEN · MERGE BLOCKED · READY FOR INDEPENDENT QA RECHECK** ผ่าน Engineering 539/539 เทียบฐาน 533 ID ข้างต้น Replay ทั้งสองโหมดตรงทุกไบต์ ดู [ผลและ SHA-256 ใหม่](DESIGN.md#rv-007-fc3-s2-qa-01--display-identity-collision)
@@ -44,9 +52,9 @@ AI ภาษาไทยแบบกฎด้วย Rust สำหรับค�
 
 ## ช่วงวางแผนและขั้นถัดไป
 
-S0 และ S1 รวมแล้วก่อนสิ้นช่วงแผนเดิม วันที่ 9–14 ม.ค. 2027 เป็นช่วงเดิมที่วางแผน S2 โดย Owner อนุมัติ Phase 1 ล่วงหน้าแล้ว วันที่ 15–20 ม.ค. จำกัด FC-4 และภาษาตอบ วันที่ 21–24 ม.ค. รวมระบบ ตรวจ QA ประเมินโดย Owner และซ้อมสาธิต วันที่ 25–31 ม.ค. งดเพิ่มฟีเจอร์และรักษาเสถียรภาพ ทุกช่วงถัดไปต้องรออนุมัติ
+S0, S1 และ S2 Phase 1 รวมแล้วก่อนสิ้นช่วงแผนเดิม วันที่ 9–14 ม.ค. 2027 เป็นช่วงเดิมที่วางแผน S2  วันที่ 15–20 ม.ค. จำกัด FC-4 และภาษาตอบ วันที่ 21–24 ม.ค. รวมระบบ ตรวจ QA ประเมินโดย Owner และซ้อมสาธิต วันที่ 25–31 ม.ค. งดเพิ่มฟีเจอร์และรักษาเสถียรภาพ ทุกช่วงถัดไปต้องรออนุมัติ
 
-**ขั้นถัดไป** Dot ตรวจ Candidate AD-S2-03 โดยแยก session ที่ใช้ « » ตลอด ใช้เฉพาะตอนแนะนำ และไม่ใช้เลย ตรวจขอบเวลาประกอบและความคงเดิมของ Input Grammar ตาม Handoff ก่อน Owner Evaluation และขั้นตอน Git/CI ของ Owner คง EM-01 และ UX-01/02/03 ห้ามย้าย Expected เองหรือเริ่ม Phase 2, D4 หรือ FC2-QA-02
+**ขั้นถัดไป** Dot ตรวจท้าทายข้อเสนอเรื่องขอบชื่อกับตัวดำเนินการและสิทธิ์ยืนยัน Owner ทบทวนเอกสารหลังรวมและตัดสินสามคำถามท้ายรายงานก่อนกำหนดขอบเขตถัดไป คง EM-01 และ UX-01/02/03 รอมติก่อนเริ่ม Phase 2, D4, FC2-QA-02 หรืองานพัฒนาอื่น
 
 รักษา Behavioral RED ก่อนแก้และ Regression เดิม ยกเว้นการย้ายสัญญาที่อนุมัติโดยชัดแจ้ง แยกผล Dev, Regression, Exploratory, Held-out และ Human ห้ามใช้ข้อมูลปิดปรับกฎ หาก Safety ไม่ผ่านให้ลดขอบเขตฟีเจอร์และรักษาเกณฑ์ตรวจ
 

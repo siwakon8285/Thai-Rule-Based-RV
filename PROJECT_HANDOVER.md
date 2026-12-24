@@ -1,5 +1,13 @@
 # PROJECT RULE-BASED AI — ดัชนีส่งต่องาน
 
+**[IF-R2-O1](DESIGN.md#if-r2-o1-post-merge-closure) — POST-MERGE VERIFIED / DONE** เฉพาะ Limited Test-only Observability · 24 ธันวาคม 2026 · PR #20 MERGED ที่ main `c070e3451814e6a595d4a1467037e8074f5dddb1` Tree ตรง Local HEAD `d4a44b4e41db9ccd9bfeb19b97f51ec49a3f0a00` ตรวจขอบเขต 5 ไฟล์และ SHA-256 ทั้งหกตรง PR CI #37 / Main CI #38 SUCCESS ตาม Owner และ ChatGPT คง QA-01 CLOSED เฉพาะที่รับรอง
+
+**[Semantic Composition Research](DESIGN.md#semantic-composition-research) — READY FOR ARCHITECTURE REVIEW / IMPLEMENTATION NOT AUTHORIZED** · เสนอทบทวนการแยกช่องขาด คำที่ยังผูกบทบาทไม่ได้ และข้อขัดกันของชนิดกรรมใน Interest กับ Transitive ก่อนเปลี่ยน Search การหายของ Gap ไม่พิสูจน์ว่า PartialReading หาย รอ Owner พิจารณา Contract และ Expected ก่อนเริ่มระยะถัดไป
+
+คง O2, IF-R2-B และ Production Semantic Integration NOT AUTHORIZED, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN
+
+### ประวัติการเตรียม Integration ก่อน PR #20
+
 **[IF-R2-O1](DESIGN.md#if-r2-o1-owner-acceptance) — OWNER ACCEPTED / READY FOR INTEGRATION / NOT DONE** · 24 ธันวาคม 2026 · PR #19 MERGED ที่ main `843f8e71d22d309f01844a98c4ecd79c18550a4a` Tree ตรง Local HEAD `68ce61da9aa7cdf57c846894f6b9870f9a811efa` · PR CI #35 / Main CI #36 SUCCESS เฉพาะฐานเดิม
 
 Owner อนุมัติ IF-O1-ACC-01–06 รับเฉพาะ Limited Test-only Observability รับรอง Dot Final Independent QA และ IF-O-G01–G06 PASS ตาม Owner-certified Summary ปิด [QA-01 P2](DESIGN.md#if-r2-o1-qa-01) ในขอบเขตที่ตรวจ คงข้อจำกัด Completeness, rlib และ Semantic Path Preservation ตาม DESIGN.md

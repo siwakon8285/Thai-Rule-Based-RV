@@ -15,6 +15,22 @@ struct Search<'a> {
     snapshot: &'a Session,
 }
 
+// ส่งค่าจริงผ่านตามเดิม ประเมินเงื่อนไขครั้งเดียวและคง short circuit
+macro_rules! gate {
+    ($name:literal, $condition:expr) => {{
+        #[cfg(test)]
+        {
+            let pass = $condition;
+            o1::record(|| o1::Event::Gate($name, pass));
+            pass
+        }
+        #[cfg(not(test))]
+        {
+            $condition
+        }
+    }};
+}
+
 pub(super) fn resolve(turn: &mut Turn, snapshot: &Session, k: &knowledge::Knowledge) {
     let mut search = Search {
         blocked_inquiries: Vec::new(),
@@ -27,11 +43,17 @@ pub(super) fn resolve(turn: &mut Turn, snapshot: &Session, k: &knowledge::Knowle
     let complete = search.walk(false).and_then(|_| {
         search.turn.check_types(k)?;
         search.guard_blocked_inquiries()?;
-        if search.turn.candidates.is_empty()
-            && search.turn.issues.is_empty()
-            && search.turn.partials.is_empty()
-            && !search.turn.rules.contains(&"classifier.incompatible")
-            && !search.turn.rules.contains(&"context.unknown_person")
+        if gate!("candidates", search.turn.candidates.is_empty())
+            && gate!("issues", search.turn.issues.is_empty())
+            && gate!("partials", search.turn.partials.is_empty())
+            && gate!(
+                "classifier.incompatible",
+                !search.turn.rules.contains(&"classifier.incompatible")
+            )
+            && gate!(
+                "context.unknown_person",
+                !search.turn.rules.contains(&"context.unknown_person")
+            )
         {
             search.walk(true)?;
         }
@@ -69,6 +91,8 @@ pub(super) fn resolve(turn: &mut Turn, snapshot: &Session, k: &knowledge::Knowle
         }
         Ok(fragments)
     });
+    #[cfg(test)]
+    o1::record(|| o1::Event::End(complete.map(|_| ())));
     let t = search.turn;
     if let Err(limit) = complete {
         t.status = Status::Incomplete;
@@ -1124,6 +1148,8 @@ fn scoped_predicate(ops: &[Operator], core: &[&Evidence]) -> Option<Predicate> {
 impl Search<'_> {
     // เดินลึกด้วยกองเส้นทางบน heap จำนวนไบต์และงบค้นจำกัดงานโดยไม่ตัดที่เก้าคำ
     fn walk(&mut self, partial: bool) -> Result<(), &'static str> {
+        #[cfg(test)]
+        o1::record(|| o1::Event::Walk(partial));
         let mut stack = vec![(0, Vec::new())];
         let mut predicate_paths = Vec::new();
         let mut state_rivals = Vec::new();
@@ -1142,11 +1168,27 @@ impl Search<'_> {
                 t.steps += 1;
             }
             let start = t.input.len() - t.input[offset..].trim_start().len();
+            #[cfg(test)]
+            o1::record(|| o1::Event::Visit {
+                partial,
+                offset,
+                start,
+                depth: path.len(),
+                last_edge: path.last().copied(),
+            });
             if start == t.input.len() {
+                #[cfg(test)]
+                o1::record(|| o1::Event::Enter(partial, o1::counts(t)));
                 if partial {
-                    t.inspect_path(&path)?;
+                    let result = t.inspect_path(&path);
+                    #[cfg(test)]
+                    o1::record(|| o1::Event::Leave(result, o1::counts(t)));
+                    result?;
                 } else {
-                    self.compose(&path)?;
+                    let result = self.compose(&path);
+                    #[cfg(test)]
+                    o1::record(|| o1::Event::Leave(result, o1::counts(self.turn)));
+                    result?;
                     // เก็บเฉพาะทางเต็มที่เดินถึงแล้ว ไม่สร้างผลคูณขอบใหม่
                     let edges = &self.turn.evidence;
                     if check_state
@@ -1179,15 +1221,32 @@ impl Search<'_> {
                     .evidence
                     .get(first)
                     .map_or(t.input.len(), |e| e.span.start);
+                #[cfg(test)]
+                o1::record(|| o1::Event::Gap(start, next));
                 stack.push((next, path));
                 continue;
             }
+            #[cfg(test)]
+            o1::record(|| {
+                if first == last {
+                    o1::Event::Dead(start)
+                } else {
+                    o1::Event::Edges {
+                        partial,
+                        start,
+                        first,
+                        end: last,
+                    }
+                }
+            });
             for i in (first..last).rev() {
                 let mut next = path.clone();
                 next.push(i);
                 stack.push((t.evidence[i].span.end, next));
             }
         }
+        #[cfg(test)]
+        o1::record(|| o1::Event::Drained(partial));
         if check_state {
             self.guard_state_inquiry(&state_rivals)?;
         }
@@ -3753,3 +3812,6 @@ mod state_inquiry_tests {
         assert!(t.predicate_readings.is_empty());
     }
 }
+
+#[cfg(test)]
+pub(super) mod o1;

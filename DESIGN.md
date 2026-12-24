@@ -5806,3 +5806,184 @@ printf '/debug\nเพื่อนผมชื่อ«นภาไม่»\n«�
 **Roadmap** ทบทวน Contract และเพดานก่อน → Owner อนุมัติขอบเขตทดลองต่างหาก → ตรวจ RED/GREEN และ Zero Migration → Dot ตรวจอิสระและ Owner ตรวจรับ ก่อนเสนอ IF-R2-B ต้องอธิบายทางที่เกี่ยวข้องได้ตั้งแต่ Label/Gap ถึง Candidate, Competition, Decision และ Authority รวมเหตุทางลบและกรณีงบหมด หากระยะแรกยังขาดหลักฐานให้ขอมติสังเกตเฉพาะช่องว่างนั้นก่อน ห้ามให้ Exact ชนะโดยอัตโนมัติหรือให้ Derived ยืมสิทธิ์เพราะรูปเทียบเท่า
 
 IF-R2-B และ Production Semantic Integration NOT AUTHORIZED, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN
+
+## IF-R2-O1 Production Traversal Observability
+
+23 ธันวาคม 2026 · **READY FOR INDEPENDENT QA / NOT DONE** · รายงาน Engineering ของ Codex ต่อจาก [Architecture Research](#if-r2-o-production-traversal-observability) ไม่มีการเปลี่ยน Expected หรือเปิด Derived Evidence ให้ Resolver
+
+### มติและฐาน IF-R2-O1
+
+|มติ Owner|ขอบเขตที่ใช้|
+|---|---|
+|IF-O-DEC-01|รับผลศึกษา IF-R2-O และเริ่ม O1|
+|IF-O-DEC-02|บังคับ IF-O-G01–06 ทั้ง Passive Observation, Completeness, Independent Oracle, Build Isolation, Causal Attribution และ Bounded Observation|
+|IF-O-DEC-03|ให้สังเกต Full, ประตู Partial, Gap และทางเข้าออก compose/inspect_path ในรุ่นทดสอบของกลไกเดิม|
+|IF-O-DEC-04|Zero Production Behavioral Migration และ Release Isolation|
+|IF-O-DEC-05|ให้ Codex เลือกและทักท้วงสถาปัตยกรรมตามหลักฐาน|
+|IF-O-DEC-06|O2, IF-R2-B และ Production Semantic Integration ยัง NOT AUTHORIZED|
+
+**VERIFIED ก่อนแก้** git status --short -b สะอาดที่ docs/if-r2-a-closure-if-r2-o-research HEAD `68ce61da9aa7cdf57c846894f6b9870f9a811efa` จาก git log -1 --format='%H %T %P' เทียบ [GitHub Merge PR #19](https://api.github.com/repos/siwakon8285/Thai-Rule-Based-RV/git/commits/843f8e71d22d309f01844a98c4ecd79c18550a4a) `843f8e71d22d309f01844a98c4ecd79c18550a4a` มี Tree เดียวกัน `5e176b48a5444cec0436f790dbc6ab2a263e3484` ตรวจ git diff --no-ext-diff --no-textconv --name-status HEAD^ HEAD ต่างเพียง DESIGN.md และ PROJECT_HANDOVER.md จาก parent ของ Candidate ผล PR CI #35 / Main CI #36 SUCCESS ตาม Owner และ ChatGPT ไม่มีการรับรอง CI ของ O1
+
+ทวน SHA-256 ตรง [ฐานรับรอง](#if-r2-a-qa-handover) ทั้ง Manifest 26/29/32 พาธ Release CLI และ rlib เก็บสำเนาฐานในพื้นที่ชั่วคราวก่อนแก้และรัน Regression ฐานได้ 598 IDs ไม่เปลี่ยน Git State
+
+### การตัดสินใจและตำแหน่งในซอร์ส
+
+**VERIFIED** ใช้จุดสังเกตใน Search จริง เก็บต่อหนึ่งการเรียกของชุดทดสอบ เลือกช่องชั่วคราวแยกตามเธรดและล้างเมื่อออกจาก capture รวมตอน unwind แทนการใส่ฟิลด์ใน Engine, Session หรือ Turn ที่ต้องตามเข้า Clone, Debug และ Replay ข้อมูลไม่ออกสู่ API ไม่มีตัวเลือก CLI หรือ Environment เปิดใช้ได้ใน Production การสร้างทางย้อนจาก evidence เพียงอย่างเดียวบอกไม่ได้ว่าผ่านเงื่อนไขจริงหรือไม่ การคัดลอก stack เพิ่มเสี่ยงต้นทุนตามความยาวทางและลำดับคลาดเคลื่อน
+
+|ไฟล์และจุด|หลักฐานที่เก็บและขอบเขต|
+|---|---|
+|[src/interpret.rs ประตู Partial](src/interpret.rs#L18)|gate! ในรุ่นปกติขยายเป็นนิพจน์เดิม ในรุ่นทดสอบประเมินหนึ่งครั้ง ส่งผลเดิมผ่าน && เก็บชื่อกับค่าที่ใช้จริงตามลำดับ หยุดที่ false แรก เงื่อนไขถัดไปยังไม่ได้ตรวจ|
+|[End](src/interpret.rs#L95)|ผล Ok/Err และชื่อ limit ของงานค้นรวมถึงการตรวจหลังเดิน ก่อนเลือกสถานะสุดท้าย ตัดการบันทึกหลัง resolve แรก ป้องกันการนำการทวนสิทธิ์มาปน|
+|[walk](src/interpret.rs#L1150)|Walk แยก Full/Partial แม้หมดงบก่อนเยี่ยมจุดแรก Visit เกิดหลังคิดงบ เก็บ offset ก่อน trim, start หลัง trim, ความลึกและดัชนีขอบท้าย ใช้ลำดับ DFS ร่วมกับ evidence ของ Turn เดียวกัน ตำแหน่งเดียวกันอาจมีหลาย Visit|
+|[terminal](src/interpret.rs#L1180)|Enter(false) ก่อน compose และ Enter(true) ก่อน inspect_path ตามด้วย Leave เก็บ Result จริงก่อนส่งต่อด้วย ? และจำนวน candidates, issues, partials ก่อนและหลัง จำนวนเท่าเดิมไม่พิสูจน์ว่าภายในไม่มีการทำงาน|
+|[ทางตันและข้าม](src/interpret.rs#L1220)|Gap(start,next) ที่สาขาข้ามจริง Dead เมื่อ Full ไม่มีขอบ Edges เก็บ first..end ของช่วงขยายจริงโดยไม่เปลี่ยนการดันย้อนลำดับ Drained คือ stack ว่างก่อนตรวจคู่แข่งหลังเดิน การมีขอบให้ขยายไม่ยืนยันว่าเยี่ยมครบหากงานถูกตัด|
+|[src/interpret/o1.rs](src/interpret/o1.rs#L1) เพิ่มใหม่ [โหลดด้วย cfg(test)](src/interpret.rs#L3816)|Event, Trace, capture, record และ unit tests 9 รายการ แยกงบและผลจาก Runtime ไม่มีการสแกน ประกอบความหมาย หรืออนุมัติซ้ำ|
+|DESIGN.md และ PROJECT_HANDOVER.md|มติ การทดลอง ลายนิ้วมือ และขั้นส่ง Dot รวม Working Tree สี่ไฟล์ ต้องส่งไฟล์ใหม่ด้วย|
+
+**ขอบเขตเชิงลบ** [observed](src/interpret/o1.rs#L41) คืนข้อมูลเมื่อมี End และไม่ถูกตัด รวม End(Err) สำหรับวิเคราะห์งานที่ล้มเหลว ส่วน complete ต้องมี End(Ok) ด้วย ตรวจ Absent ได้เฉพาะโดเมนที่ตรวจครบ เช่น ไม่มีขอบเริ่มที่ start ใน lattice นี้ ห้ามใช้ Miss ของ Probe เดี่ยวแทน เงื่อนไข false หรือ Edges ที่กีดกัน Gap ใน Partial เป็น Suppressed ตามสาขาจริง Blocked ใช้เมื่อมีหลักฐานว่าตรวจในทางนั้นไม่ได้ เช่น ฉายขอบไม่ได้ในงาน A ซึ่ง O1 ไม่ได้ตรวจ ไม่แปลงการไม่พบ event เป็น Blocked ถ้างบ Runtime หมดให้ดู Err กับสถานะ Turn ส่วน Observation Incomplete ดู truncated แยกต่างหาก ไม่มี End หรือไปไม่ถึงประตูให้ Unknown ในประเด็นที่ไม่มีหลักฐาน ไม่แปลเป็น Semantic Rejection หรือ Write Authority
+
+### IF-R2-O1 RED และ GREEN
+
+**REPRODUCED** ตรึงช่วงไบต์และผลตามบทบาทจาก Resource ก่อนเพิ่ม hooks รัน cargo test --locked --offline --lib interpret::o1 ครั้งแรก fixed_raw ล้มเหลวที่ “ต้องมีหลักฐานจากจุดตัดสินใจจริง” หลังตรวจ evidence, chosen, revision และความเท่ากันของ Turn กรณีแรกแล้ว เป็น RED ของการขาดข้อมูลทางเดินใน Runtime เดิม ไม่ได้พบ Semantic Regression หลังเพิ่มจุดสังเกตผ่านคู่ทดลองเดิม ขยายทดสอบเพิ่มจนผ่าน 9/9 ไม่แก้ Expected เดิมของโครงการ
+
+**Oracle อิสระ** [gap_oracle_and_cutoffs](src/interpret/o1.rs#L178) ระบุลำดับด้วยมือครบ 25 เหตุการณ์บน ผมชอบXYZ จาก Owner 0..6, Operator 6..15, ช่อง 15..18 Full ตันก่อนเปิด Partial ทั้งห้าเงื่อนไข จากนั้นข้ามโดยไม่เพิ่มความลึกและจบ inspect_path ด้วย PartialReading หนึ่งรายการ เทียบทุก prefix ตั้งแต่งบ 0 ถึง 26 รวม MAX และ usize::MAX ไม่สร้าง Expected ด้วย walk หรือ dump ของ Trace ส่วนการเทียบ Off/On วัดผลกระทบของเครื่องมือเท่านั้น
+
+**Controlled Contrast** [internal_gap](src/interpret/o1.rs#L490) ตรึง RAW ผมXYZชา และทวนกับ ผมฌชา โดยให้ W แทน XYZ หรือ ฌ ทั้งสองแบบยาวสามไบต์ ตรึง Owner 0..6 กับ Object 9..15 ตรวจรายการช่วงและ Class ตามลำดับทั้งหมด ตารางย่อเหตุการณ์จากการเรียกจริง
+
+|Resource เพิ่มผ่าน Engine::with_resources|Full และ Gate|Partial ที่ไบต์ 6|
+|---|---|---|
+|ว่าง|Dead(6) → Drained → ผ่านห้าเงื่อนไข|Gap(6,9) → Visit ที่ 9 ความลึก 1 ขอบท้าย 0|
+|ZZZ object tea drink|ทางตันและ Gate เช่นเดิม|ข้าม 6..9 เช่นเดิม|
+|W negation not -|compose ได้ Ok จำนวน [0,0,0] → [0,0,0] ผ่านห้าเงื่อนไข|Edges 1..2 → Visit ที่ 9 ความลึก 2 ขอบท้าย 1 ไม่มี Gap ที่ 6 ถึง inspect_path|
+|W operator prefer -|compose ได้ Ok [0,0,0] → [1,0,0] แล้ว Gate(candidates,false)|ไม่เปิด Walk(true) และมี chosen|
+
+**ผลเชิงเหตุ** การเพิ่มขอบที่ไม่ให้ Candidate ในคู่ Negation ปิดทางข้ามเดิมได้จริงแม้ Partial ยังเปิดอยู่ กรณี Operator ปิดที่ประตูคนละขั้น [fixed_raw](src/interpret/o1.rs#L106) ทวนช่องท้ายด้วย ผมชอบXYZ และ ผม ชอบ QWERT เปลี่ยนตำแหน่งเริ่มเป็น 15 และ 17 สลับกับ Object ที่ประกอบได้และแถวไม่เกี่ยวข้อง [two_edges_one_offset](src/interpret/o1.rs#L274) เห็นสองทางที่มาบรรจบตำแหน่งเดียวกันตามลำดับดัชนี 2 แล้ว 3 และเข้า compose สองครั้ง
+
+[short_circuit](src/interpret/o1.rs#L311) ตรวจจุดหยุดทั้งห้าตามลำดับด้วย ผมชอบชา, เขาชอบอะไร, ผมให้แมว, ผมมีแมว3เล่ม และ «ยุพา»ชอบอะไร ตรวจทั้งเหตุที่เกิดและการไม่ประเมินส่วนที่เหลือ [gate_and_runtime_limits](src/interpret/o1.rs#L233) ยืนยัน ผมชื่อดาว มี work.partial = 1 และ slot.unverified แต่จบหลัง Gate(candidates,false) ไม่มี Walk(true) ตรวจ Full งบ 2, Partial งบ 0 และ 4 รวมกรณี inspect_path คืน Err, งบสังเกตหมดร่วมกับงบ Runtime และ scan ล้มเหลวก่อน resolve ที่ไม่มี trace ให้สรุป
+
+### งบและความเสี่ยงต่อการตัดสินใจ
+
+**VERIFIED / REPRODUCED** [record](src/interpret/o1.rs#L63) จำกัด 1,024 เหตุการณ์ต่อการทดลอง จอง Vec ก่อนทำงาน ขนาด Event 48 ไบต์ Trace 40 ไบต์บนเครื่องนี้ รวม payload 49,152 ไบต์ บวกส่วนควบคุม 40 ไบต์ ไม่รวม allocator, TLS หรือหน่วยความจำของการทดสอบ แต่ละครั้งอ่านค่าขนาดคงที่ ไม่สำเนา RAW หรือ path ไม่เรียก predicate ซ้ำ สร้างและเขียน event ได้ไม่เกินงบ เมื่อจะเก็บรายการเกินเพดานจึงตั้ง truncated แล้วไม่เรียก closure สร้างข้อมูลอีก คงค่าใช้จ่ายตรวจสถานะ O(1) ต่อ hook ของรุ่นทดสอบแม้ปิดหรือเต็ม จำนวนจุดตรวจใน walk ที่สังเกตไม่เกิน 3 ต่อ Visit บวก Walk/Drained อย่างละไม่เกินสอง Gate ไม่เกินห้าและ End หนึ่งต่อ resolve ต้นทุนตรวจสถานะนี้จึงขึ้นกับจำนวน Visit ตามงบ Runtime ไม่มีการใช้ Work เพิ่ม
+
+Public 329 รอบพบ 6,155 เหตุการณ์ สูงสุด 52 ต่อรอบ เลือกคง 1,024 เพื่อเหลือพื้นที่สำหรับทางซ้อนและยังต่ำกว่า 64 KiB ในขอบเขตข้างต้น [stress](src/interpret/o1.rs#L542) สองขอบต่อ X แปดตำแหน่ง Full เดิน 511 จุด Trace ถูกตัดที่ 1,024 แต่ Runtime ไม่เป็น Incomplete และ Turn Debug ตรง Off บนเครื่องนี้ /usr/bin/time -l ของไบนารีทดสอบ Debug เฉพาะ O1 เก้ารายการหนึ่งครั้ง 0.11 วินาที RSS สูงสุด 7,471,104 ไบต์ peak footprint 4,620,648 ไบต์ เป็นค่าทั้ง process ไม่ได้วัด latency ส่วนเพิ่มของ hook เดี่ยว
+
+### IF-R2-O1 Zero Migration และ Release Isolation
+
+**REPRODUCED** Rust 1.98.0 aarch64-apple-darwin จากรากโครงการ cargo fmt --check, cargo build --locked --offline, cargo clippy --locked --offline --all-targets -- -D warnings, cargo test --locked --offline -- --test-threads=1 และ cargo build --release --locked --offline ผ่าน เทียบ IDs รูปแบบพาธ target ตามด้วยชื่อ test เรียง LC_ALL=C ตัดเฉพาะ src/lib.rs interpret::o1:: ออกจากผลใหม่แล้ว cmp ตรงฐาน 598/598 รวมใหม่ 607/607 ชื่อเดิมครบ เมื่อใช้ป้าย unittests แบบเก่าตรงไฟล์ IDs ของรอบ A ด้วย IF-R1 10/10 และ IF-R2-A 13/13 สร้างแยกด้วย rustc --edition=2024 --test ตามคำสั่งเดิม กรอง if_r1:: และ if_r2a:: ตามลำดับ ไม่แก้ Harness เดิม
+
+[transfer_and_delivery](src/interpret/o1.rs#L439) เทียบ A=B คลังเดิมและ C=D เพิ่ม XYZ object tea drink กลุ่มละ 15 รอบ ปิดเทียบเปิดงบ 0, 1, 1,024 ตรวจ Debug ของ Turn, output และสถานะสอง Session หลังทุกคำ รวม facts, people, สอง revision, topic, focus, pending, published_name, proof, unquantified มี reset และส่งล้มเหลวสองกรณี ตรวจไม่เผยแพร่ชื่อและ Fact ที่ commit ก่อนส่งยังอยู่ เมื่อส่งล้มเหลว API คืน Err จึงตรวจได้เฉพาะข้อความที่พยายามส่ง ผลต่อ Session กับรอบต่อไป
+
+[public_replay](src/interpret/o1.rs#L454) ใช้ S01–S48 จาก DESIGN.md แยก Session ปิด/เปิด/เปิดซ้ำ เทียบ Turn Debug รวม Candidate, Selection ที่แสดงได้, Status, Plan, Work และสถานะข้างต้นทุก Turn รวมทั้ง Trace เปิดสองครั้งตรงกันครบ 329 รอบ แยกตรวจ Release CLI เก่ากับใหม่หนึ่ง process ต่อ Session ป้อนทีละบรรทัด ใส่ /debug ก่อนเริ่มเฉพาะโหมด Debug เปรียบเทียบ stdout ตรงทุกไบต์ทั้งสองโหมด SHA-256 ต่อ stdout ตามลำดับ Session อยู่ในตาราง
+
+**VERIFIED Release เปลี่ยนไบต์** cfg(test) ตัดโมดูลและ hooks ออก ตรวจไฟล์ .d และ nm (9interpret2o1 หรือ interpret::o1) พบชื่อ O1 ในไบนารี unit test ไม่พบใน Release CLI/rlib ไม่มี API, flag หรือช่องเปิดจากผู้ใช้ สร้าง Release ใหม่ใน target ว่างและ target ปกติ cmp ตรงทั้งคู่ ผล otool -t ตัดบรรทัดชื่อไฟล์ของ CLI เก่าและใหม่ SHA-256 ตรงกัน `380532f2b7b207fefd40d52a89ca19439b81c5df590166a20192311dcad8ea17`
+
+**REPRODUCED ชุดควบคุม** สำเนาฐานเดิมในไดเรกทอรีชั่วคราวให้ CLI ตรงฐาน เพิ่มเพียงบรรทัดว่างในสำเนา src/interpret.rs ตามจำนวนบรรทัดที่เพิ่มในแต่ละช่วงต่างของ Candidate (SequenceMatcher บนบรรทัด autojunk=False เติมท้ายช่วง) แล้วสร้าง Release อีกครั้ง CLI ตรง Candidate ทุกไบต์ ใน rlib ของชุดเว้นบรรทัดเทียบ Candidate พบ lib.rmeta ต่าง และ object ต่าง 2 จาก 16 (CGU 00, 02) ทั้งสองมี otool -t ตรงและ nm ตรงเมื่อตัดเลขท้าย .llvm.* ออก
+
+**INFERRED** ตำแหน่งซอร์สที่เลื่อนเพียงพอให้เกิดความต่าง CLI ส่วน rlib มีทั้งผลด้าน metadata และชื่อสัญลักษณ์จาก compiler การสร้างฐานในพาธชั่วคราวก็ให้ rlib ต่างจากฐานเดิมอยู่แล้ว จึงไม่รับรองความเท่ากันทุกไบต์ของ archive หรืออธิบายที่มารายไบต์จาก hash เพียงอย่างเดียว
+
+### IF-R2-O1 QA Handover
+
+|รายการ|SHA-256|
+|---|---|
+|src/interpret.rs เดิม|4d2abfb901062b613a8bb404c506451e5fd463085032e3dedea894fd86635d4b|
+|src/interpret.rs ใหม่|e75bf5722b093096c27e473111b78b128a3ef6f94c9b0f81accb2884179e33b7|
+|src/interpret/o1.rs ใหม่|d00faeb06da4e3bed0e4aa64de7ada10acf03263da834b0083efa3b7a760888b|
+|Source Manifest 27 พาธ รวมโมดูลทดสอบ|1469e3f13b2388a4ae7de248e402fdc7ede8479ec57c632c410a69c07b8b633b|
+|รวม IF-R1 30 พาธ|17a3d2dd520f289b733967441354b9226b8ea055ecb5480289c35dd5479fbffb|
+|รวม IF-R2-A 33 พาธ|9fbb19f1acbaee94977eb31daf4830c1fb687835be143bc55e62a48751f5223a|
+|Release CLI|cb213eb63ccbec9583d2be05a7692c0974afbe3e5c8129dca6f069292d0eb90d|
+|Release rlib|ebf92a53cd8606053111e4e99921bff11d9ea1e9e2ed7a5be28578551e501357|
+|Unit test Debug ของ lib รวม O1|5be9da0dc0880f9f60d040ccf39cf9b87fc370181b4b56f5266a8478a1ce1db4|
+|IF-R1 Harness สร้างใหม่|a1840f1d1c8199426eb28408b35e5c77b2d114cc62927a849aa31fd3ebccbd28|
+|IF-R2-A Harness สร้างใหม่|d3f6b86faf5c699fe43adcccef6535f41e1f51d000d24e3a8deac318261c7487|
+|IDs 598|e90d3a6aca67d912b84adbd9727f015c562ecc0f25eb9b77946d4da989480b09|
+|IDs 607|450e7ae93a75d42cac27150dd6a30a4466ce29504ec6cdab71220fa04b337115|
+|Public Normal|05e80abbda11c837c2ec58621b2bc68d4274025d6d8c78d5adb3c8e6fd3556dd|
+|Public Debug|9436452c27e4cafa62c0ee713e519db061c1f2bf21e39185c888247bf085d323|
+
+ใช้วิธี Manifest เดิมใน [IF-R2-A](#if-r2-a-qa-handover) รวมไฟล์ใหม่ที่ยังไม่ Stage ด้วย Harness เดิม include! ซอร์สจึงเปลี่ยนไบนารีตามฐานแม้ไม่แก้ tests/ ทวนเหตุการณ์ด้วย cargo test --locked --offline --lib interpret::o1:: -- --test-threads=1 --nocapture ในพื้นที่แยกของผู้ตรวจตามสิทธิ์เดิม
+
+**UNVERIFIED และขั้นถัดไป** ไม่ได้ตรวจเหตุภายในทุก early return ของ compose/inspect, เหตุที่ Label ไม่เกิด, ทางก่อนถึง resolve, การทวนสิทธิ์หลัง End หรือคู่แข่งหลังการจัดกลุ่มรายคู่ ไม่สามารถเก็บ trace จากรุ่นปิดเพื่อพิสูจน์ลำดับเดียวกันได้โดยตรง หลักฐานคือกลไกเดิม ผลเทียบ Off/On, Oracle และ Release control เท่านั้น ยังไม่พิสูจน์ Semantic Path Preservation ของ Derived หรือทุกอินพุต O1 เพียงพอต่อคำถามเรื่อง Gap กับ Gate ให้ขอ O2 แยกเฉพาะเมื่อจำเป็นต้องแจกแจงเหตุภายในที่ขาดก่อนเสนอ Semantic Competition รอ Dot Independent QA และ Owner ตรวจรับ ห้ามปิดงานล่วงหน้า
+
+คง IF-C01–12, IF-G01–05, AR-01–05 และ IF-R2-G01–04 รวมข้อจำกัด M1, Global Search Scope และ Oracle Coverage เดิม O2, IF-R2-B และ Production Semantic Integration NOT AUTHORIZED, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED และ FG-02/03/07 กับ RV-007 OPEN
+
+## IF-R2-O1-QA-01
+
+24 ธันวาคม 2026 · **ENGINEERING CORRECTED / READY FOR INDEPENDENT RECHECK** · Dot Independent QA ตามรายงานที่ Owner ส่งให้พบ Cross-session Trace Misattribution P2 เป็น Acceptance Blocker G02/G05 ของ [Candidate เดิม](#if-r2-o1-qa-handover) คง QA-01 OPEN และ O1 NOT DONE จน Dot ตรวจใหม่และ Owner รับรอง คง IF-O-DEC-01–06 และข้อจำกัดเดิมทุกข้อ
+
+**VERIFIED** ตรวจ git status --short, rev-parse HEAD และ Tree แบบอ่านอย่างเดียว HEAD 68ce61da9aa7cdf57c846894f6b9870f9a811efa Tree 5e176b48a5444cec0436f790dbc6ab2a263e3484 ตรงที่บันทึกไว้สำหรับ main 843f8e71d22d309f01844a98c4ecd79c18550a4a ไม่พบ object จากชื่อย่อ main ในเครื่อง ยึดหลักฐาน PR #19 เดิม ตรวจสาม Manifest, สองซอร์ส O1, CLI, rlib และ Unit Binary ก่อนแก้ตรงตารางเดิม
+
+**REPRODUCED RED → GREEN** เพิ่ม qa01_callback_ownership ก่อนแก้ รัน cargo test --locked --offline --lib qa01_ ได้กรณี A ผมชอบชา งบศัพท์ศูนย์ B ผมมีแมวสองตัว ใน callback ที่คืน Err ตรวจ revision 0/1 แล้วล้ม outer capture must not report inner Turn ด้วย 17 events, inner=true, complete=true เทียบกับ Trace ของ B แยก หลังแก้ผ่านทั้ง Ok/Err และ A ปกติได้ Trace ของ A ตรงชุดควบคุม
+
+**เหตุและการตัดสินใจ** SLOT เดิมรับทุก record ใน thread จน End แรก เมื่อ scan ล้มก่อน resolve ไม่มี End แต่ turn_with_output ยังเรียก send ได้ จึงรับ B แทน การกรองด้วย Session แยกรอบต่อเนื่องไม่ได้ และการเริ่มจับที่ resolve สายเกินไป เลือกจอง analyze แรกใน closure โดยต้องเรียกเป้าหมายก่อนงานอื่น ไม่ต้องสร้าง ID หรือใช้ข้อมูลใน Turn
+
+- [src/lib.rs](src/lib.rs#L1682) เพิ่ม guard ใต้ cfg(test) ก่อนทุกทางออกจาก analyze คืนสิทธิ์ด้วย Drop ก่อน prepare, finish และ send
+- [src/interpret.rs](src/interpret.rs#L3816) เปิดโมดูลทดสอบให้ parent เรียก guard ได้เท่านั้นในรุ่น test
+- [src/interpret/o1.rs](src/interpret/o1.rs) Armed → Active → Closed ครั้งเดียว พัก Active ขณะ analyze ซ้อน ปิดแม้ไม่เข้า resolve หยุดบันทึกที่ End แรกหรือหมดงบ เคลียร์เมื่อ unwind ปฏิเสธ capture ซ้อนก่อนแทนที่ SLOT เดิม ใช้สถานะขนาดคงที่ต่อ thread และเพดานเดิม 1,024 เพิ่ม 4 tests รวม qa01_rearm_same_session ต่อรอบใน Session เดิมหลัง early failure และงบสังเกตศูนย์ และ qa01_nested_analysis_and_unwind จำลอง scope ซ้อนและทดสอบคืนสถานะ API ถือ &mut Session ระหว่างส่งจึงซ้อนด้วย Session เดียวโดยตรงไม่ได้
+- DESIGN.md เก็บมติ หลักฐานและประวัติ ส่วน PROJECT_HANDOVER.md ปรับดัชนีและขั้นถัดไป
+
+**G02/G05** observed() ต้องถึง End โดยไม่ตัด แม้ End(Err) ก็เก็บครบได้ complete() ต้อง End(Ok) เพิ่มและรับรองเฉพาะงานในขอบ O1 เท่านั้น qa01_later_limit ใช้ ผมชื่อเดิมอะไร งบ memory 0 ได้ End(Ok) แต่ Turn Incomplete พร้อม limit.memory ต้องตรวจผล Runtime แยก ห้ามใช้ Trace ว่างหรือขาดสรุปว่าไม่มี Candidate
+
+**REPRODUCED G01/G03/G06** ใช้คำสั่ง Engineering และวิธี Manifest เดิม fmt, build Debug/Release, Clippy ทุก target -D warnings, test locked/offline แบบ thread เดียวผ่าน 611/611 ตัดเฉพาะสี่ชื่อ interpret::o1::qa01_ แล้ว cmp IDs ตรงก่อนแก้ 607 รวม O1 เดิม 9 และ Production 598 ตรง hash เดิม ไม่ย้าย Expected รัน Oracle เดิมและงบตัดต่อเนื่อง IF-R1 10/10 IF-R2-A 13/13 ผ่าน transfer_and_delivery A=B, C=D และ public_replay Off/On/ซ้ำ ตรวจ Work, Candidate, Selection, Fact/Context, reset, แยก Session, ส่งล้มเหลวและ Publication ตามขอบเดิม เทียบ stdout CLI เก่า/ใหม่ 48 Sessions 329 Turns ต่อโหมด Normal และ Debug ตรงทุกไบต์และ hash เดิม Zero Migration ในสิ่งที่ตรวจ
+
+**VERIFIED G04** ไม่พบ o1.rs ใน Release .d และ nm ไม่พบ 9interpret2o1 หรือ interpret::o1 ใน CLI/rlib พบใน Unit Binary เทียบ otool -t CLI ตัดชื่อไฟล์ได้ hash เดิม 380532f2b7b207fefd40d52a89ca19439b81c5df590166a20192311dcad8ea17 สำเนาควบคุมคืน mod o1 แบบเดิมและแทน guard สองบรรทัดด้วยบรรทัดว่างให้ CLI ตรง Candidate ใหม่ทุกไบต์
+
+**INFERRED** การเลื่อนตำแหน่งซอร์สอธิบายความต่าง CLI ได้ ส่วน rlib อาจรวม metadata ตามข้อจำกัดเดิม **UNVERIFIED** ไม่แยกที่มาทุกไบต์ของ rlib ไม่รับรองลำดับภายในทุกกฎ Semantic Path, CI ใหม่ หรือ Independent QA ใช้รายงาน Dot ในโจทย์และสร้าง regression เอง ให้ Dot ทวนกรณีเดิมกับ SHA-256 ด้านล่างและตรวจ G02/G05 แยกก่อน Owner พิจารณา O2, IF-R2-B และ Production Semantic Integration NOT AUTHORIZED
+
+|Candidate ใหม่|SHA-256|
+|---|---|
+|lib.rs|1d52082fd105efef3d439cb7565a57bb87dee0ec7566d974b433e537494174cf|
+|interpret.rs|a085c008b26d45f3602f94243e34356060388b0bf99957e02c93d5be757c933d|
+|o1.rs|996fcde74c042d3773f83df8b9b423d36b362e6f7158b6b0a4bb106875d38260|
+|thai-rule-based-rv|5248c08982af9ec3c84aa037633e0d499e52acfe93b89fa7150b95d3bddecf74|
+|libthai_rule_based_rv.rlib|b222018ad13e81baee22da5b4e4d988477fcda865b9a5b8360002f23dd8969d0|
+|thai_rule_based_rv-a5b6d38768e418f7|4c11beb8beb57c1e3236d7e59300a51b4330e9c96ac5d554b9b94f581a782ec5|
+|if_r1|b0b858e980134035c096b96aa9770b55ec2901c9e759101b8335af27707f7606|
+|if_r2a|b0def75075a9cae27e8f35b9f79e5887b636ce48f9686d38800083b7b2094f8b|
+|new.ids|fd5f79343d7aa531f8dc26e1194ffd411436e1bcd3b8c67a1e590d254c6ed2d6|
+|Manifest 27 พาธ|0808554f56ae23acc29abfccccb3755889867143496c9dc5bf8fa1c220ac7075|
+|Manifest 30 พาธ|4e1fb9e36db1babff386291416b448b2c2c97dd324b6d78ebfdd47ca0de21181|
+|Manifest 33 พาธ|ead3346c7f50525acd757976c992fe53926e60b0660229da2713260508104503|
+
+## IF-R2-O1 Owner Acceptance
+
+24 ธันวาคม 2026 · **OWNER ACCEPTED / READY FOR INTEGRATION / NOT DONE** · มติล่าสุดแทนสถานะรอตรวจใน [QA-01](#if-r2-o1-qa-01) คงหลักฐาน Candidate ก่อนแก้และ RED → GREEN ข้างต้น
+
+|มติ Owner|ผลที่มีผลบังคับ|
+|---|---|
+|IF-O1-ACC-01|รับเฉพาะ Limited Test-only Observability|
+|IF-O1-ACC-02|รับรอง Final Independent QA PASS และ IF-O-G01–G06 PASS|
+|IF-O1-ACC-03|ปิด IF-R2-O1-QA-01 P2 Cross-session Trace Misattribution เฉพาะขอบเขตที่ตรวจรับรอง|
+|IF-O1-ACC-04|รับทราบข้อจำกัด Completeness, ความต่างของ rlib และการพิสูจน์ Semantic Path Preservation|
+|IF-O1-ACC-05|อนุมัติเตรียม Integration โดยตรึง Candidate แก้เฉพาะ DESIGN.md และ PROJECT_HANDOVER.md รอบนี้|
+|IF-O1-ACC-06|O2, IF-R2-B และ Production Semantic Integration ยัง NOT AUTHORIZED|
+
+### Final Independent QA
+
+**Dot PASS — READY FOR OWNER ACCEPTANCE** ตาม Owner-certified Summary ที่ได้รับ ไม่มีรายงานฉบับเต็มในรอบนี้ Owner รับรองแล้ว Fingerprints ตรงก่อนและหลัง Recheck กรณี QA-01 ผ่านทั้งส่งสำเร็จและล้มเหลว Ownership Contrasts 18/18 และ Adversarial Tests 3/3 ผ่าน รวมสอง Session ที่ RAW และ Revision เท่ากัน การปฏิเสธ Nested Capture, Nested Analysis, Sequential Invocation, Rearm, Thread Isolation, Unwind และ Positive Control ที่ยังจับเหตุการณ์ได้จริง
+
+ตามสรุปเดียวกัน Regression 598 Production + 9 O1 เดิม + 4 QA-01 = 611/611 มี IDs เดิมครบ IF-R1 10/10 และ IF-R2-A 13/13 ผ่าน Public Replay 48 Sessions / 329 Turns และ Independent Replay 3 Sessions / 18 Turns ตรงทั้ง Normal และ Debug ไม่พบ Acceptance Blocker หรือ Production Behavioral Migration ในขอบเขตที่ตรวจ ผล Engineering ที่ทำซ้ำก่อนหน้านี้แยกไว้ใน QA-01 รอบเอกสารนี้ไม่รัน Regression หรือ QA ซ้ำ
+
+### ขอบเขตที่รับรอง
+
+Scoped Invocation Ownership กำหนดให้ analyze แรกใน Capture Closure บน thread นั้นเป็นเป้าหมาย ผู้ทดสอบต้องเรียกเป้าหมายก่อนงานอื่น สิทธิ์ถูกใช้แม้ไม่ถึง resolve และสิ้นสุดก่อน Output Callback การเรียก analyze ซ้อนพักสิทธิ์รอบนอก ส่วนการเปิด capture ซ้อนบน thread เดียวกันถูกปฏิเสธด้วย assertion ก่อนแทนที่ SLOT ไม่รองรับการเก็บ Trace ซ้อนแยกชุด
+
+- **Observation Completeness** observed() ต้องมี End และไม่ถูกตัดด้วยงบสังเกต รวม End(Err) ได้ เมื่อไม่มีหลักฐานครบห้ามสรุปว่าไม่มี Candidate
+- **O1 Scope Completeness** complete() ต้องผ่าน observed() และจบด้วย End(Ok) รับรองเฉพาะงานที่ครอบใน resolve
+- **Runtime Search Completeness** ตรวจ Status และเหตุจำกัดของ Turn แยก ขั้นหลัง End ยังคืน Incomplete ได้ เช่น limit.memory
+
+คงผล [การทดลองเดิม](#if-r2-o1-red-และ-green) ขอบศัพท์ที่ไม่สร้าง Candidate ก็ระงับ Gap ณ ตำแหน่งนั้นได้ ต้องดู Full, Gate และ Walk(true) แยกกัน ผมชื่อดาว มี work.partial = 1 แต่ Gate(candidates,false) ปิดทางก่อน Walk(true) จึงใช้ตัวนับนี้ลำพังยืนยันการเดิน Partial ไม่ได้ และผล Observability ยังไม่พิสูจน์ Semantic Path Preservation
+
+**Release Isolation** ตามหลักฐาน Engineering ข้างต้น CLI Machine Code จาก otool -t ตรง Accepted Production Baseline ชุดควบคุมเลื่อนตำแหน่งซอร์สให้ CLI ตรง Candidate ทุกไบต์ nm ไม่พบ O1 ใน Production CLI/rlib แต่พบใน Unit Test ทั้ง CLI และ rlib มี SHA-256 ต่างจากฐานเดิม ที่มาของความต่างทุกไบต์ใน rlib ยัง UNVERIFIED
+
+### การเตรียม Integration
+
+**VERIFIED** git log -1 --format='%H %T' ที่ Local HEAD 68ce61da9aa7cdf57c846894f6b9870f9a811efa เทียบ [GitHub API ของ PR #19](https://api.github.com/repos/siwakon8285/Thai-Rule-Based-RV/git/commits/843f8e71d22d309f01844a98c4ecd79c18550a4a) ได้ Tree 5e176b48a5444cec0436f790dbc6ab2a263e3484 เดียวกับ main 843f8e71d22d309f01844a98c4ecd79c18550a4a ผล PR CI #35 / Main CI #36 SUCCESS เป็นของฐานตาม Owner เท่านั้น IF-R1 และ IF-R2-A DONE เฉพาะขอบเขตวิจัยที่อนุมัติ
+
+ยึด SHA-256 ในตาราง Candidate ใหม่ของ QA-01 ตรวจ Manifest 27/30/33 พาธ, CLI, rlib, Unit Binary และซอร์สสามไฟล์ก่อนและหลังแก้เอกสาร ตรงทั้งหมด ตรวจ git status --short -buall, git diff --cached --name-only และ git diff --no-ext-diff --no-textconv --check ขอบเขตส่งมอบ 5 ไฟล์ ได้แก่ src/lib.rs, src/interpret.rs, src/interpret/o1.rs (ไฟล์ใหม่), DESIGN.md และ PROJECT_HANDOVER.md ไม่มีรายการ Stage ณ ส่งต่อ Owner ดำเนินการ Git และ PR เองทั้งหมด ให้ DONE หลัง Merge, Main CI ผ่าน และ Post-Merge Verification ครบเท่านั้น
+
+### ข้อเสนอของ ChatGPT หลังปิด O1
+
+เสนอให้ศึกษากลไก Semantic Composition เดิมด้วย O1 โดยตรวจการสูญเสีย Partial Understanding เมื่อเพิ่ม Lexical Edge แยก Lexical Coverage จาก Semantic Sufficiency ตรวจการรักษาคำปฏิเสธ ผู้กระทำ เวลา เงื่อนไขสำคัญ Candidate Eligibility, Negative Evidence และทางอ่านเดิมเมื่อเพิ่ม Resource เสนอ Limited O2 เฉพาะเมื่อพบช่องว่างการสังเกตที่ขัดขวางการวิจัยจริง ยังไม่อนุมัติให้เริ่ม Research, Prototype หรือ Implementation
+
+คง NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN

@@ -1680,6 +1680,8 @@ impl Turn {
 
 impl Engine {
     fn analyze(&self, s: &Session, input: &str) -> Turn {
+        #[cfg(test)]
+        let _observation = interpret::o1::enter_analysis();
         let mut t = Turn {
             referential_input: s
                 .pending()

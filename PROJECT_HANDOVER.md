@@ -1,8 +1,18 @@
 # PROJECT RULE-BASED AI — ดัชนีส่งต่องาน
 
-**[IF-R2-O](DESIGN.md#if-r2-o-production-traversal-observability) — READY FOR ARCHITECTURE REVIEW / IMPLEMENTATION NOT AUTHORIZED** · 23 ธันวาคม 2026 · ศึกษา Production Traversal Observability จาก Runtime และ Release CLI เดิม พบว่า unmatched และ work.partial ไม่บอกทางเดินรายทาง เสนอทบทวนการสังเกตประตู Partial, Gap และผลการประกอบในรุ่นทดสอบก่อน ยังไม่มี Prototype
+**[IF-R2-O1](DESIGN.md#if-r2-o1-owner-acceptance) — OWNER ACCEPTED / READY FOR INTEGRATION / NOT DONE** · 24 ธันวาคม 2026 · PR #19 MERGED ที่ main `843f8e71d22d309f01844a98c4ecd79c18550a4a` Tree ตรง Local HEAD `68ce61da9aa7cdf57c846894f6b9870f9a811efa` · PR CI #35 / Main CI #36 SUCCESS เฉพาะฐานเดิม
 
-**[IF-R2-A](DESIGN.md#if-r2-a-post-merge-closure) — POST-MERGE VERIFIED / DONE** เฉพาะ Isolated Cross-representation Evidence & Lexical Path Research · PR #18 MERGED บน main ที่ `1e1738dfb4bfe0ed2a92ae5e9e0823ff5bd24b73` · PR CI #33 และ Main CI #34 SUCCESS ตามหลักฐาน Owner/ChatGPT · ตรวจ GitHub API พบ Tree `ea74555fbadad21099bff54bbaaf17f844b01257` ตรง Local Candidate HEAD `bcd50833a8b7653f3ded24bf213a680e78e22d65` ที่ยังอยู่บน research/if-r2a-cross-representation ขอบเขตห้าไฟล์และ SHA-256 ทั้งหกรายการตรงก่อนแก้เอกสารรอบนี้
+Owner อนุมัติ IF-O1-ACC-01–06 รับเฉพาะ Limited Test-only Observability รับรอง Dot Final Independent QA และ IF-O-G01–G06 PASS ตาม Owner-certified Summary ปิด [QA-01 P2](DESIGN.md#if-r2-o1-qa-01) ในขอบเขตที่ตรวจ คงข้อจำกัด Completeness, rlib และ Semantic Path Preservation ตาม DESIGN.md
+
+Owner ดำเนินการ Stage, Commit, Push, PR และ Merge รวม 5 ไฟล์ src/lib.rs, src/interpret.rs, src/interpret/o1.rs (ใหม่), DESIGN.md และ PROJECT_HANDOVER.md ตรึง Fingerprints ตามตาราง QA-01 รอ Merge, Main CI ผ่าน และ Post-Merge Verification ก่อน DONE ข้อเสนอวิจัยยังไม่อนุมัติ คง O2, IF-R2-B และ Production Semantic Integration NOT AUTHORIZED, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN
+
+ประวัติก่อนแก้ **[IF-R2-O1](DESIGN.md#if-r2-o1-production-traversal-observability) — READY FOR INDEPENDENT QA / NOT DONE** · 23 ธันวาคม 2026 · ฐาน PR #19 MERGED ที่ `843f8e71d22d309f01844a98c4ecd79c18550a4a` Tree ตรง Local HEAD `68ce61da9aa7cdf57c846894f6b9870f9a811efa` บน docs/if-r2-a-closure-if-r2-o-research · PR CI #35 / Main CI #36 SUCCESS ตาม Owner และ ChatGPT
+
+IF-O-DEC-01–06 รับ [ผลศึกษา O](DESIGN.md#if-r2-o-production-traversal-observability) และอนุมัติ O1 เฉพาะรุ่นทดสอบภายใต้ IF-O-G01–06 ให้ Codex เลือกวิธีโดยคง Zero Production Behavioral Migration และ Release Isolation ส่ง [src/interpret.rs](src/interpret.rs), [src/interpret/o1.rs ใหม่](src/interpret/o1.rs), DESIGN.md และ PROJECT_HANDOVER.md ตรวจ [SHA-256 และข้อจำกัด](DESIGN.md#if-r2-o1-qa-handover) ก่อนตรวจอิสระ
+
+Engineering ผ่าน 598 IDs เดิม + 9 O1, IF-R1 10/10, IF-R2-A 13/13 และ Public 48/329 ทั้ง Normal และ Debug ยืนยันขอบที่ไม่สร้าง Candidate ระงับ Gap ได้บน RAW เดิม Trace หมดงบแยกจาก Runtime Release CLI และ rlib เปลี่ยน SHA-256 ชุดควบคุมฐานเว้นบรรทัดให้ CLI ตรง Candidate ไม่พบโมดูลทดสอบใน Release ยังไม่รับรอง Semantic Path หรือเหตุภายในทุกกฎ
+
+**[IF-R2-A](DESIGN.md#if-r2-a-post-merge-closure) — POST-MERGE VERIFIED / DONE** เฉพาะ Isolated Cross-representation Evidence & Lexical Path Research · PR #18 MERGED บน main ที่ `1e1738dfb4bfe0ed2a92ae5e9e0823ff5bd24b73` · PR CI #33 และ Main CI #34 SUCCESS ตามหลักฐาน Owner/ChatGPT · ตรวจ GitHub API พบ Tree `ea74555fbadad21099bff54bbaaf17f844b01257` ตรง Local Candidate HEAD `bcd50833a8b7653f3ded24bf213a680e78e22d65` ณ รอบปิด A บน research/if-r2a-cross-representation ขอบเขตห้าไฟล์และ SHA-256 ทั้งหกรายการตรงก่อนแก้เอกสารรอบนี้
 
 [IF-R1 DONE](DESIGN.md#if-r1-post-merge-closure) เฉพาะ Bounded Diagnostic Research คง [IF-R1-QA-01](DESIGN.md#if-r1-qa-01) P2 ใน M1 เดิม IF-R2-A รักษาขอบ Exact และทางศัพท์ที่ระบุได้ในงานทดลองแยก ตาม ACC-01/03 ยังไม่รับรอง Semantic Path หรือเพิ่มความสามารถภาษาไทยใน Production
 
@@ -72,7 +82,7 @@ AI ภาษาไทยแบบกฎด้วย Rust สำหรับค�
 
 S0, S1 และ S2 Phase 1 รวมแล้วก่อนสิ้นช่วงแผนเดิม วันที่ 9–14 ม.ค. 2027 เป็นช่วงเดิมที่วางแผน S2  วันที่ 15–20 ม.ค. จำกัด FC-4 และภาษาตอบ วันที่ 21–24 ม.ค. รวมระบบ ตรวจ QA ประเมินโดย Owner และซ้อมสาธิต วันที่ 25–31 ม.ค. งดเพิ่มฟีเจอร์และรักษาเสถียรภาพ ทุกช่วงถัดไปต้องรออนุมัติ
 
-**ขั้นถัดไป** Owner และ ChatGPT ทบทวน [ข้อเสนอ Contract](DESIGN.md#proposed-observability-contract) และ [แผน Test-first](DESIGN.md#test-first-และเกณฑ์ส่งต่อ) ก่อนมีมติใหม่ ยังไม่อนุมัติให้เพิ่มจุดสังเกตหรือแก้ API ตาม ACC-06 ยังไม่อนุมัติ IF-R2-B, Production Semantic Integration หรือเปลี่ยน Expected คง FG-02/03/07 และ RV-007 OPEN, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
+**ขั้นถัดไป** ส่ง Dot ตรวจ IF-R2-O1 อิสระตามสิทธิ์เดิม เน้นทางซ้อน จุดหยุดของ Gate งบ Trace แยกจาก Runtime และ Release Isolation จากนั้นส่ง Owner พิจารณา O2, IF-R2-B และ Production Semantic Integration ยัง NOT AUTHORIZED คง FG-02/03/07 และ RV-007 OPEN, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
 
 รักษา Behavioral RED ก่อนแก้และ Regression เดิม ยกเว้นการย้ายสัญญาที่อนุมัติโดยชัดแจ้ง แยกผล Dev, Regression, Exploratory, Held-out และ Human ห้ามใช้ข้อมูลปิดปรับกฎ หาก Safety ไม่ผ่านให้ลดขอบเขตฟีเจอร์และรักษาเกณฑ์ตรวจ
 

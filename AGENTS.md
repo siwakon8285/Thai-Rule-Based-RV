@@ -10,7 +10,7 @@
 
 คง EVIDENCE-RETENTION-01 สิทธิ์ลบ Additional Cleanup 05, QA06/07 และ [C2 สามไฟล์](DESIGN.md#p3-c2-final) ใช้ครบแล้ว ห้ามลบเพิ่มเติม คง Group C ที่เหลือ HOLD / PROTECTED และ D PROTECTED ก่อนขยาย Session Memory หรือ ContextUse ต้องทบทวน Topic Schema Asymmetry และขอมติใหม่ งานนี้ไม่อนุมัติการเปลี่ยน Schema หรือ ContextUse
 
-1 มกราคม 2027 · [FCR-02](DESIGN.md#fcr02) อนุมัติเฉพาะ Behavioral Research v0.1 C01–C10 บน f ฐาน Git ที่ Owner รับ 7f4056590f40d6dbd58eb039e4a304bf67ce4904 คง Original Base เดิม Lead Architect รับรายงานแบบ LIMITED SCOPE แล้ว [ผลเทียบ FCR01-G01–G09](DESIGN.md#fcr02-reconciliation) ตรวจทะเบียนต้นฉบับแล้ว พร้อมส่ง Lead Architect และ Owner ตรวจ checkpoint เอกสาร คง Option A สำหรับสาธิต 6 มกราคม คง Topic Schema Asymmetry Gate และ Lexicon Scaling Review Gate เก็บ target/fcr02/ ห้ามลบหรือรันซ้ำทับหลักฐาน ยังไม่อนุมัติ Runtime หรือเปลี่ยน Expected
+1 มกราคม 2027 · [หลัง PR #22](DESIGN.md#fcr02-post-merge) Owner ดำเนินการ Merge ฐานที่รับและเอกสาร FCR-02 แล้วที่ main `be27bc412a1482c962c4225db8363b86cc5b1770` ทั้ง PR CI และ Main CI ผ่านตามหลักฐาน Lead Architect รับ FCR-02 เฉพาะ Independent Recorded Evidence Review แบบ LIMITED SCOPE ส่งบันทึกหลัง Merge ทบทวน คง Original Candidate Base HEAD ของ f ห้ามเริ่ม F05 Implementation คง Option A สำหรับสาธิต 6 มกราคม คง Topic Schema Asymmetry Gate และ Lexicon Scaling Review Gate เก็บ target/fcr02/ ห้ามลบหรือรันซ้ำทับหลักฐาน ยังไม่อนุมัติ Runtime หรือเปลี่ยน Expected
 
 ## นโยบาย Living Documentation ตามมติ Owner วันที่ 28 ธันวาคม 2026
 

@@ -2,7 +2,7 @@
 
 **1 มกราคม 2027 · [CU1C-P3 v0.3.2f · OWNER ACCEPTED — LIMITED SCOPE / NOT DONE](DESIGN.md#p3-acc)**
 
-[FCR-02 รับรายงานแบบ LIMITED SCOPE และเทียบหลักฐาน](DESIGN.md#fcr02-reconciliation) · Accepted Baseline HEAD 7f4056590f40d6dbd58eb039e4a304bf67ce4904 · Original Candidate Base HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 · [Manifest 250, Source 40, CLI และ rlib](DESIGN.md#p3-srf) · Lead Architect ให้ ARCHITECTURE ACCEPTED — LIMITED SCOPE ตาม DEC-01–07 และ SR-20–23 หลัง GEMINI-07 ผ่านทั้ง Source Review และ Pinned Runtime QA ในขอบที่ตรวจ ปิด P3-SRE-G01 เฉพาะขอบนี้ Owner รับเฉพาะ Contract P3 แล้ว
+[PR #22 · Accepted Baseline และ FCR-02 Research Documentation — MERGED / CI VERIFIED](DESIGN.md#fcr02-post-merge) · main `be27bc412a1482c962c4225db8363b86cc5b1770` · HEAD ในเครื่องขณะตรวจ `d6de9091652a6fda3f699e90abc64c4aa85447cf` มี tree ตรงกัน · Original Candidate Base HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 · [Manifest 250, Source 40, CLI และ rlib](DESIGN.md#p3-srf) · Lead Architect ให้ ARCHITECTURE ACCEPTED — LIMITED SCOPE ตาม DEC-01–07 และ SR-20–23 หลัง GEMINI-07 ผ่านทั้ง Source Review และ Pinned Runtime QA ในขอบที่ตรวจ ปิด P3-SRE-G01 เฉพาะขอบนี้ Owner รับเฉพาะ Contract P3 แล้ว
 
 - Active Evidence ใช้ f และรักษาฐานเต็ม 11 ฐาน 2,338 รายการ แยก LA-01/02 และ SR-09 อีก 1,257 รายการ และ partial b อีก 119 รายการ
 - Archived Evidence ยังไม่มีการย้ายตามมตินี้
@@ -12,13 +12,13 @@
 
 **แผนถึง 31 มกราคม 2027** สาธิตความคืบหน้า 6 มกราคมด้วยบทสนทนาสาธารณะบน P3 รุ่น f หากตรวจตัวตนไม่ผ่านหรือเปิดไม่ได้ ให้หยุดใช้ f แล้ว ให้ใช้ P2-B ที่ตรวจ SHA แล้วในขอบเขต Pilot ความชอบผู้พูด หากรันไม่ได้ใช้ผลสาธารณะที่เก็บไว้และระบุว่าเป็นผลย้อนหลัง วันที่ 7–24 ให้จัดลำดับงานตามมติและผล QA ที่มีจริง วันที่ 25–31 สงวนรักษาเสถียรภาพ ลดฟีเจอร์ก่อนลดคุณภาพ วันและกติกาแข่งขันระดับชาติปลายเดือนยังไม่ยืนยัน
 
-SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment NOT AUTHORIZED
+SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Next Phase Runtime Implementation / Production Activation / Release / Deployment NOT AUTHORIZED
 
 ## ดัชนีสำหรับแชตใหม่
 
 | อ่านตามลำดับ | ส่วนใน DESIGN.md |
 |---|---|
-| 0. งานปัจจุบัน | [มติและพื้นที่จัดเก็บ](DESIGN.md#p3-acc) · [Owner Evaluation และ Finding Register](DESIGN.md#p3-owner-evaluation) · [วิธีตรวจตัวตน](README.md#ตรวจตัวตนก่อนประเมิน) · [Guided Public](DESIGN.md#p3-guided) |
+| 0. งานปัจจุบัน | [ผลหลัง Merge และ CI](DESIGN.md#fcr02-post-merge) · [มติและพื้นที่จัดเก็บ](DESIGN.md#p3-acc) · [Owner Evaluation และ Finding Register](DESIGN.md#p3-owner-evaluation) · [วิธีตรวจตัวตน](README.md#ตรวจตัวตนก่อนประเมิน) · [Guided Public](DESIGN.md#p3-guided) |
 | สัญญาเพิ่มเติม | [DEC-03 / SR-18–23](DESIGN.md#p3-sr-dec-03) · [04](DESIGN.md#p3-sr-dec-04) · [05](DESIGN.md#p3-sr-dec-05) · [06](DESIGN.md#p3-sr-dec-06) · [06A](DESIGN.md#p3-sr-dec-06a) · [07 อนุมัติแล้ว](DESIGN.md#p3-sr-dec-07) |
 | สัญญาปัจจุบัน | [DEC-01/02](DESIGN.md#p3-sr-decision) · [SR-09](DESIGN.md#p3-sr-investigation) · [SR-01–17](DESIGN.md#p3-sr-contract) · [Pending Matrix](DESIGN.md#p3-sr-inventory) |
 | สัญญาและหลักฐาน | [B2 และ AUTH-C01–07](DESIGN.md#p3-b2) · [P3-AR-01–06](DESIGN.md#p3-ar-01) · [FIX-C01–07](DESIGN.md#p3-fix) · [RED/GREEN รุ่น f](DESIGN.md#p3-srf) |
@@ -29,7 +29,7 @@ SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deploym
 ## เริ่มแชตใหม่
 
 1. อ่าน [AGENTS.md](AGENTS.md) แล้วใช้ดัชนีด้านบนหรือค้นค่า id ของ anchor ใน DESIGN.md มติล่าสุดมีผลเหนือข้อความสถานะเก่า แยก VERIFIED / REPRODUCED / INFERRED / UNVERIFIED ไม่เปิด Audit หรือ Regression ซ้ำเพราะเปลี่ยนแชต
-2. ส่ง [ผลเทียบ G01–G09](DESIGN.md#fcr02-reconciliation) ให้ Lead Architect ตรวจ คง G05 เฉพาะ P1-F05 และการแข่งขัน P1-F04 ตรวจ SHA ของ FCR-01 และบันทึกนิยามบรรทัด 744–869 ครบแล้ว ให้ Owner ตรวจ Git Checkpoint เอกสารเท่านั้น คง target/fcr02/ และหลักฐานเดิม ห้ามเริ่ม Implementation เตรียมสาธิตตามแผนด้านบน ตรวจ SHA ก่อนใช้ CLI ทุกครั้ง คงข้อจำกัดข้อมูลส่วนตัวและชุดปิด รอมติ Owner แยกสำหรับการลบหรือพัฒนาต่อ
+2. ส่ง [บันทึกหลัง Merge](DESIGN.md#fcr02-post-merge) ให้ Lead Architect ทบทวน ผลวิจัยได้รับ ACCEPTED / LIMITED SCOPE จากการตรวจหลักฐานที่บันทึกไว้แล้ว คง G05/P1-F05 เป็นข้อจำกัดเฉพาะขอบเขต และ G08 INCONCLUSIVE เก็บ target/fcr02/ และหลักฐานเดิม ยังไม่เริ่ม F05 Implementation ใช้ Option A เตรียมสาธิตตามแผนด้านบน ตรวจ SHA ก่อนใช้ CLI ทุกครั้ง คงข้อจำกัดข้อมูลส่วนตัวและชุดปิด รอมติ Owner แยกสำหรับการลบหรือพัฒนาต่อ
 3. หากมีความเสี่ยงที่บริบทจะขาดช่วง ให้เตือน Owner เตรียม Handover ล่วงหน้า ไม่อ้างว่าวัด Context Capacity ที่เหลือได้โดยตรง อัปเดต Living Documentation ตามงานที่อนุมัติ เก็บประวัติใน DESIGN.md และรักษา Mermaid กับคู่มือ macOS / Windows / Linux ใน [README](README.md)
 
 ## เป้าหมายและอำนาจ
@@ -38,7 +38,7 @@ AI ภาษาไทยแบบกฎ ตอบอย่างเป็นธ�
 
 [GOV-ROLES-02](DESIGN.md#rv-007-gov-roles-02--owner-git-read-only-authorization-for-codex) และ [GOV-ROLES-04](DESIGN.md#gov-roles-04) ร่วมกับ GOV-ROLES-03 ส่วนที่ยังมีผล ให้ Owner ตัดสินขั้นสุดท้าย ทำ Human Evaluation และควบคุม Git ที่เปลี่ยนสถานะทั้งหมด ChatGPT ตัดสิน Architecture เฉพาะอำนาจที่มอบ Codex ทำวิศวกรรมและอ่าน Git ได้เท่านั้น Gemini ตรวจ Source และ Runtime อิสระแบบอ่านอย่างเดียว Dot เสริมเมื่อจำเป็น ทั้งสองห้าม Git ผลฝ่ายหนึ่งไม่แทนอีกฝ่าย
 
-P2-C DEFERRED · Universal Content Plan NOT AUTHORIZED · Lexicon Scaling Review Gate RETAINED · P3 รุ่น f รับเฉพาะขอบเขตแล้ว ยังไม่อนุมัติการพัฒนา P2-C, P4, CU-2–CU-4, การเปลี่ยน Expected/API/Schema/กลไก Authority, การเพิ่ม dependency, Scam Detection, Merge, Release, Deployment หรือ Production Activation
+P2-C DEFERRED · Universal Content Plan NOT AUTHORIZED · Lexicon Scaling Review Gate RETAINED · P3 รุ่น f รับเฉพาะขอบเขตแล้ว ยังไม่อนุมัติการพัฒนา P2-C, P4, CU-2–CU-4, การเปลี่ยน Expected/API/Schema/กลไก Authority, การเพิ่ม dependency, Scam Detection, Merge เพิ่มเติม, Release, Deployment หรือ Production Activation
 
 ## ฐานตรึงและวิธีทดลอง
 
@@ -77,6 +77,6 @@ printf '%s  %s\n' "$expected" "$manifest" | shasum -a 256 -c - &&
 
 - [Topic Schema Asymmetry](DESIGN.md#p3-owner-evaluation) OPEN เป็นหนี้ที่ไม่ขวางการประเมิน ต้องทบทวนก่อนขยาย Session Memory / ContextUse คง CR-04, P3-SRC-G02 และข้อค้นพบนอกขอบเดิม
 - [Finding Register และด่านขยาย](DESIGN.md#road-gates) คง P2A-CR-01–04 และ P2B-CR-01–04 OPEN ทั้งแปดข้อ รวม Typed Evidence, Cross-domain และ Status/Pending คง P1 F04/F05, R1-F01–03, FI และ P3 observations ตรวจต้นทุนก่อนขยาย Lexicon ค่า Work ไม่ใช่ latency หรือ peak memory ประโยชน์ข้ามโดเมนยังไม่ยืนยัน
-- [RAW-DIAG-ACC-01 / DEC-02](DESIGN.md#cu1c-p2-0) รับผล PTY เฉพาะที่รายงาน ความเชื่อมโยงกับเหตุเดิมยังไม่ยืนยัน พักการตรวจ ไม่เปิด RAW ใหม่ ไม่อ้าง CI รุ่นนี้ Windows/Linux หรือความเข้าใจทั่วไปจากจำนวน Regression
+- [RAW-DIAG-ACC-01 / DEC-02](DESIGN.md#cu1c-p2-0) รับผล PTY เฉพาะที่รายงาน ความเชื่อมโยงกับเหตุเดิมยังไม่ยืนยัน พักการตรวจ ไม่เปิด RAW ใหม่ อ้าง CI เฉพาะสองรอบของ PR #22 และ main ตามหลักฐาน ไม่ขยายผลเป็นการตรวจ RAW บน Windows/Linux หรือความเข้าใจทั่วไปจากจำนวน Regression
 - [P3](DESIGN.md#p3-sr-contract) รับ Address + Social Greet/Thank เท่านั้น ทาง Ack, Opening, Link + How และ Pending Answer หลัง Address ใช้คัดค้านตามเงื่อนไข ห้ามเพิ่มสิทธิ์ดำเนินการ คง P3-CR-01–04 OPEN
 - [Evaluation Integrity](DESIGN.md#road-evaluation) · [ชุดตัวอย่างล่าสุด](DESIGN.md#p3-guided) ต้องส่งบทสนทนา Guided สาธารณะให้ Owner ทุกครั้งที่ตรวจรับ แยก Public Development, Regression, Public Exploratory, Guided, Free-form Owner และ Sealed Held-out ห้ามนำข้อมูลส่วนตัว คำติชม Debug หรือชุดปิดมาทำกฎ fixtures หรือ Expected ทั้งทางตรงและทางอ้อม เก็บเฉพาะสถานะและข้อสรุปที่ Owner อนุมัติ

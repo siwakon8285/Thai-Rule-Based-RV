@@ -1,97 +1,82 @@
-# PROJECT RULE-BASED AI — ดัชนีส่งต่องาน
+# Thai-Rule-Based-RV · ดัชนีรับช่วงสำหรับ Lead Architect
 
-**[IF-R2-O1](DESIGN.md#if-r2-o1-post-merge-closure) — POST-MERGE VERIFIED / DONE** เฉพาะ Limited Test-only Observability · 24 ธันวาคม 2026 · PR #20 MERGED ที่ main `c070e3451814e6a595d4a1467037e8074f5dddb1` Tree ตรง Local HEAD `d4a44b4e41db9ccd9bfeb19b97f51ec49a3f0a00` ตรวจขอบเขต 5 ไฟล์และ SHA-256 ทั้งหกตรง PR CI #37 / Main CI #38 SUCCESS ตาม Owner และ ChatGPT คง QA-01 CLOSED เฉพาะที่รับรอง
+**1 มกราคม 2027 · [CU1C-P3 v0.3.2f · OWNER ACCEPTED — LIMITED SCOPE / NOT DONE](DESIGN.md#p3-acc)**
 
-**[Semantic Composition Research](DESIGN.md#semantic-composition-research) — READY FOR ARCHITECTURE REVIEW / IMPLEMENTATION NOT AUTHORIZED** · เสนอทบทวนการแยกช่องขาด คำที่ยังผูกบทบาทไม่ได้ และข้อขัดกันของชนิดกรรมใน Interest กับ Transitive ก่อนเปลี่ยน Search การหายของ Gap ไม่พิสูจน์ว่า PartialReading หาย รอ Owner พิจารณา Contract และ Expected ก่อนเริ่มระยะถัดไป
+ฐาน HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 · [Manifest 250, Source 40, CLI และ rlib](DESIGN.md#p3-srf) · Lead Architect ให้ ARCHITECTURE ACCEPTED — LIMITED SCOPE ตาม DEC-01–07 และ SR-20–23 หลัง GEMINI-07 ผ่านทั้ง Source Review และ Pinned Runtime QA ในขอบที่ตรวจ ปิด P3-SRE-G01 เฉพาะขอบนี้ Owner รับเฉพาะ Contract P3 แล้ว
 
-คง O2, IF-R2-B และ Production Semantic Integration NOT AUTHORIZED, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN
+- Active Evidence ใช้ f และรักษาฐานเต็ม 11 ฐาน 2,338 รายการ แยก LA-01/02 และ SR-09 อีก 1,257 รายการ และ partial b อีก 119 รายการ
+- Archived Evidence ยังไม่มีการย้ายตามมตินี้
+- Retired Evidence ยังไม่มีการปลดระวาง
+- Partially Preserved Evidence ใช้ CU-1C-P3-v0.3.2b-partial เฉพาะหลักฐานที่รักษาได้ Original Runtime unavailable
+- [Storage Maintenance 1 มกราคม 2027](DESIGN.md#p3-c2-final) ลบ A+B, Additional 05, QA06/07 และ C2 สามไฟล์ครบตามมติ เก็บคู่เทียบและหลักฐานทุกชุด คง C ที่เหลือ HOLD / PROTECTED / D PROTECTED ห้ามแตะ Mobile หรือ Agent Sessions
 
-### ประวัติการเตรียม Integration ก่อน PR #20
+**แผนถึง 31 มกราคม 2027** สาธิตความคืบหน้า 6 มกราคมด้วยบทสนทนาสาธารณะบน P3 รุ่น f หากตรวจตัวตนไม่ผ่านหรือเปิดไม่ได้ ให้หยุดใช้ f แล้ว ให้ใช้ P2-B ที่ตรวจ SHA แล้วในขอบเขต Pilot ความชอบผู้พูด หากรันไม่ได้ใช้ผลสาธารณะที่เก็บไว้และระบุว่าเป็นผลย้อนหลัง วันที่ 7–24 ให้จัดลำดับงานตามมติและผล QA ที่มีจริง วันที่ 25–31 สงวนรักษาเสถียรภาพ ลดฟีเจอร์ก่อนลดคุณภาพ วันและกติกาแข่งขันระดับชาติปลายเดือนยังไม่ยืนยัน
 
-**[IF-R2-O1](DESIGN.md#if-r2-o1-owner-acceptance) — OWNER ACCEPTED / READY FOR INTEGRATION / NOT DONE** · 24 ธันวาคม 2026 · PR #19 MERGED ที่ main `843f8e71d22d309f01844a98c4ecd79c18550a4a` Tree ตรง Local HEAD `68ce61da9aa7cdf57c846894f6b9870f9a811efa` · PR CI #35 / Main CI #36 SUCCESS เฉพาะฐานเดิม
+SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment NOT AUTHORIZED
 
-Owner อนุมัติ IF-O1-ACC-01–06 รับเฉพาะ Limited Test-only Observability รับรอง Dot Final Independent QA และ IF-O-G01–G06 PASS ตาม Owner-certified Summary ปิด [QA-01 P2](DESIGN.md#if-r2-o1-qa-01) ในขอบเขตที่ตรวจ คงข้อจำกัด Completeness, rlib และ Semantic Path Preservation ตาม DESIGN.md
+## ดัชนีสำหรับแชตใหม่
 
-Owner ดำเนินการ Stage, Commit, Push, PR และ Merge รวม 5 ไฟล์ src/lib.rs, src/interpret.rs, src/interpret/o1.rs (ใหม่), DESIGN.md และ PROJECT_HANDOVER.md ตรึง Fingerprints ตามตาราง QA-01 รอ Merge, Main CI ผ่าน และ Post-Merge Verification ก่อน DONE ข้อเสนอวิจัยยังไม่อนุมัติ คง O2, IF-R2-B และ Production Semantic Integration NOT AUTHORIZED, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN
+| อ่านตามลำดับ | ส่วนใน DESIGN.md |
+|---|---|
+| 0. งานปัจจุบัน | [มติและพื้นที่จัดเก็บ](DESIGN.md#p3-acc) · [Owner Evaluation และ Finding Register](DESIGN.md#p3-owner-evaluation) · [วิธีตรวจตัวตน](README.md#ตรวจตัวตนก่อนประเมิน) · [Guided Public](DESIGN.md#p3-guided) |
+| สัญญาเพิ่มเติม | [DEC-03 / SR-18–23](DESIGN.md#p3-sr-dec-03) · [04](DESIGN.md#p3-sr-dec-04) · [05](DESIGN.md#p3-sr-dec-05) · [06](DESIGN.md#p3-sr-dec-06) · [06A](DESIGN.md#p3-sr-dec-06a) · [07 อนุมัติแล้ว](DESIGN.md#p3-sr-dec-07) |
+| สัญญาปัจจุบัน | [DEC-01/02](DESIGN.md#p3-sr-decision) · [SR-09](DESIGN.md#p3-sr-investigation) · [SR-01–17](DESIGN.md#p3-sr-contract) · [Pending Matrix](DESIGN.md#p3-sr-inventory) |
+| สัญญาและหลักฐาน | [B2 และ AUTH-C01–07](DESIGN.md#p3-b2) · [P3-AR-01–06](DESIGN.md#p3-ar-01) · [FIX-C01–07](DESIGN.md#p3-fix) · [RED/GREEN รุ่น f](DESIGN.md#p3-srf) |
+| 1. มติ Roadmap และหลักฐาน P2-B | [Final Architecture Decision](DESIGN.md#road-final) · [ฐานตรึงและ migrations](DESIGN.md#road-identity) |
+| 2. ข้อเสนอเดิมก่อน v0.2.1 | [โจทย์ตรวจ](DESIGN.md#road-p3-review) · [Proposed Contract ฉบับเต็ม](DESIGN.md#road-contract) · [Evaluation และ Guided](DESIGN.md#road-evaluation) |
+| 3. หลักฐานประกอบ | [ฐานสิบระดับ](DESIGN.md#road-foundation) · [Communication](DESIGN.md#road-communication) · [Expansion Gates](DESIGN.md#road-gates) · [เหตุผลเลือก P3](DESIGN.md#road-options) |
 
-ประวัติก่อนแก้ **[IF-R2-O1](DESIGN.md#if-r2-o1-production-traversal-observability) — READY FOR INDEPENDENT QA / NOT DONE** · 23 ธันวาคม 2026 · ฐาน PR #19 MERGED ที่ `843f8e71d22d309f01844a98c4ecd79c18550a4a` Tree ตรง Local HEAD `68ce61da9aa7cdf57c846894f6b9870f9a811efa` บน docs/if-r2-a-closure-if-r2-o-research · PR CI #35 / Main CI #36 SUCCESS ตาม Owner และ ChatGPT
+## เริ่มแชตใหม่
 
-IF-O-DEC-01–06 รับ [ผลศึกษา O](DESIGN.md#if-r2-o-production-traversal-observability) และอนุมัติ O1 เฉพาะรุ่นทดสอบภายใต้ IF-O-G01–06 ให้ Codex เลือกวิธีโดยคง Zero Production Behavioral Migration และ Release Isolation ส่ง [src/interpret.rs](src/interpret.rs), [src/interpret/o1.rs ใหม่](src/interpret/o1.rs), DESIGN.md และ PROJECT_HANDOVER.md ตรวจ [SHA-256 และข้อจำกัด](DESIGN.md#if-r2-o1-qa-handover) ก่อนตรวจอิสระ
+1. อ่าน [AGENTS.md](AGENTS.md) แล้วใช้ดัชนีด้านบนหรือค้นค่า id ของ anchor ใน DESIGN.md มติล่าสุดมีผลเหนือข้อความสถานะเก่า แยก VERIFIED / REPRODUCED / INFERRED / UNVERIFIED ไม่เปิด Audit หรือ Regression ซ้ำเพราะเปลี่ยนแชต
+2. ส่ง [ผล C2 และสถานะ FCR-01](DESIGN.md#p3-c2-final) ให้ Lead Architect ทบทวนและ Owner ตรวจ Git Checkpoint เอง คง FCR-01 ที่การทบทวนรายงานจำกัดขอบเขต ยังไม่เปิด FCR-02 Implementation เตรียมสาธิตตามแผนด้านบน ตรวจ SHA ก่อนใช้ CLI ทุกครั้ง คงข้อจำกัดข้อมูลส่วนตัวและชุดปิด รอมติ Owner แยกสำหรับการลบหรือพัฒนาต่อ
+3. หากมีความเสี่ยงที่บริบทจะขาดช่วง ให้เตือน Owner เตรียม Handover ล่วงหน้า ไม่อ้างว่าวัด Context Capacity ที่เหลือได้โดยตรง อัปเดต Living Documentation ตามงานที่อนุมัติ เก็บประวัติใน DESIGN.md และรักษา Mermaid กับคู่มือ macOS / Windows / Linux ใน [README](README.md)
 
-Engineering ผ่าน 598 IDs เดิม + 9 O1, IF-R1 10/10, IF-R2-A 13/13 และ Public 48/329 ทั้ง Normal และ Debug ยืนยันขอบที่ไม่สร้าง Candidate ระงับ Gap ได้บน RAW เดิม Trace หมดงบแยกจาก Runtime Release CLI และ rlib เปลี่ยน SHA-256 ชุดควบคุมฐานเว้นบรรทัดให้ CLI ตรง Candidate ไม่พบโมดูลทดสอบใน Release ยังไม่รับรอง Semantic Path หรือเหตุภายในทุกกฎ
+## เป้าหมายและอำนาจ
 
-**[IF-R2-A](DESIGN.md#if-r2-a-post-merge-closure) — POST-MERGE VERIFIED / DONE** เฉพาะ Isolated Cross-representation Evidence & Lexical Path Research · PR #18 MERGED บน main ที่ `1e1738dfb4bfe0ed2a92ae5e9e0823ff5bd24b73` · PR CI #33 และ Main CI #34 SUCCESS ตามหลักฐาน Owner/ChatGPT · ตรวจ GitHub API พบ Tree `ea74555fbadad21099bff54bbaaf17f844b01257` ตรง Local Candidate HEAD `bcd50833a8b7653f3ded24bf213a680e78e22d65` ณ รอบปิด A บน research/if-r2a-cross-representation ขอบเขตห้าไฟล์และ SHA-256 ทั้งหกรายการตรงก่อนแก้เอกสารรอบนี้
+AI ภาษาไทยแบบกฎ ตอบอย่างเป็นธรรมชาติและอธิบายหลักฐานได้ **รู้ → ประกอบความหมาย → เข้าใจเจตนา → ให้เหตุผล → สื่อสาร** เป้าสาธิต 31 มกราคม 2027 ลดขอบเขตก่อนลดคุณภาพ ตรึงต้นแบบวิจัย Python ห้ามกู้ แก้หรือพอร์ตตรง ใช้ Rust Runtime เดียว ไม่มี LLM, telemetry หรือการเก็บบทสนทนาถาวร
 
-[IF-R1 DONE](DESIGN.md#if-r1-post-merge-closure) เฉพาะ Bounded Diagnostic Research คง [IF-R1-QA-01](DESIGN.md#if-r1-qa-01) P2 ใน M1 เดิม IF-R2-A รักษาขอบ Exact และทางศัพท์ที่ระบุได้ในงานทดลองแยก ตาม ACC-01/03 ยังไม่รับรอง Semantic Path หรือเพิ่มความสามารถภาษาไทยใน Production
+[GOV-ROLES-02](DESIGN.md#rv-007-gov-roles-02--owner-git-read-only-authorization-for-codex) และ [GOV-ROLES-04](DESIGN.md#gov-roles-04) ร่วมกับ GOV-ROLES-03 ส่วนที่ยังมีผล ให้ Owner ตัดสินขั้นสุดท้าย ทำ Human Evaluation และควบคุม Git ที่เปลี่ยนสถานะทั้งหมด ChatGPT ตัดสิน Architecture เฉพาะอำนาจที่มอบ Codex ทำวิศวกรรมและอ่าน Git ได้เท่านั้น Gemini ตรวจ Source และ Runtime อิสระแบบอ่านอย่างเดียว Dot เสริมเมื่อจำเป็น ทั้งสองห้าม Git ผลฝ่ายหนึ่งไม่แทนอีกฝ่าย
 
-RV-007-NTU-A · **DONE เฉพาะ Semantic Competition และ Write Safety** · 23 ธันวาคม 2026 · RV-007 OPEN · เป้าหมายพร้อมสาธิต 31 มกราคม 2027
+P2-C DEFERRED · Universal Content Plan NOT AUTHORIZED · Lexicon Scaling Review Gate RETAINED · P3 รุ่น f รับเฉพาะขอบเขตแล้ว ยังไม่อนุมัติการพัฒนา P2-C, P4, CU-2–CU-4, การเปลี่ยน Expected/API/Schema/กลไก Authority, การเพิ่ม dependency, Scam Detection, Merge, Release, Deployment หรือ Production Activation
 
-[PR #14 รวมแล้ว](DESIGN.md#ntu-a-post-merge) บน main ที่ `75d7342b884b3499b325a03e02f2b37629e6ede5` · PR CI #25 และ Main CI #26 SUCCESS · Source Manifest 26 พาธตรงกับ Accepted Candidate หลัง Dot Recheck PASS และ Owner Acceptance ปิด P1 Preference Inquiry Context Authority เฉพาะขอบเขตที่ตรวจ คง [FG-01 ถึง FG-10](DESIGN.md#ntu-a-owner-acceptance) ไว้ครบ เหตุการณ์ Greeting และ Unknown Span ของ Owner ยัง UNVERIFIED
+## ฐานตรึงและวิธีทดลอง
 
-**[IF-R2A-ACC-01–06](DESIGN.md#if-r2-a-owner-acceptance)** รับเฉพาะการวิจัยแยกด้าน Mapping และ Lexical Path อาการ IF-R1-QA-01 แก้ได้เฉพาะสองระดับนี้ใน A เท่านั้น Codex ตรวจ [SHA-256](DESIGN.md#if-r2-a-qa-handover) ของ Manifest ทั้งสาม Harness A และ Release CLI/rlib ตรงแล้ว
+จากรากโครงการบน macOS arm64 ใช้ `target/cu-1c-p3-v032f/` หากไม่ตรงให้หยุด ห้าม rebuild ทดแทน ดู [คู่มือ](README.md) และ [ตัวอย่างสำหรับ Owner](DESIGN.md#p3-guided)
 
-**ACC-02** Dot ให้ PASS — READY FOR OWNER ACCEPTANCE เฉพาะ Isolated Research Implementation ตาม Owner-certified Summary ที่ได้รับในรอบนี้ ลายนิ้วมือก่อนและหลังตรงกัน การสร้าง Harness อิสระได้ผลตรง Engineering ทุกไบต์ IF-R2-A ผ่าน 13/13 ทั้งต้นฉบับและที่สร้างใหม่ IF-R1 ผ่าน 10/10 Production Regression ผ่าน 598/598 ครบ IDs เดิม Public Replay 48 Sessions / 329 Turns ตรงทั้ง Normal และ Debug ตรวจ Path/Guard 28,672 กรณีและ Reverse Boundary 79,264 กรณี ยืนยัน Whole-path Compatibility และ Negative Evidence ในการตรวจเชิงท้าทาย ไม่พบ P0/P1 การออกนอกขอบเขตหรือ Production Migration ในส่วนที่ตรวจ ไม่ได้รับรายงานฉบับเต็มและไม่ได้รันซ้ำ
+```sh
+manifest=target/cu-1c-p3-v032f/SHA256SUMS
+expected=de8da1c558a924a718cb14a78e53a830e5cf939be9f7ea0f308aae6f5aa835f3
+printf '%s  %s\n' "$expected" "$manifest" | shasum -a 256 -c - &&
+  test "$(awk 'END {print NR}' "$manifest")" = 250 &&
+  LC_ALL=C shasum -a 256 -cq "$manifest" &&
+  COLUMNS=120 ./target/cu-1c-p3-v032f/build/release/thai-rule-based-rv
+```
 
-**ACC-04** Owner รับทราบข้อจำกัดต่อไปนี้โดยไม่ขวาง Integration
+- [ทะเบียนผลเดิม](DESIGN.md#p3-srf) Regression 809 IDs รวม Targeted P3 65 IDs คง Expected และ migrations เดิม ไม่ต้องรันซ้ำเพื่อย้ายแชต
+- [ทะเบียนและ SHA](DESIGN.md#p3-owner-evaluation) ใช้ Historical Root ทั้งสิบเอ็ดฐาน รวม P3 v0.3.2a, v0.3.2c, v0.3.2d และ v0.3.2e ตรวจ LA-01, LA-02 และ SR-09 แยกกันตาม inventories ใน CU-1C-P3-LA/
+- ฐานเก่าใต้ `../Thai-Rule-Based-RV-Evidence/` มี CU-1C-P3-v0.3.1, CU-1C-P2-B, CU-1C-P2-A, CU-1C-P1-R1, CU-1C-P1 และ CU-1B-F04 ซึ่งมี FI-05 ซ้อนอยู่ รักษา CU1C-DOC-01 ก่อนแก้ไฟล์ รวม DESIGN.md ที่ Runner อ่านจริงและ S01–S48 ตรวจ relative links ไป P2-A และ R1 และ absolute CLI path ที่ฝังใน Regression ห้ามสรุปว่าแยกรากได้ทุกโหมด ห้ามแก้ Manifest หรือทำสำเนาซ้ำ
 
-**IF-R2-A-QA-01 P2 Global Search Scope** ทุก Probe ยังใช้ Representation Worlds ของ RAW ทั้งข้อความ จุดนอกช่วงใช้งบหกจุดด้วย การฉาย Q ช่วงบน k จุดใช้ Q × 2^k ครั้ง ต้นทุนยังไม่เป็นเชิงเส้นตามจำนวนจุด แม้รวมรูปซ้ำก่อนค้น
+## แผนที่สถาปัตยกรรมและมติ
 
-**P3 Oracle Coverage** เป็นข้อสังเกตด้านการออกแบบทดสอบ สรุปของ Owner ไม่ระบุกรณีย่อยที่ขาด จึงไม่อนุมานเพิ่ม ตัวเลขการตรวจอิสระของ Dot แยกจาก Oracle เดิมใน Harness ไม่มีการแก้ Research Tests รอบนี้
+[ฐานสิบระดับ](DESIGN.md#road-foundation) · [การเลือกสาระ](DESIGN.md#road-communication) · [วงจรสิทธิ์](DESIGN.md#cu1c-p2-0) · CLI และ API ใช้ Engine เดียว RAW → lattice → ทางแข่งขัน → consult/reason → assess/prepare → validate → Effective Plan → เรียบเรียง → commit เมื่อผ่าน → ส่ง → เผยแพร่ตามสิทธิ์ แยก Current/Previous และชื่อใน Session จาก Topic, Focus, Pending และ Proof ตรวจ identity, revision, context และที่มารายทาง ส่งล้มเหลวไม่ย้อน commit และไม่เผยแพร่สิทธิ์ใหม่
 
-Miss ใช้ยืนยันการไม่พบคำเฉพาะช่วงและรูปที่ฉายได้ในชุดการเลือกที่เข้ากันทั้งทาง ไม่ยืนยันว่าไม่มีขอบอื่นที่จุดเริ่มเดียวกัน Blocked คือฉายไม่ได้ ใช้แทน Miss ไม่ได้ เมื่อเกินงบวิจัยให้ Incomplete แม้ยังมี Exact ก็รับรองผลรวมไม่ได้ คงเพดานวิจัยแยกจาก Runtime ตัวนับไม่ครอบคลุม CPU และ allocation ทั้งหมด ค่า RSS และ peak footprint วัดทั้ง process ของ stress แยกกัน ใช้เป็นเพดาน Mapper ไม่ได้ พบเครื่องหมาย « หรือ » ให้ Unsupported ทั้งข้อความ
+ทั้งห้าช่วง **ACCEPTED — LIMITED SCOPE / NOT DONE**
 
-## เริ่มอ่าน
+| ขอบเขต | หลักที่ต้องคง | มติ |
+|---|---|---|
+| [CU-1B](DESIGN.md#cu1b-runtime) | ประเมินหลักฐานให้ถามกลับอย่างมีประโยชน์ ตรวจว่าทำตามได้ ไม่ให้สิทธิ์ตอบสั้นเอง | [CU1B-ACC-01](DESIGN.md#cu1c-p1) |
+| [CU-1C-P1 / R1](DESIGN.md#cu1c-p1-r1) | ใช้ความสัมพันธ์รายทางที่เห็นพ้องเพื่อขอประโยคเต็ม คงหลักฐาน Partial | [P1-ACC-01 และ API-01](DESIGN.md#cu1c-p2-0) |
+| [CU1C-P2-A](DESIGN.md#cu1c-p2-a) | Unknown ของ IsA/Property และคำอธิบายจากรอบเดิม | [P2A-QA-ACC / ARCH / ACC](DESIGN.md#cu1c-p2-b-0) |
+| [CU1C-P2-B](DESIGN.md#cu1c-p2-b) | Recall/Confirm ความชอบผู้พูด ผูกระดับกับรายงาน ไม่ขยายผลนอก Pilot | [P2B-QA-ACC / ARCH / ACC](DESIGN.md#road-final) |
+| CU1C-P3 v0.3.2f | คำเรียกผู้ช่วยนำหน้าคำทักทายหรือขอบคุณอย่างเดียว | [Owner Acceptance](DESIGN.md#p3-acc) |
 
-1. [AGENTS.md](AGENTS.md) สำหรับอำนาจและข้อกำกับ และ [README.md](README.md) สำหรับพฤติกรรมที่ผู้ใช้เห็น
-2. [DESIGN.md — Updated Project Objective and Showcase Roadmap](DESIGN.md#rv-007--updated-project-objective-and-showcase-roadmap) เป็น Source of Truth ของแผน มติ ผลตรวจ และ SHA-256 ดู [หลักฐานหลังรวม Phase 1](DESIGN.md#fc3-s2-phase-1-post-merge)
-3. ตรวจ [ขอบคำและชื่อ](src/lexicon.rs), [Grounding](src/grounding.rs), [Candidate และ SelectedPath](src/interpret.rs), [Turn และ Authority](src/lib.rs), [Memory](src/memory.rs), [Reasoning](src/reasoning.rs) เทียบกับ [Grounding Tests](tests/grounding.rs) และ [Query Tests](tests/query.rs)
+สำหรับฐาน P2-B เดิม Lead Architect ตรวจผล Gemini Scratch Build 743/743 และ Dot Pinned Artifact 743/743 แล้ว Candidate 199/199 ไม่พบการย้าย Expected ที่ไม่ได้รับอนุมัติหรือ Acceptance Blocker ใน Pilot
 
-## เป้าหมายและหน้าที่
+## ประเด็นที่ต้องทบทวน
 
-AI ภาษาไทยแบบกฎด้วย Rust สำหรับคำถามทั่วไป ให้ตอบถูก เป็นธรรมชาติ อ้างหลักฐานและรักษาบริบทได้ โดยไม่ใช้ LLM เป็นแกน รู้ → ประกอบความหมาย → เข้าใจเจตนา → ให้เหตุผล → สื่อสาร การต่อยอดผลิตภัณฑ์ยังไม่อนุมัติ หัวข้อและเกณฑ์แข่งขันยังไม่ทราบ
-
-### บทบาทตาม [RV-007-GOV-ROLES-01](DESIGN.md#rv-007-gov-roles-01) และ [สิทธิ์ Git ตาม GOV-ROLES-02](DESIGN.md#rv-007-gov-roles-02--owner-git-read-only-authorization-for-codex)
-
-- **Owner** อนุมัติเป้าหมาย ขอบเขต Contract, Expected Migration และการเปลี่ยน Governance ทำ Human Evaluation ตรวจรับ ควบคุมการเปลี่ยนสถานะ Git ทั้งหมด รวม PR, Merge, CI และการปิดงาน
-- **ChatGPT** ทบทวน Architecture และ Contract ตรวจข้อโต้แย้งของทุกฝ่ายและเสนอทางเลือกให้ Owner
-- **Codex — Engineering Design Contributor** วิเคราะห์ต้นเหตุ เทียบทางเลือกและข้อแลกเปลี่ยน เลือกวิธีพัฒนาและทดสอบภายในสัญญาที่อนุมัติ ทักท้วงและส่งหลักฐาน Engineering ได้ **Git อ่านอย่างเดียว** ตาม [นโยบาย](AGENTS.md#นโยบาย-git-สำหรับ-codex-และ-dot) เช่น status, diff, log, show, rev-parse และ ls-files เมื่อไม่มีผลข้างเคียง ใช้ `GIT_OPTIONAL_LOCKS=0` ตามเหมาะสม ไม่แน่ใจให้งดรัน ห้ามเปลี่ยน Git State, Stage, Commit, Push, Fetch, Pull, เปิด PR หรือ Merge
-- **Dot — Independent QA & Adversarial Research Contributor** ตรวจอิสระ ออกแบบกรณีล้มเหลวเพิ่มเอง ทักท้วงและเสนอทางเลือกได้ อ่านอย่างเดียวต่อ Candidate และ Repo ห้ามแก้ Candidate และ **ห้ามใช้ Git ทุกชนิด**
-
-โจทย์เน้นผลที่ต้องการ ข้อคงสภาพ หลักฐานและเงื่อนไขหยุด ตัวอย่างวิธีแก้และเทสต์เป็นจุดเริ่มต้น เว้นแต่ Owner กำหนดให้ต้องทำ แยก VERIFIED / REPRODUCED / INFERRED / UNVERIFIED ทุกครั้ง หากต้องเปลี่ยนสัญญา สิทธิ์ หรือ Expected ให้หยุดตามเงื่อนไขและเสนอ Owner ก่อน
-
-## ฐานที่รวมแล้วและงานที่รอตรวจ
-
-- ฐานเดิมของ GitHub main หลัง PR #13 ที่ `f2547e06a735cfc2737b7667ad98540f4f244aa1` มี tree ตรงกับ HEAD ในเครื่องขณะนั้น `a10c1626927a8bc30e8f56ac1f9577b26582a777` ก่อนรวมงานใน Working Tree คง FC-2 DONE และ FC2-QA-02 OPEN / INCONCLUSIVE
-- FC3-S0 DONE และ FC3-AUDIT-01 CLOSED เฉพาะ D3/R3 ตาม Owner Acceptance และ Dot QA คง D4 OPEN และ FC3-UX-01 ถึง 03 OPEN
-- FC3-S1 DONE เฉพาะ A–D / C1–C3 หลัง Dot Recheck และ Owner Evaluation ผ่าน FC3-S1-QA-01 CLOSED เฉพาะ P1 ที่ตรวจแล้ว เก็บเหตุการณ์ก่อนรวมใน DESIGN.md
-- FC3-S2 Phase 1 DONE ตาม Owner Acceptance และ Independent QA ที่ Owner ยืนยัน เฉพาะ A, C, D และ R1–R4 ถึง AD-S2-03 คง EM-01 ส่วน B (Phase 2 Inventory / Proof) NOT AUTHORIZED
-
-## ประวัติ Phase 1 ก่อนรวม PR #12
-
-สถานะ BLOCKED และ PENDING ด้านล่างเป็นผล ณ รอบส่งตรวจเดิม
-
-- ก่อน Dot พบ QA-01 **FC3-S2 Phase 1 READY FOR INDEPENDENT QA** ตาม A, C, D และ R1–R4 ย้าย Expected เฉพาะ EM-01 แล้ว รายงาน Engineering เดิมผ่าน 533/533 ครบเดิม 523 ID, Replay 48/329 เปลี่ยนข้อความตามตั้งใจ 28 รอบ ข้อความนอกแผน 0 และความหมายหรือสิทธิ์ที่ตรวจพบต่าง 0
-- ฐานก่อนแก้ QA-01 SHA-256 ของ Source Manifest 25 พาธ `fb56c87356449517c16c0b1f9d6c2aa3c5c4d69aff4381e17c88a031de0e0d81` และ Release CLI `dc785e94771d6f127221484770abfb71a4d0ad52c887a60704b7c24a6681992d`
-- ฐานก่อนแก้ QA-02 **FC3-S2-QA-01 P1 OPEN · MERGE BLOCKED · READY FOR INDEPENDENT QA RECHECK** ผ่าน Engineering 539/539 เทียบฐาน 533 ID ข้างต้น Replay ทั้งสองโหมดตรงทุกไบต์ ดู [ผลและ SHA-256 ใหม่](DESIGN.md#rv-007-fc3-s2-qa-01--display-identity-collision)
-- ฐานก่อนแก้ QA-03 **FC3-S2-QA-02 P1 OPEN · MERGE BLOCKED · READY FOR INDEPENDENT QA RECHECK** Engineering 544/544 ครบเดิม 539 ID เทียบ QA-01 Replay 48/329 ตรงทั้งสองโหมด ดู [รายงานและ SHA-256](DESIGN.md#rv-007-fc3-s2-qa-02--response-level-referential-fidelity)
-- ก่อน Dot Recheck **FC3-S2-QA-03 P1 MERGE BLOCKED · READY FOR INDEPENDENT QA RECHECK** Engineering 548/548 ครบเดิม 544 ID เทียบ QA-02 Replay 48/329 ตรงทั้งสองโหมด ดู [ผล F01/F02 และ SHA-256](DESIGN.md#rv-007-fc3-s2-qa-03--response-structural-fidelity)
-- **QA-03 Dot NEEDS REVISION · QA03-F01/F02/F03 P1 MERGE BLOCKED** ทวนซ้ำครบสามชุดบน CLI เดิม [AD-S2-01](DESIGN.md#ad-s2-01--structural-response-boundary-review) เป็นฐานก่อนมติ Owner
-- **AD-S2-01 A/B/C AUTHORIZED · ฐานก่อน Dot พบปัญหา Count · P1 MERGE BLOCKED** บน feat/fc3-s2-architecture ฐาน d44ca6c และ QA-03 วันที่ 22 ธันวาคม 2026 ตรวจ Engineering 553/553 คง 548 ID และ Replay 48/329 สองโหมด ดู [หลักฐานและ Candidate SHA-256](DESIGN.md#ad-s2-01-engineering-handoff)
-- **AD-S2-01 Count Boundary Correction · ฐานก่อน Dot พบ P1 ชื่อทั้งป้าย · P1 MERGE BLOCKED** 22 ธันวาคม 2026 ฐาน d44ca6c และ Candidate AD-S2-01 เดิม ผ่าน Engineering 558/558 คง 553 ID และ Replay 48/329 สองโหมด ดู [รายงานและ SHA-256](DESIGN.md#ad-s2-01-count-boundary-correction)
-- **AD-S2-01 Whole-label Boundary Correction · ฐานก่อน Dot พบ P1 ขอบ Uncertainty · P1 OPEN · MERGE BLOCKED** 22 ธันวาคม 2026 ฐาน d44ca6c และ Count Boundary Correction ตรวจ Engineering 565/565 คง 558 ID เดิม Replay 48/329 ตรงทั้งสองโหมด ดู [รายงานและ SHA-256](DESIGN.md#ad-s2-01-whole-label-boundary-correction)
-- **AD-S2-01 Boundary Coverage Correction · ฐานก่อน Dot พบ P1 ตำแหน่งเวลา · P1 OPEN · MERGE BLOCKED** 22 ธันวาคม 2026 ฐาน d44ca6c และ Whole-label Boundary Correction ผ่าน Engineering 570/570 คง 565 ID เดิม Replay 48/329 ตรงทั้งสองโหมด ดู [ผลตรวจและ Candidate SHA-256](DESIGN.md#ad-s2-01-boundary-coverage-correction)
-- **AD-S2-01 Temporal Boundary and Position Invariance · ฐานก่อน Owner Human Evaluation Triage · MERGE BLOCKED** 22 ธันวาคม 2026 ฐาน d44ca6c และ Boundary Coverage Correction ผ่าน Engineering 575/575 คง 570 ID เดิม Replay 48/329 ตรงสองโหมด ดู [ผลตรวจ เกณฑ์ Coverage และ SHA-256](DESIGN.md#ad-s2-01-temporal-boundary-and-position-invariance)
-- **AD-S2-02 Output Temporal Coverage · ฐานก่อน Owner พบกรณีคืนนี้ฟ้า · MERGE BLOCKED** 22 ธันวาคม 2026 ฐาน d44ca6c และ Temporal Boundary and Position Invariance ผ่าน Engineering 580/580 คง 575 ID และ Public Replay 48/329 ทั้งสองโหมด ดู [ผลแยก Controlled, Mixed, Natural ข้อจำกัดภาษาเข้า และ SHA-256](DESIGN.md#ad-s2-02-output-temporal-coverage)
-- **AD-S2-03 · READY FOR INDEPENDENT QA RECHECK · MERGE BLOCKED** 23 ธันวาคม 2026 ฐาน d44ca6c และ AD-S2-02 ผ่าน Engineering 583/583 คง 580 ID และ Public Replay 48/329 สองโหมด ดู [ผลตรวจและ SHA-256 รวมทรัพยากรขาออกใหม่](DESIGN.md#ad-s2-03-compositional-output-temporal-boundary)
-- Independent QA รอบถัดไป, Owner Evaluation/Acceptance, PR, Merge และ Main CI ของ S2 ยัง PENDING · Phase 2 (Inventory / Proof) NOT AUTHORIZED
-- D3 และ R3 ที่ Owner อนุมัติให้ย้ายเฉพาะกรณีหนึ่ง Reading ชี้คนละคนกับเจ้าของ ให้ระงับทางนั้น ไม่ย้ายยอด ไม่ใช้ Fact เลือกคน คง R3 เมื่อค้นครบและไม่มีหลักฐานขัดแย้ง D4 คงวงจร Focus เดิมเมื่อส่ง Direct Recall ล้มเหลวและแยกทบทวนภายหลัง
-
-## ช่วงวางแผนและขั้นถัดไป
-
-S0, S1 และ S2 Phase 1 รวมแล้วก่อนสิ้นช่วงแผนเดิม วันที่ 9–14 ม.ค. 2027 เป็นช่วงเดิมที่วางแผน S2  วันที่ 15–20 ม.ค. จำกัด FC-4 และภาษาตอบ วันที่ 21–24 ม.ค. รวมระบบ ตรวจ QA ประเมินโดย Owner และซ้อมสาธิต วันที่ 25–31 ม.ค. งดเพิ่มฟีเจอร์และรักษาเสถียรภาพ ทุกช่วงถัดไปต้องรออนุมัติ
-
-**ขั้นถัดไป** ส่ง Dot ตรวจ IF-R2-O1 อิสระตามสิทธิ์เดิม เน้นทางซ้อน จุดหยุดของ Gate งบ Trace แยกจาก Runtime และ Release Isolation จากนั้นส่ง Owner พิจารณา O2, IF-R2-B และ Production Semantic Integration ยัง NOT AUTHORIZED คง FG-02/03/07 และ RV-007 OPEN, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FC3-D4 OPEN และ FC2-QA-02 OPEN / INCONCLUSIVE
-
-รักษา Behavioral RED ก่อนแก้และ Regression เดิม ยกเว้นการย้ายสัญญาที่อนุมัติโดยชัดแจ้ง แยกผล Dev, Regression, Exploratory, Held-out และ Human ห้ามใช้ข้อมูลปิดปรับกฎ หาก Safety ไม่ผ่านให้ลดขอบเขตฟีเจอร์และรักษาเกณฑ์ตรวจ
-
-**ประวัติก่อนอนุมัติ EM-01 วันที่ 22 ธันวาคม 2026** Owner อนุมัติ A, C, D และ R1–R4 แล้ว คง B สำหรับ Phase 2 ที่ยังไม่อนุมัติ หยุดรอมติ EM-01 ใน Expected Migration Register ท้าย DESIGN.md ก่อนแก้ Expected ของ cross_frame_friend_report_and_recall เท่านั้น ยังไม่พร้อมส่ง QA
+- [Topic Schema Asymmetry](DESIGN.md#p3-owner-evaluation) OPEN เป็นหนี้ที่ไม่ขวางการประเมิน ต้องทบทวนก่อนขยาย Session Memory / ContextUse คง CR-04, P3-SRC-G02 และข้อค้นพบนอกขอบเดิม
+- [Finding Register และด่านขยาย](DESIGN.md#road-gates) คง P2A-CR-01–04 และ P2B-CR-01–04 OPEN ทั้งแปดข้อ รวม Typed Evidence, Cross-domain และ Status/Pending คง P1 F04/F05, R1-F01–03, FI และ P3 observations ตรวจต้นทุนก่อนขยาย Lexicon ค่า Work ไม่ใช่ latency หรือ peak memory ประโยชน์ข้ามโดเมนยังไม่ยืนยัน
+- [RAW-DIAG-ACC-01 / DEC-02](DESIGN.md#cu1c-p2-0) รับผล PTY เฉพาะที่รายงาน ความเชื่อมโยงกับเหตุเดิมยังไม่ยืนยัน พักการตรวจ ไม่เปิด RAW ใหม่ ไม่อ้าง CI รุ่นนี้ Windows/Linux หรือความเข้าใจทั่วไปจากจำนวน Regression
+- [P3](DESIGN.md#p3-sr-contract) รับ Address + Social Greet/Thank เท่านั้น ทาง Ack, Opening, Link + How และ Pending Answer หลัง Address ใช้คัดค้านตามเงื่อนไข ห้ามเพิ่มสิทธิ์ดำเนินการ คง P3-CR-01–04 OPEN
+- [Evaluation Integrity](DESIGN.md#road-evaluation) · [ชุดตัวอย่างล่าสุด](DESIGN.md#p3-guided) ต้องส่งบทสนทนา Guided สาธารณะให้ Owner ทุกครั้งที่ตรวจรับ แยก Public Development, Regression, Public Exploratory, Guided, Free-form Owner และ Sealed Held-out ห้ามนำข้อมูลส่วนตัว คำติชม Debug หรือชุดปิดมาทำกฎ fixtures หรือ Expected ทั้งทางตรงและทางอ้อม เก็บเฉพาะสถานะและข้อสรุปที่ Owner อนุมัติ

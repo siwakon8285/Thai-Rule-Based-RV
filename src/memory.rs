@@ -716,6 +716,115 @@ pub(super) fn query_time(time: Time) -> &'static str {
         Time::Future => "ในอนาคต ",
     }
 }
+#[derive(Debug, PartialEq, Eq)]
+enum PreferenceGoal {
+    Recall,
+    Confirm,
+}
+
+// เก็บเป้าและรายงานไว้ด้วยกันจนถึงขั้นลงคำ ไม่คัดลอกระดับจากคำถาม
+struct PreferencePlan<'a> {
+    goal: PreferenceGoal,
+    clauses: Vec<(&'a Content, &'a Report)>,
+}
+
+fn plain_preference(scope: &[Operator]) -> bool {
+    matches!(
+        scope,
+        [Operator::Prefer]
+            | [
+                Operator::Intensity(Degree::High | Degree::Low),
+                Operator::Prefer
+            ]
+    )
+}
+
+impl Turn {
+    fn preference_plan(&self) -> Option<PreferencePlan<'_>> {
+        let c = self.chosen.as_ref()?;
+        let q = self.query.as_ref()?;
+        if c.reference != Reference::Explicit
+            || !plain_preference(&c.scope)
+            || q.entity != Some(Entity::Speaker)
+            || q.time != Time::Present
+            || q.previous
+            || q.activities_only
+            || q.positive != Some(true)
+            || q.degree != intensity(&c.scope)
+        {
+            return None;
+        }
+        let goal = match (&self.plan, &c.frame, c.act, q.role, &q.predicate) {
+            (
+                Plan::Retrieved,
+                Frame::Inquiry {
+                    actor: Entity::Speaker,
+                    activities_only: false,
+                },
+                Act::AskInfo,
+                Role::Argument,
+                QueryPredicate::Bound(Predicate::Preference(None)),
+            ) => PreferenceGoal::Recall,
+            (
+                Plan::Matches(true),
+                Frame::Interest {
+                    actor: Entity::Speaker,
+                    item,
+                },
+                Act::AskWhether,
+                Role::Confirmation,
+                QueryPredicate::Bound(Predicate::Preference(Some(Content::Item(target)))),
+            ) if item == target && self.reports.len() == 1 => PreferenceGoal::Confirm,
+            _ => return None,
+        };
+        // ตรวจผลที่ consult เลือกครบทั้งชุด ไม่กรองทิ้งรายข้อ ไม่อ่าน Session ซ้ำ
+        let mut qualified = false;
+        let mut clauses = Vec::with_capacity(self.reports.len());
+        for (key, r) in &self.reports {
+            let Key::Semantic(_, Predicate::Preference(Some(content @ Content::Item(id))), _) = key
+            else {
+                return None;
+            };
+            if id.starts_with('«')
+                || !plain_preference(&r.scope)
+                || !matches!(q.matches_report(key, r), Some(ScopeFit::Match))
+            {
+                return None;
+            }
+            qualified |= intensity(&r.scope).is_some();
+            clauses.push((content, r));
+        }
+        qualified.then_some(PreferencePlan { goal, clauses })
+    }
+}
+
+impl Engine {
+    pub(super) fn render_preferences(&self, view: &RealizationView) -> Option<String> {
+        let plan = view.turn.preference_plan()?;
+        let prefix = match plan.goal {
+            PreferenceGoal::Recall => "ตามที่คุณบอก",
+            PreferenceGoal::Confirm => "ใช่ ตามที่คุณบอก",
+        };
+        let mut labels = std::collections::BTreeSet::new();
+        let mut body = String::new();
+        for (item, report) in plan.clauses {
+            let label = self.content_label(item);
+            if !body.is_empty() {
+                body.push_str(" และ");
+            }
+            body.push_str(PREFER);
+            body.push_str(&label);
+            body.push_str(degree_label(intensity(&report.scope)));
+            // ชื่อแสดงซ้ำกันจะแยกเจ้าของระดับไม่ได้
+            if !labels.insert(label) {
+                return None;
+            }
+        }
+        let who = view.at_slot(&Entity::Speaker, NameSlot::Predicate("", &body));
+        Some(format!("{prefix} {who}{body}ครับ"))
+    }
+}
+
 impl Engine {
     pub(super) fn render_memory(&self, view: &RealizationView) -> String {
         let t = view.turn;
@@ -894,6 +1003,9 @@ impl Engine {
     pub(super) fn content_label(&self, content: &Content) -> String {
         match content {
             Content::Item(item) => {
+                if let Some(inner) = item.strip_prefix('«').and_then(|s| s.strip_suffix('»')) {
+                    return format!("«{}»", display_raw(inner));
+                }
                 let label = self.lex.label(Class::Noun, item);
                 if label == item {
                     self.lex.label(Class::Object, item).into()
@@ -1277,5 +1389,248 @@ mod integrity {
             Predicate::Preference(Some(Content::Item("dog".into()))),
             Time::Present
         )));
+    }
+}
+
+#[cfg(test)]
+mod cu1c_p2b {
+    use super::*;
+    const LIST: &str = "ผมชอบอะไรบ้าง";
+    fn ask(e: &Engine, s: &mut Session, raw: &str) -> Turn {
+        let mut sent = String::new();
+        let t = e
+            .turn_with_output(s, raw, |x| {
+                sent.push_str(x);
+                Ok::<_, ()>(())
+            })
+            .unwrap();
+        assert_eq!(sent, t.response);
+        t
+    }
+    #[test]
+    fn recall_and_confirm() {
+        let e = Engine::default();
+        for d in ["มาก", "นิดหน่อย", ""] {
+            let mut s = Session::default();
+            e.turn(&mut s, &format!("ผมชอบชา{d}"));
+            for raw in [LIST, "ผมชอบชาไหม", &format!("ผมชอบชา{d}ไหม")]
+            {
+                let t = ask(&e, &mut s, raw);
+                assert_eq!(t.reports.len(), 1);
+                assert_eq!(degree_label(intensity(&t.reports[0].1.scope)), d);
+                assert_eq!(
+                    t.plan,
+                    if raw == LIST {
+                        Plan::Retrieved
+                    } else {
+                        Plan::Matches(true)
+                    }
+                );
+                if d.is_empty() && raw != LIST {
+                    assert_eq!(t.response, "ใช่ ตามข้อมูลที่คุณบอก");
+                    continue;
+                }
+                assert!(
+                    t.response.contains(&format!("คุณชอบชา{d}ครับ")),
+                    "{}",
+                    t.response
+                );
+                assert_eq!(t.response.starts_with("ใช่"), raw != LIST);
+            }
+        }
+    }
+    #[test]
+    fn independent_clauses() {
+        let e = Engine::default();
+        for d in ["มาก", "นิดหน่อย", ""] {
+            for rev in [false, true] {
+                let mut s = Session::default();
+                let tea = format!("ผมชอบชา{d}");
+                let mut rows = [tea.as_str(), "ผมชอบกาแฟนิดหน่อย", "ผมชอบแมว"];
+                if rev {
+                    rows.reverse();
+                }
+                for x in rows {
+                    e.turn(&mut s, x);
+                }
+                e.turn(&mut s, "มาลีชอบกาแฟมาก");
+                e.turn(&mut s, "ผมไม่ชอบหมา");
+                let t = ask(&e, &mut s, LIST);
+                assert_eq!(t.reports.len(), 3);
+                let mut parts = t
+                    .response
+                    .trim_start_matches("ตามที่คุณบอก คุณ")
+                    .trim_end_matches("ครับ")
+                    .split(" และ")
+                    .collect::<Vec<_>>();
+                parts.sort();
+                let mut want = vec![format!("ชอบชา{d}"), "ชอบกาแฟนิดหน่อย".into(), "ชอบแมว".into()];
+                want.sort();
+                assert_eq!(parts, want);
+                let t = ask(&e, &mut s, "ผมชอบกาแฟไหม");
+                assert_eq!(t.reports.len(), 1);
+                assert!(t.response.contains("ชอบกาแฟนิดหน่อย") && !t.response.contains("ชา"));
+            }
+        }
+    }
+    #[test]
+    fn resource_order() {
+        let rows = ["โกโก้ object cocoa drink", "โซดา object soda drink"];
+        for w in [rows.join("\n"), [rows[1], rows[0]].join("\n")] {
+            let e = Engine::with_resources(&w)
+                .unwrap()
+                .with_production_semantics();
+            let mut s = Session::default();
+            e.turn(&mut s, "ผมชอบโกโก้มาก");
+            e.turn(&mut s, "ผมชอบโซดานิดหน่อย");
+            let t = ask(&e, &mut s, LIST);
+            assert_eq!(t.reports.len(), 2);
+            assert!(
+                t.response.contains("ชอบโกโก้มาก") && t.response.contains("ชอบโซดานิดหน่อย"),
+                "{}",
+                t.response
+            );
+            assert!(
+                ask(&e, &mut s, "ผมชอบโซดาไหม")
+                    .response
+                    .contains("ชอบโซดานิดหน่อย")
+            );
+        }
+    }
+    #[test]
+    fn bounded_lists() {
+        let w = (0..256)
+            .map(|i| format!("ZZ{i:03} object item{i:03} drink"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let e = Engine::with_resources(&w)
+            .unwrap()
+            .with_production_semantics();
+        let mut s = Session::default();
+        for i in 0..256 {
+            let n = i + 1;
+            e.turn(&mut s, &format!("ผมชอบZZ{i:03}มาก"));
+            if ![1, 64, 255, 256].contains(&n) {
+                continue;
+            }
+            assert_eq!(s.memory().count(), n);
+            let t = ask(&e.clone().with_memory_limits(n + 1, 256), &mut s, LIST);
+            assert_eq!((t.memory_steps, t.reports.len()), (n + 1, n));
+            for j in 0..n {
+                assert_eq!(t.response.matches(&format!("ชอบZZ{j:03}มาก")).count(), 1);
+            }
+            let short = ask(&e.clone().with_memory_limits(n, 256), &mut s, LIST);
+            assert_eq!(short.status, Status::Incomplete);
+            assert!(short.reports.is_empty() && !short.response.contains("ZZ"));
+        }
+    }
+    #[test]
+    fn evidence_identity_and_rejection() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมชอบชามาก");
+        e.turn(&mut s, "ผมชอบชานิดหน่อย");
+        e.turn(&mut s, "ผมชอบกาแฟ");
+        let t = ask(&e, &mut s, LIST);
+        let p = t.preference_plan().unwrap();
+        assert_eq!(p.goal, PreferenceGoal::Recall);
+        assert_eq!(p.clauses.len(), 2);
+        for ((target, r), (k, original)) in p.clauses.iter().zip(&t.reports) {
+            let Key::Semantic(Entity::Speaker, Predicate::Preference(Some(content)), Time::Present) =
+                k
+            else {
+                panic!()
+            };
+            assert!(std::ptr::eq(*target, content) && std::ptr::eq(*r, original));
+            assert_eq!(r.source, Source::UserReported);
+            assert_eq!(r.status, UseStatus::Usable);
+            assert_ne!(intensity(&r.scope), Some(Degree::High));
+        }
+        for status in [UseStatus::Historical, UseStatus::Disputed(1)] {
+            let mut x = ask(&e, &mut s, LIST);
+            x.reports[1].1.status = status;
+            assert!(x.preference_plan().is_none());
+        }
+        let mut x = ask(&e, &mut s, "ผมชอบชาไหม");
+        assert_eq!(x.preference_plan().unwrap().goal, PreferenceGoal::Confirm);
+        x.reports = ask(&e, &mut s, "ผมชอบกาแฟไหม").reports;
+        x.reports[0]
+            .1
+            .scope
+            .insert(0, Operator::Intensity(Degree::High));
+        assert!(x.preference_plan().is_none());
+        let mut t = e.analyze(&s, LIST);
+        let (plan, d) = prepare(&t, &s);
+        t.plan = plan;
+        assert_eq!(
+            e.finish(&mut s, t, d).response,
+            ask(&e, &mut s, LIST).response
+        );
+        let (mut t, l) = e.analyze_for_output(&s, LIST);
+        let (plan, d) = prepare(&t, &s);
+        t.plan = plan;
+        let rejected = e.finish_with_labels(&mut Session::default(), t, d, l);
+        assert_eq!(rejected.plan, Plan::Retry);
+        assert!(!rejected.response.contains("ชอบ"));
+    }
+    #[test]
+    fn session_and_output() {
+        let e = Engine::default();
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมชอบชามาก");
+        assert!(
+            e.turn_with_output(&mut s, LIST, |x| {
+                assert!(x.contains("ชอบชามาก"));
+                Err(())
+            })
+            .is_err()
+        );
+        assert_eq!(ask(&e, &mut Session::default(), LIST).plan, Plan::Unknown);
+        assert!(ask(&e, &mut s, LIST).response.contains("ชอบชามาก"));
+        assert_eq!(
+            ask(&e.clone().with_memory_limits(1, 256), &mut s, "ผมชอบชาไหม").plan,
+            Plan::Matches(true)
+        );
+        assert_eq!(
+            ask(&e.clone().with_memory_limits(0, 256), &mut s, "ผมชอบชาไหม").status,
+            Status::Incomplete
+        );
+        s.reset();
+        assert_eq!(ask(&e, &mut s, LIST).plan, Plan::Unknown);
+    }
+    #[test]
+    fn whole_result_controls() {
+        let e = Engine::default();
+        for extra in ["ผมชอบอ่านหนังสือ", "ผมชอบ«ลม»", "ตอนนี้ผมชอบกาแฟ"]
+        {
+            let mut s = Session::default();
+            e.turn(&mut s, "ผมชอบชามาก");
+            e.turn(&mut s, extra);
+            let t = ask(&e, &mut s, LIST);
+            assert_eq!(t.reports.len(), 2, "{extra}");
+            assert!(
+                t.preference_plan().is_none()
+                    && t.response.contains(" และ ")
+                    && !t.response.contains("มาก"),
+                "{extra} {}",
+                t.response
+            );
+            assert!(ask(&e, &mut s, "ผมชอบชาไหม").preference_plan().is_some());
+        }
+        let mut s = Session::default();
+        e.turn(&mut s, "ผมชอบชามาก");
+        for q in [
+            "ตอนนี้ผมชอบอะไรบ้าง",
+            "ผมชอบชานิดหน่อยไหม",
+            "ผมไม่ชอบชาไหม",
+            "ผมชอบกาแฟไหม",
+            "มาลีชอบชาไหม",
+        ] {
+            let t = ask(&e, &mut s, q);
+            assert!(t.preference_plan().is_none(), "{q}");
+        }
+        e.turn(&mut s, "ผมไม่ชอบชา");
+        assert_eq!(ask(&e, &mut s, "ผมชอบชาไหม").plan, Plan::Matches(false));
+        assert_eq!(ask(&e, &mut s, "ผมไม่ชอบชาไหม").response, "ใช่ ตามข้อมูลที่คุณบอก");
     }
 }

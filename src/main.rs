@@ -81,7 +81,7 @@ fn run(input: impl BufRead, mut out: impl Write, ui: Ui) -> io::Result<()> {
         )?;
         writeln!(out, "  พิมพ์ข้อความแล้วกด Enter เพื่อสนทนา\n{help}\n")?;
     }
-    let engine = Engine::default();
+    let engine = Engine::default().with_production_semantics();
     let mut session = Session::default();
     let mut debug = false;
     let mut lines = input.lines();
@@ -245,6 +245,33 @@ mod tests {
         w: &mut Writer,
     ) -> io::Result<thai_rule_based_rv::Turn> {
         e.turn_with_output(s, raw, |answer| publish(w, false, "", "", answer))
+    }
+    #[test]
+    fn addressed_contact_delivery() {
+        let e = Engine::default();
+        for bare in ["สวัสดีครับ", "ขอบคุณครับ"] {
+            for limit in [Some(0), Some(4), None] {
+                let run = |raw: &str| {
+                    let mut s = Session::default();
+                    e.turn(&mut s, "เพื่อนผมชื่อ«กานต์»");
+                    let mut w = Writer {
+                        limit,
+                        fail_flush: limit.is_none(),
+                        ..Default::default()
+                    };
+                    assert!(deliver(&e, &mut s, raw, &mut w).is_err());
+                    assert_eq!(w.flushes, usize::from(limit.is_none()));
+                    if let Some(n) = limit {
+                        assert_eq!(w.bytes.len(), n);
+                    }
+                    assert!(s.pending().is_none() && s.revision() == 1);
+                    let t = e.turn(&mut s, "เขาชอบชา");
+                    assert_eq!(t.revision_after, 2);
+                    (w.bytes, format!("{t:?}"))
+                };
+                assert_eq!(run(bare), run(&format!("เอไอ {bare}")));
+            }
+        }
     }
     #[test]
     fn publication_requires_a_complete_line_and_flush() {

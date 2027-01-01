@@ -10547,3 +10547,50 @@ CU1C-P3 OWNER ACCEPTED / LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Produ
 **VERIFIED** HEAD 7f4056590f40d6dbd58eb039e4a304bf67ce4904 ตรวจ target/fcr02/SHA256SUMS ตรง 9d61fb5d6bd23652201a461c753065e301a58cba9b14ceb0e8e737438c26b1e6 และสมาชิกอีก 25 ไฟล์ตรงทั้งพาธและ SHA ครบ 26 ไฟล์ เก็บดัชนีพาธจริง inventory.tsv และ before/ สามไฟล์แยก inode พร้อม SHA256SUMS ใน ../Thai-Rule-Based-RV-Evidence/FCR-02-reconciliation/ ตาม CU1C-DOC-01 ต่อท้าย DESIGN.md หลัง 2,685,979 ไบต์เดิม SHA-256 89cf9c7d005d00f41d892d0aa01134ed935f466109d0e6f87d95fcbea03081ea รักษา S01–S48 และ Historical Runner Inputs ใช้ verify.sh ตรวจไฟล์และทวนผลเดิมเท่านั้น
 
 Owner ตรวจเฉพาะ DESIGN.md, PROJECT_HANDOVER.md และ AGENTS.md สำหรับ checkpoint เอกสาร ไม่รวมไฟล์ untracked หรือ scratch คง CU1C-P3 OWNER ACCEPTED / LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment และ Next Phase Runtime Implementation NOT AUTHORIZED
+
+<a id="fcr02-post-merge"></a>
+## 1 มกราคม 2027 · FCR-02 หลัง Merge ผ่าน PR #22
+
+**Accepted Baseline Checkpoint — MERGED / CI VERIFIED**
+
+**FCR-02 Research Documentation — MERGED / CI VERIFIED**
+
+Owner ดำเนินการ Push และ Merge ผ่าน [PR #22](https://github.com/siwakon8285/Thai-Rule-Based-RV/pull/22) ภายหลังมติสถาปัตยกรรมเดิม และรายงานผล Terminal ว่า MERGED BASELINE VERIFIED การรับผลวิจัยของ Lead Architect ไม่ได้ให้อำนาจ Merge ล่วงหน้า คง [สถานะก่อน Merge](#fcr02-reconciliation) เป็นประวัติ เอกสารที่ปรับหลัง Merge รอบนี้ยังรอทบทวนและอยู่นอกผล CI สองรอบด้านล่าง
+
+### ฐาน Git และตัวตน Candidate
+
+| ฐาน | Commit |
+|---|---|
+| Original Candidate Base HEAD ของ f | `2646163224fbbebb3d6e23ea7c9a51ea8737b593` |
+| Accepted Baseline Commit | `7f4056590f40d6dbd58eb039e4a304bf67ce4904` |
+| FCR-02 Documentation Commit | `d6de9091652a6fda3f699e90abc64c4aa85447cf` |
+| Main Merge Commit | `be27bc412a1482c962c4225db8363b86cc5b1770` |
+
+**VERIFIED โดย Codex จาก Git ในเครื่องแบบอ่านอย่างเดียว** ขณะตรวจ HEAD อยู่ที่ Documentation Commit ซึ่งมี Accepted Baseline เป็น parent ส่วน refs/remotes/origin/main ชี้ Merge Commit ที่มี Documentation Commit เป็น parent ที่สอง ทั้งสอง commit ปลายทางมี tree เดียวกัน `d4e2bfec10936e3c02733e9fa6d1544797bffb36` ไม่เปลี่ยน branch และไม่อนุมานว่า binary ของ f สร้างจาก commit หลังฐานเดิม
+
+### หลักฐาน GitHub Actions ตามผลตรวจโดยตรงของ Lead Architect ที่ Owner ส่งต่อ
+
+| รอบ | Run และ Job | Cargo Build | Cargo Test | Cargo Format | Cargo Clippy |
+|---|---|---|---|---|---|
+| PR #22 | [53139132809 · 164552643510](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/53139132809/job/164552643510) | PASS | PASS | PASS | PASS |
+| main | [53140340951 · 164556435444](https://github.com/siwakon8285/Thai-Rule-Based-RV/actions/runs/53140340951/job/164556435444) | PASS | PASS | PASS | PASS |
+
+Lead Architect ตรวจ Git และ Job Steps ทั้งสองรอบโดยตรง **UNVERIFIED** จำนวน Test Methods จาก Raw CI Logs จึงไม่ใช้จำนวนจาก Regression เดิมหรือเคสวิจัยแทน
+
+### ขอบเขตการรับผลและขั้นถัดไป
+
+**FCR-02 — ACCEPTED / LIMITED SCOPE / INDEPENDENT RECORDED EVIDENCE REVIEW** ตามผลทบทวนของ Lead Architect ครอบคลุม Scratch Manifest, สมาชิกหลักฐาน 9/25 ไฟล์, เอกสาร 3/3 และผลที่บันทึกไว้ 85 Case IDs แยกจากการตรวจ SHA ของ Codex และการทดลองเดิม
+
+- G05/P1-F05 — REPRODUCED CAPABILITY LIMITATION เฉพาะ TopicMarker ใน Partial Knowledge Relation คง P1-F04 และการแข่งขันเดิม
+- G08 — INCONCLUSIVE / Ranking Defect NOT REPRODUCED
+- คง Option A ใช้ f สาธิต 6 มกราคม พิจารณา Option C เฉพาะ Architecture Contract ของ F05 ในอนาคตเมื่อมีมติใหม่ หลักฐานยังไม่พอสำหรับ B/D คง Topic Schema Asymmetry Gate และ Lexicon Scaling Review Gate
+
+### CU1C-DOC-01 และการตรวจไฟล์
+
+เก็บต้นฉบับสามไฟล์ใน `../Thai-Rule-Based-RV-Evidence/FCR-02-post-merge/before/` แยก inode ตรวจ bytes และ mode ตรงกัน SHA-256 ของ SHA256SUMS คือ `5fdd1d2afda6316fe69983ad7bf840529692aaea004035eca5dadece07928e0e` ต่อท้าย DESIGN.md หลัง 2,716,076 ไบต์เดิม SHA-256 `a5f96f71d430463ffc1164ec6256b003dfb35b975bf5e3f865bd6bc2a9f1ffa5`
+
+ตรวจ [ตัวตน f ตามเดิม](#fcr02) ด้วย target/fcr02/check.py และส่วนตรวจไฟล์บรรทัด 1–34 ของ recheck.sh ใน f ครบ Candidate 250/250, Source 40/40, Release CLI และ rlib รวม S01–S48, Historical Runner Inputs และหลักฐานที่ตรึงไว้ คง target/fcr02/verify.sh ซึ่งตรวจ HEAD ระยะก่อน Merge ตามเดิม ไม่แก้ Manifest ไม่ rebuild หรือรัน Regression
+
+**POST-MERGE DOCUMENTATION READY FOR LEAD ARCHITECT REVIEW**
+
+CU1C-P3 — OWNER ACCEPTED / LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Next Phase Runtime Implementation, Production Activation, Release และ Deployment NOT AUTHORIZED

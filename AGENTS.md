@@ -6,21 +6,32 @@
 
 อ่าน [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) เพื่อเริ่มงาน แล้วตรวจ [DESIGN.md](DESIGN.md) ซึ่งเป็น Source of Truth ของ Roadmap มติและสถานะละเอียด เทียบกับซอร์สและ Tests ก่อนลงมือ เมื่อส่งต่อให้อัปเดตวันที่ ฐานงาน สถานะและขั้นถัดไปในดัชนี เก็บผลตรวจและเหตุผลใน DESIGN.md รักษา README.md เป็นคู่มือผู้ใช้
 
+ก่อนบริบทขาดช่วงให้เตือน Owner และปรับดัชนีส่งต่อไว้ล่วงหน้า [CU1C-P3 v0.3.2f](DESIGN.md#p3-acc) ได้รับมติ 1 มกราคม 2027 OWNER ACCEPTED — LIMITED SCOPE / NOT DONE เฉพาะ Contract P3 ส่ง Lead Architect ทบทวนบันทึก เตรียมสาธิต 6 มกราคมด้วย f ใช้ P2-B สำรองตามเงื่อนไขในดัชนี ยังไม่อนุมัติ Implementation ถัดไป ไม่เปิด Broad Audit หรือ Regression เพราะย้ายแชต ห้าม rebuild หรือแก้ Candidate ห้ามใช้ Private Feedback, Transcript หรือ Debug ปรับ Runtime, Tests, Resources หรือ Expected บันทึกเฉพาะข้อสรุปที่ Owner อนุมัติ
+
+คง EVIDENCE-RETENTION-01 สิทธิ์ลบ Additional Cleanup 05, QA06/07 และ [C2 สามไฟล์](DESIGN.md#p3-c2-final) ใช้ครบแล้ว ห้ามลบเพิ่มเติม คง Group C ที่เหลือ HOLD / PROTECTED และ D PROTECTED ก่อนขยาย Session Memory หรือ ContextUse ต้องทบทวน Topic Schema Asymmetry และขอมติใหม่ งานนี้ไม่อนุมัติการเปลี่ยน Schema หรือ ContextUse
+
+1 มกราคม 2027 · [FCR-02](DESIGN.md#fcr02) อนุมัติเฉพาะ Behavioral Research v0.1 C01–C10 บน f ฐาน Git ที่ Owner รับ 7f4056590f40d6dbd58eb039e4a304bf67ce4904 คง Original Base เดิม Lead Architect รับรายงานแบบ LIMITED SCOPE แล้ว [ผลเทียบ FCR01-G01–G09](DESIGN.md#fcr02-reconciliation) ตรวจทะเบียนต้นฉบับแล้ว พร้อมส่ง Lead Architect และ Owner ตรวจ checkpoint เอกสาร คง Option A สำหรับสาธิต 6 มกราคม คง Topic Schema Asymmetry Gate และ Lexicon Scaling Review Gate เก็บ target/fcr02/ ห้ามลบหรือรันซ้ำทับหลักฐาน ยังไม่อนุมัติ Runtime หรือเปลี่ยน Expected
+
+## นโยบาย Living Documentation ตามมติ Owner วันที่ 28 ธันวาคม 2026
+
+เก็บ README.md เป็นคู่มือผู้ใช้ฉบับกระชับ เน้นภาพรวม ความสามารถ ข้อจำกัด วิธีติดตั้ง Build และคำสั่งที่จำเป็น เก็บมติ สัญญา ทะเบียนข้อค้นพบ ประวัติ รายละเอียดวิศวกรรมและผลทดสอบใน DESIGN.md ให้ PROJECT_HANDOVER.md เป็นดัชนีสถานะล่าสุด ฐานงาน และขั้นถัดไปพร้อมลิงก์ ลดการคัดลอกรายงานข้ามเอกสารและไม่สร้างรายงาน Markdown เพิ่มหากเอกสารเดิมรองรับ ก่อนแก้ไฟล์ที่ถูกตรึงให้รักษาและตรวจ Historical Evidence ตาม CU1C-DOC-01 รวมไฟล์ที่ Runner อ่านจริง ห้ามแก้ Manifest ย้อนหลัง
+
 ## หน้าที่และอำนาจ
 
-ใช้มติ [RV-007-GOV-ROLES-01](DESIGN.md#rv-007-gov-roles-01) ตั้งแต่ FC3-S2 Phase 1 และงานที่ได้รับอนุมัติต่อไป แยกการออกแบบ การตรวจอิสระ และการอนุมัติออกจากกัน สิทธิ์ Git ใช้ [RV-007-GOV-ROLES-02](DESIGN.md#rv-007-gov-roles-02--owner-git-read-only-authorization-for-codex) ตามมติล่าสุด
+ใช้ [GOV-ROLES-04](DESIGN.md#gov-roles-04) ตามมติ Owner วันที่ 31 ธันวาคม 2026 ให้ Codex และ Gemini เป็นทีมหลัก Gemini ตรวจ Source อิสระและทำ Pinned Runtime QA ทุก Candidate ที่ส่งตรวจ ใช้ Dot เฉพาะจำเป็น ข้อกำกับ QA แบบอ่านอย่างเดียว ไม่ rebuild และไม่แก้ Candidate ใช้กับ Gemini ด้วย ส่วนที่ไม่ขัดกันใช้ [GOV-ROLES-03](DESIGN.md#gov-roles-03) ตามมติ Owner วันที่ 27 ธันวาคม 2026 แทนส่วนที่ขัดกันของ GOV-ROLES-01 และ Workflow เดิม คงสิทธิ์ Git ตาม GOV-ROLES-02 เอกสารล่าสุดมีน้ำหนักเหนือความจำของ Agent ข้อความสถานะงานเก่าเป็นประวัติ ให้ตรวจดัชนีและมติล่าสุดก่อนใช้เสมอ
 
 | ผู้รับผิดชอบ | อำนาจและผลงานที่ส่งต่อ |
 |---|---|
-| Owner | กำหนดเป้าหมายและตัดสินขั้นสุดท้าย อนุมัติ Scope, Contract, Expected Migration, ข้อยกเว้นเงื่อนไขหยุด และ Governance ทำ Human Evaluation ตรวจรับ Candidate และควบคุมการเปลี่ยนสถานะ Git, PR, Merge, CI, Release และการปิดงานแต่เพียงผู้เดียว |
-| ChatGPT | ทบทวน Architecture และ Contract วางแผน เสนอ Prompt และเตรียมคำสั่งให้ Owner พิจารณาหลักฐานของ Codex และ Dot อย่างเป็นกลาง ไม่อนุมัติแทน Owner หรือแก้ Workspace โดยพลการ |
-| Codex — Engineering Design Contributor | วิเคราะห์ ออกแบบ พัฒนา ทดสอบ และดูแลเอกสารภายในขอบเขตที่ Owner อนุมัติ ใช้ Git อ่านฐานงานและตรวจความต่างได้ตามนโยบายด้านล่าง รายงานผลตรวจของตนเอง ห้ามรับรอง Independent QA หรือปิดงานแทน Owner |
-| Dot — Independent QA & Adversarial Research Contributor | ตั้งสมมติฐานและออกแบบการตรวจอิสระ ทักท้วงและเสนอทางเลือกได้ อ่านอย่างเดียวต่อ Candidate และ Repo ห้ามแก้ Source, Tests, Resources, Docs หรือ Expected Results ห้ามใช้ Git ทุกชนิด ห้ามอนุมัติหรือเลือกแทน Owner |
+| Owner — Project Director | กำหนดเป้าหมาย มอบอำนาจ ตัดสินขั้นสุดท้าย ทำ Human Evaluation และตรวจรับ Candidate รับผิดชอบ Git ทุกขั้นตอนที่เปลี่ยนสถานะ รวม PR, Merge, CI, Release และการปิดงาน |
+| ChatGPT — Lead Architect | วิจัย วิเคราะห์ต้นเหตุ ออกแบบ Architecture, Contract และ Roadmap ทบทวนหลักฐานทุกฝ่ายและตัดสิน Architecture Acceptance เฉพาะอำนาจที่ Owner มอบหมาย ส่งเรื่องนอกอำนาจให้ Owner |
+| Codex — Lead Engineer | ตรวจซอร์ส ออกแบบและพัฒนาตามขอบเขตที่อนุมัติ ทำ Test-first, Engineering Verification และดูแลเอกสารให้ตรงระบบจริง ไม่รับรอง Independent QA หรือปิดงานแทน Owner |
+| Gemini — Independent Source Review และ Pinned Runtime QA | ตรวจโค้ดภาพรวมและข้ามไฟล์อย่างอิสระ ค้นข้อบกพร่อง ความเสี่ยงสถาปัตยกรรมและหนี้เทคนิค ไม่แก้ Source หรือ Candidate ไม่ใช้ Git สร้าง scratch artifacts แยกได้เฉพาะเมื่อได้รับสิทธิ์ |
+| Dot — Independent QA เมื่อจำเป็น | ตรวจ Runtime อย่างอิสระ ติดตาม Regression, Candidate Identity, Behavioral Contracts, Authority และ Findings เฉพาะ Candidate ใหม่ที่พร้อม อ่านอย่างเดียว ห้ามใช้ Git ห้าม rebuild หรือแก้ Candidate และไม่รันซ้ำโดยไม่มีเหตุผล |
 
 ### หลักการตัดสินใจ
 
 - เริ่มโจทย์ด้วยเป้าหมาย ขอบเขต สัญญาที่อนุมัติ สิ่งที่ต้องคงเดิมด้านความหมายและความปลอดภัย ผลที่คาดหวัง หลักฐาน และเงื่อนไขหยุด วิธีลงมือ ลำดับไฟล์ และตัวอย่างทดสอบเป็นแนวทางตั้งต้น เว้นแต่ Owner กำหนดให้ต้องทำ คงข้อบังคับและกรณีตรวจที่ระบุไว้ทั้งหมด
-- Codex และ Dot ต้องทบทวนสมมติฐานของ ChatGPT ของกันและกัน และผลเดิมตามหลักฐาน แม้เทสต์ผ่านแล้ว ให้แก้ต้นเหตุผ่านกลไกกลางที่ถ่ายโอนข้ามรูปภาษาและทรัพยากรได้ ห้ามปรับตามข้อสอบหรือใช้ Sealed Held-out และข้อเสนอแนะส่วนตัวเพื่อปรับกฎทั้งทางตรงและทางอ้อม
+- Codex, Gemini และ Dot ต้องทบทวนสมมติฐานของ ChatGPT ของกันและกัน และผลเดิมตามหลักฐาน แม้เทสต์ผ่านแล้ว ให้แก้ต้นเหตุผ่านกลไกกลางที่ถ่ายโอนข้ามรูปภาษาและทรัพยากรได้ ห้ามปรับตามข้อสอบหรือใช้ Sealed Held-out และข้อเสนอแนะส่วนตัวเพื่อปรับกฎทั้งทางตรงและทางอ้อม
 - หากต้องเปลี่ยน Scope, Contract, Expected Results, Safety, Authority, วงจร Memory หรือ Publication, Dependencies หรือ Governance ให้หยุดส่วนที่ต้องขออนุมัติและส่ง Owner ตัดสินก่อน ให้ปฏิบัติตาม Stop Conditions ของงานนั้นเสมอ รวมถึงกรณีที่กำหนดให้หยุดทั้งงาน
 
 ### Codex — การออกแบบและตรวจงานวิศวกรรม
@@ -29,18 +40,20 @@
 2. เลือกกลไก ปรับโครงสร้างโค้ดและรูปแบบการทดสอบในขอบเขตที่อนุมัติได้เอง รักษาความหมาย สิทธิ์ และ Expected ที่ตรึงไว้ ทำ Behavioral RED ก่อนแก้พฤติกรรม ตรวจคู่เปรียบต่าง กรณีปฏิเสธ การเปลี่ยนรูปที่ควรรักษาหรือเปลี่ยนผลตามสัญญา การถ่ายโอนด้วยทรัพยากร งบค้น การแยก session และความถูกต้องของ Output กับ Proof
 3. ส่งผล RED → GREEN, IDs เดิมและรายการย้ายที่อนุมัติ, Regression, Replay, Fingerprints, ผลข้างเคียง ข้อจำกัดประสิทธิภาพและความเสี่ยง หากพบ P0/P1 หรือข้อขัดแย้งสำคัญให้ส่งกรณีทำซ้ำที่สั้นที่สุด ผลที่คาดและผลจริง ผลกระทบและทางเลือกต่อ Owner ห้ามแก้ Expected เพื่อให้ผ่านหรือเริ่มงานต่อยอดเอง
 
-### Dot — การตรวจอิสระและวิจัยกรณีล้มเหลว
+### Dot — การตรวจอิสระและติดตามข้อบกพร่อง
 
 1. ทวน Fingerprints และความสัมพันธ์ระหว่าง Source กับ Artifact เท่าที่พิสูจน์ได้ แยก Source Review, การรัน Release CLI, Harness และการอนุมาน ห้ามอ้างการ Rebuild หรือยืนยัน CI โดยไม่มีหลักฐานจริง ทดลองเฉพาะการอ่านหรือรันที่ได้รับอนุญาต ใช้พื้นที่ชั่วคราวแยกจาก Candidate โดยไม่เปลี่ยนฐานที่ตรวจ
 2. ออกแบบกรณีท้าทายเพิ่มเติมเอง ทั้งคู่เปรียบต่าง การเปลี่ยนรูป กรณีปฏิเสธ ข้ามกรอบและ session ขอบเขตและงบ ตรวจ RAW/UTF-8 Span, ทางเลือก Candidate, การแข่งขันของบุคคลและเวลา, Snapshot, SelectedPath, Fact/Context Revision, Focus, Pending, Proof, Output Failure และ Resource-only Transfer ตามขอบเขต ลองทำตามคำถามกลับจริงและแยกข้อสังเกตทางภาษาออกจากผลด้านความปลอดภัย
 3. เสนอสมมติฐานต้นเหตุและทางเลือกด้านสถาปัตยกรรมหรือการทดสอบพร้อมข้อแลกเปลี่ยน หากพบ P0/P1 หรือความเสียหายต่อความหมายหรือสิทธิ์ ให้หยุดรับรอง ส่งกรณีทำซ้ำขั้นต่ำ Expected/Actual หลักฐาน Severity ขอบเขตและวิธีตรวจซ้ำ ห้ามแก้ Candidate เอง
-4. ให้ผล PASS / CONDITIONAL / NEEDS REVISION เฉพาะขอบเขตที่ตรวจ แยก Safety Blocker จาก Non-blocking Improvement และระบุความเสี่ยงค้าง ไม่เปิดรอบแก้ใหม่โดยไม่มีหลักฐาน บันทึกเดิมระบุการตั้งค่าตรวจทุก 30 นาทีเมื่อมีงานเปลี่ยนแปลงหรือกำลังทำงาน ให้ยืนยันผลจากรายงานแต่ละรอบเท่านั้น
+4. ให้ผล PASS / CONDITIONAL / NEEDS REVISION เฉพาะขอบเขตที่ตรวจ แยก Safety Blocker จาก Non-blocking Improvement และระบุความเสี่ยงค้าง ไม่เปิดรอบแก้ใหม่โดยไม่มีหลักฐาน Dot รายงานว่าปรับการเฝ้าตรวจทุก 30 นาทีแล้ว ยังไม่ได้ตรวจการตั้งค่าโดยตรง ให้อ้างผลจากรายงานแต่ละรอบเท่านั้น แจ้งข้อผิดพลาดสำคัญพร้อมหลักฐาน
 
 ### หลักฐานและการส่งต่อ
 
-แยก VERIFIED (ตรวจหลักฐานโดยตรง), REPRODUCED (ทำซ้ำได้), INFERRED (อนุมานพร้อมเหตุผล) และ UNVERIFIED (ยังพิสูจน์ไม่ได้) พร้อมแหล่งที่มาและขอบเขตในทุกรายงาน เมื่อเห็นต่างให้ ChatGPT ตรวจเหตุผลทุกฝ่ายแล้วส่งทางเลือกให้ Owner ตัดสิน หากสิทธิ์อ่านอย่างเดียวไม่พอให้ขอมติใหม่
+แยก VERIFIED (ตรวจหลักฐานโดยตรง), REPRODUCED (ทำซ้ำได้), INFERRED (อนุมานพร้อมเหตุผล) และ UNVERIFIED (ยังพิสูจน์ไม่ได้) พร้อมแหล่งที่มาและขอบเขตในทุกรายงาน เมื่อเห็นต่างให้ ChatGPT ทบทวนเหตุผลทุกฝ่ายตามอำนาจที่ได้รับ และส่งประเด็นที่เกินอำนาจให้ Owner ตัดสิน หากสิทธิ์อ่านอย่างเดียวไม่พอให้ขอมติใหม่
 
-Owner กำหนดและอนุมัติโจทย์ที่ผ่าน Architecture Review → Codex ส่ง Candidate และผล Engineering → Dot ตรวจอิสระ → เมื่อ QA ผ่าน Owner ทำ Human Evaluation ตรวจความตรงกันของ Candidate และ Release และดำเนินการ Git ทุกขั้นตอนที่เปลี่ยนสถานะ ให้ DONE เฉพาะเมื่อผ่านเกณฑ์ที่กำหนดครบ รวม Owner Acceptance, Merge และ CI ผล Engineering ไม่แทน QA และผล QA ไม่อนุญาตให้ Merge โดยอัตโนมัติ
+Owner Direction → ChatGPT Architecture & Contract → Codex Test-first & Implementation → Gemini Independent Source Review + Pinned Runtime QA (Dot เมื่อจำเป็น) → ChatGPT Evidence Review → Owner Human Evaluation
+
+Gemini และ Dot ตรวจคู่ขนานและทักท้วงกันได้ ไม่ต้องทำ Broad Audit ซ้ำกันทุกรอบ คงหลักการสิบขั้นตอนเดิม การแยกหน้าที่ Evaluation Integrity และ Stop Conditions ให้ตรวจ Candidate กับ Release ก่อนรับงาน ให้ DONE เฉพาะเมื่อผ่านเกณฑ์ที่กำหนดครบ รวม Owner Acceptance, Merge และ CI ผล Engineering ไม่แทน QA และผล QA ไม่อนุญาตให้ Merge โดยอัตโนมัติ
 
 ### ข้อจำกัดเดิมและประวัติงาน
 
@@ -73,12 +86,12 @@ Owner กำหนดและอนุมัติโจทย์ที่ผ�
 - RV-007-FC-0 READY FOR ARCHITECTURE AND ROADMAP REVIEW เป็น Audit-only รายงานอยู่ใน DESIGN.md ขณะส่ง FC-0 ยังไม่อนุมัติ Implementation ของ FC-1 หรือชุดงานถัดไป RV-007 OPEN
 - README.md เป็นคู่มือผู้ใช้งานเสมอ เก็บสถานะรายรอบ RV ประวัติผลการพัฒนา จำนวนการทดสอบที่ผ่าน หลักฐาน CI และแผนงานไว้ใน DESIGN.md เท่านั้น ยกเว้นสถานะกำกับการทำงานในไฟล์นี้
 
-## นโยบาย Git สำหรับ Codex และ Dot
+## นโยบาย Git สำหรับ Codex, Gemini และ Dot
 
 **มีผลตั้งแต่มติ RV-007-GOV-ROLES-02 วันที่ 22 ธันวาคม 2026** ก่อนมตินี้ Owner ห้ามทั้ง Codex และ Dot ใช้ Git แม้เพื่ออ่าน มติใหม่เปลี่ยนเฉพาะสิทธิ์อ่านของ Codex
 
 - **Codex ใช้ Git อ่านอย่างเดียว** เพื่อตรวจฐานงาน ประวัติ ความต่าง ขอบเขต Candidate และที่มาของไฟล์หรือเทสต์ ต้องไม่เปลี่ยน Working Tree, Index, metadata ใน `.git`, refs, branches, config หรือ remote การแก้ไฟล์ภายในขอบเขตที่อนุมัติยังทำผ่านเครื่องมือแก้ไฟล์ตามปกติ ห้ามใช้ Git แก้ไฟล์หรือแก้ `.git` ผ่านเครื่องมือใด
-- **Dot อ่าน Candidate และ Repo ได้ตามขอบเขตเดิม แต่ห้ามใช้ Git ทุกชนิด** รวมคำสั่งอ่าน ห้ามแก้ไฟล์หรือเปิด PR
+- **Gemini และ Dot อ่าน Candidate และ Repo ได้ตามบทบาท แต่ห้ามใช้ Git ทุกชนิด** รวมคำสั่งอ่าน ห้ามแก้ไฟล์หรือเปิด PR
 - **Owner เท่านั้น** ที่ดำเนินการ Git ที่เปลี่ยนสถานะ รวมถึง Stage, Commit, Push, เปิด PR และ Merge
 
 ### วิธีตรวจแบบอ่านอย่างเดียว

@@ -7,9 +7,43 @@ enum ContextUse {
     PreferenceReport,
 }
 
+// บันทึกการแตกทางแม้ทางแรกเดินไม่ถึงท้าย เพราะการเดินแบบย่อยอาจข้ามช่วงไม่รู้จักได้
+#[derive(PartialEq)]
+enum CountGate {
+    Single,
+    Branched,
+    NeedsPartial,
+}
+
+// ใช้เฉพาะหลักฐานที่เพิ่มจากการผูกบุคคลครั้งนี้ ไม่ยืม Issue จากทางอื่น
+struct BindingStart {
+    readings: usize,
+    issues: usize,
+}
+
+impl BindingStart {
+    fn new(t: &Turn) -> Self {
+        Self {
+            readings: t.identity_readings.len(),
+            issues: t.issues.len(),
+        }
+    }
+
+    fn contested(&self, t: &Turn, edge: usize) -> bool {
+        t.issues[self.issues..].contains(&ReferenceIssue::CompetingActors)
+            && t.identity_readings[self.readings..]
+                .iter()
+                .any(|r| r.edge == edge)
+    }
+}
+
 struct Search<'a> {
+    // ทางจำนวนที่ยังขาดหน่วยต้องร่วมตรวจทางย่อยก่อนตัดสิน แม้พบทางเต็มอื่น
+    count_gate: CountGate,
     // ดัชนี Reading ใน Turn และทางเต็มที่ถูกระงับ ไม่มีสิทธิ์เป็น Candidate
     blocked_inquiries: Vec<(usize, PredicateReading)>,
+    // เก็บขอบบุคคลและคู่ประเภท–หน่วยไว้ตรวจเมื่อมี Contact เท่านั้น
+    blocked_units: Vec<(usize, Concept, Classifier)>,
     knowledge: Option<&'a knowledge::Knowledge>,
     turn: &'a mut Turn,
     snapshot: &'a Session,
@@ -33,7 +67,9 @@ macro_rules! gate {
 
 pub(super) fn resolve(turn: &mut Turn, snapshot: &Session, k: &knowledge::Knowledge) {
     let mut search = Search {
+        count_gate: CountGate::Single,
         blocked_inquiries: Vec::new(),
+        blocked_units: Vec::new(),
         turn,
         snapshot,
         knowledge: Some(k),
@@ -43,21 +79,60 @@ pub(super) fn resolve(turn: &mut Turn, snapshot: &Session, k: &knowledge::Knowle
     let complete = search.walk(false).and_then(|_| {
         search.turn.check_types(k)?;
         search.guard_blocked_inquiries()?;
-        if gate!("candidates", search.turn.candidates.is_empty())
-            && gate!("issues", search.turn.issues.is_empty())
-            && gate!("partials", search.turn.partials.is_empty())
-            && gate!(
-                "classifier.incompatible",
-                !search.turn.rules.contains(&"classifier.incompatible")
-            )
-            && gate!(
-                "context.unknown_person",
-                !search.turn.rules.contains(&"context.unknown_person")
-            )
+        // ไม่มี Contact ก็ไม่ต้องค้นชนิดเพิ่มให้ทางที่หมดสิทธิ์แล้ว
+        if !search.blocked_units.is_empty()
+            && search
+                .turn
+                .candidates
+                .iter()
+                .any(Candidate::addressed_contact)
+        {
+            let t = &mut search.turn;
+            for (edge, category, unit) in search.blocked_units.drain(..) {
+                if t.reason_work
+                    .inventory_unit(t.reason_limits, k, &category, &unit)?
+                    != Some(false)
+                {
+                    t.clarification_sources.full_referent = Some(edge);
+                }
+            }
+        }
+        // ทางเรียกผู้ช่วยที่เพิ่งประกอบได้ต้องไม่ปิดการค้น Partial เดิม
+        // เมื่อยังไม่มีทางเต็มอื่น ตรวจคู่แข่งก่อนรวมทางและเลือกตามกฎเดิม
+        let addressed_only = !search.turn.candidates.is_empty()
+            && search
+                .turn
+                .candidates
+                .iter()
+                .all(Candidate::addressed_contact);
+        if search.count_gate == CountGate::NeedsPartial
+            || addressed_only
+            || gate!("candidates", search.turn.candidates.is_empty())
+                && gate!("issues", search.turn.issues.is_empty())
+                && gate!("partials", search.turn.partials.is_empty())
+                && gate!(
+                    "classifier.incompatible",
+                    !search.turn.rules.contains(&"classifier.incompatible")
+                )
+                && gate!(
+                    "context.unknown_person",
+                    !search.turn.rules.contains(&"context.unknown_person")
+                )
         {
             search.walk(true)?;
         }
+        // ตรวจแต่ละขอบเจ้าของครั้งเดียวหลังเก็บทุกทาง ห้ามผลค้นชื่อปิดการเดินทางถัดไป
+        let owners: BTreeSet<_> = search
+            .turn
+            .partials
+            .iter()
+            .filter_map(|p| search.turn.incomplete_count_owner(p))
+            .collect();
+        for edge in owners {
+            search.turn.owner_available(snapshot, edge, true)?;
+        }
         search.turn.group_equivalent()?;
+        search.turn.guard_social_intent()?;
         // ทางอ่านนอกสิทธิ์คัดค้านได้เมื่อมีข้อเสนอระบุตัวบุคคลเท่านั้น
         let t = &mut search.turn;
         if let Some(actor) = t.candidates.iter().find_map(|c| match &c.frame {
@@ -143,6 +218,14 @@ pub(super) fn resolve(turn: &mut Turn, snapshot: &Session, k: &knowledge::Knowle
 }
 
 impl Candidate {
+    fn addressed_contact(&self) -> bool {
+        self.frame == Frame::Contact
+            && self
+                .anchors
+                .first()
+                .is_some_and(|a| a.role == Role::Address)
+    }
+
     fn select(&mut self, snapshot: &Session) {
         // ให้รหัสบุคคลใหม่หลังเลือกเจตนาและยืนยันช่วงชื่อแล้วเท่านั้น
         if self.act == Act::Assert
@@ -392,6 +475,9 @@ impl SelectedPath {
             || self.selection.indices != c.edges
             || self.words.len() != self.selection.indices.len()
             || !self.covers_input()
+            || !self.words.windows(2).all(|w| {
+                anchors::grammatical_gap(&self.selection.raw, w[0].span.end..w[1].span.start)
+            })
         {
             return false;
         }
@@ -466,7 +552,9 @@ impl SelectedPath {
         turn.evidence = self.words;
         let path: Vec<_> = (0..turn.evidence.len()).collect();
         let mut search = Search {
+            count_gate: CountGate::Single,
             blocked_inquiries: Vec::new(),
+            blocked_units: Vec::new(),
             knowledge: None,
             turn: &mut turn,
             snapshot,
@@ -867,6 +955,56 @@ impl<'a> Clause<'a> {
     }
 }
 
+// ทวนเฉพาะโครงสร้างต้นประโยคบนขอบเดิม ไม่ค้นซ้ำและไม่สร้างสิทธิ์
+pub(super) fn complete_prefix(t: &Turn, path: &[usize]) -> bool {
+    if !t.continuous_prefix(path) {
+        return false;
+    }
+    let words: Vec<_> = path.iter().map(|&i| &t.evidence[i]).collect();
+    let Some(clause) = Clause::read(&words) else {
+        return false;
+    };
+    clause.actor.class == Owner
+        && match scoped_content(clause.core, &clause.scope) {
+            Ok(Some(ScopedContent::Simple(Content::Item(_)))) => matches!(
+                clause.scope.last(),
+                Some(Operator::Prefer | Operator::Desire)
+            ),
+            Ok(Some(ScopedContent::Simple(Content::Event(_, Some(Argument::Object(_)))))) => true,
+            _ => false,
+        }
+}
+
+// SC1-QA-01 ทดลองเฉพาะความสัมพันธ์ในทางนี้ ไม่สร้าง Candidate หรือให้สิทธิ์จากส่วนที่อ่านได้
+pub(super) fn supports_argument(t: &Turn, path: &[usize]) -> bool {
+    // ขอบที่ติดกันใน path ยังอาจมี RAW ที่ walk ข้ามไป
+    if path.len() < 2 || !t.continuous_path(path) {
+        return false;
+    }
+    // ผู้เรียกตรวจชนิดของคู่ตรงแล้ว เหลือพิสูจน์ขอบเขตเมื่อมีขอบคั่น
+    if path.len() == 2 {
+        return true;
+    }
+    let words: Vec<_> = path.iter().map(|&edge| &t.evidence[edge]).collect();
+    let Some((scope, core)) = Clause::unbound_predicate(false, vec![], None, &words) else {
+        return false;
+    };
+    match words[0].class {
+        Class::Transitive => matches!(
+            content(core),
+            Ok(Some(Content::Event(_, Some(Argument::Object(_)))))
+        ),
+        Class::Operator => {
+            matches!(scope.last(), Some(Operator::Prefer | Operator::Desire))
+                && matches!(
+                    scoped_content(core, &scope),
+                    Ok(Some(ScopedContent::Simple(Content::Item(_))))
+                )
+        }
+        _ => false,
+    }
+}
+
 // ใช้กฎขอบเขตชุดเดียวกับประโยคเต็ม โดยยืมหลักฐานคนละรอบ ไม่สร้างข้อความใหม่
 pub(super) fn completed_state(
     experiencer: Entity,
@@ -937,6 +1075,44 @@ fn identity_question(words: &[&Evidence], ending: Ending) -> Option<Frame> {
 }
 
 // ตรวจช่องคำถามกับขอบเขตเดียวกันทั้งทางที่ผูกบุคคลได้และทางที่คัดค้าน
+fn identity_label(
+    actor: &Evidence,
+    core: &[&Evidence],
+    classes: &[Class],
+    scope: &[Operator],
+    ending: Ending,
+) -> Option<Option<String>> {
+    if matches!(actor.class, Owner | Class::Quoted)
+        && (scope.is_empty()
+            || scope == [Operator::Conditional]
+            || scope == [Operator::Negate] && classes.first() == Some(&Class::Name))
+    {
+        let label = match classes {
+            [
+                Class::Name | Class::Rename,
+                Class::Label | Class::Quoted | Owner,
+            ]
+            | [
+                Class::Name,
+                Class::Link,
+                Class::Label | Class::Quoted | Owner,
+            ] => {
+                let name = label_value(core.last().unwrap())?;
+                Some(name)
+            }
+            [Class::Name | Class::Former, Class::What]
+            | [Class::Name, Class::Link, Class::What]
+                if scope.is_empty() && !ending.polar =>
+            {
+                None
+            }
+            _ => return None,
+        };
+        return Some(label);
+    }
+    None
+}
+
 fn preference_inquiry(core: &[&Evidence], scope: &[Operator], ending: Ending) -> bool {
     !ending.polar
         && preference_slot(core)
@@ -1045,9 +1221,7 @@ fn scoped_content<'a>(
     core: &[&'a Evidence],
     scope: &[Operator],
 ) -> Result<Option<ScopedContent<'a>>, &'static str> {
-    if scope.iter().any(|op| matches!(op, Operator::Intensity(_)))
-        && !scope.contains(&Operator::Prefer)
-    {
+    if !content_scope(scope) {
         return Ok(None);
     }
     if let Some((motion, activity, place)) = motion_activity(core) {
@@ -1077,27 +1251,24 @@ fn scoped_content<'a>(
 fn content(core: &[&Evidence]) -> Result<Option<Content>, &'static str> {
     use Class::*;
     let (first, argument) = match core {
-        [word] if matches!(word.class, Noun | Object | Quoted) => {
-            let item = if word.class == Quoted {
-                &word.surface
-            } else {
-                &word.concept
-            };
-            return Ok(Some(Content::Item(item.clone())));
+        [word] => {
+            return Ok(match Slot::Content.bind(word) {
+                Binding::Item(item) => Some(Content::Item(item.into())),
+                Binding::Activity(activity) => Some(Content::Event(activity.into(), None)),
+                _ => None,
+            });
         }
-        [word] if word.class == Activity => (word, None),
         [word, arg] if word.class == Motion && arg.class == Activity => {
             (word, Some(Argument::Activity(arg.concept.clone())))
         }
         [word, arg] if word.class == Motion && arg.class == Place => {
             (word, Some(Argument::Destination(arg.concept.clone())))
         }
-        [word, arg] if word.class == Transitive && arg.class == Object => {
-            if word.compatibility != arg.compatibility {
-                return Err("argument.incompatible");
-            }
-            (word, Some(Argument::Object(arg.concept.clone())))
-        }
+        [word, arg] => match Slot::ObjectOf(word).bind(arg) {
+            Binding::Object(item) => (word, Some(Argument::Object(item.into()))),
+            Binding::Incompatible => return Err("argument.incompatible"),
+            _ => return Ok(None),
+        },
         _ => return Ok(None),
     };
     Ok(Some(Content::Event(first.concept.clone(), argument)))
@@ -1177,6 +1348,22 @@ impl Search<'_> {
                 last_edge: path.last().copied(),
             });
             if start == t.input.len() {
+                if !t.clarification_sources.answer_labels.is_empty()
+                    && path.iter().any(|&i| {
+                        let w: &Evidence = &t.evidence[i];
+                        w.class == Class::Label
+                            && t.clarification_sources
+                                .answer_labels
+                                .contains(&(w.span.start, w.span.end))
+                    })
+                {
+                    if !partial && t.continuous_path(&path) {
+                        let kinds: Vec<_> = path.iter().map(|&i| t.evidence[i].class).collect();
+                        let (end, ending) = Ending::read(&kinds, |i| &t.evidence[path[i]]);
+                        t.collect_answer_evidence(self.snapshot, &path, &kinds[..end], ending)?;
+                    }
+                    continue;
+                }
                 #[cfg(test)]
                 o1::record(|| o1::Event::Enter(partial, o1::counts(t)));
                 if partial {
@@ -1185,10 +1372,30 @@ impl Search<'_> {
                     o1::record(|| o1::Event::Leave(result, o1::counts(t)));
                     result?;
                 } else {
+                    // เดินถึงท้าย RAW ไม่ได้แปลว่าผูกทุกคำเป็นกรอบเดียวได้
+                    // คำเชื่อมอาจรองรับกรอบแยกกัน จึงยังตรวจหลักฐานของแต่ละส่วน
+                    if !t.continuous_path(&path) {
+                        let kinds: Vec<_> = path.iter().map(|&i| t.evidence[i].class).collect();
+                        let (end, ending) = Ending::read(&kinds, |i| &t.evidence[path[i]]);
+                        let result = if ending.asks_or_confirms() {
+                            Ok(())
+                        } else {
+                            t.clause_pair(&path, end)
+                        };
+                        #[cfg(test)]
+                        o1::record(|| o1::Event::Leave(result, o1::counts(t)));
+                        result?;
+                        continue;
+                    }
                     let result = self.compose(&path);
+                    let semantic_rejection = result == Err("classifier.incompatible");
                     #[cfg(test)]
                     o1::record(|| o1::Event::Leave(result, o1::counts(self.turn)));
-                    result?;
+                    if let Err(rule) = result
+                        && !semantic_rejection
+                    {
+                        return Err(rule);
+                    }
                     // เก็บเฉพาะทางเต็มที่เดินถึงแล้ว ไม่สร้างผลคูณขอบใหม่
                     let edges = &self.turn.evidence;
                     if check_state
@@ -1216,6 +1423,9 @@ impl Search<'_> {
             }
             let first = t.evidence.partition_point(|e| e.span.start < start);
             let last = t.evidence.partition_point(|e| e.span.start <= start);
+            if !partial && last - first > 1 && self.count_gate == CountGate::Single {
+                self.count_gate = CountGate::Branched;
+            }
             if partial && first == last {
                 let next = t
                     .evidence
@@ -1389,6 +1599,7 @@ impl Search<'_> {
                 {
                     continue;
                 }
+                t.clarification_sources.full_referent = Some(path.subject);
                 t.predicate_readings.push(path);
                 t.clarification_sources
                     .record(ClarificationSource::OwnerConflict);
@@ -1436,8 +1647,26 @@ impl Search<'_> {
             })
         };
         if let Some((edge, count_owner)) = binding {
-            let before = t.identity_readings.len();
+            let binding = BindingStart::new(t);
+            let before = binding.readings;
             let available = t.owner_available(self.snapshot, edge, count_owner);
+            // เก็บขอบจากกรอบเต็มของทางนี้ก่อนถอน Candidate ไม่รวมข้อเสนอที่ยังขาดส่วนประกอบ
+            if available == Ok(false)
+                && let Some(c) = t.candidates.get(first)
+                && binding.contested(t, edge)
+            {
+                if let Frame::Reason(Inquiry::Inventory {
+                    category,
+                    unit: Some(unit),
+                    ..
+                }) = &c.frame
+                {
+                    self.blocked_units
+                        .push((edge, category.clone(), unit.clone()));
+                } else {
+                    t.clarification_sources.full_referent = Some(edge);
+                }
+            }
             // เก็บเฉพาะคำถามที่ประกอบครบและค้นสำเร็จแต่ชื่อปัจจุบันชี้คนละคน
             if available == Ok(false)
                 && matches!(&t.identity_readings[before..], [r] if !r.authorized)
@@ -1479,6 +1708,8 @@ impl Search<'_> {
         if t.answer(s, path, kinds, ending)? {
             return Ok(());
         }
+        // คำตอบเดิมมีลำดับก่อนเสมอ ส่วนทางที่มีคำเรียกอ่านองค์ประกอบบนเส้นเดิม
+        t.collect_answer_evidence(s, path, kinds, ending)?;
         t.offer(path, kinds, ending)?;
         if !ending.asks_or_confirms() {
             t.clause_pair(path, end)?;
@@ -1600,15 +1831,25 @@ impl Search<'_> {
                     Class::Classifier
                 ]
             ) {
+            let binding = BindingStart::new(t);
+            let category = Concept(t.evidence[path[2]].concept.clone());
+            let unit =
+                (kinds[3] == Class::Total).then(|| Classifier(t.evidence[path[5]].concept.clone()));
             let Some(owner) = t.query_person(s, path[0])? else {
+                if binding.contested(t, path[0]) {
+                    if let Some(unit) = unit {
+                        self.blocked_units.push((path[0], category, unit));
+                    } else {
+                        t.clarification_sources.full_referent = Some(path[0]);
+                    }
+                }
                 return Ok(());
             };
             Some((
                 Frame::Reason(Inquiry::Inventory {
                     owner,
-                    category: Concept(t.evidence[path[2]].concept.clone()),
-                    unit: (kinds[3] == Class::Total)
-                        .then(|| Classifier(t.evidence[path[5]].concept.clone())),
+                    category,
+                    unit,
                 }),
                 Act::AskInfo,
                 "knowledge.inquiry",
@@ -1620,14 +1861,36 @@ impl Search<'_> {
         let edges = &t.evidence;
         let token = |i: usize| &edges[path[i]];
 
-        if let Some((frame, mut act, rule)) = inventory
+        let addressed = kinds.first() == Some(&Class::Address) && token(0).concept == "assistant";
+        let offset = usize::from(addressed);
+        let contact = ContactProducer::read(&kinds[offset..], || token(offset), ending);
+        let contact = match contact {
+            Some(producer) if addressed && !producer.admitted() => {
+                t.charge_candidate(1)?;
+                t.clarification_sources.blocked_social.push(BlockedSocial {
+                    edges: path.into(),
+                    act: producer.act(s.discourse.turn),
+                    ending,
+                    producer,
+                });
+                return Ok(());
+            }
+            Some(producer) => Some((
+                Frame::Contact,
+                producer.act(s.discourse.turn),
+                if addressed {
+                    "contact.addressed"
+                } else {
+                    producer.rule()
+                },
+            )),
+            None => None,
+        };
+        if let Some((frame, act, rule)) = inventory
             .or_else(|| inquiry(kinds, token, ending))
+            .or(contact)
             .or_else(|| conversation(kinds, token, ending))
         {
-            // หลังเริ่มบทสนทนาแล้ว ให้ตอบรับอย่างเป็นกลาง ไม่เดาว่าเป็นคำตอบเรื่องสภาวะ
-            if act == Act::Greet && token(0).concept == "opening" && s.discourse.turn > 0 {
-                act = Act::Acknowledge;
-            }
             return t.finish_candidate(Candidate {
                 slot: None,
                 anchors: vec![],
@@ -1685,6 +1948,8 @@ impl Search<'_> {
                         && *kind == relation
                     {
                         if id != 0 {
+                            // คำถามครบแล้ว ขอบความสัมพันธ์เป็นหลักฐานแม้ไม่มีขอบชื่อ
+                            t.clarification_sources.full_referent = path.first().copied();
                             t.clarification_sources
                                 .record(ClarificationSource::RelatedPeople);
                             t.issues.push(ReferenceIssue::CompetingActors);
@@ -1714,14 +1979,23 @@ impl Search<'_> {
             return t.add_possession(target, quantity, classifier, vec![], ending, path);
         }
         if !ending.explicit_question() && matches!(kinds, [Owner, Verb, Noun, Number]) {
-            return t.inspect_path(path);
+            // ถึงท้ายโดยไม่เคยแยกทางจึงตรวจได้ทันที มิฉะนั้นให้เดินทางย่อยครบก่อนเลือก
+            if self.count_gate == CountGate::Single {
+                return t.inspect_path(path);
+            }
+            self.count_gate = CountGate::NeedsPartial;
+            return Ok(());
         }
         let owned: Vec<_> = path[..end].iter().map(|&i| edges[i].clone()).collect();
         let mut words: Vec<_> = owned.iter().collect();
         if kinds.contains(&Class::Feel)
             && let Some((index, scope)) = Clause::state_inquiry(&words, ending)
         {
+            let binding = BindingStart::new(t);
             let Some(experiencer) = t.query_person(s, path[index])? else {
+                if binding.contested(t, path[index]) {
+                    t.clarification_sources.full_referent = Some(path[index]);
+                }
                 return Ok(());
             };
             return t.statement(
@@ -1780,8 +2054,7 @@ impl Search<'_> {
         else {
             return Ok(());
         };
-        let conditional = scope.contains(&Operator::Conditional);
-        if conditional && ending.explicit_question() {
+        if !compatible_ending(&scope, ending) {
             return Ok(());
         }
         if core.first().is_some_and(|v| v.class == Class::Transfer) {
@@ -1820,7 +2093,16 @@ impl Search<'_> {
             let Some(&edge) = path.iter().find(|&&i| t.evidence[i].span == actor.span) else {
                 return Ok(());
             };
+            let binding = BindingStart::new(t);
             let Some(person) = t.resolve_identity(s, None, edge)? else {
+                if binding.contested(t, edge)
+                    && (classes == [Class::State]
+                        || preference_inquiry(core, &scope, ending)
+                        || identity_label(actor, core, &classes, &scope, ending).is_some()
+                        || accepts_completion(t, &path[..end], ending, false, None))
+                {
+                    t.clarification_sources.full_referent = Some(edge);
+                }
                 return Ok(());
             };
             Some(person)
@@ -1836,6 +2118,8 @@ impl Search<'_> {
                     } else {
                         ContextUse::ThirdPersonQuestion
                     },
+                    // เมื่อละประธาน ใช้ขอบเริ่มคำถามจริง ไม่ใช้ placeholder
+                    || path.first().copied(),
                 )?
                 else {
                     return Ok(());
@@ -1888,18 +2172,24 @@ impl Search<'_> {
                 ..
             }) = &s.discourse.topic
             else {
-                if s.discourse
-                    .topic
-                    .as_ref()
-                    .is_some_and(|t| t.competitor.is_some())
+                if let Some(Topic {
+                    key,
+                    competitor: Some(_),
+                    ..
+                }) = &s.discourse.topic
                 {
                     t.clarification_sources
                         .record(ClarificationSource::NameTopic);
+                    if let Key::Semantic(person, _, _) = key
+                        && name_topic_allowed(person)
+                    {
+                        t.clarification_sources.full_referent = path.first().copied();
+                    }
                 }
                 t.issues.push(ReferenceIssue::CompetingActors);
                 return Ok(());
             };
-            if matches!(person, Entity::Speaker | Entity::Related(_, 0)) {
+            if !name_topic_allowed(person) {
                 t.issues.push(ReferenceIssue::NoAntecedent);
                 return Ok(());
             }
@@ -1916,35 +2206,8 @@ impl Search<'_> {
                 Some(*turn),
             );
         }
-        if matches!(actor.class, Owner | Class::Quoted)
-            && (scope.is_empty()
-                || scope == [Operator::Conditional]
-                || scope == [Operator::Negate] && classes.first() == Some(&Class::Name))
-        {
+        if let Some(label) = identity_label(actor, core, &classes, &scope, ending) {
             let former = classes.first() == Some(&Class::Former);
-            let label = match classes.as_slice() {
-                [
-                    Class::Name | Class::Rename,
-                    Class::Label | Class::Quoted | Owner,
-                ]
-                | [
-                    Class::Name,
-                    Class::Link,
-                    Class::Label | Class::Quoted | Owner,
-                ] => {
-                    let Some(name) = label_value(core.last().unwrap()) else {
-                        return Ok(());
-                    };
-                    Some(name)
-                }
-                [Class::Name | Class::Former, Class::What]
-                | [Class::Name, Class::Link, Class::What]
-                    if scope.is_empty() && !ending.polar =>
-                {
-                    None
-                }
-                _ => return self.compose_content(actor, core, scope, ending, path, named),
-            };
             return t.statement(
                 Frame::Identity {
                     actor: named.unwrap_or_else(|| Entity::named(&actor.concept)),
@@ -1973,6 +2236,15 @@ impl Search<'_> {
         let core = predicate_suffix(core, &mut scope);
         let classes: Vec<_> = core.iter().map(|w| w.class).collect();
         let state = classes == [Class::State];
+        // ตรวจกรอบเดียวกันทั้งกรณีผูกได้และกรณีถูกกันเพราะหัวข้อแข่งขัน
+        let complete_content = || {
+            scoped_content(core, &scope).map(|reading| {
+                reading.filter(|r| {
+                    !matches!(r, ScopedContent::Simple(Content::Item(_)))
+                        || matches!(scope.last(), Some(Operator::Prefer | Operator::Desire))
+                })
+            })
+        };
         let (person, context) = if actor.class != Pronoun {
             (
                 Some(named.unwrap_or_else(|| Entity::named(&actor.concept))),
@@ -1991,7 +2263,11 @@ impl Search<'_> {
             } else {
                 return Ok(());
             };
-            let Some((entity, turn)) = t.context_person(s, usage)? else {
+            let Some((entity, turn)) = t.context_person(s, usage, || {
+                // การผ่าน content อย่างเดียวยังไม่ยืนยันขอบเขตของตัวดำเนินการ
+                (state || matches!(complete_content(), Ok(Some(_)))).then(|| path[0])
+            })?
+            else {
                 return Ok(());
             };
             (Some(entity), Some(turn))
@@ -2010,7 +2286,7 @@ impl Search<'_> {
             );
         }
         if let Some(person) = &person {
-            match scoped_content(core, &scope) {
+            match complete_content() {
                 Ok(Some(ScopedContent::Motion(motion, activity, place))) => {
                     return t.context_statement(
                         Frame::MotionActivity {
@@ -2041,9 +2317,7 @@ impl Search<'_> {
                         context,
                     );
                 }
-                Ok(Some(ScopedContent::Simple(Content::Item(item))))
-                    if matches!(scope.last(), Some(Operator::Prefer | Operator::Desire)) =>
-                {
+                Ok(Some(ScopedContent::Simple(Content::Item(item)))) => {
                     let frame = Frame::Interest {
                         actor: person.clone(),
                         item,
@@ -2069,7 +2343,7 @@ impl Search<'_> {
             Ok(None) => return Ok(()),
             Err(rule) => {
                 t.rules.push(rule);
-                return Ok(());
+                return Err(rule);
             }
         };
         let noun = core[1];
@@ -2081,6 +2355,73 @@ impl Search<'_> {
         let target = resolve_target(s, mention, &classifier);
         t.add_possession(target, quantity, classifier, scope, ending, path)
     }
+}
+
+// ตรวจกรอบบนหลักฐานจริงทางเดียว ไม่สร้างขอบแทนคน หน่วย หรือส่วนเติมเต็ม
+pub(super) fn accepts_completion(
+    t: &Turn,
+    edges: &[usize],
+    ending: Ending,
+    missing_actor: bool,
+    missing: Option<Role>,
+) -> bool {
+    let words: Vec<_> = edges.iter().map(|&i| &t.evidence[i]).collect();
+    let parsed = if missing_actor {
+        Clause::header(&words)
+            .and_then(|(ops, time, body)| Clause::unbound_predicate(false, ops, time, body))
+    } else {
+        Clause::read(&words).map(|c| (c.scope, c.core))
+    };
+    let Some((mut scope, core)) = parsed else {
+        return false;
+    };
+    if !compatible_ending(&scope, ending) {
+        return false;
+    }
+    let core = predicate_aspect(core, &mut scope);
+    let core = predicate_suffix(core, &mut scope);
+    match missing {
+        Some(Role::Classifier) => {
+            matches!(core,[v,n,q] if v.class==Verb && n.class==Noun && amount_allowed(q.class,&scope,ending))
+                && matches!(
+                    possession_terms(&core[..2], &mut scope, ending),
+                    Ok(Some(_))
+                )
+        }
+        Some(Role::Object | Role::Destination) => {
+            matches!(core,[w] if matches!((missing,w.class),(Some(Role::Object),Class::Transitive)|(Some(Role::Destination),Class::Motion)))
+                && content_scope(&scope)
+        }
+        None if core.first().is_some_and(|w| w.class == Verb) => {
+            matches!(possession_terms(core, &mut scope, ending), Ok(Some(_)))
+        }
+        None => match scoped_content(core, &scope) {
+            Ok(Some(ScopedContent::Simple(Content::Item(_)))) => {
+                matches!(scope.last(), Some(Operator::Prefer | Operator::Desire))
+            }
+            Ok(Some(_)) => true,
+            _ => false,
+        },
+        _ => false,
+    }
+}
+fn compatible_ending(scope: &[Operator], ending: Ending) -> bool {
+    !(scope.contains(&Operator::Conditional) && ending.explicit_question())
+}
+fn amount_allowed(class: Class, scope: &[Operator], ending: Ending) -> bool {
+    class == Number
+        || (class == Query
+            && !scope.contains(&Operator::Conditional)
+            && !ending.polar
+            && !scope.contains(&Operator::Negate))
+}
+fn name_topic_allowed(person: &Entity) -> bool {
+    !matches!(person, Entity::Speaker | Entity::Related(_, 0))
+}
+
+fn content_scope(scope: &[Operator]) -> bool {
+    !scope.iter().any(|op| matches!(op, Operator::Intensity(_)))
+        || scope.contains(&Operator::Prefer)
 }
 
 // ตรวจชนิดและจำนวนร่วมกันทั้งทางที่ผูกเจ้าของแล้วและทางคัดค้าน
@@ -2108,21 +2449,26 @@ fn possession_terms(
         if !matches!(core[2].class, Number | Query) || core[3].class != Class::Classifier {
             return Ok(None);
         }
-        if classifier.0 != core[3].concept {
+        if !quantity_classifier_compatible(core[1], core[3]) {
             return Err("classifier.incompatible");
         }
         if core[2].class == Number {
             Quantity::Exact(core[2].concept.parse().unwrap())
-        } else if scope.contains(&Operator::Conditional)
-            || ending.polar
-            || scope.contains(&Operator::Negate)
-        {
+        } else if !amount_allowed(core[2].class, scope, ending) {
             return Ok(None);
         } else {
             Quantity::Requested
         }
     };
     Ok(Some((quantity, classifier)))
+}
+
+// กลไกกลางของความสัมพันธ์ Item–Quantity–Classifier ใช้ร่วมกันทุกทางอ่าน
+// แยกการรู้คำออกจากการตรวจชนิดหน่วย เพื่อไม่ให้ Partial ใช้เกณฑ์คนละชุดกับ Full
+pub(super) fn quantity_classifier_compatible(item: &Evidence, classifier: &Evidence) -> bool {
+    item.class == Class::Noun
+        && classifier.class == Class::Classifier
+        && item.compatibility.as_ref() == Some(&classifier.concept)
 }
 
 impl Turn {
@@ -2272,13 +2618,263 @@ fn unbound_competition(
     supported.then_some(structural)
 }
 
+// จำแนกหน้าที่จากหัวคำและ Ending ของทางเดียวกันก่อนพิจารณาสิทธิ์ของคำเรียก
+#[derive(Clone, Copy, Debug)]
+enum SocialFunction {
+    Greet,
+    Thank,
+    Acknowledge,
+    Opening,
+}
+
+impl SocialFunction {
+    fn read(head: &Evidence, ending: Ending) -> Option<Self> {
+        if ending.explicit_question() {
+            return None;
+        }
+        match head.concept.as_str() {
+            "greet" => Some(Self::Greet),
+            "thanks" => Some(Self::Thank),
+            "ack" => Some(Self::Acknowledge),
+            "opening" if ending.polite => Some(Self::Opening),
+            _ => None,
+        }
+    }
+
+    fn act(self, turn: u64) -> Act {
+        match self {
+            Self::Greet => Act::Greet,
+            Self::Thank => Act::Thank,
+            Self::Opening if turn == 0 => Act::Greet,
+            Self::Opening | Self::Acknowledge => Act::Acknowledge,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum ContactProducer {
+    Social(SocialFunction),
+    Opening,
+}
+pub(super) fn pilot_head(e: &Evidence) -> bool {
+    e.class == Class::Social
+        && SocialFunction::read(e, Ending::default())
+            .is_some_and(|f| ContactProducer::Social(f).admitted())
+}
+impl ContactProducer {
+    fn read<'a>(
+        body: &[Class],
+        head: impl FnOnce() -> &'a Evidence,
+        ending: Ending,
+    ) -> Option<Self> {
+        match body {
+            [Class::Social] => SocialFunction::read(head(), ending).map(Self::Social),
+            [Class::Link, Class::How] if !ending.explicit_question() => Some(Self::Opening),
+            _ => None,
+        }
+    }
+    fn act(self, turn: u64) -> Act {
+        match self {
+            Self::Social(f) => f.act(turn),
+            Self::Opening => Act::Greet,
+        }
+    }
+    fn admitted(self) -> bool {
+        matches!(
+            self,
+            Self::Social(SocialFunction::Greet | SocialFunction::Thank)
+        )
+    }
+    fn rule(self) -> &'static str {
+        match self {
+            Self::Social(_) => "contact.social",
+            Self::Opening => "contact.opening",
+        }
+    }
+}
+
+// เกณฑ์เดียวกับการรวม Candidate เดิม การเทียบข้ามคำเรียกเปลี่ยนเฉพาะที่มาของ Social
+#[derive(PartialEq)]
+struct Meaning<'a> {
+    slot: Option<&'a SlotEvidence>,
+    frame: &'a Frame,
+    act: Act,
+    ending: Ending,
+    scope: &'a [Operator],
+    reference: Reference,
+    focus_turn: Option<u64>,
+    fact_turn: Option<u64>,
+    rules: &'a [&'static str],
+}
+impl Candidate {
+    fn meaning(&self) -> Meaning<'_> {
+        Meaning {
+            slot: self.slot.as_ref(),
+            frame: &self.frame,
+            act: self.act,
+            ending: self.ending,
+            scope: &self.scope,
+            reference: self.reference,
+            focus_turn: self.focus_turn,
+            fact_turn: self.fact_turn,
+            rules: &self.rules,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub(super) struct BlockedSocial {
+    edges: Vec<usize>,
+    act: Act,
+    ending: Ending,
+    producer: ContactProducer,
+}
+
+// อ้าง Pending ของ Turn.pending_before จาก snapshot เดียวกัน ไม่คัดลอกสิทธิ์ของ Session
+#[derive(Debug)]
+pub(super) struct AnswerEvidence {
+    anchors: Vec<Anchor>,
+    ending: Ending,
+    reading: grounding::AnswerReading,
+    trace: grounding::AnswerTrace,
+}
+impl Turn {
+    fn collect_answer_evidence(
+        &mut self,
+        s: &Session,
+        path: &[usize],
+        body: &[Class],
+        ending: Ending,
+    ) -> Result<(), &'static str> {
+        use grounding::AnswerReading;
+        let [Class::Address, body @ ..] = body else {
+            return Ok(());
+        };
+        let Some(p) = s.pending() else { return Ok(()) };
+        if body.is_empty() || self.evidence[path[0]].concept != "assistant" {
+            return Ok(());
+        }
+        if body[0] == Class::Social || !self.clarification_sources.pending_contact_possible {
+            return Ok(());
+        }
+        // ตรวจสิทธิ์ของคำถามและช่วงหลักฐานเดิมก่อนอ่านความหมายเพิ่มเติม
+        self.memory_step()?;
+        for _ in &p.words {
+            self.memory_step()?;
+        }
+        let mut trace = grounding::AnswerTrace::default();
+        let reading = self.read_answer_rival(s, &path[1..], body, ending, &mut trace)?;
+        if matches!(reading, AnswerReading::Unsupported) && !trace.objects() {
+            return Ok(());
+        }
+        self.charge_candidate(1)?;
+        let kind = &p.kind;
+        let anchors = path
+            .iter()
+            .map(|&edge| {
+                let class = self.evidence[edge].class;
+                let role = match (kind, class) {
+                    (Clarification::Person, Class::Owner | Class::Label | Class::Quoted) => {
+                        Role::Referent
+                    }
+                    (Clarification::Experiencer, Class::Owner | Class::Label | Class::Quoted) => {
+                        Role::Experiencer
+                    }
+                    _ => anchors::role(class, false),
+                };
+                Anchor { edge, role }
+            })
+            .collect();
+        self.clarification_sources
+            .answer_evidence
+            .push(AnswerEvidence {
+                anchors,
+                ending,
+                reading,
+                trace,
+            });
+        Ok(())
+    }
+
+    fn guard_social_intent(&mut self) -> Result<(), &'static str> {
+        let sources = &self.clarification_sources;
+        if sources.blocked_social.is_empty()
+            && sources.answer_evidence.is_empty()
+            && sources.full_referent.is_none()
+        {
+            return Ok(());
+        }
+        let mut conflict = false;
+        let mut referent_competition = false;
+        for c in self.candidates.iter().filter(|c| c.addressed_contact()) {
+            // ทางทั้งสองครอบคลุม RAW เต็มและผ่าน Recognition แล้ว การคัดค้านเดิม
+            // มาจากคำตอบ การผูกเจ้าของ หรือคำถามระบุบุคคล จึงไม่เพิ่ม ReferenceIssue อีก
+            if sources.full_referent.is_some() {
+                self.work.compare(self.limits)?;
+                referent_competition = true;
+            }
+            let mut admitted = c.meaning();
+            let bare_rules = ["contact.social", c.act.rule()];
+            if c.rules == ["contact.addressed", c.act.rule()] {
+                admitted.rules = &bare_rules;
+            }
+            for r in &sources.blocked_social {
+                debug_assert_eq!(self.evidence[r.edges[0]].class, Class::Address);
+                self.work.compare(self.limits)?;
+                conflict |= admitted
+                    != Meaning {
+                        slot: None,
+                        frame: &Frame::Contact,
+                        act: r.act,
+                        ending: r.ending,
+                        scope: &[],
+                        reference: Reference::DirectSpeech,
+                        focus_turn: None,
+                        fact_turn: None,
+                        rules: &[r.producer.rule(), r.act.rule()],
+                    };
+            }
+            for r in &sources.answer_evidence {
+                debug_assert_eq!(r.anchors[0].role, Role::Address);
+                self.work.compare(self.limits)?;
+                conflict |= match &r.reading {
+                    grounding::AnswerReading::Resolved(a) => {
+                        admitted
+                            != Meaning {
+                                slot: None,
+                                frame: &a.frame,
+                                act: a.act,
+                                ending: r.ending,
+                                scope: &a.scope,
+                                reference: Reference::Answer,
+                                focus_turn: Some(a.focus),
+                                fact_turn: None,
+                                rules: &["context.answer", a.act.rule()],
+                            }
+                    }
+                    // ทางที่ไม่มีบุคคลให้ผูกเก็บเหตุไว้ ใช้คัดค้านเฉพาะเมื่อฐานเดิมมี Issue จริง
+                    _ => r.trace.objects(),
+                };
+            }
+        }
+        self.clarification_sources.social_conflict = conflict || referent_competition;
+        if conflict {
+            if !self.issues.contains(&ReferenceIssue::CompetingIntent) {
+                self.issues.push(ReferenceIssue::CompetingIntent);
+            }
+            self.rules.push("contact.competing_intent");
+        }
+        Ok(())
+    }
+}
+
 // ใช้เส้นทางที่ครอบคลุมข้อความครบแล้วเท่านั้น ห้ามข้ามผู้กระทำ คำปฏิเสธ หรือเงื่อนไข
 pub(super) fn conversation<'a>(
     kinds: &[Class],
     token: impl Fn(usize) -> &'a Evidence,
     ending: Ending,
 ) -> Option<(Frame, Act, &'static str)> {
-    use Class::{Ability, Action, Address, Copula, Link, List, Modal, Name, Social, What, Who};
+    use Class::{Ability, Action, Address, Copula, Link, List, Modal, Name, What, Who};
     if matches!(
         kinds,
         [
@@ -2296,22 +2892,6 @@ pub(super) fn conversation<'a>(
             Act::AskWhether,
             "assistant.understanding",
         ));
-    }
-    if kinds == [Link, Class::How] && !ending.explicit_question() {
-        return Some((Frame::Contact, Act::Greet, "contact.opening"));
-    }
-    match kinds {
-        [Social] if !ending.explicit_question() => {
-            let act = match token(0).concept.as_str() {
-                "opening" if ending.polite => Act::Greet,
-                "greet" => Act::Greet,
-                "thanks" => Act::Thank,
-                "ack" => Act::Acknowledge,
-                _ => return None,
-            };
-            return Some((Frame::Contact, act, "contact.social"));
-        }
-        _ => {}
     }
     if ending.polar {
         return None;
@@ -2382,12 +2962,13 @@ impl Turn {
         &mut self,
         s: &Session,
         usage: ContextUse,
+        rejected_edge: impl FnOnce() -> Option<usize>,
     ) -> Result<Option<(Entity, u64)>, &'static str> {
         self.memory_step()?;
         if let Some(Topic {
             key: Key::Semantic(person, predicate, _),
             turn,
-            competitor: None,
+            competitor,
             question,
         }) = &s.discourse.topic
         {
@@ -2407,7 +2988,12 @@ impl Turn {
                 }
             };
             if allowed {
-                return Ok(Some((person.clone(), *turn)));
+                if competitor.is_none() {
+                    return Ok(Some((person.clone(), *turn)));
+                }
+                if let Some(edge) = rejected_edge() {
+                    self.clarification_sources.full_referent = Some(edge);
+                }
             }
         }
         if s.discourse
@@ -2754,16 +3340,7 @@ impl Turn {
             }
             for x in &mut groups {
                 self.work.compare(self.limits)?;
-                if x.slot == c.slot
-                    && x.frame == c.frame
-                    && x.act == c.act
-                    && x.ending == c.ending
-                    && x.scope == c.scope
-                    && x.reference == c.reference
-                    && x.focus_turn == c.focus_turn
-                    && x.fact_turn == c.fact_turn
-                    && x.rules == c.rules
-                {
+                if x.meaning() == c.meaning() {
                     x.alternatives.push(c.edges.clone());
                     continue 'outer;
                 }
@@ -2844,6 +3421,31 @@ impl Turn {
     }
 }
 
+// จำแนกโครงที่มีหลักฐานจริงเท่านั้น การสร้าง Inquiry ยังเป็นสิทธิ์ของทางเต็ม
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConceptRelation {
+    Definition,
+    Taxonomy,
+    Unmarked,
+}
+
+pub(super) fn concept_relation(kinds: &[Class], ending: Ending) -> Option<ConceptRelation> {
+    use Class::{Copula, TopicMarker, What};
+    match kinds {
+        [Noun, Copula, What] | [Noun, TopicMarker, Copula, What] if !ending.polar => {
+            Some(ConceptRelation::Definition)
+        }
+        [Noun, Copula, Noun] | [Noun, TopicMarker, Copula, Noun] => {
+            Some(if ending.explicit_question() {
+                ConceptRelation::Taxonomy
+            } else {
+                ConceptRelation::Unmarked
+            })
+        }
+        _ => None,
+    }
+}
+
 fn inquiry<'a>(
     kinds: &[Class],
     token: impl Fn(usize) -> &'a Evidence,
@@ -2852,6 +3454,24 @@ fn inquiry<'a>(
     use Class::{Compare, Copula, Greater, How, List, Pair, Property, What, Which};
     let id = |i| Concept(token(i).concept.clone());
     let owner = || Entity::named(&token(0).concept);
+    match concept_relation(kinds, ending) {
+        Some(ConceptRelation::Taxonomy) => {
+            return Some((
+                Frame::Reason(Inquiry::IsA(id(0), id(kinds.len() - 1))),
+                Act::AskWhether,
+                "knowledge.is_a",
+            ));
+        }
+        Some(ConceptRelation::Definition) => {
+            return Some((
+                Frame::Reason(Inquiry::Define(id(0))),
+                Act::AskInfo,
+                "knowledge.inquiry",
+            ));
+        }
+        Some(ConceptRelation::Unmarked) => return None,
+        None => {}
+    }
     let q = match kinds {
         [
             Class::Why,
@@ -2877,15 +3497,6 @@ fn inquiry<'a>(
             };
             return Some((Frame::Explanation(total), Act::AskInfo, "reason.explain"));
         }
-        [Noun, Copula, Noun] | [Noun, Class::TopicMarker, Copula, Noun]
-            if ending.explicit_question() =>
-        {
-            return Some((
-                Frame::Reason(Inquiry::IsA(id(0), id(kinds.len() - 1))),
-                Act::AskWhether,
-                "knowledge.is_a",
-            ));
-        }
         [Noun, Pair, Noun, Compare] if ending.explicit_question() => {
             return Some((
                 Frame::Reason(Inquiry::Compare {
@@ -2903,7 +3514,6 @@ fn inquiry<'a>(
             right: id(2),
             common: token(3).concept == "common",
         },
-        [Noun, Copula, What] | [Noun, Class::TopicMarker, Copula, What] => Inquiry::Define(id(0)),
         [Noun, Class::Feature, How] | [Noun, Class::TopicMarker, Class::Feature, How] => {
             Inquiry::Property(id(0), token(kinds.len() - 2).concept.clone())
         }
@@ -2935,6 +3545,8 @@ impl Turn {
         if mid == 0
             || mid + 1 == path.len()
             || split.next().is_some()
+            || !self.continuous_path(&full[..mid])
+            || !self.continuous_path(&full[mid + 1..])
             || !matches!(
                 self.evidence[edge].concept.as_str(),
                 "join" | "contrast" | "pair"
@@ -3009,7 +3621,7 @@ impl Turn {
                     .iter()
                     .map(|&i| &self.evidence[i])
                     .find(|w| w.class == Noun)?;
-                if noun.compatibility.as_ref() != Some(&words[2].concept) {
+                if !quantity_classifier_compatible(noun, words[2]) {
                     return None;
                 }
                 words.as_slice()
@@ -3060,9 +3672,15 @@ impl Turn {
                 Domain::Possession
             }
             [Activity] | [Motion, Activity | Place] => Domain::Event,
-            [Transitive, Object] if body[0].compatibility == body[1].compatibility => Domain::Event,
+            [Transitive, Object]
+                if matches!(Slot::ObjectOf(body[0]).bind(body[1]), Binding::Object(_)) =>
+            {
+                Domain::Event
+            }
             [State] => Domain::State,
-            [Object | Noun | Quoted] if scope.last() == Some(&super::Operator::Prefer) => {
+            [_] if scope.last() == Some(&super::Operator::Prefer)
+                && matches!(Slot::Content.bind(body[0]), Binding::Item(_)) =>
+            {
                 Domain::Interest
             }
             [Reply, Activity | Object | Noun] if body[0].concept == "cancel" => Domain::Event,
@@ -3220,6 +3838,20 @@ impl Turn {
         Ok(())
     }
 
+    fn bind_participant(
+        &mut self,
+        s: &Session,
+        edge: usize,
+        role: Role,
+    ) -> Result<Option<Entity>, &'static str> {
+        if self.evidence[edge].class == Owner {
+            Ok(self
+                .owner_available(s, edge, false)?
+                .then(|| Entity::named(&self.evidence[edge].concept)))
+        } else {
+            self.resolve_identity_for_role(s, None, edge, role)
+        }
+    }
     fn transfer(
         &mut self,
         s: &Session,
@@ -3311,30 +3943,33 @@ impl Turn {
             return Ok(());
         }
         // ตรวจทั้งสองช่องแม้ช่องแรกยังคลุมเครือ ไม่จับคู่ทุกบุคคลข้ามชุด
-        let mut bind = |w: &Evidence, role: Role| -> Result<Option<Entity>, &'static str> {
+        let mut bind = |w: &Evidence, role: Role| -> Result<_, &'static str> {
             let edge = *path
                 .iter()
                 .find(|&&i| self.evidence[i].span == w.span)
                 .unwrap();
-            if w.class == Owner {
-                Ok(self
-                    .owner_available(s, edge, false)?
-                    .then(|| Entity::named(&w.concept)))
-            } else {
-                self.resolve_identity_for_role(s, None, edge, role)
-            }
+            let start = BindingStart::new(self);
+            let person = self.bind_participant(s, edge, role)?;
+            let rejected = (person.is_none() && start.contested(self, edge)).then_some(edge);
+            Ok((person, rejected))
         };
-        let (Some(subject), Some(other)) = (
-            bind(actor, Role::Actor)?,
-            bind(
-                party,
-                if incoming {
-                    Role::Giver
-                } else {
-                    Role::Recipient
-                },
-            )?,
-        ) else {
+        let (subject, actor_conflict) = bind(actor, Role::Actor)?;
+        let (other, party_conflict) = bind(
+            party,
+            if incoming {
+                Role::Giver
+            } else {
+                Role::Recipient
+            },
+        )?;
+        if theme.is_some()
+            && (subject.is_some() || actor_conflict.is_some())
+            && (other.is_some() || party_conflict.is_some())
+            && let Some(edge) = actor_conflict.or(party_conflict)
+        {
+            self.clarification_sources.full_referent = Some(edge);
+        }
+        let (Some(subject), Some(other)) = (subject, other) else {
             return Ok(());
         };
         let Some(noun) = theme else {
@@ -3421,13 +4056,12 @@ impl Turn {
                 .copied()
                 .find(|&i| self.evidence[i].span == w.span)
                 .unwrap();
-            if w.class == Owner {
-                Ok(self
-                    .owner_available(s, edge, false)?
-                    .then(|| Entity::named(&w.concept)))
-            } else {
-                self.resolve_identity_for_role(s, None, edge, role)
+            let start = BindingStart::new(self);
+            let person = self.bind_participant(s, edge, role)?;
+            if person.is_none() && start.contested(self, edge) {
+                self.clarification_sources.full_referent = Some(edge);
             }
+            Ok(person)
         };
         let location = |p: &Evidence, associate| Location {
             place: p.concept.clone(),
@@ -3532,7 +4166,7 @@ fn care_arguments(
         [n, u]
             if n.class == Number
                 && u.class == Class::Classifier
-                && item.compatibility.as_ref() == Some(&u.concept) =>
+                && quantity_classifier_compatible(item, u) =>
         {
             Some((
                 Quantity::Exact(n.concept.parse().ok()?),
@@ -3698,6 +4332,31 @@ mod decomposition_tests {
 }
 
 #[cfg(test)]
+mod ssc_composition_tests {
+    use super::*;
+
+    fn evidence(class: Class, concept: &str, compatibility: Option<&str>) -> Evidence {
+        Evidence {
+            transformation: Transformation::Direct,
+            span: 0..concept.len(),
+            surface: concept.into(),
+            class,
+            concept: concept.into(),
+            compatibility: compatibility.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn quantity_classifier_uses_item_type_compatibility() {
+        let item = evidence(Class::Noun, "หนังสือ", Some("เล่ม"));
+        let good = evidence(Class::Classifier, "เล่ม", None);
+        let bad = evidence(Class::Classifier, "ตัว", None);
+        assert!(quantity_classifier_compatible(&item, &good));
+        assert!(!quantity_classifier_compatible(&item, &bad));
+    }
+}
+
+#[cfg(test)]
 mod state_inquiry_tests {
     use super::*;
     #[test]
@@ -3815,3 +4474,26 @@ mod state_inquiry_tests {
 
 #[cfg(test)]
 pub(super) mod o1;
+
+#[cfg(test)]
+mod boundary_tests {
+    use super::*;
+    #[test]
+    fn coverage_does_not_authorize_a_disconnected_replay() {
+        let e = Engine::default().with_production_semantics();
+        let s = Session::default();
+        let t = e.analyze(&s, "ผมอ่าน หนังสือ");
+        let c = t.chosen.clone().unwrap();
+        let mut path = SelectedPath::capture(&t).unwrap();
+        drop(t);
+        // เปลี่ยนเพียงช่องว่างหนึ่งไบต์ให้เป็น LF โดยคงหลักฐานและตำแหน่งเดิม
+        let raw = &mut Arc::get_mut(&mut path.selection).unwrap().raw;
+        let start = raw.find(' ').unwrap();
+        raw.replace_range(start..start + 1, "\n");
+        assert!(path.covers_input());
+        assert!(!path.matches_candidate(&s, &c, false));
+    }
+}
+
+#[cfg(test)]
+mod cu1c_p3;

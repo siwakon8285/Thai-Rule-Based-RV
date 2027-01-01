@@ -101,7 +101,12 @@ impl Engine {
         self.reason_limits = limits;
         self
     }
-    pub(super) fn reason(&self, t: &mut Turn, s: &Session) -> Checked<()> {
+    pub(super) fn reason(
+        &self,
+        t: &mut Turn,
+        s: &Session,
+        labels: &mut Option<CategoryLabels>,
+    ) -> Checked<()> {
         if let Some(Frame::Explanation(total)) = t.chosen.as_ref().map(|c| &c.frame) {
             let total = *total;
             t.memory_step()?;
@@ -127,7 +132,17 @@ impl Engine {
             return Ok(());
         };
         let query = query.clone();
+        // ตรึงคำเรียกจาก snapshot ของคำถามก่อนสร้างข้อความสำหรับเผยแพร่และอธิบายย้อนหลัง
+        let owner_label = match &query {
+            Inquiry::Inventory { owner, .. } | Inquiry::More { owner, .. } => {
+                let view = RealizationView::new(self, t, Some(s));
+                view.at_slot(owner, NameSlot::Predicate("", "มี"))
+                    .into_owned()
+            }
+            _ => String::new(),
+        };
         let mut r = Reasoner {
+            owner_label,
             engine: self,
             t,
             out: Reasoning {
@@ -141,9 +156,27 @@ impl Engine {
             seen: BTreeSet::new(),
             exclusions: BTreeSet::new(),
         };
-        r.run(s, query)?;
+        r.run(s, query, labels)?;
         r.t.reasoning = Some(r.out);
         Ok(())
+    }
+}
+impl ReasonWork {
+    // อ่านความสัมพันธ์เดิมโดยคิดงบเดียวกันทั้งกรอบที่ยังอยู่และทางที่ถูกถอน
+    pub(super) fn inventory_unit(
+        &mut self,
+        limits: Self,
+        k: &Knowledge,
+        category: &Concept,
+        unit: &Classifier,
+    ) -> Checked<Option<bool>> {
+        charge(&mut self.rules, limits.rules, "limit.rules")?;
+        charge(&mut self.retrieval, limits.retrieval, "limit.knowledge")?;
+        if let Some(node) = k.nodes.get(category) {
+            charge(&mut self.retrieval, limits.retrieval, "limit.knowledge")?;
+            return Ok(k.units.get(&node.kind).map(|expected| expected == unit));
+        }
+        Ok(None)
     }
 }
 impl Turn {
@@ -163,30 +196,16 @@ impl Turn {
                 ..
             }) = &c.frame
             {
-                charge(
-                    &mut self.reason_work.rules,
-                    self.reason_limits.rules,
-                    "limit.rules",
-                )?;
-                charge(
-                    &mut self.reason_work.retrieval,
-                    self.reason_limits.retrieval,
-                    "limit.knowledge",
-                )?;
-                if let Some(node) = k.nodes.get(category) {
-                    charge(
-                        &mut self.reason_work.retrieval,
-                        self.reason_limits.retrieval,
-                        "limit.knowledge",
-                    )?;
-                    if let Some(expected) = k.units.get(&node.kind) {
-                        if expected != unit {
-                            self.rules.push("knowledge.incompatible_unit");
-                            c.rules.push("knowledge.incompatible_unit");
-                            continue;
-                        }
-                        c.rules.push("knowledge.type_unit");
+                match self
+                    .reason_work
+                    .inventory_unit(self.reason_limits, k, category, unit)?
+                {
+                    Some(false) => {
+                        self.rules.push("knowledge.incompatible_unit");
+                        c.rules.push("knowledge.incompatible_unit");
                     }
+                    Some(true) => c.rules.push("knowledge.type_unit"),
+                    None => {}
                 }
             }
         }
@@ -196,6 +215,7 @@ impl Turn {
     }
 }
 struct Reasoner<'a> {
+    owner_label: String,
     engine: &'a Engine,
     t: &'a mut Turn,
     out: Reasoning,
@@ -249,9 +269,9 @@ impl Reasoner<'_> {
             "limit.conclusions",
         )?;
         if known {
-            self.out.findings.push(msg)
+            self.out.findings.push(display_response(msg))
         } else {
-            self.out.limitations.push(msg)
+            self.out.limitations.push(display_response(msg))
         }
         Ok(())
     }
@@ -415,7 +435,12 @@ impl Reasoner<'_> {
         }
         Ok(())
     }
-    fn run(&mut self, s: &Session, query: Inquiry) -> Checked<()> {
+    fn run(
+        &mut self,
+        s: &Session,
+        query: Inquiry,
+        labels: &mut Option<CategoryLabels>,
+    ) -> Checked<()> {
         self.rule()?;
         match query {
             Inquiry::Define(id) => {
@@ -452,6 +477,7 @@ impl Reasoner<'_> {
                 self.out.verdict = self.classify(&id, &a, &target, &b)?;
                 let (x, y) = (self.label(&id), self.label(&target));
                 match self.out.verdict {
+                    Verdict::Unknown => *labels = Some((x, y)),
                     Verdict::Entailed => {
                         let mut reason = String::new();
                         self.t.lookup()?;
@@ -527,6 +553,39 @@ impl Reasoner<'_> {
         Ok(())
     }
 }
+pub(super) type CategoryLabels = (String, String);
+
+impl Turn {
+    // ประกอบเฉพาะสาระที่มีหลักฐานหลังตรวจแผนแล้ว การอธิบายใช้รอบและผลที่ reason ยืมจากหลักฐานเดิม
+    pub(super) fn grounded_unknown(&self, labels: Option<&CategoryLabels>) -> Option<String> {
+        let r = self.reasoning.as_ref()?;
+        if r.verdict != Verdict::Unknown || !r.findings.is_empty() || r.total.is_some() {
+            return None;
+        }
+        let source = match (&self.plan, &self.chosen.as_ref()?.frame, self.proof_source) {
+            (Plan::Reasoned(Verdict::Unknown), Frame::Reason(q), None) if q == &r.query => None,
+            (Plan::Explain, Frame::Explanation(_), Some((turn, _))) => Some(turn),
+            _ => return None,
+        };
+        // Property เรียก properties ด้วย requested หนึ่ง key และไม่มีคู่เปรียบเทียบ
+        // เมื่อไม่ขัดกันและไม่มี finding ข้อจำกัดเดียวจึงมาจากทางขาดค่าที่ถาม
+        match (&r.query, r.limitations.as_slice(), source) {
+            (Inquiry::Property(..), [detail], None) => Some(format!("{detail}ครับ")),
+            (Inquiry::Property(..), [detail], Some(turn)) => {
+                Some(format!("ที่ตอบไม่ได้ในรอบที่ {turn} เป็นเพราะ{detail}ครับ"))
+            }
+            (Inquiry::IsA(..), [], None) => {
+                let (x, y) = labels?;
+                Some(format!("ยังไม่ทราบจากข้อมูลที่มีว่า{x}จัดเป็น{y}หรือไม่ครับ"))
+            }
+            (Inquiry::IsA(..), [], Some(turn)) => Some(format!(
+                "ตอนตอบรอบที่ {turn} หลักฐานยังไม่พอจะสรุปการจัดหมวดที่ถามครับ"
+            )),
+            _ => None,
+        }
+    }
+}
+
 impl Reasoning {
     pub(super) fn explain(&self, turn: u64) -> String {
         let steps = self
@@ -769,7 +828,7 @@ impl Reasoner<'_> {
         let who = if *owner == Entity::Speaker {
             ""
         } else {
-            self.engine.entity_label(owner)
+            self.owner_label.as_str()
         };
         let group = self.label(&parent.id);
         let details = children
@@ -950,7 +1009,7 @@ impl Reasoner<'_> {
                 true,
                 format!(
                     "ตามที่คุณรายงาน {}{} และ{} จึงสรุปได้ว่า{result}",
-                    self.engine.entity_label(&owner),
+                    self.owner_label.as_str(),
                     self.reported(a),
                     self.reported(b)
                 ),
@@ -1007,7 +1066,7 @@ impl Reasoner<'_> {
                 absent.insert(0, format!("มี{}", lines.join(" และ ")))
             }
             let category = self.label(&category);
-            let who = self.engine.entity_label(&owner);
+            let who = self.owner_label.as_str();
             let mut answer = format!(
                 "จากรายการ{category}ที่คุณรายงานและระบุจำนวนได้ {who}{}",
                 absent.join(" และ")
@@ -1085,5 +1144,252 @@ impl Turn {
             category: roots.pop_first().unwrap(),
             unit: Some(unit),
         }))
+    }
+}
+
+#[cfg(test)]
+mod cu1c_p2a {
+    use super::*;
+
+    const WHY: &str = "คุณรู้ได้ยังไง";
+    const ISA: &str = "หนังสือเป็นสัตว์ไหม";
+    const PROPERTY: &str = "ปลาร้องอย่างไร";
+
+    fn unknown(e: &Engine, s: &mut Session, raw: &str) -> Turn {
+        let mut sent = String::new();
+        let t = e
+            .turn_with_output(s, raw, |line| {
+                sent.push_str(line);
+                Ok::<_, ()>(())
+            })
+            .unwrap();
+        assert_eq!(sent, t.response);
+        assert_eq!(t.input, raw);
+        assert_eq!(t.status, Status::Understood);
+        assert_eq!(t.plan, Plan::Reasoned(Verdict::Unknown));
+        assert_eq!(t.revision_before, t.revision_after);
+        assert_eq!(t.context_before + 1, t.context_after);
+        assert!(s.pending().is_none() && t.focus_after.is_none());
+        let r = t.reasoning.as_ref().unwrap();
+        assert_eq!(r.verdict, Verdict::Unknown);
+        assert!(r.total.is_none() && r.findings.is_empty());
+        assert_eq!(
+            t.chosen.as_ref().unwrap().frame,
+            Frame::Reason(r.query.clone())
+        );
+        t
+    }
+
+    fn category(t: &Turn, x: &str, y: &str) {
+        let r = t.reasoning.as_ref().unwrap();
+        let Inquiry::IsA(a, b) = &r.query else {
+            panic!()
+        };
+        assert!(
+            r.trace
+                .contains(&Proof::Classified(a.clone(), b.clone(), Verdict::Unknown))
+        );
+        assert!(r.limitations.is_empty());
+        let line = &t.response;
+        assert!(
+            line.starts_with("ยังไม่ทราบ") && line.contains("หรือไม่"),
+            "{line}"
+        );
+        assert!(line.contains(&format!("{x}จัดเป็น{y}")), "{line}");
+        assert!(!line.contains("ไม่ใช่") && !line.contains("ไม่เป็น"));
+    }
+
+    fn missing(t: &Turn, key: &str, subject: &str, label: &str) {
+        let r = t.reasoning.as_ref().unwrap();
+        assert!(matches!(&r.query, Inquiry::Property(_, k) if k == key));
+        assert_eq!(r.limitations.len(), 1);
+        let detail = &r.limitations[0];
+        assert!(detail.contains(label) && detail.contains(subject));
+        assert_eq!(t.response.matches(detail).count(), 1);
+        assert_eq!(t.response.matches("ยัง").count(), 1, "{}", t.response);
+        assert!(!t.response.contains("ไม่มีเสียง") && !t.response.contains("หรือไม่"));
+    }
+
+    #[test]
+    fn direction_and_open_world() {
+        for (q, x, y) in [
+            (ISA, "หนังสือ", "สัตว์"),
+            ("สัตว์เป็นหนังสือไหม", "สัตว์", "หนังสือ"),
+            ("สัตว์เป็นแมวไหม", "สัตว์", "แมว"),
+        ] {
+            category(
+                &unknown(&Engine::default(), &mut Session::default(), q),
+                x,
+                y,
+            );
+        }
+    }
+
+    #[test]
+    fn specific_limitation() {
+        for (raw, x) in [(PROPERTY, "ปลา"), ("วาฬร้องอย่างไร", "วาฬ")]
+        {
+            missing(
+                &unknown(&Engine::default(), &mut Session::default(), raw),
+                "voice",
+                x,
+                "เสียงร้องโดยทั่วไป",
+            );
+        }
+    }
+
+    #[test]
+    fn transfer_and_order() {
+        let words = "นก noun bird animal\nวิหค noun bird animal\nเปล่ง attribute tone -";
+        let kb = "concept bird living นก\nattribute tone local ระดับเสียง";
+        let reverse = |s: &str| s.lines().rev().collect::<Vec<_>>().join("\n");
+        for (w, k) in [(words.into(), kb.into()), (reverse(words), reverse(kb))] {
+            let e = Engine::with_knowledge(&w, &k)
+                .unwrap()
+                .with_production_semantics();
+            let s = &mut Session::default();
+            let t = unknown(&e, s, "วิหคเป็นปลาไหม");
+            assert_eq!(
+                t.reasoning.as_ref().unwrap().query,
+                Inquiry::IsA("bird".into(), "fish".into())
+            );
+            category(&t, "นก", "ปลา");
+            let p = unknown(&e, s, "วิหคเปล่งอย่างไร");
+            missing(&p, "tone", "นก", "ระดับเสียง");
+            let follow = e.turn(s, WHY);
+            assert_eq!(
+                follow.proof_source,
+                Some((p.context_after, p.revision_after))
+            );
+            assert!(follow.response.contains("ระดับเสียงของนก"));
+        }
+    }
+
+    #[test]
+    fn category_explanation() {
+        historical(ISA);
+    }
+    #[test]
+    fn property_explanation() {
+        historical(PROPERTY);
+    }
+    fn historical(q: &str) {
+        let e = Engine::default();
+        let s = &mut Session::default();
+        e.turn(s, "ผมมีแมวสองตัว");
+        let t = unknown(&e, s, q);
+        let r = t.reasoning.unwrap();
+        let other = Engine::with_knowledge("", "isa book animal\nproperty fish voice จิ๊บ").unwrap();
+        let follow = other.turn(s, WHY);
+        assert_eq!(follow.plan, Plan::Explain);
+        assert_eq!(
+            follow.proof_source,
+            Some((t.context_after, t.revision_after))
+        );
+        let old = follow.reasoning.unwrap();
+        assert_eq!(old.query, r.query);
+        assert_eq!(old.trace, r.trace);
+        assert_eq!(old.verdict, Verdict::Unknown);
+        assert_eq!(old.limitations, r.limitations);
+        let line = follow.response;
+        assert!(line.contains("รอบที่ 2") && !line.contains("จิ๊บ"));
+        assert!(!line.contains("ยังไม่ทราบจากข้อมูลที่มี"), "{line}");
+        if q == ISA {
+            assert!(line.contains("หลักฐาน") && line.contains("จัดหมวด"));
+        } else {
+            assert!(line.contains(&r.limitations[0]));
+            assert_eq!(line.matches("ยัง").count(), 1);
+        }
+    }
+
+    #[test]
+    fn no_publication_or_cross_session() {
+        let e = Engine::default();
+        let s = &mut Session::default();
+        for raw in [ISA, PROPERTY] {
+            unknown(&e, s, raw);
+            assert!(e.turn_with_output(s, raw, |_| Err(())).is_err());
+            assert!(e.turn(s, WHY).proof_source.is_none());
+            unknown(&e, s, raw);
+            assert!(e.turn(&mut Session::default(), WHY).proof_source.is_none());
+            s.reset();
+            assert!(e.turn(s, WHY).proof_source.is_none());
+        }
+    }
+
+    #[test]
+    fn verdict_controls() {
+        for (extra, q, v, prefix) in [
+            ("", "แมวเป็นสัตว์ไหม", Verdict::Entailed, "ใช่"),
+            ("", "วาฬเป็นปลาไหม", Verdict::Contradicted, "ไม่ใช่"),
+            (
+                "isa whale fish",
+                "วาฬเป็นปลาไหม",
+                Verdict::Conflict,
+                "พบหลักฐานขัดกัน",
+            ),
+            (
+                "property fish voice จิ๊บ",
+                PROPERTY,
+                Verdict::Entailed,
+                "เสียงร้อง",
+            ),
+            (
+                "isa whale fish",
+                "วาฬร้องอย่างไร",
+                Verdict::Conflict,
+                "พบหลักฐานขัดกัน",
+            ),
+        ] {
+            let t = Engine::with_knowledge("", extra)
+                .unwrap()
+                .turn(&mut Session::default(), q);
+            assert_eq!(t.plan, Plan::Reasoned(v));
+            assert!(t.response.starts_with(prefix));
+        }
+    }
+
+    #[test]
+    fn admission_and_budget() {
+        let e = Engine::default();
+        let s = &mut Session::default();
+        let p = e.turn(s, "ปลาเป็นสัตว์ไหม QZ");
+        assert_eq!(p.status, Status::Partial);
+        assert!(p.reasoning.is_none());
+        let a = Engine::with_resources("แมว noun unknown animal")
+            .unwrap()
+            .turn(s, "แมวเป็นสัตว์ไหม");
+        assert_eq!(a.status, Status::Ambiguous);
+        assert!(a.reasoning.is_none());
+        for raw in [ISA, PROPERTY] {
+            let mut w = unknown(&e, s, raw).reason_work;
+            if raw == ISA {
+                w.trace -= 1;
+            } else {
+                w.conclusions -= 1;
+            }
+            let t = Engine::default().with_reasoning_limits(w).turn(s, raw);
+            assert_eq!(t.status, Status::Incomplete);
+            assert_eq!(t.plan, Plan::Retry);
+            assert!(t.reasoning.is_none() && !t.response.contains("ยังไม่ทราบ"));
+            assert!(e.turn(s, WHY).proof_source.is_none());
+        }
+    }
+
+    #[test]
+    fn rejected_plan_never_discloses_content() {
+        let e = Engine::default();
+        for raw in [ISA, PROPERTY] {
+            let s = Session::default();
+            let (mut t, labels) = e.analyze_for_output(&s, raw);
+            assert_eq!(labels.is_some(), raw == ISA);
+            let (plan, delta) = prepare(&t, &s);
+            assert_eq!(plan, Plan::Reasoned(Verdict::Unknown));
+            t.plan = plan;
+            let rejected = e.finish_with_labels(&mut Session::default(), t, delta, labels);
+            assert_eq!(rejected.plan, Plan::Retry);
+            assert!(rejected.rules.contains(&"memory.rejected"));
+            assert!(!rejected.response.contains("หนังสือ") && !rejected.response.contains("เสียงร้อง"));
+        }
     }
 }

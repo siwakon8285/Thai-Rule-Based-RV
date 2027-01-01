@@ -284,7 +284,23 @@ impl Turn {
         let motion_place = self.evidence.iter().any(|w| w.class == Class::Place)
             && self.evidence.iter().any(|w| w.class == Class::Activity);
         let mut predicate_start = 0;
-        for e in &self.evidence {
+        // ใช้รอบตรวจขอบเดิม เก็บทุกตำแหน่งหลังคำเรียกที่เริ่ม RAW
+        let mut addresses = BTreeSet::new();
+        let mut refer_starts = BTreeSet::new();
+        for i in 0..self.evidence.len() {
+            let e = &self.evidence[i];
+            if e.span.start == first && s.pending().is_some() {
+                if e.class == Class::Address && e.concept == "assistant" {
+                    addresses
+                        .insert(self.input.len() - self.input[e.span.end..].trim_start().len());
+                    self.scan_step()?;
+                } else if pending.is_some() && e.class == Class::Refer {
+                    refer_starts
+                        .insert(self.input.len() - self.input[e.span.end..].trim_start().len());
+                    self.scan_step()?;
+                }
+            }
+            let e = &self.evidence[i];
             if matches!(
                 e.class,
                 Class::State
@@ -297,6 +313,28 @@ impl Turn {
                 || e.class == Class::Operator && e.concept == "prefer"
             {
                 predicate_start = e.span.start;
+            }
+        }
+        // Social บนขอบใดก็ได้เพียงเปิดทางให้ตรวจ ไม่ใช้ขอบข้ามทางสร้างความหมาย
+        let mut after_refer = BTreeSet::new();
+        let mut existing_labels = BTreeSet::new();
+        if !addresses.is_empty() {
+            for i in 0..self.evidence.len() {
+                self.scan_step()?;
+                let e = &self.evidence[i];
+                if e.class == Class::Label {
+                    existing_labels.insert((e.span.start, e.span.end));
+                }
+                if !addresses.contains(&e.span.start) {
+                    continue;
+                }
+                if interpret::pilot_head(e) {
+                    self.clarification_sources.pending_contact_possible = true;
+                }
+                if pending.is_some() && e.class == Class::Refer {
+                    after_refer
+                        .insert(self.input.len() - self.input[e.span.end..].trim_start().len());
+                }
             }
         }
         let transfer = self
@@ -345,20 +383,20 @@ impl Turn {
                 }
             }
         }
-        // Refer เป็นส่วนของคำตอบ Pending เท่านั้น ไม่ต่อส่วนหัว Clause หลัง Refer
-        if pending.is_some() {
-            for e in &self.evidence {
-                if e.span.start == first && e.class == Class::Refer {
-                    starts.insert(self.input.len() - self.input[e.span.end..].trim_start().len());
-                }
-            }
-        }
+        // Refer เดิมรับชื่อโดยตรง ส่วนตำแหน่งหลังคำเรียกใช้คัดค้านเท่านั้น
+        starts.extend(refer_starts);
         let context = self.identity_context(s)?;
         if pending.is_some_and(|p| context.choices(&p.kind) != p.choices) {
             return Err("context.changed_choices");
         }
+        let mut rivals = addresses;
+        if !self.clarification_sources.pending_contact_possible || context.names.is_empty() {
+            rivals.clear();
+        } else {
+            rivals.extend(after_refer);
+        }
         let mut spans = BTreeSet::new();
-        for start in starts {
+        for &start in starts.union(&rivals) {
             for (_, label) in &context.names {
                 self.memory_step()?;
                 if (transfer || pending.is_some() || start + label.len() <= predicate_start)
@@ -369,7 +407,15 @@ impl Turn {
                         .chars()
                         .all(|c| c == ' ' || c.is_ascii_alphabetic() || matches!(c, 'ก'..='๎'))
                 {
-                    spans.insert((start, start + label.len()));
+                    let span = (start, start + label.len());
+                    if !starts.contains(&start) {
+                        // ขอบเดิมที่ open_slots สร้างไว้ต้องคงสิทธิ์เดิมทุกทาง
+                        if existing_labels.contains(&span) {
+                            continue;
+                        }
+                        self.clarification_sources.answer_labels.insert(span);
+                    }
+                    spans.insert(span);
                 }
             }
         }
@@ -478,6 +524,7 @@ impl Turn {
         path: &[usize],
         body_len: usize,
         ending: Ending,
+        trace: &mut AnswerTrace,
     ) -> Result<(), &'static str> {
         let word = &self.evidence[path[body_len - 1]];
         if word.class == Class::Quoted {
@@ -497,7 +544,7 @@ impl Turn {
                 if e.span.end < span.end
                     && let Some(intent) = e.referent_force(true, false)
                 {
-                    self.referent_intents.push(ReferentReading {
+                    trace.intents.push(ReferentReading {
                         intent,
                         edges: path.to_vec(),
                         ending,
@@ -530,7 +577,7 @@ impl Turn {
                     }
                 }
                 if let Some(intent) = e.referent_force(false, true) {
-                    self.referent_intents.push(ReferentReading {
+                    trace.intents.push(ReferentReading {
                         intent,
                         edges: path.to_vec(),
                         ending: tail,
@@ -572,14 +619,27 @@ impl Turn {
         edge: usize,
         count_owner: bool,
     ) -> Result<bool, &'static str> {
+        let mut trace = AnswerTrace::default();
+        let result = self.read_owner(s, edge, count_owner, &mut trace);
+        trace.publish(self);
+        result
+    }
+
+    fn read_owner(
+        &mut self,
+        s: &Session,
+        edge: usize,
+        count_owner: bool,
+        trace: &mut AnswerTrace,
+    ) -> Result<bool, &'static str> {
         let owner = &self.evidence[edge];
         if owner.concept == "speaker" {
             return Ok(true);
         }
         let person = Entity::named(&owner.concept);
-        let before = self.identity_readings.len();
-        let resolved = self.resolve_identity(s, None, edge)?;
-        let readings = &mut self.identity_readings[before..];
+        let before = trace.identities.len();
+        let resolved = self.read_identity(s, None, edge, Role::Actor, trace)?;
+        let readings = &mut trace.identities[before..];
         for reading in readings.iter_mut() {
             reading.authorized = reading.person == person;
         }
@@ -590,9 +650,8 @@ impl Turn {
             }
             // ชื่อปัจจุบันชี้คนละคนกับเจ้าของในกรอบ ห้ามโอนสิทธิ์ให้ฝ่ายใด
             if matches!(readings, [reading] if !reading.authorized) {
-                self.clarification_sources
-                    .record(ClarificationSource::OwnerConflict);
-                self.issues.push(ReferenceIssue::CompetingActors);
+                trace.sources.push(ClarificationSource::OwnerConflict);
+                trace.issues.push(ReferenceIssue::CompetingActors);
             }
         }
         Ok(resolved == Some(person))
@@ -612,6 +671,20 @@ impl Turn {
         kind: Option<&Clarification>,
         edge: usize,
         role: Role,
+    ) -> Result<Option<Entity>, &'static str> {
+        let mut trace = AnswerTrace::default();
+        let result = self.read_identity(s, kind, edge, role, &mut trace);
+        trace.publish(self);
+        result
+    }
+
+    fn read_identity(
+        &mut self,
+        s: &Session,
+        kind: Option<&Clarification>,
+        edge: usize,
+        role: Role,
+        trace: &mut AnswerTrace,
     ) -> Result<Option<Entity>, &'static str> {
         if !self.identity_context.loaded {
             self.identity_context = self.identity_context(s)?;
@@ -646,10 +719,9 @@ impl Turn {
                         || other.class == Class::Owner && other.concept == "speaker")
             })
         {
-            self.clarification_sources
-                .record(ClarificationSource::LabelIntent);
-            self.rules.push("context.label_force");
-            self.issues.push(ReferenceIssue::CompetingIntent);
+            trace.sources.push(ClarificationSource::LabelIntent);
+            trace.rules.push("context.label_force");
+            trace.issues.push(ReferenceIssue::CompetingIntent);
             // เก็บข้อคัดค้านไว้ แต่ให้ทางผู้รับตรวจภาคแสดงที่กินขอบเดียวกันด้วย
             if role != Role::Recipient {
                 return Ok(None);
@@ -676,7 +748,7 @@ impl Turn {
                 let person = Entity::named(id);
                 self.memory_step()?;
                 if let Some(reason) = s.excluded_owner_label(&person, &label) {
-                    self.rules.push(reason);
+                    trace.rules.push(reason);
                     continue;
                 }
                 // เขา อ้างบุคคลในบทสนทนา รหัสในคลังลำพังไม่ยืนยันว่าบุคคลนั้นอยู่ในเรื่อง
@@ -698,26 +770,25 @@ impl Turn {
             return Err("limit.people");
         }
         for person in &people {
-            self.identity_readings.push(IdentityReading {
+            trace.identities.push(IdentityReading {
                 edge,
                 person: person.clone(),
                 authorized: kind.is_none_or(|k| k.permits_person(person)),
             });
         }
         if people.len() > 1 {
-            self.issues.push(ReferenceIssue::CompetingActors);
-            self.clarification_sources
-                .record(ClarificationSource::SameName);
-            self.rules.push("context.same_name");
+            trace.issues.push(ReferenceIssue::CompetingActors);
+            trace.sources.push(ClarificationSource::SameName);
+            trace.rules.push("context.same_name");
             return Ok(None);
         }
         if let Some(person) = people.pop_first() {
             if kind.is_none_or(|k| k.permits_person(&person)) {
                 return Ok(Some(person));
             }
-            self.rules.push("context.outside_scope");
+            trace.rules.push("context.outside_scope");
         } else {
-            self.rules.push("context.unknown_person");
+            trace.rules.push("context.unknown_person");
         }
         Ok(None)
     }
@@ -755,7 +826,7 @@ impl Turn {
         {
             return false;
         }
-        p.question = NameOffer::question(&p.words);
+        p.question = display_response(NameOffer::question(&p.words));
         true
     }
     pub(super) fn pending_question(&mut self, s: &Session) -> Result<(), &'static str> {
@@ -901,9 +972,11 @@ impl Turn {
                     "จำนวน{}ของ{}ยังไม่ชัดเจน กรุณาระบุจำนวนพร้อมลักษณนามอีกครั้งครับ",
                     noun.surface,
                     if words[0].class == Class::Owner && words[0].concept == "speaker" {
-                        "คุณ"
+                        display_name("คุณ")
+                    } else if words[0].class==Class::Quoted {
+                        bounded_name(&words[0].concept,true)
                     } else {
-                        &words[0].surface
+                        display_name(&words[0].surface)
                     }
                 )
             }
@@ -927,11 +1000,50 @@ impl Turn {
             created: s.discourse.turn.saturating_add(1),
             revision: s.revision.saturating_add(u64::from(kind == DisputedCount)),
             kind,
-            question,
+            question: display_response(question),
         });
         Ok(())
     }
 }
+
+// ผลอ่านทางเดียว ก่อนตัดสินว่าจะเผยแพร่ใน Turn หรือเก็บเป็นหลักฐานคัดค้าน
+#[derive(Debug, Default)]
+pub(super) struct AnswerTrace {
+    intents: Vec<ReferentReading>,
+    identities: Vec<IdentityReading>,
+    issues: Vec<ReferenceIssue>,
+    sources: Vec<ClarificationSource>,
+    rules: Vec<&'static str>,
+}
+impl AnswerTrace {
+    fn publish(self, t: &mut Turn) {
+        t.referent_intents.extend(self.intents);
+        t.identity_readings.extend(self.identities);
+        t.issues.extend(self.issues);
+        for source in self.sources {
+            t.clarification_sources.record(source);
+        }
+        t.rules.extend(self.rules);
+    }
+    pub(super) fn objects(&self) -> bool {
+        !self.issues.is_empty()
+    }
+}
+
+#[derive(Debug)]
+pub(super) struct AnswerMeaning {
+    pub frame: Frame,
+    pub act: Act,
+    pub scope: Vec<Operator>,
+    pub focus: u64,
+}
+#[derive(Debug)]
+pub(super) enum AnswerReading {
+    Unsupported,
+    Unresolved,
+    Resolved(AnswerMeaning),
+}
+
 impl Turn {
     // ขอบคำตอบอยู่ในรอบปัจจุบันเท่านั้น กรอบเดิมอ่านจากหลักฐานของคำถามที่เผยแพร่
     pub(super) fn answer(
@@ -941,17 +1053,65 @@ impl Turn {
         body: &[Class],
         ending: Ending,
     ) -> Result<bool, &'static str> {
+        let mut trace = AnswerTrace::default();
+        let result = self.read_answer(s, path, body, ending, &mut trace);
+        // เก็บดัชนีจากการอ่านคำตอบเต็มที่ระบุตัวได้หรือมีคู่แข่งชื่อจริง
+        // ทางคัดค้านหลัง Address ไม่ผ่านจุดเผยแพร่นี้
+        if s.pending().is_some_and(Pending::asks_person)
+            && (matches!(result, Ok(AnswerReading::Resolved(_)))
+                || trace.sources.contains(&ClarificationSource::SameName))
+            && let Some(reading) = trace.identities.first()
+        {
+            self.clarification_sources.full_referent = Some(reading.edge);
+        } else if trace.sources.contains(&ClarificationSource::PersonQuestion)
+            && let Some(question) = trace.intents.first()
+        {
+            // ใช้ขอบชื่อของคำถามจากทางเดียวกัน ไม่อนุมานจากชนิดคำลงท้าย
+            self.clarification_sources.full_referent = question.edges.get(body.len() - 1).copied();
+        }
+        trace.publish(self);
+        let answer = match result? {
+            AnswerReading::Unsupported => return Ok(false),
+            AnswerReading::Unresolved => return Ok(true),
+            AnswerReading::Resolved(answer) => answer,
+        };
+        self.finish_candidate(Candidate {
+            slot: None,
+            anchors: vec![],
+            ending,
+            rules: vec!["context.answer"],
+            decision: Decision::RejectedIncomplete,
+            focus_turn: Some(answer.focus),
+            fact_turn: None,
+            frame: answer.frame,
+            reference: Reference::Answer,
+            scope: answer.scope,
+            act: answer.act,
+            edges: path.into(),
+            alternatives: vec![],
+        })?;
+        Ok(true)
+    }
+
+    pub(super) fn read_answer(
+        &mut self,
+        s: &Session,
+        path: &[usize],
+        body: &[Class],
+        ending: Ending,
+        trace: &mut AnswerTrace,
+    ) -> Result<AnswerReading, &'static str> {
         use Clarification::*;
         let Some(p) = &s.discourse.pending else {
-            return Ok(false);
+            return Ok(AnswerReading::Unsupported);
         };
         if !p.live(s) {
-            return Ok(false);
+            return Ok(AnswerReading::Unsupported);
         }
         if p.asks_person()
             && let Some(intent) = self.referent_intent(p, path, body, ending)
         {
-            self.referent_intents.push(ReferentReading {
+            trace.intents.push(ReferentReading {
                 intent,
                 edges: path.to_vec(),
                 ending,
@@ -960,7 +1120,7 @@ impl Turn {
             });
         }
         if body.is_empty() {
-            return Ok(false);
+            return Ok(AnswerReading::Unsupported);
         }
         if ending.asks_or_confirms() {
             // คำถามกำกับชื่อขอให้เริ่มรายงานใหม่ได้แม้ไม่มี Candidate ที่เขียนได้
@@ -971,12 +1131,11 @@ impl Turn {
                         | [Class::Refer, Class::Label | Class::Quoted]
                 )
             {
-                self.clarification_sources
-                    .record(ClarificationSource::PersonQuestion);
-                self.rules.push("context.person_question");
-                self.issues.push(ReferenceIssue::CompetingIntent);
+                trace.sources.push(ClarificationSource::PersonQuestion);
+                trace.rules.push("context.person_question");
+                trace.issues.push(ReferenceIssue::CompetingIntent);
             }
-            return Ok(false);
+            return Ok(AnswerReading::Unsupported);
         }
         let w = &p.words;
         let first = &w[0];
@@ -1026,14 +1185,20 @@ impl Turn {
                     && (p.kind == Person || body.len() > 1)) =>
             {
                 let word = self.evidence[path[body.len() - 1]].clone();
-                self.check_referent_force(path, body.len(), ending)?;
-                let Some(actor) = self.resolve_identity(s, Some(&p.kind), path[body.len() - 1])?
+                self.check_referent_force(path, body.len(), ending, trace)?;
+                let Some(actor) = self.read_identity(
+                    s,
+                    Some(&p.kind),
+                    path[body.len() - 1],
+                    Role::Referent,
+                    trace,
+                )?
                 else {
-                    return Ok(true);
+                    return Ok(AnswerReading::Unresolved);
                 };
                 if p.kind == Experiencer {
                     let Some((frame, ops)) = interpret::completed_state(actor, &word, w) else {
-                        return Ok(false);
+                        return Ok(AnswerReading::Unsupported);
                     };
                     scope = ops;
                     frame
@@ -1062,7 +1227,7 @@ impl Turn {
                 let unit = &self.evidence[path[1]].concept;
                 // ใช้กุญแจที่ผูกตอนถามเท่านั้น ชื่อใน RAW ไม่ใช่รหัสบุคคล
                 let Some(roles) = &p.count_target else {
-                    return Ok(false);
+                    return Ok(AnswerReading::Unsupported);
                 };
                 if noun.compatibility.as_ref() != Some(unit)
                     || roles.item != noun.concept
@@ -1071,7 +1236,7 @@ impl Turn {
                             && matches!(f.status, CountStatus::Disputed{turn,..} if turn==p.created)
                     })
                 {
-                    return Ok(false);
+                    return Ok(AnswerReading::Unsupported);
                 }
                 Frame::Possession(Possession {
                     roles: roles.clone(),
@@ -1079,7 +1244,7 @@ impl Turn {
                     classifier: Classifier(unit.clone()),
                 })
             }
-            _ => return Ok(false),
+            _ => return Ok(AnswerReading::Unsupported),
         };
         let act = if matches!(frame, Frame::Target(_)) {
             Act::Specify
@@ -1088,28 +1253,33 @@ impl Turn {
         } else {
             Act::Assert
         };
-        self.finish_candidate(Candidate {
-            slot: None,
-            anchors: vec![],
-            ending,
-            rules: vec!["context.answer"],
-            decision: Decision::RejectedIncomplete,
-            focus_turn: Some(p.created),
-            fact_turn: None,
+        if act == Act::Assert && matches!(p.kind, PreferenceAct | Person | PreferenceItem) {
+            scope = vec![Operator::Prefer];
+        }
+        Ok(AnswerReading::Resolved(AnswerMeaning {
             frame,
-            reference: Reference::Answer,
-            scope: if act == Act::Assert
-                && matches!(p.kind, PreferenceAct | Person | PreferenceItem)
-            {
-                vec![Operator::Prefer]
-            } else {
-                scope
-            },
             act,
-            edges: path.into(),
-            alternatives: vec![],
-        })?;
-        Ok(true)
+            scope,
+            focus: p.created,
+        }))
+    }
+
+    // Target ผ่านการตรวจเจ้าของใน compose หลังสร้าง Candidate ฝั่ง Bare เท่านั้น
+    pub(super) fn read_answer_rival(
+        &mut self,
+        s: &Session,
+        path: &[usize],
+        body: &[Class],
+        ending: Ending,
+        trace: &mut AnswerTrace,
+    ) -> Result<AnswerReading, &'static str> {
+        let result = self.read_answer(s, path, body, ending, trace)?;
+        if matches!(&result, AnswerReading::Resolved(a) if matches!(a.frame, Frame::Target(_)))
+            && !self.read_owner(s, path[body.len() - 1], true, trace)?
+        {
+            return Ok(AnswerReading::Unresolved);
+        }
+        Ok(result)
     }
 }
 

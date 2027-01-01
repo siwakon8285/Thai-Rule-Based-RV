@@ -665,3 +665,436 @@ fn qa01_nested_analysis_and_unwind() {
     );
     assert_eq!(single(&e, "ผมชอบชา", MAX).1, expected);
 }
+
+#[test]
+fn sc1_parallel_edges() {
+    for rows in [
+        "XYZ object picture visual\nXYZ object rice food",
+        "XYZ object rice food\nXYZ object picture visual",
+    ] {
+        let engine =
+            Engine::with_resources(&format!("วาด transitive draw visual\n{rows}")).unwrap();
+        for raw in ["ผมวาดXYZ", "ผมชอบวาดXYZ", "ผมชอบXYZ"] {
+            let (t, trace) = single(&engine, raw, MAX);
+            let events = trace.complete().unwrap();
+            assert_eq!(
+                events
+                    .iter()
+                    .filter(|e| matches!(e, Enter(false, _)))
+                    .count(),
+                2
+            );
+            assert!(!events.contains(&Walk(true)));
+            if raw == "ผมชอบXYZ" {
+                assert_eq!(t.status, Status::Ambiguous);
+                assert_eq!(t.candidates.len(), 2);
+                assert!(t.chosen.is_none() && t.revision_after == 0);
+            } else {
+                let c = t.chosen.unwrap();
+                assert!(
+                    matches!(c.frame,Frame::Event {argument:Some(Argument::Object(ref id)),..} if id=="picture")
+                );
+                assert!(
+                    c.anchors
+                        .iter()
+                        .all(|a| t.evidence[a.edge].concept != "rice")
+                );
+            }
+            let (_, cut) = single(&engine, raw, 0);
+            assert!(cut.truncated && cut.observed().is_none());
+        }
+    }
+}
+
+#[test]
+fn sc1_qa01_competition_and_limits() {
+    for rows in [
+        "RX negation not -\nRX object red pigment",
+        "RX object red pigment\nRX negation not -",
+    ] {
+        let e = Engine {
+            sc1_scope: true,
+            ..Engine::with_resources(&format!(
+                "PX transitive paint pigment\nVZ object blue pigment\n{rows}"
+            ))
+            .unwrap()
+        };
+        let raw = "ผมPX RX VZ";
+        let (t, tr) = single(&e, raw, MAX);
+        assert!(tr.complete().unwrap().contains(&Walk(true)));
+        assert!(t.chosen.is_none() && t.revision_after == 0);
+        assert_eq!(t.partials.len(), 2);
+        for p in &t.partials {
+            assert!(
+                p.unexplained
+                    .iter()
+                    .any(|g| matches!(g.kind,GapKind::Unbound(i) if t.evidence[i].surface=="VZ"))
+            );
+            let first = p
+                .anchors
+                .iter()
+                .any(|a| a.role == Role::Object && t.evidence[a.edge].surface == "RX");
+            assert_eq!(first,p.unexplained.iter().all(|g| !matches!(g.kind,GapKind::Unbound(i) if t.evidence[i].class==Class::Negation)));
+            assert_ne!(first, p.missing.contains(&Role::Object));
+        }
+        assert!(t.partials.iter().any(|p| p.missing.contains(&Role::Object)));
+        assert!(
+            t.partials
+                .iter()
+                .any(|p| !p.missing.contains(&Role::Object))
+        );
+        let (_, cut) = single(&e, raw, 0);
+        assert!(cut.truncated && cut.observed().is_none());
+        for engine in [
+            e.clone().with_lexical_limits(0, 0),
+            e.clone().with_budget(1),
+            e.with_work_limits(t.work.partial - 1, 256, 2048),
+        ] {
+            let (t, tr) = single(&engine, raw, MAX);
+            assert_eq!(t.status, Status::Incomplete);
+            assert!(tr.complete().is_none() && t.chosen.is_none() && t.revision_after == 0);
+        }
+    }
+}
+
+#[test]
+fn sc1_qa01_authority() {
+    let a = Engine::default();
+    let b = Engine {
+        sc1_scope: true,
+        ..a.clone()
+    };
+    for fail in [false, true] {
+        let mut left = Session::default();
+        let mut right = Session::default();
+        let untouched = Session::default();
+        let initial = state(&untouched);
+        for raw in [
+            "ผมมีแมวสองตัว",
+            "ผมดื่มไม่ชา",
+            "ผมมีแมวกี่ตัว",
+            "เพื่อนผมชื่อ«นภาไม่»",
+            "«นภาไม่»ชอบชา",
+            "นภาไม่ชอบอะไร",
+            "เขาชอบอะไร",
+            "«นภาไม่»ชอบอะไร",
+            "เขาชอบอะไร",
+        ] {
+            let send = |_: &str| {
+                if fail && raw == "ผมดื่มไม่ชา" {
+                    Err(())
+                } else {
+                    Ok(())
+                }
+            };
+            let x = a.turn_with_output(&mut left, raw, send);
+            let y = b.turn_with_output(&mut right, raw, send);
+            assert_eq!(x.is_err(), fail && raw == "ผมดื่มไม่ชา");
+            assert_eq!(x.is_err(), y.is_err());
+            assert_eq!(state(&left), state(&right), "{raw}");
+            if let (Ok(x), Ok(y)) = (x, y) {
+                assert_eq!(x.status, y.status);
+                assert_eq!(
+                    (x.context_after, x.revision_after),
+                    (y.context_after, y.revision_after)
+                );
+                if raw != "ผมดื่มไม่ชา" {
+                    assert_eq!(x.response, y.response);
+                }
+            }
+        }
+        right.reset();
+        assert_eq!(state(&right), initial);
+        assert_eq!(state(&untouched), initial);
+    }
+}
+
+#[test]
+fn sc1_qa01_migration_sample() {
+    let a = Engine::default();
+    let b = Engine {
+        sc1_scope: true,
+        ..a.clone()
+    };
+    let compare = |rows: &str| {
+        let (mut left, mut right) = (Session::default(), Session::default());
+        let mut counts = [0usize; 5];
+        for raw in rows.split('|') {
+            let x = a.turn(&mut left, raw);
+            let y = b.turn(&mut right, raw);
+            assert_eq!(state(&left), state(&right), "{raw}");
+            assert_eq!(
+                (x.revision_after, x.context_after),
+                (y.revision_after, y.context_after)
+            );
+            assert_eq!(
+                format!("{:?}", (&x.candidates, &x.chosen)),
+                format!("{:?}", (&y.candidates, &y.chosen)),
+                "{raw}"
+            );
+            assert_eq!(x.evidence, y.evidence);
+            let changes = [
+                true,
+                x.partials != y.partials,
+                x.status != y.status,
+                x.plan != y.plan,
+                x.response != y.response,
+            ];
+            if changes[1..].contains(&true) {
+                eprintln!("{raw} {changes:?}");
+                if changes[4] {
+                    eprintln!("{:?} {} → {:?} {}", x.plan, x.response, y.plan, y.response);
+                }
+            }
+            for (n, delta) in counts.iter_mut().zip(changes) {
+                *n += usize::from(delta);
+            }
+        }
+        counts
+    };
+    let doc = std::fs::read_to_string("DESIGN.md").unwrap();
+    let start = doc.find("\nS01 ").unwrap() + 1;
+    let mut total = [0; 5];
+    for line in doc[start..].lines().take(48) {
+        for (n, v) in total
+            .iter_mut()
+            .zip(compare(line.split_once(' ').unwrap().1))
+        {
+            *n += v;
+        }
+    }
+    eprintln!("Public {total:?}");
+    assert_eq!(total[0], 329);
+    total = [0; 5];
+    let mut add = |row: &str| {
+        for (n, v) in total.iter_mut().zip(compare(row)) {
+            *n += v;
+        }
+    };
+    for a in ["ผม", "เขา", "มาลี", "เมื่อวานผม", "ถ้าผม"]
+    {
+        for b in ["", "ไม่", "ชอบ", "ไม่ชอบ", "อยาก"] {
+            for c in [
+                "ชา",
+                "ดื่มชา",
+                "ดื่มข้าว",
+                "ชามาก",
+                "ทำงาน",
+                "ดื่มข้าวไม่",
+                "ดื่ม XYZ ข้าว",
+                "ดื่มข้าว XYZ",
+                "ชาXYZ",
+                "ว่ายน้ำมาก",
+                "ว่ายน้ำ มาก",
+                "«ว่ายน้ำ»",
+                "ไม่ชา",
+                "ชาไม่",
+                "ดื่มชาไหม",
+                "ดื่มข้าว ชา",
+            ] {
+                add(&format!("{a}{b}{c}"));
+            }
+        }
+    }
+    add("เพื่อนผมชื่อ«นภาไม่»|«นภาไม่»ชอบชา|นภาไม่ชอบอะไร|เขาชอบอะไร|«นภาไม่»ชอบอะไร|เขาชอบอะไร");
+    add("ผมมีแมวสองตัว|ผมชอบดื่มข้าวไม่|ผมมีแมวกี่ตัว|ถ้าผมมีแมวห้าตัว|ผมมีแมวกี่ตัว");
+    eprintln!("Additional {total:?}");
+    assert_eq!(total[0], 411);
+}
+
+#[test]
+fn sc_mig_delivery() {
+    let rows = "ขัด transitive polish gem\nพลอย object jewel gem\nลินิน object linen textile\nโปรด operator prefer -\nใคร่ operator desire -";
+    let baseline = Engine::with_resources(rows).unwrap();
+    let controlled = Engine {
+        sc1_scope: true,
+        ..baseline.clone()
+    };
+    for raw in [
+        "ผมขัดไม่พลอย",
+        "ผมโปรดไม่พลอย",
+        "ผมขัดลินิน พลอย",
+        "ผมขัดลินินไม่",
+        "ผมขัดลินิน ZJB",
+        "ผมขัด ZJB พลอย",
+        "ผมโปรดใคร่พลอย ZJB",
+        "ผมขัดพลอย",
+        "ผมโปรดพลอย",
+        "ผมโปรดZJBพลอย",
+        "ผมอยากเลี้ยงแมว",
+        "ผมชอบอยากชา JJJ",
+        "ผมดื่มวันนี้ชา",
+        "ผมดื่มไม่ชา",
+        "ผมชอบไม่แมว",
+    ] {
+        let (t, trace) = single(&controlled, raw, MAX);
+        assert!(trace.complete().is_some());
+        let (_, cut) = single(&controlled, raw, 0);
+        assert!(cut.truncated && cut.observed().is_none());
+        for fail in [false, true] {
+            let (mut a, mut b) = (Session::default(), Session::default());
+            for (engine, s) in [(&baseline, &mut a), (&controlled, &mut b)] {
+                engine.turn(s, "ผมมีแมวสองตัว");
+            }
+            let x = baseline.turn_with_output(&mut a, raw, |_| if fail { Err(()) } else { Ok(()) });
+            let y = controlled.turn_with_output(&mut b, raw, |sent| {
+                assert_eq!(sent, t.response);
+                if fail { Err(()) } else { Ok(()) }
+            });
+            assert_eq!(x.is_err(), fail);
+            assert_eq!(y.is_err(), fail);
+            assert_eq!(state(&a), state(&b), "{raw}");
+            if let (Ok(x), Ok(y)) = (x, y) {
+                assert_eq!(x.evidence, y.evidence);
+                assert_eq!(
+                    format!("{:?}", (&x.candidates, &x.selection, &x.chosen)),
+                    format!("{:?}", (&y.candidates, &y.selection, &y.chosen))
+                );
+                assert_eq!(
+                    (x.scan_steps, x.steps, x.memory_steps),
+                    (y.scan_steps, y.steps, y.memory_steps)
+                );
+                // charge_candidate คิดหนึ่งหน่วยต่อ Partial ที่สร้างเพิ่ม
+                assert_eq!(
+                    (x.work.partial, x.work.grouping),
+                    (y.work.partial, y.work.grouping)
+                );
+                assert_eq!(
+                    x.work.expansion + y.partials.len(),
+                    y.work.expansion + x.partials.len()
+                );
+                eprintln!(
+                    "{raw} {:?} {:?} → {:?} {:?} {}",
+                    x.status, x.plan, y.status, y.plan, y.response
+                );
+            }
+            assert_eq!(
+                baseline.turn(&mut a, "ผมมีแมวกี่ตัว").response,
+                controlled.turn(&mut b, "ผมมีแมวกี่ตัว").response
+            );
+            assert_eq!(state(&a), state(&b));
+        }
+    }
+}
+
+#[test]
+fn sc_mig_expansion() {
+    let raw = "ผมดื่มวันนี้ชา";
+    let base = Engine::default().with_work_limits(2048, 0, 2048);
+    let e = Engine {
+        sc1_scope: true,
+        ..base.clone()
+    };
+    assert_eq!(
+        base.turn(&mut Session::default(), raw).status,
+        Status::Unsupported
+    );
+    let (t, tr) = single(&e, raw, MAX);
+    assert!(t.rules.contains(&"limit.expansion") && tr.complete().is_none());
+    assert_eq!(
+        (t.status, t.plan, t.revision_after),
+        (Status::Incomplete, Plan::Retry, 0)
+    );
+    assert!(t.chosen.is_none() && t.pending.is_none());
+    for n in [1, 2] {
+        let (t, tr) = single(&e.clone().with_work_limits(2048, n, 2048), raw, MAX);
+        assert_eq!(t.status, Status::Partial);
+        assert!(tr.complete().is_some() && t.work.expansion == 1 && t.revision_after == 0);
+    }
+}
+
+#[test]
+fn sc_mig_competing_word() {
+    for rows in [
+        "RX negation not -\nRX object copper pigment",
+        "RX object copper pigment\nRX negation not -",
+    ] {
+        let e = Engine {
+            sc1_scope: true,
+            ..Engine::with_resources(&format!(
+                "PX transitive paint pigment\nVZ object red pigment\n{rows}"
+            ))
+            .unwrap()
+        };
+        let (t, tr) = single(&e, "ผมPX RX VZ", MAX);
+        assert!(tr.complete().is_some());
+        assert_eq!(t.partials.len(), 2);
+        assert!(t.chosen.is_none() && t.pending.is_none() && t.revision_after == 0);
+        assert!(
+            t.response.contains("«RX»") && t.response.contains("หลายแบบ"),
+            "{}",
+            t.response
+        );
+    }
+}
+
+#[test]
+fn sc_qa02_publication() {
+    let base=Engine::with_resources("WX transitive weave fibre\nVQ object silk fibre\nVQ negation not -\nZK object cotton fibre").unwrap();
+    let e = Engine {
+        sc1_scope: true,
+        ..base.clone()
+    };
+    let raw = "ผมWX VQ ZK";
+    let (t, tr) = single(&e, raw, MAX);
+    assert!(tr.complete().is_some() && t.status == Status::Ambiguous);
+    for fail in [true, false] {
+        let (mut a, mut b, untouched) =
+            (Session::default(), Session::default(), Session::default());
+        let empty = state(&untouched);
+        for (engine, s) in [(&base, &mut a), (&e, &mut b)] {
+            engine.turn(s, "ผมมีแมวสองตัว");
+            // finish ใช้ Change::Clear ก่อนส่ง แม้ส่งไม่ได้ต้องไม่เผยแพร่คำถามค้าง
+            let before = (s.revision, format!("{:?}", s.facts), s.discourse.turn);
+            let result = engine.turn_with_output(s, raw, |text| {
+                if engine.sc1_scope {
+                    assert_eq!(text, t.response);
+                }
+                if fail { Err(()) } else { Ok(()) }
+            });
+            assert_eq!(result.is_err(), fail);
+            assert_eq!(before.0, s.revision);
+            assert_eq!(before.1, format!("{:?}", s.facts));
+            assert_eq!(before.2 + 1, s.discourse.turn);
+            assert!(s.discourse.focus.is_none() && s.discourse.topic.is_none());
+            assert!(
+                s.pending().is_none()
+                    && s.discourse.published_name.is_none()
+                    && s.discourse.proof.is_none()
+            );
+        }
+        assert_eq!(state(&a), state(&b));
+        assert_eq!(state(&untouched), empty);
+        b.reset();
+        assert_eq!(state(&b), empty);
+    }
+}
+
+#[test]
+fn foundation_walk() {
+    for engine in [
+        Engine::default(),
+        Engine::default().with_production_semantics(),
+    ] {
+        for (raw, rejected) in [
+            ("ผมมีแมว2เล่ม", true),
+            ("ผมมีแมว2เล่ม XYZ", false),
+            ("ผมมีแมว XYZ 2ตัว", false),
+        ] {
+            let (t, trace) = single(&engine, raw, MAX);
+            let events = trace.complete().unwrap();
+            println!("{raw} {events:?} {:?} {:?}", t.partials, t.plan);
+            assert!(events.contains(&Drained(false)));
+            assert_eq!(
+                events
+                    .iter()
+                    .any(|e| matches!(e, Leave(Err("classifier.incompatible"), _))),
+                rejected
+            );
+            assert!(events.contains(&Gate("classifier.incompatible", !rejected)));
+            assert_eq!(events.contains(&Walk(true)), !rejected);
+            assert_eq!(t.partials.is_empty(), rejected);
+            assert!(t.chosen.is_none() && t.revision_after == 0);
+        }
+    }
+}

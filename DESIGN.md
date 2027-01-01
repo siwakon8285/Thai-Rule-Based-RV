@@ -1,5 +1,7 @@
 # สถาปัตยกรรมที่เสนอ V0.2 (Proposed Architecture)
 
+[บทบาทและขั้นตอนปัจจุบันตาม GOV-ROLES-03](#gov-roles-03) · [CU1C-P1-R1 ล่าสุด](#cu1c-p1-r1) · [ฐาน CU-1C-P1](#cu1c-p1) · [ประวัติ CU1B-QA-F04](#cu1b-f04) · เอกสารล่าสุดมีผลเหนือความจำของ Agent มติเดิมเป็นหลักฐานตามช่วงเวลาที่ระบุ
+
 เป้าหมายคือระบบภาษาไทยที่อธิบายความหมายและเหตุผลได้จากหลักฐานจริง งานแต่ละช่วงต้องต่อยอดเส้นทางเดิมตั้งแต่ข้อความจนถึงคำตอบ ใช้ Rust 2024 หนึ่งแพ็กเกจ มีไลบรารีและ CLI แบบรับทีละบรรทัด ประมวลผลแบบ synchronous ครั้งละหนึ่งรอบต่อ session ไม่มีบริการเครือข่าย งานเบื้องหลัง การเก็บบทสนทนาถาวร หรือ crate ภายนอก
 
 ## สถาปัตยกรรมและการไหลของข้อมูลจริง
@@ -6099,3 +6101,4449 @@ printf '/debug\n%s\n' "$x" | target/release/thai-rule-based-rv
 ยังไม่ควรเปิด O2 หากคู่ควบคุมที่ Owner อนุมัติในอนาคตให้ผลสังเกตเหมือนกันแต่จำเป็นต้องแยกชนิดผิดจากขอบเขตผิดเพื่อกำหนด Expected จึงเสนอขออนุมัติแยกเฉพาะเหตุออกจากการตรวจช่อง ณ จุดตัดสินจริง อ้างลำดับ Enter เดิม ช่อง และช่วงขอบที่เกี่ยวข้อง ภายใต้งบและสิทธิ์ O1 ไม่เพิ่ม Global ID ไม่เล่นซ้ำ Search และไม่บันทึกถาวร
 
 คง IF-C01–C12, IF-G01–G05, AR-01–05, IF-R2-G01–G04 และ IF-O-G01–G06 ในส่วนที่เกี่ยวข้อง O2, IF-R2-B และ Production Semantic Integration NOT AUTHORIZED, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN
+
+## SC-1 Shared Semantic Role Binding
+
+24 ธันวาคม 2026 · **READY FOR INDEPENDENT QA / NOT DONE** · SC-DEC-01–06 Owner รับผลวิจัยและ SC-C01–05 อนุมัติกลไกร่วมเฉพาะ Interest และ Transitive พร้อม Test-first และ Resource-only ให้เลือกวิธีได้โดยคงพฤติกรรมที่ยังไม่ได้อนุมัติให้เปลี่ยน ไม่เปิด O2, IF-R2-B, Derived Semantic Integration หรือขยาย Memory Authority
+
+### ฐานและหลักฐานก่อนแก้
+
+**VERIFIED** ก่อนแก้ Working Tree สะอาดที่ docs/if-r2-o1-closure-semantic-research HEAD `2646163224fbbebb3d6e23ea7c9a51ea8737b593` Tree `f037e7e66314e8248d130afc043b31bd808494b6` ตรง [GitHub API ของ main](https://api.github.com/repos/siwakon8285/Thai-Rule-Based-RV/git/commits/5166ece9b861adc19aae59c4a1daf949218d6423) `5166ece9b861adc19aae59c4a1daf949218d6423` PR #21 MERGED, PR CI #39 / Main CI #40 SUCCESS ตาม Owner และ ChatGPT ตรวจ git status --short -buall, git log -1 --format='%H %T', git diff --no-ext-diff --no-textconv --name-status HEAD^ HEAD มีเฉพาะเอกสารสองไฟล์ SHA-256 ทั้ง Manifest 27/30/33 พาธ, CLI, rlib และ Unit Binary ตรง [Candidate O1](#if-r2-o1-qa-01) เก็บ CLI เดิมแยกในพื้นที่ชั่วคราวก่อน build
+
+**REPRODUCED** ใช้ Unit Binary ฐานรัน interpret::o1::internal_gap --nocapture พบ Gap 6..9 ในฐานและแถวไม่เกี่ยวข้อง แต่เมื่อ W เป็น Negation ถึง inspect โดยไม่ข้ามและ Leave ยังได้ [0,0,0] ส่วน Operator ได้ [1,0,0] ปิด Gate ที่ candidates ผลนี้แยกการเดินออกจากการผูกบทบาท การเพิ่มทางข้ามไม่แก้การผูกกรรมผิดชนิดและอาจทิ้งเงื่อนไขสำคัญ
+
+### การตัดสินใจและขอบเขตผล
+
+**VERIFIED** เดิม content สร้าง Item หรือ Event และคืน argument.incompatible เมื่อชนิดขัดกัน ส่วน inspect_path เลือก item ด้วยเงื่อนไขอีกชุด แล้วเก็บขอบที่ใช้ไม่ได้เป็น Unbound กฎของ Turn ไม่ระบุว่าขอบใดบนทางใดขัดกัน กรณีมีคำปฏิเสธท้ายกริยาพร้อมกรรมผิดชนิดอาจไม่มีแม้กฎดังกล่าว การกรองจาก rules ทั้ง Turn จึงไม่ปลอดภัย
+
+|สัญญา|การใช้จริง|
+|---|---|
+|SC-C01|[Slot::bind](src/anchors.rs#L86) รับขอบที่อยู่ในตำแหน่งที่จะตรวจ คืนค่าความหมายแบบยืม Content แยก Item ตาม concept หรือ surface สำหรับ Quoted และ Activity ส่วน ObjectOf ต้องเป็น Transitive กับ Object และ compatibility ตรงกัน [content](src/interpret.rs#L1077) ใช้ค่าที่คืนสร้าง Content จริงหรือปฏิเสธ [clause_evidence](src/interpret.rs#L3061) ใช้เกณฑ์เดียวกัน [inspect_path](src/anchors.rs#L470) ใช้เลือก Argument และตรวจ Activity ก่อนผูก Anchor|
+|SC-C02|ยังตรวจขอบคำฝัง ลำดับและตำแหน่งตามกรอบ Partial แยกจากความพอดีของชนิด เก็บ Actor, Operator, Predicate และกรรมที่มีหลักฐานในทางนั้น รวม missing และ blocked ไว้ Activity เป็นหัว Event ได้ ไม่ลดเป็น Item การมี Anchor ใน Partial ไม่ยืนยันความสัมพันธ์ครบหรือขั้ว|
+|SC-C03|[unresolved](src/anchors.rs#L156) อ่านคู่ช่วงกับเหตุราย Gap จาก anchors ของ Partial เดียว แยก Unknown, Boundary, Unbound และ Incompatible ที่อ้างดัชนี Predicate กับ Object ก่อน [explain](src/anchors.rs#L170) รวมเฉพาะช่วงเพื่อถาม เก็บขอบดิบใน GapKind เดิม อ่านหลายเหตุซ้ำได้โดยไม่เพิ่มรายการถาวรใน Turn|
+|SC-C04|อธิบายชนิดขัดกันเฉพาะเมื่อหัว Transitive กับกรรมติดกันหรือคั่นด้วยช่องว่างที่ไม่ข้าม LF ไม่มีหัวของทางนั้นหรือมีคำคั่นให้คง Unbound ขอบไม่แน่ชัดให้คง Boundary ไม่ยืมขอบที่ offset เดียวกัน ไม่เปลี่ยน walk, Gate, การจัดกลุ่ม หรือการตรวจคู่แข่ง|
+|SC-C05|ไม่มีการให้สิทธิ์จาก Binding หรือ Residual ไม่มีการเปลี่ยน prepare, finish, Publication, Fact, Context หรือสิทธิ์ Pending การถามยังใช้ Request เดิม ไม่เปิดคำตอบใหม่หรือช่องแก้ไข|
+
+**INFERRED** ทางเลือกเปลี่ยนข้อความจาก GapKind ลำพังไม่แก้การตรวจชนิดซ้ำ ส่วนการสร้างกราฟบทบาทถาวรหรือเดิน lattice ซ้ำเพิ่มภาระและเสี่ยงผูกข้ามทาง จึงใช้ตัวตรวจช่องร่วมแบบไม่จัดสรรหน่วยความจำเพิ่มต่อผล Binding และอ่านเหตุเมื่อจำเป็น การเทียบ compatibility มีต้นทุนตามความยาวข้อความ การอธิบายเพิ่มการหาหัวใน anchors และตรวจข้อความระหว่างขอบเมื่อเข้าข่าย ไม่มีการขยายจำนวนทางหรือเพิ่มงบ Runtime ตัวนับ Work ไม่วัดต้นทุน CPU ส่วนนี้ทั้งหมด
+
+### Behavioral RED → GREEN และหลักฐานควบคุม
+
+**REPRODUCED** รัน cargo test --locked --offline --lib anchors::sc1 ก่อนแก้ด้วยตัวอ่าน GapKind เดิมของ Partial แรก ตั้ง Expected จากบทบาทด้วยมือ ผมชอบดื่มข้าวไม่ ต้องได้ [incompatible, unbound] จริงได้ [unbound, unbound] ล้มที่ mixed_reasons หลังเปลี่ยนตัวผูกอย่างเดียวตัวอ่านเดิมยัง RED จากนั้นต่อการอ่านเข้ากับ unresolved ตัวเดียวที่ explain ใช้และคง Expected ทั้งสี่แถว ได้ GREEN นี่เป็นการเปลี่ยนความละเอียดของความหมายภายใน ตัวอ่านในเทสต์เปลี่ยนตามชั้นที่ทดสอบ ไม่ได้อ้างว่า GapKind สาธารณะเปลี่ยน หรือข้อความผู้ใช้เคยเป็น RED
+
+|ชุดใหม่|ผลและข้อแยกแยะ|
+|---|---|
+|mixed_reasons, residual_path_ownership|ดื่ม ↔ ข้าว ระบุคู่ขอบจริง ส่วน ไม่ ยังคง Unbound การตัดหัวออกจากชุด Anchor ทำให้ระบุคู่ไม่ได้ ผมดื่มข้าว XYZ มีทั้ง Incompatible และ Unknown ส่วน ผมชอบชาXYZ เป็น Boundary กับ Unknown และ ผมชอบไม่ เป็น Unbound คง Partial, ไม่มี chosen และ revision 0|
+|resource_roles|เพิ่ม วาด/ภาพ/ปั่น และ XYZ/QRT/PLN ด้วยคลังแยก ใช้ concept draw/picture/cycle ตรวจ Frame Interest, Event กิจกรรม และ Event มีกรรม ทั้งบวกและลบ เติมช่องว่างกับ JJJ ตรวจ Anchor บทบาทและ concept, ขั้ว, Unknown และห้ามเขียนบนทางเดียวกัน|
+|fixed_raw_transfer|ตรึง ผมวาดภาพ และ ผมชอบวาดภาพ เริ่ม Session ใหม่ที่มีแมวสองตัวทุกแถว มีแต่กริยาหรือเพิ่มแถวไม่เกี่ยวข้องยัง Unknown เพิ่มกรรมผิดกลุ่มเป็น Incompatible ทั้งสามแบบคงหัว ขาด Object ไม่มี chosen หรือ focus และ revision คง 1 เพิ่มกรรมกลุ่ม visual ได้ Event มี Object picture|
+|predicate_competes_with_item|ระหว่างออกแบบพบว่าใช้ XYZQZZ เป็นท้ายไม่รู้จักไม่ได้เมื่อ XYZ เป็น Transitive จริง ผมชอบQRT XYZQZZ มีขอบกริยาและมี Partial แต่ไม่มี Anchor picture จึงเก็บเป็นกรณีแยกที่ห้ามเลือกหรือเขียน ใช้ JJJ ที่ไม่มีขอบเป็นตัวควบคุม Unknown จริง ข้อจำกัดการเลือกหัวเมื่อเพิ่มขอบยังอยู่|
+|scope_and_budget|ปฏิเสธผิดตำแหน่ง คำคั่นก่อนกรรมและบุคคลไม่ grounded ต้องไม่ให้สิทธิ์ งบ search, partial หรือ lexical ศูนย์คืน Incomplete ไม่มี chosen และไม่เขียน|
+|[sc1_parallel_edges](src/interpret/o1.rs#L670)|XYZ มี Object สองชนิดบนช่วงเดียว สลับลำดับแถว พบ Full Enter สองครั้ง ไม่เปิด Partial กริยาวาดเลือกเฉพาะ picture โดยไม่ยืม rice ส่วนชอบ XYZ มีสอง Candidate จึง Ambiguous ไม่เขียน เทียบ Turn Off/On ทั้งงบ MAX และศูนย์ ไม่ปรับ Event หรือ Capture|
+
+### Regression และ Migration
+
+**REPRODUCED** cargo fmt --check, cargo build --locked --offline, cargo clippy --locked --offline --all-targets -- -D warnings, cargo test --locked --offline -- --test-threads=1 และ cargo build --release --locked --offline ผ่าน 618/618 ตัดเฉพาะ anchors::sc1:: หกชื่อกับ interpret::o1::sc1_parallel_edges แล้ว cmp รายการ target และชื่อเรียง LC_ALL=C ตรงฐาน 611 (598 + 13) SHA-256 fd5f79343d7aa531f8dc26e1194ffd411436e1bcd3b8c67a1e590d254c6ed2d6 รวมชุด Session แยก, reset, output failure, publication, pending, งบเดิมและ O1 replay สร้าง Harness เดิมด้วย rustc --edition=2024 --test แยกรัน if_r1:: 10/10 และ if_r2a:: 13/13 ผ่าน
+
+**Expected Migration ผู้ใช้และ Authority = ZERO** เปรียบเทียบ stdout CLI ก่อน/หลังทุกไบต์ เปิด process ใหม่ต่อ Session เปิด /debug ก่อนข้อความแรกเฉพาะ Debug ชุด Public S01–S48 48/329 ตรงทั้งสองโหมด SHA-256 Normal 05e80abbda11c837c2ec58621b2bc68d4274025d6d8c78d5adb3c8e6fd3556dd และ Debug 9436452c27e4cafa62c0ee713e519db061c1f2bf21e39185c888247bf085d323 ไม่พบ Migration ในผลที่ตรวจได้
+
+ชุดเสริมสร้างจากผลคูณตามลำดับต่อไปนี้ ต่อข้อความโดยไม่มีตัวคั่นเพิ่ม หนึ่ง Session ต่อข้อความ รวมทั้งรูปที่ตั้งใจให้ผิดโครงสร้าง จากนั้นเพิ่มสอง Session ตามลำดับ
+
+- ผม, เขา, มาลี, เมื่อวานผม, ถ้าผม
+- ว่าง, ไม่, ชอบ, ไม่ชอบ, อยาก
+- ชา, ดื่มชา, ดื่มข้าว, ชามาก, ทำงาน, ดื่มข้าวไม่, ดื่ม XYZ ข้าว, ดื่มข้าว XYZ, ชาXYZ, ว่ายน้ำมาก, ว่ายน้ำ มาก, «ว่ายน้ำ», ไม่ชา, ชาไม่, ดื่มชาไหม, ดื่มข้าว ชา
+- NTU-A เพื่อนผมชื่อ«นภาไม่» → «นภาไม่»ชอบชา → นภาไม่ชอบอะไร → เขาชอบอะไร → «นภาไม่»ชอบอะไร → เขาชอบอะไร
+- ผมมีแมวสองตัว → ผมชอบดื่มข้าวไม่ → ผมมีแมวกี่ตัว → ถ้าผมมีแมวห้าตัว → ผมมีแมวกี่ตัว
+
+รวม 402 Sessions / 411 Turns ต่อโหมด ตรงทุกไบต์ Normal 0f49775b1e43d4a0342b880478fa3d4b1d1d62abe61e347ed3541a2970a063fe และ Debug 8ee993f378bdb5a039b145e776b12ebe0d4e3f81069f1bd059e6b2045d4498b3 การเทียบนี้วัด Regression ไม่ใช่คะแนนความเข้าใจหรือการรับรองว่าทุกคำตอบเดิมถูกต้อง
+
+**VERIFIED Release Isolation** กลไก Slot ใช้จริงใน Production ส่วนเทสต์และ O1 ยังอยู่ใต้ cfg(test) ตรวจ Release .d ไม่มี interpret/o1.rs และ nm ไม่พบ 9interpret2o1, interpret::o1 หรือ 7anchors3sc1 ใน CLI/rlib พบใน Unit Binary ซอร์สและไบนารีเปลี่ยน SHA-256 ตามตาราง ใช้วิธี Manifest เดิม ไม่อ้างว่า Machine Code เท่าเดิม
+
+### SC-1 QA Handover
+
+ห้าไฟล์ที่เปลี่ยน ได้แก่ src/anchors.rs สำหรับเกณฑ์ร่วม เหตุรายขอบและหกเทสต์, src/interpret.rs สำหรับการประกอบจริง, src/interpret/o1.rs เพิ่มเทสต์อย่างเดียว, DESIGN.md และ PROJECT_HANDOVER.md สำหรับหลักฐานและดัชนี README คงเดิมเพราะวิธีใช้และผลที่เปิดให้ผู้ใช้ไม่เปลี่ยน
+
+|รายการ|SHA-256|
+|---|---|
+|Manifest 27 พาธ|a4f2af2abfcf0e4c39e188c672c3eb2f2b452a6a847316aaf1c4aafaffe6b6bf|
+|Manifest 30 พาธ|2d76130aa88bc521e5b03326b6ed3e2550d3ab7d8f0bb0f438232e6a733729ea|
+|Manifest 33 พาธ|dd35469dac96f739e49451da8deee6dbdc7e2a684d287b8afe3caa70d38263fe|
+|anchors.rs|58e277db4b875e13ee5ea2b42f0851dbe8b1e32bbe86ec531395ad8a51e0c56b|
+|interpret.rs|41bb0c96f02011a36d4dc08112b89a2263b49288b30bfd6f82e7f3d7191ce204|
+|o1.rs|8180a3f008d52c96cc22122e51280230692ed801fbcb3693f8e760690d0af56a|
+|thai-rule-based-rv|2df65ff16a1c50fdff099bc8906a58ff25b165053e68ec92f91d6175a8c7f3fb|
+|libthai_rule_based_rv.rlib|f80a5c885eb87858fe7c0c83d33ba2fcfb87b73afd869f83da46d86af595fb84|
+|thai_rule_based_rv-a5b6d38768e418f7|aa7bb54e6cae99132a7f7e96575dba0efe408e54844b6bfcff23afcad381c4d4|
+|sc.ids|e49d59f11d5dc346bb8565a1edc12dd2439fc1cac2c515087b40f66c7523585c|
+|sc-if_r1|85e4328fffdcd0b70768be400f665f8cdf02c7db2bb937825f5489a042285073|
+|sc-if_r2a|35c35f09dd688d1178f9acfe7bdc2f254f77be5da01eb72324907e0f6a0bce77|
+
+**UNVERIFIED และขั้นถัดไป** ให้ Dot ทวน SHA-256 และท้าทายคู่ขอบจริงบนทางเดียว โดยเฉพาะกรรมสองชนิด คำคั่น ตัวปฏิเสธติดชื่อ ทางอ่านที่มีหัวใหม่ซ้อน การเปลี่ยนลำดับแถว และผลรอบถัดไป ตรวจชื่อเทสต์ด้วย cargo test --locked --offline --lib sc1 ในพื้นที่แยกตามสิทธิ์ ไม่อ้าง Independent QA, CI หรือ Owner Acceptance ไม่ได้วัด latency หรือพิสูจน์การรักษาทางเดิมทุกอินพุต O1 เพียงพอต่อการแยก Gate และการเข้าประกอบในชุดนี้ ยังใช้พิสูจน์ทุก early return ไม่ได้
+
+ไม่มีการเปลี่ยนสถานะหรือคำถามกลับที่จำเป็นต้องเปิดใน SC-1 หากจะถามให้เจาะจงขึ้น เช่น จากการถามรวม «ข้าวไม่» เป็นการขอยืนยันทั้งกรรมและขอบเขตปฏิเสธ ต้องแยกขอ Expected Migration พร้อมประเมินคำถามตามจริงก่อน ห้ามตีความ Incompatible ว่าข้อความผิดในโลกจริง คง IF-C01–12, IF-G01–05, AR-01–05, IF-R2-G01–04, IF-O-G01–06 และ NTU-A ตามขอบเดิม O2, IF-R2-B, Derived และ Production Semantic Integration NOT AUTHORIZED, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FC3-S2 Phase 2 NOT AUTHORIZED, FG-02/03/07 และ RV-007 OPEN
+
+## SC1-QA-01 Semantic Role Binding and Scope Integrity
+
+24 ธันวาคม 2026 · **P2 OPEN / CONTROLLED GREEN / OWNER MIGRATION DECISION REQUIRED** · SC-1 NOT DONE ผลนี้แทนสถานะพร้อมตรวจของ Candidate ข้างต้น ยังไม่ส่งเป็น Production Correction ให้ Dot รับรอง คง SC-DEC-01–06 และข้อห้ามเดิมทั้งหมด กำหนดนำเสนอ 6 มกราคม 2027 ไม่ลดเกณฑ์ตรวจรับ
+
+### หลักฐานและต้นเหตุ
+
+**VERIFIED** ตรวจ git status --short -buall, git log -1 --format='%H %T' และ SHA-256 ก่อนแก้ HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 Tree f037e7e66314e8248d130afc043b31bd808494b6 ตามฐาน PR #21 ใน SC-1 มีห้าไฟล์เดิมและตรง [Candidate ก่อนแก้](#sc-1-qa-handover) ทั้งหกค่า ใช้รายงาน Dot ที่ Owner ส่งในโจทย์ ไม่มีรายงานฉบับอื่นในชุดงาน Dot พบทั้งฐานและ SC-1 ไม่พบ Memory Corruption รายงาน Engineering รอบนี้ทำซ้ำกับ Candidate ก่อนแก้โดยตรง
+
+**REPRODUCED RED** เพิ่ม unresolved_argument ก่อนแก้ รัน cargo test --locked --offline --lib sc1_qa01 ล้มที่ข้อห้ามผูก ชา ใน ผมดื่มไม่ชา ได้ Actor 0, Predicate 1, Object 3, missing ว่าง และ Unbound(2) 18..27 ตรง Dot คำตอบถามเฉพาะ ไม่ สาเหตุอยู่ที่ inspect_path ใช้ find ตลอดส่วนก่อน limit เมื่อ Object ชนิดเข้ากันก็ใช้เติมช่องแม้มีขอบคั่น ส่วน Interest ยอม Noun ที่ไกลออกไปและ Object ที่ติดในดัชนีแม้ RAW มี Unknown คั่นอยู่ Full ตรวจ core และลำดับ Scope ก่อนเข้า content อยู่แล้ว การตรวจ compatibility เองจึงไม่ใช่ส่วนที่ผิด การกรองคำปฏิเสธเฉพาะรายไม่แก้กรณีขอบผิดชนิดหรือช่องที่ walk ข้าม
+
+### การแก้ในขอบเขตควบคุม
+
+**VERIFIED** เพิ่ม sc1_scope ส่วนตัวใต้ cfg(test) จาก Engine ถึง Turn ใน src/lib.rs ปิดโดยปริยาย เปิดเฉพาะ Engine ทดลองในเทสต์ ไม่เพิ่มช่องเปิด CLI หรือ API จริง [inspect_path](src/anchors.rs#L493) แยก proposed ที่ผ่านชนิดจาก item ที่มีหลักฐานความสัมพันธ์ก่อนคำนวณ Anchor, missing, Gap และ Request ใช้เส้นทาง resolve เดิมตลอดจนส่งคำตอบ ไม่สร้างตัววิเคราะห์แยก
+
+[การพิสูจน์ความสัมพันธ์](src/interpret.rs#L872) ตรวจช่วง RAW ระหว่างทุกขอบของทางจากหัวถึงผู้สมัคร ช่องว่างที่ไม่ข้าม LF ต่อกันได้เมื่อผ่านขอบอนุประโยคและชนิดแล้ว ถ้ามีขอบคั่น ใช้ Clause::unbound_predicate กับ content หรือ scoped_content เดิมพิสูจน์ว่าหัว ขอบคั่น และส่วนเติมเต็มประกอบได้จริง Scope ที่ผ่านยังอยู่บนทางนั้น คงบทบาทเฉพาะที่มีหลักฐานเมื่อมีส่วนท้ายไม่สมบูรณ์ ถ้าไม่ผ่าน เก็บขอบที่รู้จักเป็น Unbound รายตัว เก็บ Unknown และ UncertainBoundary ตามเดิม ไม่ให้เวลา ระดับ หรือคำลงท้ายที่คั่นโดยยังไร้คำอธิบายกลายเป็นหลักฐานยืนยันความสัมพันธ์ ไม่ย้ายตัวดำเนินการและไม่เปลี่ยน Full Gate
+
+**GREEN เฉพาะชุดทดลอง** [Oracle ใน anchors.rs](src/anchors.rs#L1276) ตรวจบทบาท ช่วง missing และขอบรายตัวจาก Expected ที่กำหนดแยกจากตัวผูก รวม PX/VZ ของ Dot, UV/WX/RC ชนิด fibre และ mineral, RQ operator desire, ผมชอบไม่แมว และช่อง RAW ที่ไม่มีขอบ Positive Controls รวม ผมดื่ม ชา, ถ้าผมไม่ชอบดื่มชา, เมื่อวานผมไม่ดื่มชา และ ผมชอบอยากชา เทียบเต็มกับเติม JJJ ต้องรักษากรรมและ Scope ที่อธิบายได้ ตัวอย่างซ้อน Operator ใช้ทดสอบโครงสร้างตามไวยากรณ์เดิม ไม่อ้างความเป็นธรรมชาติ ส่วน Incompatible ยังคงแยกจาก Unbound ของกรรมถัดไปตามคู่ขอบของทางนั้น
+
+[O1 เดิม](src/interpret/o1.rs#L710) ทวน ผมPX RX VZ เมื่อ RX เป็นทั้ง Negation และ Object สลับแถวได้สอง Partial ทางหนึ่งผูก RX อีกทางยังขาด Object ทั้งคู่ไม่ยืม VZ เทียบ Off/On และงบสังเกตศูนย์ งบ lexical/search/partial ที่ไม่พอคืน Incomplete ไม่มี chosen หรือการเขียน ตรวจ Fact เดิม คำถามต่อ NTU-A ส่งสำเร็จและล้มเหลว สอง Session และ reset เทียบสถานะที่ state() เปิดให้ตรวจ ไม่เพิ่ม Event หรือ O2
+
+### Expected Migration Proposal รอ Owner
+
+**Expected Production Migration = ZERO** จึงยังไม่เปิดการแก้ การทดลองเปลี่ยนข้อมูลสาธารณะ Turn.partials แม้บางคำตอบคงเดิม ไม่เพิ่ม variant ใน GapKind แต่รายการขอบและช่วงเปลี่ยนได้ ตัวเลขในตารางเป็นช่วงไบต์แบบไม่รวมปลายของ Explain
+
+|RAW|ก่อน → หลังเมื่อเปิดทดลอง|ผลที่ต้องพิจารณา|
+|---|---|---|
+|ผมดื่มไม่ชา|18..27 → 18..33|Partial เหมือนเดิม ถอน Object ชา เพิ่ม missing Object เก็บ ไม่ และ ชา เป็น Unbound 18..27 และ 27..33 แยกกัน ถาม «ไม่ชา»|
+|ผมPXไม่VZ|8..17 → 8..19|ผลถ่ายทอดผ่านคลัง ถาม «ไม่VZ»|
+|ผมดื่มข้าว ชา / ผมดื่ม XYZ ชา|18..30 / 19..22 คงเดิม|ถอน Object หลังส่วนคั่น แม้ข้อความเดิมยังใช้ได้|
+|ผมชอบไม่แมว|15..24 → 15..33|ถอน Item และเพิ่ม missing Argument ถาม «ไม่แมว»|
+|ผมชอบอยากชา JJJ|15..33 → 34..37|เก็บ Scope ที่รองรับและกรรม ถามเฉพาะ JJJ|
+|ผมดื่มวันนี้ชา|Unsupported / Decline → Partial / AskMissing 18..42|จากเดิมไม่มีคำถาม เป็นถาม «วันนี้ชา» โดยไม่ยืนยันว่าเวลาขยายสิ่งใด|
+|S06 รอบ 3 ผมอยากเลี้ยงแมว|Partial 18..36 → Partial 18..45|เดิมจับ «แมว» แล้วถามความสัมพันธ์ «เลี้ยง» ผลทดลองถามรวม «เลี้ยงแมว» เพราะ Care ไม่ใช่ทางเชื่อมที่พิสูจน์ Interest Item ได้|
+
+**REPRODUCED** เทียบ Engine ปิด/เปิดใน sc1_qa01_migration_sample ตามชุด SC-1 เดิม Public 48/329 เปลี่ยน Partial, Plan และ Response อย่างละ 1 ที่ S06 รอบ 3 ชุดเสริม 402/411 เปลี่ยน Partial 25 รอบในกลุ่ม ดื่มข้าว ชา โดย Plan และ Response คงเดิม ทั้งสองชุดไม่มีผลต่าง Status, Evidence, Candidate, chosen, Revision และ Session ที่เทียบ ไม่ใช้ผลนี้แทนการรับรอง Selection ภายในทุกช่อง กรณี Status เปลี่ยนข้างต้นอยู่นอกสองชุด
+
+**ข้อเสนอให้ตัดสินใจ** อนุมัติการถอนบทบาทที่มีเพียงชนิดตรงและการรับบทบาทจาก Scope ที่พิสูจน์ได้ รวมผลต่อ anchors, missing, unexplained และ Request ในสองกรอบนี้ อนุมัติแยกสำหรับการเปลี่ยน Unsupported เป็น Partial เมื่อมีหลักฐานเดิมที่ยังอธิบายไม่ได้ และพิจารณาถ้อยคำ AskMissing ก่อนเปิดจริง โดยเฉพาะ S06 การถามรวมอาจทำให้คำที่รู้จักดูเหมือนคำไม่รู้จัก แนะนำให้รักษาการกล่าวถึงหลักฐานที่พบโดยไม่เรียกเป็นกรรม เช่น «พบคำว่า “เลี้ยง” กับ “แมว” แต่ยังไม่แน่ใจว่าคุณอยากทำอะไร ช่วยบอกอีกครั้งได้ไหมครับ» เป็นเพียงตัวอย่างเพื่อประเมิน UX ไม่ได้เพิ่มกฎรายคำ ไม่เสนอเปลี่ยนสิทธิ์ใด หากยังคง ZERO ให้เก็บการแก้ในชุดควบคุมและคง Finding OPEN ห้ามใช้ผลเก่าที่ผิดเป็นเกณฑ์ยืนยันบทบาทต่อไป
+
+### ตรวจซ้ำและขอบเขตความเชื่อมั่น
+
+**REPRODUCED** fmt, build Debug/Release, Clippy ทุก target -D warnings และ test --test-threads=1 แบบ locked/offline ตาม README ผ่าน 625/625 ตัดเฉพาะ 7 IDs ใหม่แล้ว cmp ตรง 618 เดิม SHA-256 e49d59f11d5dc346bb8565a1edc12dd2439fc1cac2c515087b40f66c7523585c สร้าง Harness แยก IF-R1 10/10 และ IF-R2-A 13/13 ผ่าน Release CLI เทียบก่อนแก้ตรงทุกไบต์ทั้ง Normal และ Debug ทั้ง Public และชุดเสริม 740 รอบต่อโหมด hash ตาม SC-1 เดิม ตรวจ nm ไม่พบ supports_argument, sc1_qa01 หรือ 9interpret2o1 ใน CLI/rlib พบใน Unit Binary ค่า otool -t ตัดชื่อไฟล์ของ CLI ต่างจากก่อนแก้ ไม่อ้าง code หรือ artifact ตรงกันทุกไบต์
+
+**การทดลองแยก** สำเนาชั่วคราวนอก Repo เปิดเฉพาะ 9 จุด cfg(test) ของการแก้เป็น cfg(debug_assertions) และตั้ง sc1_scope เป็น true ใน Debug รัน cargo test --locked --offline --no-fail-fast -- --skip sc1_qa01 --test-threads=1 ได้ IDs เดิม 618/618 ผ่านโดยไม่แก้ Expected ผลนี้แสดงช่องว่างของ Regression เดิม เทียบ stdout กับ Release ก่อนแก้ Normal ต่าง 1 และ 0 Sessions ตามลำดับ ส่วน Debug ดิบต่างทุก Session เพราะมีฟิลด์ sc1_scope เมื่อตัดเฉพาะบรรทัดฟิลด์นี้ในสำเนาออกต่าง 1 และ 25 Sessions ตามลำดับ ไม่ใช่ผล Release Candidate
+
+**ประเมิน SC-C01–05** C01 ใช้ Slot และกฎ Scope เดิมร่วมกัน C02/C04 ผ่านกรณีควบคุมที่ทดสอบแต่ยังไม่ผ่านใน Release C03 แยกชนิดขัดกัน ขอบยังผูกไม่ได้และช่องไร้หลักฐาน C05 ไม่พบสิทธิ์เพิ่มในชุดตรวจ **INFERRED** การตรวจช่วงต่อทางเดียวลดการยืนยันกรรมเกินหลักฐานได้โดยไม่ข้ามทุก Edge **UNVERIFIED** ยังประเมินเฉพาะผู้สมัครแรกที่ผ่านชนิดและช่วงหัวถึงกรรม ไม่รับรอง Scope ทั้งประโยค ภาษาไทยทุกโครงสร้าง การละคำทุกแบบ หรือต้นทุนสูงสุดของการสร้าง Vec และอ่าน Clause เพิ่มเมื่อมีขอบคั่น ไม่มีงบ Search ใหม่ ต้องทวนผลอีกครั้งก่อนเปิดจริง ยังไม่มี CI ใหม่ Independent Recheck หรือ Owner Acceptance
+
+### SC1-QA-01 Controlled Fingerprints
+
+เทียบกับ SC-1 เพิ่ม src/lib.rs สำหรับการเลือก Engine รุ่นทดสอบ ปรับ src/anchors.rs, src/interpret.rs และ src/interpret/o1.rs ตามข้างต้น พร้อม DESIGN.md และ PROJECT_HANDOVER.md เท่านั้น README คงเดิม รัน cargo test --locked --offline --lib sc1_qa01 -- --nocapture --test-threads=1 เพื่อทวนสาขาทดลอง การรัน Release จะยังพบอาการเดิม
+
+|รายการ|SHA-256|
+|---|---|
+|Manifest 27 พาธ|e0fe5a8e686b09a25412fcb099422a08ee14ec77343f5bc43a158a9fb9fd128c|
+|Manifest 30 พาธ|d4699b3f1a9f69bfe2f6ebc95a8d51971a335acdb571be87968680d686bdf34f|
+|Manifest 33 พาธ|a8914277195b3574d26b2ae752eff1d1e9ba54c6726babb3f134ec54cad7d6f8|
+|lib.rs|93f1c594d800fd982ade0022dd69460d87d6ed1b1e18bd10034ea4052100dd86|
+|anchors.rs|43ac72e51c469ab10c70b5ac0232c66f25a7a80f3de9f90ca26961fdc7e432e7|
+|interpret.rs|a31ca8f8c5f8f3d508642cc6e4040ed439b0edb11060a58904baf96eff02267d|
+|o1.rs|7e6eed4b83ff786644341eb13c71f6ccfee3368df37d00df89a1f77fdf45867c|
+|thai-rule-based-rv|c9bf8b310a0e9907445b0d69f1e8b08eb1be644d220f7b5cb7629369b09bec57|
+|libthai_rule_based_rv.rlib|5f895af0c28d5613c4dcbc978552b384d7e3e900b7998d1fd08639ad812c4b3e|
+|thai_rule_based_rv-a5b6d38768e418f7|7f3bcb44585e8ad59e437bcf540edff7a02b7922c57208b78a801f8a5bf794ca|
+|qa.ids|df484403cb4aa5fa1ac2e4a3e61d204ceccd4d861cc390ff5c9e8b14ce06a2a5|
+|qa-if_r1|cc0853227549576b7c1866e3967d17bd0f91da311d71ce65f727d7c2b71db6a5|
+|qa-if_r2a|73ff801a3284650a9222ffb9e07b08b5c4fef651abaca24cbebead25a33f4880|
+
+## SC1-QA-01 Controlled Semantic Migration
+
+24 ธันวาคม 2026 · **CONTROLLED MIGRATION READY FOR OWNER REVIEW / PRODUCTION ACTIVATION NOT AUTHORIZED** · SC-1 และ SC1-QA-01 P2 OPEN
+
+Owner รับ SC-MIG-DEC-01–06 ให้ทดลองแก้บทบาท ศึกษาเกณฑ์ Partial และส่งหลักฐานถึง Planner ก่อนตัดสิน Expected Migration ทั้งชุด คง SC-DEC-01–06 และสิทธิ์เดิม ฐาน PR #21 main `5166ece9b861adc19aae59c4a1daf949218d6423` ตาม Owner ใช้ local HEAD `2646163224fbbebb3d6e23ea7c9a51ea8737b593` ตามหลักฐาน Tree เดิม ตรวจ SHA-256 ก่อนแก้ตรง [Controlled Green ทั้งหกค่า](#sc1-qa-01-controlled-fingerprints) เก็บ Finding ของ Dot และข้อเสนอรอบแรกข้างต้นไว้เป็นประวัติ
+
+### กลไกและหลักฐาน SC-C01–C05
+
+**REPRODUCED** มีความผิดพลาดสองชั้น การเลือกคำชนิดเข้ากันได้หลัง Predicate โดยยังอธิบายส่วนคั่นไม่ได้ทำให้ Anchor เกินหลักฐาน เมื่อถอน Anchor ใน Controlled Green คำยังอยู่ใน Unbound แต่ Planner เห็นช่วงรวมสำหรับ Explain จึงถามใหม่ทั้งก้อน ใน S06.3 ผู้ใช้ไม่ได้ยินว่าระบบรู้จัก «แมว» อีกต่อไป บางทางเลือกยังใช้ «ชอบ» แทน RAW «โปรด» การคืน Item จะทำให้ความหมายผิดซ้ำ ส่วนการอ่านไวยากรณ์ใหม่ใน Renderer เสี่ยงเลือกคนละทางกับ Resolver
+
+**VERIFIED** เปิดเฉพาะ Engine ทดลองภายใต้ cfg(test) ค่าเริ่มต้นปิด
+
+- SC-C01/C02 ใช้ supports_argument และ Clause เดิมของ Controlled Green ร่วมกับการตรวจ complete_prefix ใน [interpret.rs](src/interpret.rs#L872) ก่อนถามเฉพาะท้าย ตรวจทุกช่วงตั้งแต่ต้น RAW ในทางเดียว อนุญาตช่องว่าง ตรวจ Actor แบบ Owner, Clause::read, ลำดับ Scope และ scoped_content ต้องได้ Item ภายใต้ Prefer/Desire หรือ Event มี Object ตัวอย่าง X003 ตัดท้ายออกได้ Full Interest กับชาและ [Prefer, Desire] จึงถาม JJJ เมื่อเติมท้ายโดยไม่เลือก Full ให้ข้อความทั้งหมด การมีเพียง Actor หรือคำบอกเวลาใน วันนี้ชา และ ผมวันนี้ชา ยัง Unsupported
+- SC-C03 ใน [anchors.rs](src/anchors.rs#L205) ประกอบ Explanation จากบทบาทและช่องว่างของทางอ่านก่อนจัดกลุ่ม เก็บช่วง UTF-8 ของคำรู้จักแต่ยังผูกไม่ได้ แยกขัดเงื่อนไขกรอบ ไม่รู้จัก และขอบคำไม่แน่นอน ส่งเหตุร่วมได้อีกหนึ่งรายการในกลุ่ม Incompatible เก็บ PartialReading.request เดิมไว้ ใช้ Request::Evidence ในแผนจริงเท่านั้น
+- SC-C04 ถ้าหลาย Partial ลงท้าย Unknown ช่วงเดียวกันและมีข้อเสนอ Tail ให้ถามตรวจการแบ่งแทนยืนยันส่วนหน้า ถ้าสองทางขัดกันตรงช่วง Argument กับ Unbound เพียงด้านเดียว ถามรูปคำนั้นโดยไม่ยืม concept มิฉะนั้นขอประโยคใหม่ ไม่ข้ามปฏิเสธหรือเวลาเพื่อให้ได้กรรม
+- SC-C05 [prepare และ render_explanation](src/lib.rs#L2594) ใช้ผลข้างต้นเฉพาะ Partial ที่ถาม Explain อ้างรูปคำตามช่วง กรองตัวควบคุมและทิศทางข้อความ ไม่มีการเลือกเจตนาหรือให้สิทธิ์จากคำถาม คง Change::Clear ตามนโยบายเดิม จึงไม่ควรตีความว่า Context ต้องหยุดนิ่งทุกครั้ง
+
+**RED → GREEN** กำหนด Oracle ให้เอ่ยคำที่รู้จักแยกกัน ถามความสัมพันธ์หรือ Scope โดยไม่ยืนยัน Argument อ้าง RAW จริง แยกคำไม่รู้จักและไม่ถามเฉพาะท้ายเมื่อส่วนหน้ายังแข่งขันกัน ชุดใหม่ anchors::sc_mig และ interpret::o1::sc_mig_* พบการกลืนคำใน S06 กับ X001 การเสียเหตุร่วม การถามรูปคำผิดและการถามกว้างเมื่อ RX แข่งขัน หลังแก้ผ่าน 8+3 ทดสอบคู่สลับกรรม การละประธาน สรรพนาม ปฏิเสธซ้อน และคลังใหม่ด้วย การพัฒนา M เพิ่มการใช้ความหมายเพื่อสื่อสาร ส่วนการแก้บทบาทเกิดที่ G อยู่แล้ว ไม่พบการสร้าง Full หรือสิทธิ์ใหม่จาก M
+
+### ผลตรวจและต้นทุน
+
+**VERIFIED** cargo แบบ locked/offline, fmt --check, build, test, clippy --all-targets -- -D warnings และ release ผ่าน 636 IDs รวมเดิมครบ 625 (598+13+7+7) ไม่แก้ Expected เดิม IF-R1 10/10 และ IF-R2-A 13/13 แยก harness สำเนาเปิดทดลองผ่านชุดก่อน SC1-QA-01 618 รายการ ตรวจ NTU-A, reset, session, publication, output failure ที่มีข้อมูลเดิม, O1 ปิด/เปิดและงบค้น ตรวจ nm ไม่พบชื่อ O1, supports_argument, complete_prefix, render_explanation หรือ sc_mig ที่ค้นใน Release CLI/rlib การค้นชื่ออย่างเดียวพิสูจน์การแยกไม่ได้ จึงตรวจ cfg และ Replay ร่วมด้วย
+
+**REPRODUCED** Release ปกติเทียบ CLI ก่อนแก้ stdout ตรงทุก session ทั้ง Normal/Debug ใน Public 48/329 และ Additional 402/411 แม้ SHA ของ Artifact เปลี่ยน ผลนี้ยังรวมข้อผิดพลาด P2 เดิม ชุดเปิดทดลองใช้สำเนาแยกเปิดเฉพาะเส้นทางทดลองและตั้ง sc1_scope จริง ไม่เปิด O1 ใน CLI ทดลอง เทียบ Normal กับฟิลด์ระดับ Turn ของ Debug โดยตัดเฉพาะ sc1_scope และ sc1_explanation ซึ่งมีเฉพาะชุดพัฒนา จึงไม่อ้าง Debug ดิบตรงกันระหว่างรุ่นทดลอง
+
+**งบ** Oracle ใหม่ที่คาดว่าจำนวน expansion เท่าเดิมล้มเมื่อมี Partial เพิ่ม ตรวจต้นเหตุแล้วตรึงส่วนต่างหนึ่งครั้งต่อ Partial ใหม่ ทดสอบงบ 0/1/2 สำหรับ ผมดื่มวันนี้ชา ที่ 0 จาก Unsupported เป็น Incomplete/Retry ไม่มีการเลือกหรือเขียน ที่ 1 และ 2 ได้ Partial ข้อยกเว้นนี้อยู่นอกตารางงบปกติ ไม่เพิ่มเพดานหรือเดิน lattice รอบใหม่ การตรวจ Clause ใช้เวกเตอร์ตามความยาวทางและสแกนช่วงซ้ำ การถามหลายทางตรวจ Partial เพิ่ม
+
+ค่ามัธยฐาน ns ต่อ Engine::turn รวมสร้าง Session และคำตอบในเครื่องนี้ วัด optimized ผ่าน black_box รอบละ 2,000 ครั้ง อุ่นเครื่องหนึ่งรอบแล้ววัดเก้ารอบ R ปกติ G Controlled Green และ M ชุดนี้
+
+|RAW|R|G|M|
+|---|---:|---:|---:|
+|ผมชอบชา|4652|4670|4712|
+|ผมอยากเลี้ยงแมว|1635|1628|1847|
+|ผมชอบอยากชา JJJ|1236|1222|1540|
+|ผมดื่มวันนี้ชา|1317|1528|1817|
+|ผมดื่มข้าว ชา|1464|1515|1759|
+|ผมไม่ไม่ชอบชา JJJ|1520|1532|1577|
+
+**INFERRED** ต้นทุนเพิ่มเด่นที่ตรวจส่วนหน้าและสร้างคำถาม แต่แยกเวลา Clause ออกจากการจัดสรรและ render ด้วยตัวเลขนี้ไม่ได้ รอบสูงสุด M ของ ผมชอบชา ถึง 9572 ns จึงไม่ใช้เป็นคำรับรอง latency
+
+### Expected Migration Register SC1
+
+ตารางด้านล่างเก็บทุกรอบที่ต่างในชุดเปรียบเทียบสุดท้าย 208/804 รอบ นับซ้ำข้ามชุดได้ ใช้ ID เพื่อสอบกลับเท่านั้น กติกาตัดสินตามกลไกในตารางนี้ใช้กับทุกแถว โดยข้อยกเว้นสถานะและงบมาก่อนคำแนะนำด้านถ้อยคำ
+
+|กลไก|ผลกระทบและข้อเสนอให้ Owner|
+|---|---|
+|MIG-01 เปลี่ยน PartialReading 56 รอบ P/A/X/R = 1/25/18/12|รับหลักการถอนบทบาทข้ามส่วนคั่น เก็บ Missing และหลักฐานเดิม หรือเติมเมื่อ Clause รองรับ ตรวจการแข่งขันแยกก่อนเปิด|
+|MIG-02 X004, X018, R018|เสนอรับแบบมีเงื่อนไข มีผู้กระทำและภาคแสดงหรือ Operator ที่รองรับพร้อมหลักฐานเป้าหมาย แต่ยังไม่ทราบ Scope จึงถามได้โดยไม่ยืนยันกรรม พิจารณา expansion 0 → 1 และผลเมื่อหมดงบด้วย|
+|MIG-02 R007, R022|ชะลอ Ambiguous → Partial ทั้งคู่ เกิดตั้งแต่ G แม้ไม่มี chosen และยังเห็นสองทาง ควรทบทวนเกณฑ์จัดลำดับ Partial ที่หลักฐานเป็นสับเซตก่อนยอมให้สถานะลดความกำกวม|
+|MIG-03 Relation, Scope, Unknown|เสนอรับการแยกรูปคำกับสิ่งที่ไม่รู้ ถามความสัมพันธ์หรือส่วนขยายแทนเดา ตรวจภาษาคำว่า ขยายส่วนไหน กับผู้ใช้|
+|Incompatible และ +Scope/+Unknown/+Unbound|เสนอรับการแจ้งข้อจำกัดของกรอบพร้อมเหตุร่วม ห้ามตีความว่าเป็นไปไม่ได้ในโลกจริง|
+|Actor, Boundary|เสนอรับการถามผู้กระทำหรือขอบคำก่อน ทบทวนกรณีที่คำถามแรกบดบังเหตุรอง|
+|Tail|เสนอรับเฉพาะผ่าน complete_prefix และทางเดียว การยกส่วนหน้าไม่รับรองเจตนาหรือข้อเท็จจริง|
+|CheckSplit, Competing, Restate|เก็บเป็นทางเลือกทดลอง ถามจุดแข่งขันหรือขอใหม่เมื่อหลักฐานไม่พอ รอตัดสิน MIG-02 และประเมินถ้อยคำ|
+|Candidate, Selection, Context, Focus, Topic, Pending, Fact, Write Authority|คงเดิมทุกแถว ไม่พบส่วนต่างในฟิลด์ที่ตรวจ ห้ามขยายสิทธิ์ หากต่างให้หยุดตรวจ|
+|Work และ Incomplete|คงงบเดิมทุกแถวยกเว้น expansion สามกรณีข้างต้น คง fail closed เมื่อค้นไม่ครบ|
+
+P006.3 กับ A016.1 ถึง A400.1 ทุก 16 session คือ 26 รอบเดิม อีก 127 รอบใน A ต่างเฉพาะแผนและคำตอบ รวม P/A เปลี่ยน 153/740 ไม่มี Status เปลี่ยน A รวม Incompatible 81, Actor 32, Scope 24, Boundary 15 เทียบ G → M ต่างเฉพาะ Plan และ Response ในรายการที่เปลี่ยน ส่วน R → M มี Partial, Status, rules และงานค้นตามข้อยกเว้นด้วย
+
+P และ A ใช้ชุดเดิมตามวิธี SC-1 เปิด process ใหม่ต่อ session ส่วน X เป็นคู่ทดลอง 37 รอบ ที่ไม่เปลี่ยนคือ X021 วันนี้ชา, X022 ผมวันนี้ชา, X032 ผมดื่มไม่ข้าว, X033 ผมดื่ม XYZ ข้าว แสดง U+202E เป็น [U+202E] ใน X016 ชุด R ใช้ Engine::with_resources กับ Session ใหม่ต่อ RAW เทียบคำตอบและ Turn ผ่าน Rust harness สามรุ่น 27 รอบ ที่คงเดิม R008 ผมขัดพลอย, R009 ผมโปรดพลอย, R023 ผมชอบRQ VZ, R024 ผมไม่ชอบPX VZ และ R025 ผมโปรดใคร่พลอย ใช้คลังเพิ่มในหน่วยความจำดังนี้
+
+```text
+ขัด transitive polish gem
+พลอย object jewel gem
+ลินิน object linen textile
+โปรด operator prefer -
+ใคร่ operator desire -
+PX transitive paint pigment
+VZ object red pigment
+UV transitive weave fibre
+WX object silk fibre
+RC object clay mineral
+RQ operator desire -
+RX negation not -
+RX object copper pigment
+```
+
+อ่านแต่ละแถวเป็น Anchors / Missing / Gaps ช่วงไบต์ครึ่งเปิด ∅ คือว่าง + คั่นทางอ่าน ลูกศรแสดงก่อนและหลัง ค่าเดียวคือคงเดิม Status เป็น Partial เว้นแต่ระบุ ช่วงตัวเลขหน้าคำตอบ R และ G แทน AskMissing Explain คอลัมน์สุดท้ายคือ AskMissing Evidence ใน M
+
+<details>
+<summary>Public · 1 รอบ</summary>
+
+|ID|RAW|MIG-01 และข้อยกเว้น MIG-02|R และ G เมื่อแตกต่าง|MIG-03 ใน M และกลุ่มตัดสินใจ|
+|---|---|---|---|---|
+|P006.3|ผมอยากเลี้ยงแมว|Actor,Operator,Item / ∅ / Unbound 18..36 → Actor,Operator / Argument / Unbound 18..36,Unbound 36..45|18..36 ผมจับคำว่า «แมว» ได้ แต่ยังไม่แน่ใจว่า «เลี้ยง» เกี่ยวข้องอย่างไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม → 18..45 ผมยังไม่เข้าใจส่วน «เลี้ยงแมว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Relation · ผมรู้จักคำว่า «เลี้ยง» กับ «แมว» แต่ยังไม่แน่ใจว่าทั้งสองคำเกี่ยวข้องกันอย่างไร ช่วยขยายความหน่อยครับ|
+
+</details>
+
+<details>
+<summary>Additional · 152 รอบ</summary>
+
+|ID|RAW|MIG-01 และข้อยกเว้น MIG-02|R และ G เมื่อแตกต่าง|MIG-03 ใน M และกลุ่มตัดสินใจ|
+|---|---|---|---|---|
+|A016.1|ผมดื่มข้าว ชา|Actor,Predicate,Object / ∅ / Unbound 18..30 → Actor,Predicate / Object / Unbound 18..30,Unbound 31..37|18..30 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A032.1|ผมไม่ดื่มข้าว ชา|Actor,Operator,Predicate,Object / ∅ / Unbound 27..39 → Actor,Operator,Predicate / Object / Unbound 27..39,Unbound 40..46|27..39 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A048.1|ผมชอบดื่มข้าว ชา|Actor,Operator,Predicate,Object / ∅ / Unbound 27..39 → Actor,Operator,Predicate / Object / Unbound 27..39,Unbound 40..46|27..39 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A064.1|ผมไม่ชอบดื่มข้าว ชา|Actor,Operator,Operator,Predicate,Object / ∅ / Unbound 36..48 → Actor,Operator,Operator,Predicate / Object / Unbound 36..48,Unbound 49..55|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A080.1|ผมอยากดื่มข้าว ชา|Actor,Operator,Predicate,Object / ∅ / Unbound 30..42 → Actor,Operator,Predicate / Object / Unbound 30..42,Unbound 43..49|30..42 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A096.1|เขาดื่มข้าว ชา|Actor,Predicate,Object / Actor / Unbound 21..33 → Actor,Predicate / Actor,Object / Unbound 21..33,Unbound 34..40|21..33 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A112.1|เขาไม่ดื่มข้าว ชา|Actor,Operator,Predicate,Object / Actor / Unbound 30..42 → Actor,Operator,Predicate / Actor,Object / Unbound 30..42,Unbound 43..49|30..42 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A128.1|เขาชอบดื่มข้าว ชา|Actor,Operator,Predicate,Object / Actor / Unbound 30..42 → Actor,Operator,Predicate / Actor,Object / Unbound 30..42,Unbound 43..49|30..42 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A144.1|เขาไม่ชอบดื่มข้าว ชา|Actor,Operator,Operator,Predicate,Object / Actor / Unbound 39..51 → Actor,Operator,Operator,Predicate / Actor,Object / Unbound 39..51,Unbound 52..58|39..51 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A160.1|เขาอยากดื่มข้าว ชา|Actor,Operator,Predicate,Object / Actor / Unbound 33..45 → Actor,Operator,Predicate / Actor,Object / Unbound 33..45,Unbound 46..52|33..45 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A176.1|มาลีดื่มข้าว ชา|Actor,Predicate,Object / ∅ / Unbound 24..36 → Actor,Predicate / Object / Unbound 24..36,Unbound 37..43|24..36 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A192.1|มาลีไม่ดื่มข้าว ชา|Actor,Operator,Predicate,Object / ∅ / Unbound 33..45 → Actor,Operator,Predicate / Object / Unbound 33..45,Unbound 46..52|33..45 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A208.1|มาลีชอบดื่มข้าว ชา|Actor,Operator,Predicate,Object / ∅ / Unbound 33..45 → Actor,Operator,Predicate / Object / Unbound 33..45,Unbound 46..52|33..45 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A224.1|มาลีไม่ชอบดื่มข้าว ชา|Actor,Operator,Operator,Predicate,Object / ∅ / Unbound 42..54 → Actor,Operator,Operator,Predicate / Object / Unbound 42..54,Unbound 55..61|42..54 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A240.1|มาลีอยากดื่มข้าว ชา|Actor,Operator,Predicate,Object / ∅ / Unbound 36..48 → Actor,Operator,Predicate / Object / Unbound 36..48,Unbound 49..55|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A256.1|เมื่อวานผมดื่มข้าว ชา|Time,Actor,Predicate,Object / ∅ / Unbound 42..54 → Time,Actor,Predicate / Object / Unbound 42..54,Unbound 55..61|42..54 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A272.1|เมื่อวานผมไม่ดื่มข้าว ชา|Time,Actor,Operator,Predicate,Object / ∅ / Unbound 51..63 → Time,Actor,Operator,Predicate / Object / Unbound 51..63,Unbound 64..70|51..63 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A288.1|เมื่อวานผมชอบดื่มข้าว ชา|Time,Actor,Operator,Predicate,Object / ∅ / Unbound 51..63 → Time,Actor,Operator,Predicate / Object / Unbound 51..63,Unbound 64..70|51..63 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A304.1|เมื่อวานผมไม่ชอบดื่มข้าว ชา|Time,Actor,Operator,Operator,Predicate,Object / ∅ / Unbound 60..72 → Time,Actor,Operator,Operator,Predicate / Object / Unbound 60..72,Unbound 73..79|60..72 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A320.1|เมื่อวานผมอยากดื่มข้าว ชา|Time,Actor,Operator,Predicate,Object / ∅ / Unbound 54..66 → Time,Actor,Operator,Predicate / Object / Unbound 54..66,Unbound 67..73|54..66 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A336.1|ถ้าผมดื่มข้าว ชา|Operator,Actor,Predicate,Object / ∅ / Unbound 27..39 → Operator,Actor,Predicate / Object / Unbound 27..39,Unbound 40..46|27..39 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A352.1|ถ้าผมไม่ดื่มข้าว ชา|Operator,Actor,Operator,Predicate,Object / ∅ / Unbound 36..48 → Operator,Actor,Operator,Predicate / Object / Unbound 36..48,Unbound 49..55|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A368.1|ถ้าผมชอบดื่มข้าว ชา|Operator,Actor,Operator,Predicate,Object / ∅ / Unbound 36..48 → Operator,Actor,Operator,Predicate / Object / Unbound 36..48,Unbound 49..55|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A384.1|ถ้าผมไม่ชอบดื่มข้าว ชา|Operator,Actor,Operator,Operator,Predicate,Object / ∅ / Unbound 45..57 → Operator,Actor,Operator,Operator,Predicate / Object / Unbound 45..57,Unbound 58..64|45..57 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A400.1|ถ้าผมอยากดื่มข้าว ชา|Operator,Actor,Operator,Predicate,Object / ∅ / Unbound 39..51 → Operator,Actor,Operator,Predicate / Object / Unbound 39..51,Unbound 52..58|39..51 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A003.1|ผมดื่มข้าว|คงเดิม|18..30 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A006.1|ผมดื่มข้าวไม่|คงเดิม|18..39 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A008.1|ผมดื่มข้าว XYZ|คงเดิม|18..30 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A019.1|ผมไม่ดื่มข้าว|คงเดิม|27..39 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A022.1|ผมไม่ดื่มข้าวไม่|คงเดิม|27..48 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A024.1|ผมไม่ดื่มข้าว XYZ|คงเดิม|27..39 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A035.1|ผมชอบดื่มข้าว|คงเดิม|27..39 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A038.1|ผมชอบดื่มข้าวไม่|คงเดิม|27..48 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A040.1|ผมชอบดื่มข้าว XYZ|คงเดิม|27..39 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A041.1|ผมชอบชาXYZ|คงเดิม|15..24 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A045.1|ผมชอบไม่ชา|คงเดิม|15..30 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่ชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A046.1|ผมชอบชาไม่|คงเดิม|21..30 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A051.1|ผมไม่ชอบดื่มข้าว|คงเดิม|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A054.1|ผมไม่ชอบดื่มข้าวไม่|คงเดิม|36..57 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A056.1|ผมไม่ชอบดื่มข้าว XYZ|คงเดิม|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A057.1|ผมไม่ชอบชาXYZ|คงเดิม|24..33 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A061.1|ผมไม่ชอบไม่ชา|คงเดิม|24..39 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่ชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A062.1|ผมไม่ชอบชาไม่|คงเดิม|30..39 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A067.1|ผมอยากดื่มข้าว|คงเดิม|30..42 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A070.1|ผมอยากดื่มข้าวไม่|คงเดิม|30..51 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A072.1|ผมอยากดื่มข้าว XYZ|คงเดิม|30..42 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A073.1|ผมอยากชาXYZ|คงเดิม|18..27 ผมยังไม่เข้าใจส่วน «ชาXYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A077.1|ผมอยากไม่ชา|คงเดิม|18..33 ผมยังไม่เข้าใจส่วน «ไม่ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A078.1|ผมอยากชาไม่|คงเดิม|24..33 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A083.1|เขาดื่มข้าว|คงเดิม|21..33 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A086.1|เขาดื่มข้าวไม่|คงเดิม|21..42 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A087.1|เขาดื่ม XYZ ข้าว|คงเดิม|22..25 ผมยังไม่เข้าใจส่วน «XYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A088.1|เขาดื่มข้าว XYZ|คงเดิม|21..33 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A099.1|เขาไม่ดื่มข้าว|คงเดิม|30..42 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A102.1|เขาไม่ดื่มข้าวไม่|คงเดิม|30..51 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A103.1|เขาไม่ดื่ม XYZ ข้าว|คงเดิม|31..34 ผมยังไม่เข้าใจส่วน «XYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A104.1|เขาไม่ดื่มข้าว XYZ|คงเดิม|30..42 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A115.1|เขาชอบดื่มข้าว|คงเดิม|30..42 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A118.1|เขาชอบดื่มข้าวไม่|คงเดิม|30..51 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A119.1|เขาชอบดื่ม XYZ ข้าว|คงเดิม|31..34 ผมยังไม่เข้าใจส่วน «XYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A120.1|เขาชอบดื่มข้าว XYZ|คงเดิม|30..42 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A121.1|เขาชอบชาXYZ|คงเดิม|18..27 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A122.1|เขาชอบว่ายน้ำมาก|คงเดิม|18..48 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ว่ายน้ำมาก» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ชอบ» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A126.1|เขาชอบชาไม่|คงเดิม|24..33 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ชอบ» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A131.1|เขาไม่ชอบดื่มข้าว|คงเดิม|39..51 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A134.1|เขาไม่ชอบดื่มข้าวไม่|คงเดิม|39..60 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A135.1|เขาไม่ชอบดื่ม XYZ ข้าว|คงเดิม|40..43 ผมยังไม่เข้าใจส่วน «XYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A136.1|เขาไม่ชอบดื่มข้าว XYZ|คงเดิม|39..51 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A137.1|เขาไม่ชอบชาXYZ|คงเดิม|27..36 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A138.1|เขาไม่ชอบว่ายน้ำมาก|คงเดิม|27..57 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ว่ายน้ำมาก» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ชอบ» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A142.1|เขาไม่ชอบชาไม่|คงเดิม|33..42 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ชอบ» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A147.1|เขาอยากดื่มข้าว|คงเดิม|33..45 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A150.1|เขาอยากดื่มข้าวไม่|คงเดิม|33..54 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A151.1|เขาอยากดื่ม XYZ ข้าว|คงเดิม|34..37 ผมยังไม่เข้าใจส่วน «XYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A152.1|เขาอยากดื่มข้าว XYZ|คงเดิม|33..45 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ข้าว» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A153.1|เขาอยากชาXYZ|คงเดิม|21..30 ผมยังไม่เข้าใจส่วน «ชาXYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A154.1|เขาอยากว่ายน้ำมาก|คงเดิม|21..51 ผมยังไม่เข้าใจส่วน «ว่ายน้ำมาก» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «อยาก» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A157.1|เขาอยากไม่ชา|คงเดิม|21..36 ผมยังไม่เข้าใจส่วน «ไม่ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «อยาก» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A158.1|เขาอยากชาไม่|คงเดิม|27..36 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «อยาก» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|A163.1|มาลีดื่มข้าว|คงเดิม|24..36 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A166.1|มาลีดื่มข้าวไม่|คงเดิม|24..45 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A168.1|มาลีดื่มข้าว XYZ|คงเดิม|24..36 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A179.1|มาลีไม่ดื่มข้าว|คงเดิม|33..45 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A182.1|มาลีไม่ดื่มข้าวไม่|คงเดิม|33..54 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A184.1|มาลีไม่ดื่มข้าว XYZ|คงเดิม|33..45 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A195.1|มาลีชอบดื่มข้าว|คงเดิม|33..45 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A198.1|มาลีชอบดื่มข้าวไม่|คงเดิม|33..54 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A200.1|มาลีชอบดื่มข้าว XYZ|คงเดิม|33..45 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A201.1|มาลีชอบชาXYZ|คงเดิม|21..30 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A205.1|มาลีชอบไม่ชา|คงเดิม|21..36 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่ชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A206.1|มาลีชอบชาไม่|คงเดิม|27..36 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A211.1|มาลีไม่ชอบดื่มข้าว|คงเดิม|42..54 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A214.1|มาลีไม่ชอบดื่มข้าวไม่|คงเดิม|42..63 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A216.1|มาลีไม่ชอบดื่มข้าว XYZ|คงเดิม|42..54 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A217.1|มาลีไม่ชอบชาXYZ|คงเดิม|30..39 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A221.1|มาลีไม่ชอบไม่ชา|คงเดิม|30..45 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่ชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A222.1|มาลีไม่ชอบชาไม่|คงเดิม|36..45 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A227.1|มาลีอยากดื่มข้าว|คงเดิม|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A230.1|มาลีอยากดื่มข้าวไม่|คงเดิม|36..57 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A232.1|มาลีอยากดื่มข้าว XYZ|คงเดิม|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A233.1|มาลีอยากชาXYZ|คงเดิม|24..33 ผมยังไม่เข้าใจส่วน «ชาXYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A237.1|มาลีอยากไม่ชา|คงเดิม|24..39 ผมยังไม่เข้าใจส่วน «ไม่ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A238.1|มาลีอยากชาไม่|คงเดิม|30..39 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A243.1|เมื่อวานผมดื่มข้าว|คงเดิม|42..54 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A246.1|เมื่อวานผมดื่มข้าวไม่|คงเดิม|42..63 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A248.1|เมื่อวานผมดื่มข้าว XYZ|คงเดิม|42..54 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A259.1|เมื่อวานผมไม่ดื่มข้าว|คงเดิม|51..63 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A262.1|เมื่อวานผมไม่ดื่มข้าวไม่|คงเดิม|51..72 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A264.1|เมื่อวานผมไม่ดื่มข้าว XYZ|คงเดิม|51..63 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A275.1|เมื่อวานผมชอบดื่มข้าว|คงเดิม|51..63 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A278.1|เมื่อวานผมชอบดื่มข้าวไม่|คงเดิม|51..72 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A280.1|เมื่อวานผมชอบดื่มข้าว XYZ|คงเดิม|51..63 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A281.1|เมื่อวานผมชอบชาXYZ|คงเดิม|39..48 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A285.1|เมื่อวานผมชอบไม่ชา|คงเดิม|39..54 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่ชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A286.1|เมื่อวานผมชอบชาไม่|คงเดิม|45..54 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A291.1|เมื่อวานผมไม่ชอบดื่มข้าว|คงเดิม|60..72 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A294.1|เมื่อวานผมไม่ชอบดื่มข้าวไม่|คงเดิม|60..81 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A296.1|เมื่อวานผมไม่ชอบดื่มข้าว XYZ|คงเดิม|60..72 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A297.1|เมื่อวานผมไม่ชอบชาXYZ|คงเดิม|48..57 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A301.1|เมื่อวานผมไม่ชอบไม่ชา|คงเดิม|48..63 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่ชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A302.1|เมื่อวานผมไม่ชอบชาไม่|คงเดิม|54..63 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A307.1|เมื่อวานผมอยากดื่มข้าว|คงเดิม|54..66 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A310.1|เมื่อวานผมอยากดื่มข้าวไม่|คงเดิม|54..75 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A312.1|เมื่อวานผมอยากดื่มข้าว XYZ|คงเดิม|54..66 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A313.1|เมื่อวานผมอยากชาXYZ|คงเดิม|42..51 ผมยังไม่เข้าใจส่วน «ชาXYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A317.1|เมื่อวานผมอยากไม่ชา|คงเดิม|42..57 ผมยังไม่เข้าใจส่วน «ไม่ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A318.1|เมื่อวานผมอยากชาไม่|คงเดิม|48..57 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A323.1|ถ้าผมดื่มข้าว|คงเดิม|27..39 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A326.1|ถ้าผมดื่มข้าวไม่|คงเดิม|27..48 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A328.1|ถ้าผมดื่มข้าว XYZ|คงเดิม|27..39 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A339.1|ถ้าผมไม่ดื่มข้าว|คงเดิม|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A342.1|ถ้าผมไม่ดื่มข้าวไม่|คงเดิม|36..57 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A344.1|ถ้าผมไม่ดื่มข้าว XYZ|คงเดิม|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A355.1|ถ้าผมชอบดื่มข้าว|คงเดิม|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A358.1|ถ้าผมชอบดื่มข้าวไม่|คงเดิม|36..57 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A360.1|ถ้าผมชอบดื่มข้าว XYZ|คงเดิม|36..48 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A361.1|ถ้าผมชอบชาXYZ|คงเดิม|24..33 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A365.1|ถ้าผมชอบไม่ชา|คงเดิม|24..39 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่ชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A366.1|ถ้าผมชอบชาไม่|คงเดิม|30..39 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A371.1|ถ้าผมไม่ชอบดื่มข้าว|คงเดิม|45..57 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A374.1|ถ้าผมไม่ชอบดื่มข้าวไม่|คงเดิม|45..66 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A376.1|ถ้าผมไม่ชอบดื่มข้าว XYZ|คงเดิม|45..57 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A377.1|ถ้าผมไม่ชอบชาXYZ|คงเดิม|33..42 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A381.1|ถ้าผมไม่ชอบไม่ชา|คงเดิม|33..48 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่ชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A382.1|ถ้าผมไม่ชอบชาไม่|คงเดิม|39..48 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A387.1|ถ้าผมอยากดื่มข้าว|คงเดิม|39..51 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A390.1|ถ้าผมอยากดื่มข้าวไม่|คงเดิม|39..60 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A392.1|ถ้าผมอยากดื่มข้าว XYZ|คงเดิม|39..51 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|A393.1|ถ้าผมอยากชาXYZ|คงเดิม|27..36 ผมยังไม่เข้าใจส่วน «ชาXYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|A397.1|ถ้าผมอยากไม่ชา|คงเดิม|27..42 ผมยังไม่เข้าใจส่วน «ไม่ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A398.1|ถ้าผมอยากชาไม่|คงเดิม|33..42 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|A402.2|ผมชอบดื่มข้าวไม่|คงเดิม|27..48 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+
+</details>
+
+<details>
+<summary>คู่ท้าทาย · 33 รอบ</summary>
+
+|ID|RAW|MIG-01 และข้อยกเว้น MIG-02|R และ G เมื่อแตกต่าง|MIG-03 ใน M และกลุ่มตัดสินใจ|
+|---|---|---|---|---|
+|X001.1|ผมดื่มไม่ชา|Actor,Predicate,Object / ∅ / Unbound 18..27 → Actor,Predicate / Object / Unbound 18..27,Unbound 27..33|18..27 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม → 18..33 ผมยังไม่เข้าใจส่วน «ไม่ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|X002.1|ผมชอบไม่แมว|Actor,Operator,Item / ∅ / Unbound 15..24 → Actor,Operator / Argument / Unbound 15..24,Unbound 24..33|15..24 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม → 15..33 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่แมว» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «แมว» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|X003.1|ผมชอบอยากชา JJJ|Actor,Operator / Argument / Unbound 15..27,Unbound 27..33,Unknown 34..37 → Actor,Operator,Operator,Object / ∅ / Unknown 34..37|15..33 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «อยากชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม → 34..37 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «JJJ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «ผมชอบอยากชา» ส่วนที่ต่อท้ายว่า «JJJ» หมายถึงอะไรครับ|
+|X004.1|ผมดื่มวันนี้ชา|Unsupported → Partial · ∅ → Actor,Predicate / Object / Unbound 18..36,Unbound 36..42 · expansion 0 → 1|Decline ยังไม่เข้าใจข้อความนี้ → 18..42 ผมยังไม่เข้าใจส่วน «วันนี้ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «วันนี้» กับ «ชา» แต่ยังไม่แน่ใจว่า «วันนี้» ขยายส่วนไหนของประโยคครับ|
+|X005.1|ผมอยากเลี้ยงแมว|Actor,Operator,Item / ∅ / Unbound 18..36 → Actor,Operator / Argument / Unbound 18..36,Unbound 36..45|18..36 ผมจับคำว่า «แมว» ได้ แต่ยังไม่แน่ใจว่า «เลี้ยง» เกี่ยวข้องอย่างไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม → 18..45 ผมยังไม่เข้าใจส่วน «เลี้ยงแมว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Relation · ผมรู้จักคำว่า «เลี้ยง» กับ «แมว» แต่ยังไม่แน่ใจว่าทั้งสองคำเกี่ยวข้องกันอย่างไร ช่วยขยายความหน่อยครับ|
+|X006.1|ผมดื่ม XYZ ชา|Actor,Predicate,Object / ∅ / Unknown 19..22 → Actor,Predicate / Object / Unknown 19..22,Unbound 23..29|19..22 ผมยังไม่เข้าใจส่วน «XYZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Unknown · ผมรู้จักคำว่า «ชา» แต่ยังไม่เข้าใจส่วน «XYZ» ช่วยอธิบายส่วนนี้หน่อยครับ|
+|X007.1|ผมชอบ XXX ชา|Actor,Operator,Object / ∅ / Unknown 16..19 → Actor,Operator / Argument / Unknown 16..19,Unbound 20..26|16..19 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «XXX» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Unknown · ผมรู้จักคำว่า «ชา» แต่ยังไม่เข้าใจส่วน «XXX» ช่วยอธิบายส่วนนี้หน่อยครับ|
+|X008.1|ผมดื่มไม่ชา JJJ|Actor,Predicate,Object / ∅ / Unbound 18..27,Unknown 34..37 → Actor,Predicate / Object / Unbound 18..27,Unbound 27..33,Unknown 34..37|18..27 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม → 18..33 ผมยังไม่เข้าใจส่วน «ไม่ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|X009.1|ดื่มวันนี้ชา|Predicate,Time,Object / Actor / ∅ → Predicate / Actor,Object / Unbound 12..30,Unbound 30..36|AskMissing(         Supply(             Actor,         ),     ) ยังไม่ชัดว่ากำลังพูดถึงใครครับ กรุณาบอกประโยคเต็มอีกครั้งโดยระบุบุคคลและกิจกรรม → 12..36 ผมยังไม่เข้าใจส่วน «วันนี้ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|X010.1|เขาดื่มวันนี้ชา|Actor,Predicate,Time,Object / Actor / ∅ → Actor,Predicate / Actor,Object / Unbound 21..39,Unbound 39..45|AskMissing(         Supply(             Actor,         ),     ) ยังไม่ชัดว่ากำลังพูดถึงใครครับ กรุณาบอกประโยคเต็มอีกครั้งโดยระบุบุคคลและกิจกรรม → 21..45 ผมยังไม่เข้าใจส่วน «วันนี้ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Actor · เห็นคำว่า «ดื่ม» กับ «ชา» แต่ยังไม่ชัดว่ากำลังพูดถึงใคร ช่วยระบุคนและบอกประโยคเต็มอีกครั้งครับ|
+|X011.1|ผมไม่ไม่ชอบชา JJJ|คงเดิม|40..43 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «JJJ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Restate · ผมยังเชื่อมส่วนต่าง ๆ ของประโยคได้ไม่ครบ ช่วยบอกใหม่เป็นประโยคเต็มได้ไหมครับ|
+|X012.1|ผมชอบชา กาแฟ JJJ|คงเดิม|22..34 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «กาแฟ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Relation · ผมรู้จักคำว่า «ชา» กับ «กาแฟ» แต่ยังไม่แน่ใจว่าทั้งสองคำเกี่ยวข้องกันอย่างไร ช่วยขยายความหน่อยครับ|
+|X013.1|ผมดื่มชา กาแฟ|คงเดิม|25..37 ผมยังไม่เข้าใจส่วน «กาแฟ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Relation · ผมรู้จักคำว่า «ชา» กับ «กาแฟ» แต่ยังไม่แน่ใจว่าทั้งสองคำเกี่ยวข้องกันอย่างไร ช่วยขยายความหน่อยครับ|
+|X014.1|ผมดื่มกาแฟ ชา|คงเดิม|31..37 ผมยังไม่เข้าใจส่วน «ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Relation · ผมรู้จักคำว่า «กาแฟ» กับ «ชา» แต่ยังไม่แน่ใจว่าทั้งสองคำเกี่ยวข้องกันอย่างไร ช่วยขยายความหน่อยครับ|
+|X015.1|ผมดื่มชาZZK|คงเดิม|18..27 ผมยังไม่เข้าใจส่วน «ชาZZK» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาZZK» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|X016.1|ผมชอบอยากชา Z[U+202E]Z|Actor,Operator / Argument / Unbound 15..27,Unbound 27..33,Unknown 34..39 → Actor,Operator,Operator,Object / ∅ / Unknown 34..39|15..33 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «อยากชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม → 34..39 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «Z[U+202E]Z» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «ผมชอบอยากชา» ส่วนที่ต่อท้ายว่า «Z�Z» หมายถึงอะไรครับ|
+|X017.1|ผมชอบดื่มไม่ชา|Actor,Operator,Predicate,Object / ∅ / Unbound 27..36 → Actor,Operator,Predicate / Object / Unbound 27..36,Unbound 36..42|27..36 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม → 27..42 ผมยังไม่เข้าใจส่วน «ไม่ชา» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|X018.1|ผมชอบ นิดหน่อย แมว|Unsupported → Partial · ∅ → Actor,Operator / Argument / Unbound 16..40,Unbound 41..50 · expansion 0 → 1|Decline ยังไม่เข้าใจข้อความนี้ → 16..40 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «นิดหน่อย» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «นิดหน่อย» กับ «แมว» แต่ยังไม่แน่ใจว่า «นิดหน่อย» ขยายส่วนไหนของประโยคครับ|
+|X019.1|ผมชอบ XYZ แมว|Actor,Operator,Item / ∅ / Unknown 16..19 → Actor,Operator / Argument / Unknown 16..19,Unbound 20..29|16..19 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «XYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Unknown · ผมรู้จักคำว่า «แมว» แต่ยังไม่เข้าใจส่วน «XYZ» ช่วยอธิบายส่วนนี้หน่อยครับ|
+|X020.1|ผมดื่มข้าว ชา|Actor,Predicate,Object / ∅ / Unbound 18..30 → Actor,Predicate / Object / Unbound 18..30,Unbound 31..37|18..30 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ชา» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|X023.1|ผมดื่มไม่ ชา|Actor,Predicate,Object / ∅ / Unbound 18..27 → Actor,Predicate / Object / Unbound 18..27,Unbound 28..34|18..27 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|X024.1|ผมชอบชาไม่|คงเดิม|21..30 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|X025.1|ผมชอบอยากแมว JJJ|Actor,Operator,Item / ∅ / Unbound 15..27,Unknown 37..40 → Actor,Operator,Operator,Item / ∅ / Unknown 37..40|15..27 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «อยาก» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม → 37..40 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «JJJ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «ผมชอบอยากแมว» ส่วนที่ต่อท้ายว่า «JJJ» หมายถึงอะไรครับ|
+|X026.1|ผมดื่ม ชา JJJ|คงเดิม|26..29 ผมยังไม่เข้าใจส่วน «JJJ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «ผมดื่ม ชา» ส่วนที่ต่อท้ายว่า «JJJ» หมายถึงอะไรครับ|
+|X027.1|ถ้าผมไม่ชอบดื่มชา JJJ|คงเดิม|52..55 ผมยังไม่เข้าใจส่วน «JJJ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «ถ้าผมไม่ชอบดื่มชา» ส่วนที่ต่อท้ายว่า «JJJ» หมายถึงอะไรครับ|
+|X028.1|เมื่อวานผมไม่ดื่มชา JJJ|คงเดิม|58..61 ผมยังไม่เข้าใจส่วน «JJJ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «เมื่อวานผมไม่ดื่มชา» ส่วนที่ต่อท้ายว่า «JJJ» หมายถึงอะไรครับ|
+|X029.1|ผมไม่ชอบดื่มชา JJJ|คงเดิม|43..46 ผมยังไม่เข้าใจส่วน «JJJ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «ผมไม่ชอบดื่มชา» ส่วนที่ต่อท้ายว่า «JJJ» หมายถึงอะไรครับ|
+|X030.1|ผมชอบXYZ ชา|Actor,Operator,Object / ∅ / Unknown 15..18 → Actor,Operator / Argument / Unknown 15..18,Unbound 19..25|15..18 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «XYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Unknown · ผมรู้จักคำว่า «ชา» แต่ยังไม่เข้าใจส่วน «XYZ» ช่วยอธิบายส่วนนี้หน่อยครับ|
+|X031.1|ผมชอบไม่ชา|คงเดิม|15..30 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่ชา» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชา» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|X034.1|ผมดื่มข้าว XYZ|คงเดิม|18..30 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่เข้าใจส่วน «XYZ» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|X035.1|ผมชอบชาXYZ|คงเดิม|15..24 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ชาXYZ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ชาXYZ» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|X036.1|ผมชอบไม่|คงเดิม|15..24 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «ชอบ» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|X037.1|ผมชอบดื่มข้าวไม่|คงเดิม|27..48 ผมยังไม่เข้าใจส่วน «ข้าวไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ดื่ม» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+
+</details>
+
+<details>
+<summary>Resource · 22 รอบ</summary>
+
+|ID|RAW|MIG-01 และข้อยกเว้น MIG-02|R และ G เมื่อแตกต่าง|MIG-03 ใน M และกลุ่มตัดสินใจ|
+|---|---|---|---|---|
+|R001|ผมขัดไม่พลอย|Actor,Predicate,Object / ∅ / Unbound 15..24 → Actor,Predicate / Object / Unbound 15..24,Unbound 24..36|15..24 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม → 15..36 ผมยังไม่เข้าใจส่วน «ไม่พลอย» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «พลอย» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|R002|ผมโปรดไม่พลอย|คงเดิม|18..39 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่พลอย» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «พลอย» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|R003|ผมขัดลินิน พลอย|Actor,Predicate,Object / ∅ / Unbound 15..30 → Actor,Predicate / Object / Unbound 15..30,Unbound 31..43|15..30 ผมยังไม่เข้าใจส่วน «ลินิน» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «ขัด» กับ «ลินิน» ไม่ได้ และยังไม่แน่ใจว่า «พลอย» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|R004|ผมขัดลินินไม่|คงเดิม|15..39 ผมยังไม่เข้าใจส่วน «ลินินไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Scope · ผมยังเชื่อมคำว่า «ขัด» กับ «ลินิน» ไม่ได้ และยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหน ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|R005|ผมขัดลินิน ZJB|คงเดิม|15..30 ผมยังไม่เข้าใจส่วน «ลินิน» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unknown · ผมยังเชื่อมคำว่า «ขัด» กับ «ลินิน» ไม่ได้ และยังไม่เข้าใจส่วน «ZJB» ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|R006|ผมขัด ZJB พลอย|Actor,Predicate,Object / ∅ / Unknown 16..19 → Actor,Predicate / Object / Unknown 16..19,Unbound 20..32|16..19 ผมยังไม่เข้าใจส่วน «ZJB» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Unknown · ผมรู้จักคำว่า «พลอย» แต่ยังไม่เข้าใจส่วน «ZJB» ช่วยอธิบายส่วนนี้หน่อยครับ|
+|R007|ผมโปรดใคร่พลอย ZJB|Ambiguous → Partial · Actor,Operator / Argument / Unbound 18..30,Unbound 30..42,Unknown 43..46 + Actor,Operator / Argument / Unbound 18..27,Unknown 27..30,UncertainBoundary 30..42,Unknown 43..46 → Actor,Operator,Operator,Object / ∅ / Unknown 43..46 + Actor,Operator / Argument / Unbound 18..27,Unknown 27..30,UncertainBoundary 30..42,Unknown 43..46|Clarify ยังตีความข้อความนี้ได้หลายแบบครับ กรุณาเรียบเรียงใหม่เป็นประโยคเต็มอีกครั้ง → 43..46 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ZJB» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|CheckSplit · ผมยังแบ่งข้อความได้หลายแบบ คุณตั้งใจแยก «ผมโปรดใคร่พลอย» ออกจาก «ZJB» หรือเปล่าครับ ช่วยบอกใหม่เป็นประโยคเต็มได้ไหมครับ|
+|R010|ผมโปรดZJBพลอย|คงเดิม|18..33 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ZJBพลอย» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Boundary · ผมยังไม่แน่ใจว่าควรแบ่งคำในส่วน «ZJBพลอย» อย่างไร ช่วยเว้นวรรคให้หน่อยครับ|
+|R011|ผมโปรด ZJB|คงเดิม|19..22 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ZJB» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Unknown · ผมรู้จักคำว่า «โปรด» แต่ยังไม่เข้าใจส่วน «ZJB» ช่วยอธิบายส่วนนี้หน่อยครับ|
+|R012|ผมขัด ZJB|คงเดิม|16..19 ผมยังไม่เข้าใจส่วน «ZJB» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Unknown · ผมรู้จักคำว่า «ขัด» แต่ยังไม่เข้าใจส่วน «ZJB» ช่วยอธิบายส่วนนี้หน่อยครับ|
+|R013|ผมโปรดไม่|คงเดิม|18..27 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ไม่» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «โปรด» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|R014|ผมPXไม่VZ|Actor,Predicate,Object / ∅ / Unbound 8..17 → Actor,Predicate / Object / Unbound 8..17,Unbound 17..19|8..17 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม → 8..19 ผมยังไม่เข้าใจส่วน «ไม่VZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «VZ» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|R015|ผมPXข้าว VZ|Actor,Predicate,Object / ∅ / Unbound 8..20 → Actor,Predicate / Object / Unbound 8..20,Unbound 21..23|8..20 ผมยังไม่เข้าใจส่วน «ข้าว» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «PX» กับ «ข้าว» ไม่ได้ และยังไม่แน่ใจว่า «VZ» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|R016|ผมPX XXX VZ|Actor,Predicate,Object / ∅ / Unknown 9..12 → Actor,Predicate / Object / Unknown 9..12,Unbound 13..15|9..12 ผมยังไม่เข้าใจส่วน «XXX» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Unknown · ผมรู้จักคำว่า «VZ» แต่ยังไม่เข้าใจส่วน «XXX» ช่วยอธิบายส่วนนี้หน่อยครับ|
+|R017|ผมชอบUVRC WX|Actor,Operator,Predicate,Object / ∅ / Unbound 17..19 → Actor,Operator,Predicate / Object / Unbound 17..19,Unbound 20..22|17..19 ผมยังไม่เข้าใจส่วน «RC» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Incompatible+Unbound · ผมยังเชื่อมคำว่า «UV» กับ «RC» ไม่ได้ และยังไม่แน่ใจว่า «WX» เกี่ยวข้องอย่างไร ช่วยบอกความหมายที่ตั้งใจอีกครั้งครับ|
+|R018|ผมUV วันนี้ WX|Unsupported → Partial · ∅ → Actor,Predicate / Object / Unbound 9..27,Unbound 28..30 · expansion 0 → 1|Decline ยังไม่เข้าใจข้อความนี้ → 9..27 ผมยังไม่เข้าใจส่วน «วันนี้» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «วันนี้» กับ «WX» แต่ยังไม่แน่ใจว่า «วันนี้» ขยายส่วนไหนของประโยคครับ|
+|R019|ผมUV ไม่ WX|Actor,Predicate,Object / ∅ / Unbound 9..18 → Actor,Predicate / Object / Unbound 9..18,Unbound 19..21|9..18 ผมยังไม่เข้าใจส่วน «ไม่» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Scope · ผมเห็นคำว่า «ไม่» กับ «WX» แต่ยังไม่แน่ใจว่า «ไม่» ขยายส่วนไหนของประโยคครับ|
+|R020|ผมชอบRQ VZ JJJ|Actor,Operator / Argument / Unbound 15..17,Unbound 18..20,Unknown 21..24 → Actor,Operator,Operator,Object / ∅ / Unknown 21..24|15..17 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «RQ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม → 21..24 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «JJJ» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «ผมชอบRQ VZ» ส่วนที่ต่อท้ายว่า «JJJ» หมายถึงอะไรครับ|
+|R021|ผมไม่ชอบPX VZ JJJ|คงเดิม|30..33 ผมยังไม่เข้าใจส่วน «JJJ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «ผมไม่ชอบPX VZ» ส่วนที่ต่อท้ายว่า «JJJ» หมายถึงอะไรครับ|
+|R022|ผมPX RX VZ|Ambiguous → Partial · Actor,Predicate,Object / ∅ / Unbound 12..14 + Actor,Predicate,Object / ∅ / Unbound 9..11 → Actor,Predicate,Object / ∅ / Unbound 12..14 + Actor,Predicate / Object / Unbound 9..11,Unbound 12..14|Clarify ยังตีความข้อความนี้ได้หลายแบบครับ กรุณาเรียบเรียงใหม่เป็นประโยคเต็มอีกครั้ง → 12..14 ผมยังไม่เข้าใจส่วน «VZ» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Competing · คำว่า «RX» ในประโยคนี้ตีความได้หลายแบบ คุณใช้คำนี้ในความหมายไหนครับ|
+|R026|ผมโปรดพลอย ZJB|คงเดิม|31..34 เห็นคำว่า «ชอบ» แต่ยังไม่ทราบว่า «ZJB» หมายถึงอะไรครับ กรุณาบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «ผมโปรดพลอย» ส่วนที่ต่อท้ายว่า «ZJB» หมายถึงอะไรครับ|
+|R027|ผมขัดพลอย ZJB|คงเดิม|28..31 ผมยังไม่เข้าใจส่วน «ZJB» ในบริบทนี้ครับ กรุณาใช้คำอื่นแล้วบอกใหม่เป็นประโยคเต็ม|Tail · ในข้อความ «ผมขัดพลอย» ส่วนที่ต่อท้ายว่า «ZJB» หมายถึงอะไรครับ|
+
+</details>
+
+### SC1 Migration Fingerprints
+
+SHA-256 หลังแก้เทียบฐาน Controlled Green ด้านบน ชุดทดลองสองแถวท้ายสร้างจากสำเนาแยก ห้ามใช้เผยแพร่
+
+|รายการ|SHA-256|
+|---|---|
+|Manifest 27 พาธ|e5a3c5d42d1061bb82a9c7ffc7cb37dfdc0c072d5c3466bf683d7169d10d3d28|
+|Manifest 30 พาธ|b239011dc9604e28634e5aa2a51409605b778cc955644748fb6b67a171a0910c|
+|Manifest 33 พาธ|d903b7fa419da9a9d175f0bd6d5d99d1ad90f1db84664c74f3752f743b0fc4b2|
+|lib.rs|0de2ca3671fc18e5f94cb78aad596a411aa7137f90eb65f1d0c601f24880afab|
+|anchors.rs|112ba8c001e9083112398577e1bc562394fd66366bbb3160afa5b07019c7174e|
+|interpret.rs|6310da8f647330bf1c7ad1877eb21e23048c73ee3afa5317e28ba33212ae78f5|
+|o1.rs|2dd70a9d8e93e96d321c61d1854e0dd7e1e94f7c92ec59e7f3ca770c846a8e63|
+|thai-rule-based-rv|63f0d660020326b6c2e5d66b9cc7c09241e07e0fd968bb4f93c259201f83a59f|
+|libthai_rule_based_rv.rlib|cad45dbcff103c2fa5a4f97f083edd29f5308e3986818be3b85939c27c30b983|
+|thai_rule_based_rv-a5b6d38768e418f7|32b5147f1fb581509768ca8e9ced9c76ecf73607886ac2faca9804414ca9574e|
+|mig.ids|6c5f2359e1cf73f27b6cd4a397ef9d27a8550b7721757b955a987fd7146b7ad0|
+|mig-if_r1|6df1fd7fe9be3ae2601b382f704b0825c51c2951f88fc98486f33c092f840344|
+|mig-if_r2a|5d07cbb945323a40492ff153489c628694cf8128d04b4eb9352485f3f6df5395|
+|ทดลอง M thai-rule-based-rv|a2878c7a90b0d0f52d5f4db63e8d15a4a4d92e5d59966e744540cc01e91327d4|
+|ทดลอง M libthai_rule_based_rv.rlib|43fc60956dde76ef774bf10661fa279808a656a017695c6addcdd7b8383580c2|
+
+**UNVERIFIED** ยังไม่มี Independent Recheck, Human Evaluation หรือ CI ของชุดนี้ การยกคำที่รู้จักแยกกันช่วยให้ตรวจได้ว่าระบบถามส่วนที่ยังไม่เข้าใจ แต่ยังบอกไม่ได้ว่าผู้ใช้จะตอบได้ง่ายขึ้นเพียงใด ยังมีความเสี่ยงเลือกคำที่ชนิดเข้ากันได้ตัวแรกในทางเดียว แม้ ผมดื่มชา กาแฟ และกรณีกลับลำดับยังไม่มี chosen ไม่ครอบคลุมการละคำ Modifier หรือ Scope ไทยทุกแบบ
+
+เสนอ Owner รับหลักการ MIG-01 และพิจารณา MIG-03 ตามกลุ่มข้างต้น แยกตัดสิน MIG-02 และผลเมื่องบหมด ขอให้ Dot ตรวจซ้ำทางแข่งขัน การอ้าง RAW และผลต่อสถานะก่อนเปิดจริง ยังไม่เสนอเปิดทั้งชุด คง O2, IF-R2-B, Derived และ Production Semantic Integration, SC-2, FC3-S2 Phase 2 NOT AUTHORIZED, NTU-B POSTPONED, NTU-DEC-08 DEFERRED, FG-02/03/07 และ RV-007 OPEN
+
+## SC1-QA-02 Semantic Competition and Clarification Separation
+
+24 ธันวาคม 2026 · **P2 OPEN — CONTROLLED CORRECTION IMPLEMENTED / EXPECTED RESULT DECISION REQUIRED** · Production Activation NOT AUTHORIZED
+
+ตาม Independent Controlled Migration Review ของ Dot ที่ Owner ส่งมา MIG-01 และ MIG-03 ผ่านเฉพาะขอบเขตตรวจ ส่วน MIG-02 NEEDS REVISION แยก Finding นี้ออกจาก SC1-QA-01 เพราะการคงหรือถอนบทบาทในทางเดียว กับการเปรียบเทียบหลายทางเป็นคนละการตัดสิน SC1-QA-01 และ SC-1 ยัง OPEN ฐาน main PR #21 `5166ece9b861adc19aae59c4a1daf949218d6423` ใช้ HEAD และหลักฐาน Tree ตามรอบก่อน ตรวจ [SHA ก่อนแก้](#sc1-migration-fingerprints) ตรงทั้งสาม Manifest, CLI, rlib, Unit และสำเนาเปิดทดลอง M ทั้ง CLI/rlib รวม 8 ค่า
+
+### ข้อขัดแย้งที่ต้องให้ Owner ตัดสิน
+
+[anchors::sc_mig::transferred_reason_and_scope](src/anchors.rs#L1896) คาด Partial ทุกแถวรวม R007 แต่ R007 ต้องเป็น Ambiguous เมื่อยังมีสองทางและยังไม่มีเหตุให้ตัดทางใด เสนอให้ Owner อนุมัติแยก Expected ของแถวนี้เพียงแถวเดียวเป็น Ambiguous รักษา CheckSplit, «ผมโปรดใคร่พลอย», «ZJB», ไม่มี chosen/pending และไม่เปลี่ยน Fact Revision คง Partial อีกหกแถว ไม่มีการแก้ Expected เดิม ขณะส่งต่อคำสั่ง cargo test ยังล้มหนึ่ง ID ห้ามรับรอง Regression ผ่านทั้งหมดหรือปิด Finding
+
+### หลักฐานและการตัดสินใจ
+
+**REPRODUCED** ก่อนแก้ RED ห้าชุด split, pigment, fibre, transfer, budget เมื่อค้นครบได้ Partial แทน Ambiguous แม้ระบบถามตรงคำอยู่แล้ว [competing_fragments](src/anchors.rs#L1053) เดิมย้ายทางที่มี Anchor มากที่สุดและ Gap น้อยขึ้นหน้า แล้วข้าม strict subset ก่อนเปรียบเทียบสิ่งที่ขาดและหลักฐานที่ยังผูกไม่ได้ การเพิ่มความหมาย Object ที่สองให้ VQ จึงเปลี่ยนสถานะได้ทั้งที่ความขัดแย้ง Negation/Object มีอยู่ตั้งแต่แรก
+
+**VERIFIED** ใน Engine ทดลองเมื่อมีหลาย Partial และมี Interest หรือ Transitive เปรียบเทียบทางแรกกับทางอื่นก่อนจัดลำดับคำถาม ใช้ความเท่ากันของ Domain, Missing, Blocked, ลำดับ Role และ Gap ทั้งสองทิศ รวมชนิด Gap ช่วง RAW ชนิดศัพท์ concept และ compatibility ไม่ใช้เลขขอบหรือ Request เป็นความหมาย หยุดเมื่อพบความขัดแย้งแรก การสลับลำดับเพื่อถามทำหลังได้ผลแล้ว ไม่แก้ Global Selection, Full, walk หรือการผูกบทบาทเดิม
+
+- ปฏิเสธวิธีนับจำนวนทางตรง ๆ เพราะ ผมชอบ ZJB นะครับ มีคำลงท้ายแบบรวมและแยก การเทียบ Anchor ดิบให้ Ambiguous เกินจริง ทดสอบ RED แล้วใช้ Ending::read เดิมเฉพาะท้ายต่อเนื่องถึงจบและอ่านครบ เทียบช่วงรวมและคุณสมบัติทั้งหมดจึงคง Partial การเปลี่ยน Request อย่างเดียวในการทดสอบระดับโครงสร้างไม่สร้างการแข่งขัน แต่เปลี่ยน Unbound เป็น UncertainBoundary ที่ช่วงเดิมสร้างความต่างได้
+- ไม่มีตัวอย่างธรรมชาติที่พิสูจน์ว่า strict subset ของ Anchor สาระสำคัญเท่ากันจริงในชุดนี้ การหายไปของบทบาททำให้หลักฐานในช่วงนั้นเปลี่ยนด้วย ไม่สมมติความเท่ากันจาก subset กรณีคำลงท้ายเป็นหลักฐานความเท่ากันของการแบ่งต่างกันเท่านั้น
+- [competition_question](src/anchors.rs#L330) อนุญาตคำถามเจาะจงเมื่อทุกทางเป็นกรอบที่รองรับและขอ Explain ไม่มี Candidate, Clause หรือปัญหาอ้างอิงอื่น ให้ CheckSplit เมื่อมีท้าย Unknown ร่วมตามเกณฑ์เดิม หรือ Competing เมื่อทุกทางมีช่วงเดียวกันที่บางทางผูกและบางทางยัง Unbound มิฉะนั้นคง Clarify ไม่มีการสืบทอดสิทธิ์จากทางที่ได้อันดับสูงกว่า
+- ทดสอบเพิ่มพบ Debug ให้ resolve.ambiguous คู่กับ memory.partial เพราะ [finish](src/lib.rs#L1858) อ่านชนิดแผนอย่างเดียว แก้ป้ายให้เป็น memory.ambiguous เฉพาะคำถาม Evidence ที่สถานะ Ambiguous คง Change::Clear และเส้นทางตรวจสิทธิ์เดิม
+- SC-C01–03 คงหลักฐานและ Missing ของ M ทุกแถวเดิม SC-C04 รักษาความขัดแย้งเรื่องผู้กระทำ บทบาท ขอบคำและ Scope ตามหลักฐานที่ Partial เก็บ SC-C05 คำถามไม่เลือกเจตนาหรือเขียนข้อมูล การตัดท้าย R007 ออกให้ Full ตาม Scope [Prefer, Desire] ได้ใน R025 ไม่ยกผลนั้นมายืนยัน R007
+
+### SC1-QA-02 Migration Register
+
+ใช้ [ทะเบียนเดิม 208 รายการ](#expected-migration-register-sc1) รวม 26 รอบแรกต่อไปโดยอ่านข้อปรับด้านล่างแทนเฉพาะช่องที่ระบุ R คือ Release ปกติก่อนรอบนี้ M คือสำเนาเดิม Q คือสำเนาเปิดแก้ครั้งนี้ เทียบ CLI Normal และ Debug และ Rust harness ตามวิธีเดิม แยกสำเนาเฉพาะทดลอง ตรวจชุด ID ที่ต่างกับ R ตรงทะเบียนเดิมทั้ง 208/804 รายการ P 1/329 A 152/411 X 33/37 R-resource 22/27
+
+|รายการ|R → M → Q|ผล Q และข้อเสนอ|
+|---|---|---|
+|R007 ผมโปรดใคร่พลอย ZJB|Ambiguous → Partial → Ambiguous|คงสองทาง ใคร่ กับ ใคร และ CheckSplit เดิม ขอแก้ Expected เฉพาะสถานะ|
+|R022 ผมPX RX VZ|Ambiguous → Partial → Ambiguous|คง RX เป็น Object ในทางหนึ่งและ Unbound ในอีกทาง ถาม «RX» ตามเดิม เสนอรับการรักษาการแข่งขัน|
+|X004 ผมดื่มวันนี้ชา, X018 ผมชอบ นิดหน่อย แมว, R018 ผมUV วันนี้ WX|Unsupported → Partial → Partial|คงหลักฐานผู้กระทำและหัวกรอบโดยไม่เติมกรรม expansion 0 → 1 → 1 คงข้อเสนอพิจารณาแยกจากการแข่งขัน|
+|อีก 203 รายการ|M และ Q ตรงกัน|รวม S06.3 ที่ยังเอ่ย «เลี้ยง» และ «แมว» โดยไม่คืน Item และ X003 ถามเฉพาะ JJJ เมื่อส่วนหน้าผ่าน Clause และ Scope|
+
+**M → Q** ต่าง 2/804 เฉพาะ status และ rules ของ R007/R022 จาก resolve.partial และ memory.partial เป็น resolve.ambiguous และ memory.ambiguous ไม่มีส่วนต่าง Plan, Response, PartialReading, Candidate, Selection หรือ Work ในชุดเดิม **R → Q** เหลือ MIG-02 สามรอบข้างต้น MIG-01 และ MIG-03 คงรายการเดิม ไม่มีการอนุมัติเปิดจริง
+
+#### คู่ตรวจเพิ่มเติมแยกจาก 804 รอบ
+
+E01–04 ใช้ WX transitive weave fibre, VQ object silk fibre, VQ negation not -, ZK object cotton fibre สลับลำดับแถวทุกคู่ E03–04 เพิ่ม VQ object linen fibre อีกหนึ่งความหมาย E05–13 ใช้ หลอม transitive melt metal, JK object tin metal, โลหะ object alloy metal เรียง RAW ในแต่ละชุดเป็น ผมหลอม JK โลหะ, ผมชอบ JK โลหะ, ผมหลอม โลหะ JK ชุดสองเพิ่ม JK negation not - ชุดสามเปลี่ยนส่วนเพิ่มเป็น JK time past - ส่วน E14 ใช้คลังมาตรฐาน
+
+|ID|R → M → Q|ผลที่ต่าง|
+|---|---|---|
+|E01–02 ผมWX VQ ZK|Ambiguous → Partial → Ambiguous|คำถาม VQ คงเดิมทั้งสองลำดับ|
+|E03–04 ผมWX VQ ZK|Ambiguous ทั้งสาม|M ถามกว้าง Q ถาม «VQ» จากหลักฐานร่วมสามทาง grouping 1 → 2 → 1|
+|E05–07|Partial ทั้งสาม|M และ Q ถามความสัมพันธ์ของสองคำตรงกัน ต่างจาก R ที่แผนและคำตอบ|
+|E08, E12|Ambiguous → Partial → Ambiguous|คงคำถาม JK เมื่อสลับชนิดและกรอบ|
+|E09, E11|Partial → Partial → Ambiguous|สถานะใหม่เมื่อเทียบ R ด้วย เสนอทวนการแข่งขันทั้ง Interest และ Transitive แยกจากทะเบียนเดิม E11 มี expansion 1 → 2 → 2 และ grouping 0 → 1 → 1|
+|E10, E13|Ambiguous และ Understood ตามลำดับทั้งสามรุ่น|ตรงทุกฟิลด์ที่เทียบ E13 มีทางเต็มเมื่อเวลาตามหลังกรรม ไม่ให้การแข่งขันระดับศัพท์บังคับ Ambiguous|
+|E14 ผมชอบ ZJB นะครับ|Partial ทั้งสาม|M และ Q ขอประโยคใหม่ตรงกัน ต่างจาก R ที่แผนและคำตอบ|
+
+ชุดเสริม R → Q ต่าง 12/14 และ M → Q ต่าง 8/14 ไม่พบ Candidate, Selection หรือผลต่อสิทธิ์ต่างกัน **INFERRED** การใช้คำเข้ากันได้ตัวแรกยังจำกัดการสร้างสมมติฐานภายในทางเดียว E05–07 สลับกรรมแล้วยังไม่เลือกหรือเขียน และยังถามทั้งสองคำ จึงยังไม่มีหลักฐานให้ขยายเป็นการแก้ Candidate Generation ใน Finding นี้ ไม่รับรองว่าไม่มีปัญหาในภาษาไทยทั่วไป
+
+### Verification SC1-QA-02
+
+**VERIFIED** fmt, build, clippy --all-targets -- -D warnings, release แบบ locked/offline ผ่าน ทดสอบ --no-fail-fast ครบ 647 ID ผ่าน 646 เดิม 635/636 เทียบชื่อและ target เดิมตรงทั้ง 636 เพิ่ม 11/11 ผ่าน รวม O1, NTU-A, Session, Reset, Budget และ Publication ตรวจ IF-R1 10/10 และ IF-R2-A 13/13 แยกต่างหาก Release ปกติ stdout ตรงก่อนแก้ทุก session ทั้ง Normal/Debug ใน Public 48/329 และ Additional 402/411 คง ZERO ที่ตรวจได้
+
+**REPRODUCED** [sc_qa02_publication](src/interpret/o1.rs#L1032) ใส่จำนวนแมวเดิมแล้วเทียบส่งสำเร็จและล้มเหลว สมมติฐานทดสอบใหม่ที่คาดว่าจะย้อนทั้ง Session เมื่อส่งล้มเหลวขัดกับฐานเดิม ตรวจ turn_with_output พบ finish ก่อน send จึงตรวจตาม Contract เดิมทั้งสองรุ่น รอบบริบทเดินหนึ่งครั้ง ล้าง Topic/Focus คง Fact และ Revision ไม่มี Pending, Proof หรือชื่อเผยแพร่ใหม่ Session อื่นคงเดิม Reset กลับสู่ฐานว่าง
+
+งบ grouping 0 ในกรณีสองทางคืน Incomplete/Retry ไม่เลือกหรือเขียน ที่ 1 พบการแข่งขันได้ ไม่เพิ่มเพดาน การเปรียบเทียบทางแรกกับแต่ละทางใช้ไม่เกิน n−1 คู่และหยุดได้เมื่อพบข้อขัดแย้ง การหาคำร่วมตรวจหลักฐานทุกทางอีกครั้งโดยไม่เดิน lattice เพิ่ม ตรวจคำลงท้ายอาจสร้างเวกเตอร์ชั่วคราว
+
+วัด Engine::turn รวม Session ใหม่และการตอบ optimized อุ่นหนึ่งชุด มัธยฐานเก้าชุด ชุดละ 1,000 ครั้ง ใช้ ผมWX VQ ZK เพิ่ม VQ object clothN fibre จำนวน 0/1/2/8/32 แถวร่วมกับ VQ negation ได้ 1/2/3/9/33 Partial ตามลำดับ M ใช้ 1725/2365/3048/7394/23452 ns และ Q ใช้ 1734/2340/2855/7353/23468 ns ในรอบวัดนี้ Q คง Partial เมื่อมีทางเดียว นอกนั้น Ambiguous และถาม VQ รวมถึงกรณี 9 และ 33 ทางที่ M ถามกว้าง ไม่สรุปประสิทธิภาพทั่วไปจากชุดนี้
+
+**UNVERIFIED** รอ Owner ตัดสิน Expected ของ R007 และ Dot ตรวจซ้ำ รวม E09/E11, คำลงท้ายและงบต่ำ ยังไม่มี CI หรือ Human Evaluation ของ Q คงขอบเขตที่ไม่อนุมัติทั้งหมดตาม SC-MIG-DEC-06 ไม่เปิด O2 หรือขยาย Memory Authority
+
+### SC1-QA-02 Fingerprints
+
+แก้รอบนี้เฉพาะ src/anchors.rs, src/lib.rs, src/interpret/o1.rs และเอกสารสองไฟล์ ส่วน src/interpret.rs เป็นความต่างสะสมจากรอบก่อน SHA-256 สองแถวท้ายมาจากสำเนา Q แยกเท่านั้น
+
+|รายการ|SHA-256|
+|---|---|
+|Manifest 27 พาธ|c4de745564440446d0717d3a8eb3f0d163f229fc6374d5733675a73b28ba9b20|
+|Manifest 30 พาธ|96fafda786e18ed3466b5e68154e39387780157f04a1d8b07c639263b6a63731|
+|Manifest 33 พาธ|787b4ef422d1636019a246d3a82bcae812bbfc2037a4b76fa06cba71549537fe|
+|thai-rule-based-rv|04861bd82ae9d5cab086d9a66fc056370f6ffaafcdc5724443e0bf085036cf99|
+|libthai_rule_based_rv.rlib|bcdf5d0c2fe38cb7cd6268340df364fdb61a6cc161ceadf2e2722a674431a4ef|
+|thai_rule_based_rv-a5b6d38768e418f7|8b4fd6952e243a63a50ff0bbf4e92ae0c4c8e339ae745a3830f59b710407b7be|
+|q2.ids|acfe920c3b6777c107c47fffd38391c216abac08a275a24480695aa3f67d49d6|
+|ทดลอง Q thai-rule-based-rv|99c9fb260d5ee071bee73287e7c1ba3a442deb6639048e6b96cbbc7b4e90e203|
+|ทดลอง Q libthai_rule_based_rv.rlib|e15b60a08c9636995a91f6bbb6c8f7cfd7256cd1ae8a66c647648b12ba30dac1|
+
+## SC-EXP-DEC-01
+
+24 ธันวาคม 2026 · **SC1-QA-02 — READY FOR INDEPENDENT RECHECK** · ฐาน main PR #21 `5166ece9b861adc19aae59c4a1daf949218d6423` ตามหลักฐานเดิม local HEAD `2646163224fbbebb3d6e23ea7c9a51ea8737b593` · SC1-QA-01, SC1-QA-02 และ SC-1 OPEN · Production Activation NOT AUTHORIZED
+
+Owner อนุมัติเปลี่ยน Expected สถานะเฉพาะ R007 ใน [transferred_reason_and_scope](src/anchors.rs#L1896) จาก Partial เป็น Ambiguous ตามการตรวจอิสระและ SC-C04 ทางอ่าน ใคร่ กับ ใคร ยังแข่งขันกัน แม้ระบุจุดถามได้ การจัดอันดับคำถามจึงไม่พอให้ลดสถานะความกำกวม มตินี้แทนข้อเสนอที่รอการตัดสินด้านบนเฉพาะแถวนี้
+
+**REPRODUCED** ก่อนแก้ตรวจตรงทั้ง [8 Fingerprints](#sc1-qa-02-fingerprints) แล้วรัน Unit Binary เดิมซ้ำเฉพาะเทสต์ดังกล่าว ได้ Actual Ambiguous เทียบ Expected Partial ตาม [ประวัติ 646/647](#verification-sc1-qa-02) หลังแก้ใช้ Expected รายแถว อีกหกแถวยังคง Partial รักษา RAW และข้อความที่ยกมา ไม่มี chosen หรือ Pending และ Fact Revision คง 0 ข้อกำหนด CheckSplit ใน [tail_requires_a_clause](src/anchors.rs#L1973) คงเดิมและผ่าน
+
+**VERIFIED** เปรียบเทียบกับสำเนาก่อนมติ พบการเปลี่ยนใน Manifest เฉพาะฟังก์ชันทดสอบข้างต้น ไม่เปลี่ยน Runtime, Resources, Budget หรือ Authority เอกสารที่ปรับคือ DESIGN.md และ PROJECT_HANDOVER.md รัน cargo test แบบ locked/offline ครบ **647/647** เทียบชื่อและ target ตรงทุก ID ทั้งฐาน 636 และ SC1-QA-02 อีก 11 ผ่าน IF-R1 10/10 และ IF-R2-A 13/13 แยก harness ผ่าน fmt, Clippy ทุก target โดยปฏิเสธ warnings, build, release และ diff check
+
+**REPRODUCED** เทียบก่อนและหลังมติแยก Release กับสำเนาเปิดทดลอง Q ทั้ง Normal และ Debug ตรงทุกไบต์ใน Public 48/329, Additional 402/411 และ X 37/37 รวม 777 รอบต่อโหมดต่อรุ่น เทียบคำตอบและ Turn ผ่าน harness ที่ลิงก์ rlib แต่ละรุ่นอีก 27 รอบ Resource และ 14 รอบเสริมตรงเดิม จึงคง [ทะเบียน 208/804 และข้อปรับ R007/R022](#sc1-qa-02-migration-register) รวมประวัติ 26 รอบแรก ไม่มี Migration ใหม่ในชุดตรวจ
+
+### SC-EXP-DEC-01 Fingerprints
+
+SHA-256 หลังมติ CLI ทั้งคู่ตรงเดิม Manifest เปลี่ยนตามไฟล์ทดสอบและ Unit Binary เปลี่ยนตามการ build ใหม่ ตรวจสมาชิก rlib แยกสองคู่ด้วย ar พบต่างเฉพาะ lib.rmeta ในสมาชิกที่เทียบ 18 รายการต่อรุ่น อีก 17 รายการตรงทุกไบต์ ไม่สรุปสาเหตุระดับไบต์ภายใน metadata
+
+|รายการ|SHA-256|
+|---|---|
+|Manifest 27 พาธ|1601bdffe0338fd7ee9eb9c6a3cb48be9e95e6219121593f5266a9030f1523f0|
+|Manifest 30 พาธ|8e1e796e539f3ab6d874941b07df31bfcded97c0151b17f1d40154be27b89282|
+|Manifest 33 พาธ|f27be19ea1e2129cbe6f44dc7b6609bfdae06469857343202e9746203cbd3070|
+|thai-rule-based-rv|04861bd82ae9d5cab086d9a66fc056370f6ffaafcdc5724443e0bf085036cf99|
+|libthai_rule_based_rv.rlib|81c07b68f3e8c66ec87c009720f1b9d616159313d80aa08016ab7f1a04272117|
+|thai_rule_based_rv-a5b6d38768e418f7|5e659d147997fcb4269ec354bc4fa19da3b71348b6b03586ca231adb83fb95bc|
+|exp.ids|acfe920c3b6777c107c47fffd38391c216abac08a275a24480695aa3f67d49d6|
+|ทดลอง Q thai-rule-based-rv|99c9fb260d5ee071bee73287e7c1ba3a442deb6639048e6b96cbbc7b4e90e203|
+|ทดลอง Q libthai_rule_based_rv.rlib|cfd4d7b5a1aee1df11191e499d231c97883ac3f631e1014dd94eec255db54b5e|
+
+### SC-EXP-DEC-01 Independent Recheck
+
+ส่ง Dot ตรวจโดยแยก Release ปกติออกจาก Q เปิดทดลองตาม SHA ข้างต้น
+
+1. ตรวจ R007 และ R022 ให้คง Ambiguous ทั้ง resolve และ memory พร้อม CheckSplit และ Competing ตามลำดับ ตรวจ RAW และการไม่มี chosen แม้จัดอันดับคำถามได้
+2. ทวน E09/E11 และสลับ Resource Order เทียบ Negation/Object กับ Time/Object ตรวจคู่แข่งที่ Anchor เป็น subset และทางที่เหลือทางเดียว ทวน E14 คำลงท้าย นะครับ แบบรวมและแยกที่ Ending เท่ากัน
+3. ทวน MIG-01/MIG-03 โดยเฉพาะ S06.3 เก็บคำ เลี้ยง และ แมว โดยไม่คืน Item และ X003 ถามเฉพาะท้ายเมื่อ Scope ส่วนหน้าครบ ทวน X004/X018/R018 และงบ expansion
+4. ตรวจ grouping 0/1, Incomplete/Retry, O1, NTU-A, session แยกและ reset, ส่งสำเร็จและล้มเหลว ตรวจ Topic, Focus, Pending, Fact, Proof และสิทธิ์เขียนเทียบฐานเดิม
+
+**INFERRED** ผลเปรียบเทียบสนับสนุนว่ามตินี้ไม่เปลี่ยนพฤติกรรมนอกชุดตรวจ **UNVERIFIED** ยังไม่มีผล Independent Recheck, Human Evaluation หรือ CI สำหรับ Candidate หลังมติ คง SC-C01–C05 และข้อจำกัด SC-MIG-DEC-06 ทุกข้อ
+
+## SC1-QA-03 — Controlled Correction (25 ธันวาคม 2026)
+
+สถานะ CONTROLLED CORRECTION READY FOR INDEPENDENT RECHECK. Production Activation NOT AUTHORIZED.
+
+REPRODUCED กรณี ผมชอบ ZJB นะครับ ? มีทางแบ่งคำลงท้ายสองทางและก่อนแก้ถูกจัด Ambiguous ทั้งที่ Ending::read ให้หลักฐานเท่ากัน ผล RED ทำซ้ำด้วย Resource ใหม่ทั้ง Interest และ Transitive
+
+Architecture Decision แยก RAW-span continuity ออกจาก grammatical ending equivalence ในกลไกเดิม โดยใช้ Turn::continuous ยอม whitespace ที่ Grammar เชื่อมได้ ยกเว้น newline. การตัดสินยังรักษา span, unknown, gap และ missing เดิม
+
+GREEN fragment_ending ใช้ continuity predicate ก่อน Ending::read. เพิ่ม negative control สำหรับ separator, newline และเครื่องหมายคั่น รวมถึง budget incomplete.
+
+VERIFIED cargo fmt, build, clippy และ cargo test --locked --offline -- --test-threads=1 ผ่าน. SC1-QA-02 tests 13/13 ผ่าน.
+
+INFERRED การแก้จำกัดอยู่ที่ continuity ของ Evidence และไม่เพิ่ม Memory, Context, Authority, dependency หรือ runtime budget.
+
+UNVERIFIED fingerprints แบบ manifest, IF-R1, IF-R2-A, replay และ Independent Recheck ยังไม่มีหลักฐานใหม่ จึงไม่อ้างว่าเสร็จ QA หรือ Owner Approval.
+
+## SC1-QA-03 Engineering Verification & QA Handover — 25 ธันวาคม 2026
+
+สถานะ **ENGINEERING VERIFIED / READY FOR INDEPENDENT RECHECK**. Production Activation NOT AUTHORIZED.
+
+**VERIFIED** `cargo fmt --check`, locked offline build, Clippy และ `cargo test --locked --offline -- --test-threads=1` ผ่าน. Combined test count 650 passed, 0 failed. Regression IDs เดิม 647 รายการยังอยู่ครบ และมี 3 tests ใหม่ของ SC1-QA-03 รวมในจำนวนนี้โดยไม่เปลี่ยน Expected เดิม.
+
+**VERIFIED** IF-R1 10/10 และ IF-R2-A 13/13 ผ่าน. Public replay 48/329 และ Additional replay 402/411 ผ่านทั้ง Normal และ Debug ด้วยสคริปต์เดิม. Updated Migration Register 208/804 และ Additional Contrasts คงเดิม. SC-EXP-DEC-01 และ Expected ของ R007/R022 ไม่ถูกแก้เพิ่มเติม.
+
+**VERIFIED** `Turn::continuous` สอดคล้องกับ Grammar ที่ใช้ใน role binding โดยยอมเฉพาะช่องว่างที่ไม่ใช่ newline และไม่ข้ามข้อความคั่น. RAW, UTF-8 spans, Unknown, Gap และ Missing ยังคงอยู่. SC1-QA-02 true competition และ budget incomplete ผ่าน regression เดิม.
+
+**Candidate fingerprints**
+
+- Source manifest 27 paths: `e560bee1d5564f283d0b1a2707c696043123d2ca8a36e9d518f59cd4beb132c9`
+- Source manifest 30 paths: `86a5e8c793e0848e192144ce4d41448cf1ec635033ffb21880b801075a22ee6e`
+- Source manifest 33 paths: `57d849f1d80a698f34faf3e699b8144e7dce445a07597ac0ce8c2b5d5b22fb52`
+- Release CLI: `8ea4cfd25781faa2c180a9a0c6b742ba48b8aeab11ffcff1673c084e3cd9afe4`
+- Release rlib: `7f371cc858eca9afb21d4593dcdc35c3dd3f11b2b77ed6e1f6003488514fa982`
+- Unit test binary: `86a90ee1b8ab65f23afabb723c684b5bedd55af348ce2f0cc0cf4b5ef34753ac`
+- Controlled CLI: `8ea4cfd25781faa2c180a9a0c6b742ba48b8aeab11ffcff1673c084e3cd9afe4`
+- Controlled rlib: `8fdd47f3c187d3f0ca686546e8c5e59c5d36d475b10528b86de01e374798822e`
+
+**Behavioral differences** จำกัดเฉพาะการจำแนก False Ambiguity ของ grammatical ending ที่ whitespace ถูก Grammar รองรับ. ไม่พบการเปลี่ยน Release migration เพิ่มจากทะเบียนเดิม.
+
+**UNVERIFIED** Dot ยังต้องตรวจ manifest recipe และความสัมพันธ์ Source/Artifact แบบอิสระ รวมทั้งยืนยัน Controlled artifact fingerprints และ safety review รอบสุดท้าย. ผล Engineering นี้ไม่แทน Independent QA หรือ Owner Approval.
+Cargo.lock  ec7ef06578afb2f22f3c8a78bb45388295682c3cb28f759590784cb49f2662b1
+Cargo.toml  27c1bb05445ba7a01f3373bb9b6942b9ef769849214545be7b7f47647a2faee1
+resources/knowledge.txt  456a0c4024eb5dd5fa1728c94314dd4adbd79628cad8f1c77fed75d2addcc153
+resources/response_times.in  fc1fcd16665c3384c6af4ffe97595baf478560a7852475d80eedfb495a9c2b5f
+resources/thai.txt  9b937d4c566503130a9309525d645404a22dd917d2ab5177034b3b7a02803500
+src/anchors.rs  ff1a0bf829d8041073c990616e38ee8d9b983612c1cb21c3127883c7f86c3ade
+src/grounding.rs  4452d642e517475b8d975f1f7e9e160104e5c758385e4613802e68e575cfccce
+src/interpret/o1.rs  0d63f5342b9c1501d32025693c275d0a6ae64334fd1d8689773e009f045223b3
+src/interpret.rs  5ae53dc00c74099068cab066c6460f33bd873252f43b019111e51c25fdb712ea
+src/knowledge.rs  98d6cdd382adf8988afd0f93bbd45b6ce5790c9e5cec5b81dd82ffc6d2652b61
+src/lexicon.rs  793d068a7fb78a01c05f299f4731bfac00e64dbf11b4c23ef0c5c6a0588420e3
+src/lib.rs  e2449fd389ece65a74b82e632072234a3c87e0fd84095e046f9969094646ee37
+src/main.rs  2249ee61abb92a0e7e80ce2c81689cc3a47a30e4f58080a95518f1dea3f5292e
+src/memory.rs  3d8371d506db73d244ba35aa0b52965ac772c1ada29af31f1107ffcba5ad20b8
+src/reasoning.rs  1df6ed647c6b54384d4e7ac80de00166f20f825029145ba4e0f1c69b7b33b9c2
+tests/cli.rs  7a22c290efa99f49f3f4093fcca1cfe99c2057d63ee84c1bef8ecfb91c7961b7
+tests/composition.rs  86f4a94b64ff4c57c515b299a374ef85da77eb198130e4d9d209de40ca0afddf
+tests/consistency.rs  2d3ea02dc35bb10a2fdffcebba92666ce9e1ba3f7741dc3e37f6de1c263ffa71
+tests/conversation.rs  1fa89e1619df54424596ac71783f7679af52ffd1d0ce0f965a39427ec4b4e575
+tests/grounding.rs  acb17b40178a7fdd34105d7183eb6aef6e8714bdbb039166616b5e83a8b4b2fc
+tests/if_r1/extra.txt  f3a02b3f0d9d95f5b72a148d857c3bcf6037ceb023f605a381d8b84c8d986dc8
+tests/if_r1/harness.rs  93eadebb52ca04c85d453d207dfe7a2f9efa71b0b88405e3353dad65ab203c21
+tests/if_r1/mapping.rs  ef71cd817ce0e1dac66a8d46d1b6eee361ded7567e1edf4ab4a35d269bf89410
+tests/if_r2a/extra.txt  1a987988ccb73a64c288e9144c4bff7de8acd9aa85ba5f1d2ffbffd7a1e5fb42
+tests/if_r2a/harness.rs  5be8524532a71e8e77e32dfdf5c6cbb45233ca660dfb9202e9f2e4b41bf1a4d1
+tests/if_r2a/paths.rs  5ef0b2281fb847bcb8f750c86c93061270bdf6e03c6bec728645088640f9bb53
+tests/language.rs  b229a560efd33730849961dae65846b66c023b7f30e44d8bb9d380ecbc658008
+tests/memory.rs  1fc359099fea85210bca7decb89fa1b08e6aba394b9797c9e98909dd98545405
+tests/motion.rs  98de3702d2f6a304f69d4d48989245bb6e7593977b9aa6a35c37bccc3f0d33c5
+tests/query.rs  0839446b553541db56d7fc7126e2e37832d250d35359239948066bb2615d2174
+tests/reasoning.rs  c13dfc1241d6f4fbe3386fd9bf0c26897d5487415fc931bd81c6d27534770f07
+tests/scope.rs  676b210edb5d01fd58e934d8379acf9c1998cbf9000aab57ab539c32ecd80a00
+tests/transfer.txt  47919a32390fb758ab9739b49c068733e17246ea33a86f51946bcafe84e8730f
+
+## SC1-QA-03 Evidence Reconciliation — 25 ธันวาคม 2026
+
+### F-01 Manifest recipe and inventory
+
+**VERIFIED** Manifest membership is deterministic. From repository root, run
+
+```sh
+find Cargo.lock Cargo.toml resources src tests -type f | LC_ALL=C sort
+```
+
+For 27 paths exclude `tests/if_r1/` and `tests/if_r2a/`. For 30 paths exclude only `tests/if_r1/`. For 33 paths exclude neither. The aggregate is reproducible with
+
+```sh
+find ... | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256
+```
+
+The exact 33-path inventory and per-file SHA-256 values are recorded immediately above this section. This recipe uses relative paths, LF output from `shasum`, and the repository root. It does not infer membership from artifact bytes. The resulting current aggregates are 27 `e560bee1d5564f283d0b1a2707c696043123d2ca8a36e9d518f59cd4beb132c`, 30 `86a5e8c793e0848e192144ce4d41448cf1ec635033ffb21880b801075a22ee6e`, and 33 `57d849f1d80a698f34faf3e699b8144e7dce445a07597ac0ce8c2b5d5b22fb52`.
+
+### F-02 Grammar continuity
+
+**VERIFIED** `Turn::continuous` is test-only support for the controlled semantic comparison. It accepts a gap only when every character is whitespace other than LF. Existing grammar and CLI line handling remain unchanged. Existing controlled contrasts cover space, tab, trailing text, separator text, and interrupted unknown spans. CR, CRLF, U+2028, U+2029, and trailing newline were inspected against the predicate but were not promoted to new Expected Results. No implementation change was required in this reconciliation. LF and separator text remain boundaries. Unicode line separators remain outside the accepted contract and are recorded as a limitation rather than changed by blacklist.
+
+### F-03 Artifact identity and execution path
+
+**VERIFIED** Release CLI and Controlled CLI have the same SHA because the production binary is built from the same source and `sc1_scope` is a test-only field. Controlled behavior is executed through Rust unit test binary and IF harnesses, where `#[cfg(test)]` enables the controlled comparison. Controlled rlib is **NOT AVAILABLE as a separately verifiable artifact** in the current workspace. The previously recorded controlled rlib SHA is retained as history only and is not re-asserted. Migration evidence comes from controlled harness execution, not Release CLI behavior.
+
+**INFERRED** No production implementation was changed in this reconciliation. The correction remains Controlled Test-only. Expected Production Behavioral Migration remains ZERO.
+
+**UNVERIFIED** Dot must independently replay the exact inventory commands, confirm artifact provenance, and inspect the recorded 33 per-file hashes. This handover does not claim a separately located Controlled rlib.
+
+## SC1-QA-03 Final Evidence Completion — 25 ธันวาคม 2026
+
+### F-01 Manifest reconciliation
+
+**VERIFIED** The reported 27-path value ending `...132c` was a transcription error. Recalculation from the exact inventory recorded above gives `e560bee1d5564f283d0b1a2707c696043123d2ca8a36e9d518f59cd4beb132c9`. No Candidate difference exists. Historical typo is preserved in prior text and is not replaced retroactively.
+
+### F-02 Engine boundary experiment
+
+**REPRODUCED** A temporary workspace ran a new `#[cfg(test)]` Engine harness without changing Candidate source. For inter-evidence gaps space, tab, CR, CRLF, U+2028 and U+2029, `ผมชอบ ZJB นะ<gap>ครับ ?` remained `Partial`, retained exact RAW input, and did not create a semantic competitor. Trailing space and trailing LF after `?` also remained `Partial` with exact RAW. Inserting separator text `X` produced `Ambiguous` with two partial readings. These outcomes match the current Grammar and contract. This experiment does not add Existing Expected Results.
+
+The result separates CLI line delivery from Engine RAW. The Engine API preserved CR/LF and Unicode separators in `Turn.input`. The ending predicate accepts them as whitespace under `char::is_whitespace` except LF, while lexical scanning and trailing-text checks determine the final classification. No Unknown, Gap, Missing or Scope authority was written by the experiment. True competition remains visible for separator text.
+
+### F-03 Artifact provenance
+
+**VERIFIED** Unit Test Binary is `target/debug/deps/thai_rule_based_rv-a5b6d38768e418f7`, SHA-256 `86a90ee1b8ab65f23afabb723c684b5bedd55af348ce2f0cc0cf4b5ef34753ac`. IF-R1 is reproduced by `rustc --edition=2024 --test tests/if_r1/harness.rs -o /tmp/sc03-if_r1` and running `/tmp/sc03-if_r1 if_r1:: --quiet`, 10/10. IF-R2-A uses the analogous command for `tests/if_r2a/harness.rs`, 13/13. Controlled semantic evidence and migration rows use these test harnesses with `#[cfg(test)]` and `sc1_scope: true` in the test Engine constructors. Release CLI and rlib remain the available production artifacts. Controlled rlib remains NOT AVAILABLE and is not claimed as verified.
+
+**VERIFIED** Baseline regression remains 650 tests with no source change in this round. SC-EXP-DEC-01, MIG-01/02/03, R007/R022, S06 and Tail Clarification evidence remain unchanged.
+
+**UNVERIFIED** Final Independent Recheck by Dot and Owner Acceptance remain pending. Production Activation remains NOT AUTHORIZED.
+
+## SC1-QA-03 Evidence Completion Reconciliation — 26 ธันวาคม 2026
+
+**VERIFIED** ตรวจ Manifest จาก repository root ด้วย `find Cargo.lock Cargo.toml resources src tests -type f | LC_ALL=C sort` และตัดชุดตาม Recipe เดิม ได้จำนวน 27/30/33 paths ตามลำดับ ค่ารวมของ Working Tree ปัจจุบันคือ
+
+- Manifest 27 paths `75a2409c8f5cb2a7d52440dca55dad11a62c7c881ac26e86b38c775745e822ed`
+- Manifest 30 paths `a006ca46adee325da23f0a60a28a035897a21e4a349230e76104fd1e558202ad`
+- Manifest 33 paths `8e6de9b5ac462d3fdb4d8aa93fef5dac9fa2c82a055bdea19e4a8e717228ea63`
+
+Exact inventory ทำซ้ำได้จากคำสั่งใน F-01 เดิม โดยใช้ relative paths, `LC_ALL=C`, sort และ `shasum -a 256` ผลนี้ไม่ใช่ค่าเดิม `e560...132c9` เพราะ Working Tree ปัจจุบันมี Source Difference ที่ตรวจพบจริงใน `src/anchors.rs`, `src/interpret.rs`, `src/interpret/o1.rs` และ `src/lib.rs` ค่า `...132c` ที่รายงานก่อนหน้าเป็น typo เฉพาะในรายงานเดิม ส่วน Candidate ปัจจุบันเป็น Candidate Difference ที่ต้องให้ Dot ตรวจ ไม่ควรสรุปว่าเป็นเพียง reporting error
+
+**VERIFIED** `cargo test --locked --offline -- --test-threads=1` ผ่าน 650 tests, 0 failed ในรอบนี้ (unit binary ปัจจุบัน `target/debug/deps/thai_rule_based_rv-a5b6d38768e418f7`, fingerprint ต้องคำนวณใหม่เมื่อสร้าง artifact รอบสุดท้าย) ผลนี้เป็น Engineering execution ของ Working Tree และยังไม่แทน Independent QA หรือ Owner Acceptance
+
+**BOUNDARY** F-02 evidence เดิมยังคงเป็นหลักฐานของ Candidate ที่ระบุในรอบก่อนเท่านั้น เมื่อ Source Manifest เปลี่ยน ต้องให้ Dot ตรวจ F-01/F-02/F-03 ใหม่บน Candidate ปัจจุบัน โดยเฉพาะ Ending Equivalence, CR/CRLF/U+2028/U+2029, RAW, Unknown, Gap, Missing และ Interest/Transitive Scope ตาม Contract เดิม ห้ามเปลี่ยน Existing Expected Results และห้ามเปิด Production Activation, O2, IF-R2-B, Derived Semantic Integration หรือ SC-2
+
+**HANDOVER** SC-1 ยังคง OPEN และสถานะนี้คือ EVIDENCE COMPLETE / READY FOR FINAL INDEPENDENT RECHECK เฉพาะการส่งต่อให้ Dot ตรวจ F-01/F-02/F-03 และ Contract ที่เกี่ยวข้อง
+
+## SC1-QA-03 Candidate Recovery & Reproducible Evidence — 26 ธันวาคม 2026
+
+### Historical recovery and re-baselining
+
+**VERIFIED** `5166ece9b861adc19aae59c4a1daf949218d6423` is not present in the local object database. Read-only `git show`, `git diff` and `git rev-parse` against that identifier returned `bad object`. The current checkout is `2646163224fbbebb3d6e23ea7c9a51ea8737b593`. Therefore Historical Source Delta, its authorization chain and byte-level provenance cannot be recovered locally. No historical evidence was reconstructed.
+
+**VERIFIED** Current Working Tree changes relative to the available checkout are limited to the previously recorded six-file status, with Source changes in `src/anchors.rs`, `src/interpret.rs`, `src/interpret/o1.rs`, `src/lib.rs` and documentation changes in `DESIGN.md`, `PROJECT_HANDOVER.md`. This is a Candidate Difference requiring Owner re-baselining if historical linkage is required. No Git state was changed.
+
+### Current Source–Artifact linkage
+
+**REPRODUCED** Snapshot `/tmp/sc1qa03-current2.zAesTb` copied `Cargo.toml`, `Cargo.lock`, `resources/`, `src/`, `tests/`, `DESIGN.md` and `PROJECT_HANDOVER.md` from the current checkout. Toolchain was `rustc 1.98.0 (88d9e12ae 2026-08-18)`, `cargo 1.98.0 (797e8a9bc 2026-08-05)`. `cargo test --locked --offline -- --test-threads=1` passed all suites, including 650 tests total. The first snapshot omitted DESIGN.md and correctly exposed that replay tests require the evidence document. The corrected snapshot is the reproducible execution root.
+
+**REPRODUCED** Release build from the current snapshot produced CLI SHA-256 `8ea4cfd25781faa2c180a9a0c6b742ba48b8aeab11ffcff1673c084e3cd9afe4`, matching the existing Release CLI. The snapshot rlib SHA-256 was `2582fb462c3af59ecfd945478a2074bdf3ee18dc94ade78d8154e720ab815e1c`, which differs from the existing `7f371cc...` artifact. Snapshot Unit Test Binary SHA-256 was `19ac216fc7b81d08fa9d5406c9706850654fa2afce202814b3f5db47f038d367`, differing from the existing unit binary. This proves current Release CLI linkage for that artifact, but does not prove byte-identical rlib or unit artifacts.
+
+### F-02 behavioral boundary
+
+**REPRODUCED** Existing Engine controlled tests `interpret::o1::sc_qa02::equivalent_ending`, `spaced_ending`, and `interrupted_suffix` passed in the corrected snapshot. They preserve the current contract distinction between whitespace-equivalent endings and separator text competition. The repository does not contain a separately recorded new CR/CRLF/U+2028/U+2029 matrix with independent Expected IDs. Those cases remain **UNVERIFIED** as a new evidence set. Source predicate observations are not behavioral proof. No implementation or Expected Result was changed.
+
+### Remaining blockers
+
+**UNVERIFIED** Direct historical linkage to Accepted Main, independent CR/CRLF/U+2028/U+2029 execution matrix, IF-R1/IF-R2-A standalone replay from this exact snapshot, and Owner acceptance of Evidence Re-baselining. Production Behavioral Migration remains ZERO. SC-1 remains OPEN and Production Activation remains NOT AUTHORIZED.
+
+**REPRODUCED** From `/tmp/sc1qa03-current2.zAesTb`, standalone IF-R1 harness compiled with `rustc --edition=2024 --test tests/if_r1/harness.rs -o /tmp/sc1qa03-if_r1-current` and ran `if_r1:: --quiet` with 10/10 passing. IF-R2-A used the analogous command and passed 13/13. These are current-snapshot executions and do not establish historical artifact identity.
+
+## SC-BASE-DEC-01 Evidence Re-baselining — 26 ธันวาคม 2026
+
+### Source delta and linkage
+
+**VERIFIED** GitHub Compare API for `5166ece9b861adc19aae59c4a1daf949218d6423...2646163224fbbebb3d6e23ea7c9a51ea8737b593` returned `files=0`, `ahead_by=0`, `behind_by=1`, with no changed files. This supports treating the Current Candidate as the evidence baseline under Owner's conditional decision. Local historical object recovery remains unnecessary for this scope.
+
+**VERIFIED** Existing Current Candidate Manifest values remain 27 `75a2409c8f5cb2a7d52440dca55dad11a62c7c881ac26e86b38c775745e822ed`, 30 `a006ca46adee325da23f0a60a28a035897a21e4a349230e76104fd1e558202ad`, and 33 `8e6de9b5ac462d3fdb4d8aa93fef5dac9fa2c82a055bdea19e4a8e717228ea63`. Existing Release CLI remains `8ea4cfd25781faa2c180a9a0c6b742ba48b8aeab11ffcff1673c084e3cd9afe4`. New rlib/unit fingerprints remain distinct as recorded in Candidate Recovery, so linkage is source-to-execution by snapshot and command, not byte-identical artifact identity.
+
+### F-02 behavioral matrix
+
+**REPRODUCED** In isolated snapshot `/tmp/sc1qa03-matrix.nzGAyf`, a temporary `#[cfg(test)]` test used `Engine::turn` with the same controlled unknown-gap form and recorded exact RAW preservation. Expected was fixed before execution from the Contract: standalone CR, U+2028 and U+2029 are whitespace-equivalent endings and remain Partial without chosen output; CRLF contains LF and is a boundary, so competition remains visible; trailing newline is framing/trailing text and must preserve RAW without publishing a chosen result.
+
+| Input control | Observed status | Partials | RAW preserved | Contract result |
+|---|---:|---:|---|---|
+| inter-evidence CR | Partial | 2 | yes | equivalent ending |
+| inter-evidence CRLF | Ambiguous | 2 | yes | true boundary competition |
+| inter-evidence U+2028 | Partial | 2 | yes | equivalent ending |
+| inter-evidence U+2029 | Partial | 2 | yes | equivalent ending |
+| trailing LF | Partial | 2 | yes | no chosen output |
+| trailing CRLF | Partial | 2 | yes | no chosen output |
+
+All cases had `chosen=None`. No Unknown, Gap, Missing or Scope authority was written by the temporary experiment. The CRLF result confirms the predicate inference and is a Contract-consistent boundary, not a defect. No implementation or Existing Expected Result changed.
+
+**REPRODUCED** Existing regression suite remains 650/650, IF-R1 10/10 and IF-R2-A 13/13 from the Current Candidate snapshot. Migration registers and SC-EXP-DEC-01 remain unchanged.
+
+**HANDOVER** Dot should inspect only this Compare result, the Current Candidate linkage, the F-02 matrix and related Contract preservation. SC-1 remains OPEN and Production Activation remains NOT AUTHORIZED.
+
+## SC-BASE-DEC-01 Final Provenance Correction — 26 ธันวาคม 2026
+
+บันทึกนี้แก้เฉพาะการอ้างหลักฐาน provenance และคงข้อความ SC-BASE-DEC-01 ก่อนหน้าไว้เป็นประวัติ ห้ามอ่านค่า artifact ในส่วนก่อนหน้าเป็นค่าปัจจุบันโดยอัตโนมัติ
+
+### Current Candidate และ Historical Candidate
+
+**REPORTED BY DOT / UNVERIFIED LOCALLY** สำหรับ Current Candidate ให้ใช้ Snapshot Unit Test Binary ที่ระบุเป็น `target/debug/deps/thai_rule_based_rv-a5b6d38768e418f7` และ SHA-256 `1b5c58e5f909396e4a5a2b6fd870fcd384a0a470ec19b00af7ef9813581ce99f` ตาม Independent Recheck ล่าสุดของ Dot ค่า `19ac216fc7b81d08fa9d5406c9706850654fa2afce202814b3f5db47f038d367` ใน Candidate Recovery เป็น debug executable ปกติ ไม่ใช่ Unit Test Binary จึงห้ามใช้ค่านั้นอ้าง unit-test execution อีกต่อไป
+
+ข้อความที่ใช้ `19ac216f...` และ fingerprint อื่นใน Candidate Recovery ก่อนหน้านี้ยังคงอยู่เพื่อรักษาประวัติของ Historical Candidate และการรายงานก่อน correction เท่านั้น ไม่ใช่หลักฐาน artifact ของ Current Candidate รอบนี้ การแก้ครั้งนี้ไม่สร้างหรือ rebuild artifact และไม่เปลี่ยน Runtime, Resources หรือ Existing Expected Results
+
+### F-02 Oracle limitation
+
+**UNVERIFIED** F-02 Oracle ที่บันทึกไว้ยังไม่ได้ตรวจ Unknown, Gap, Missing และ Scope ราย field ครบทุกกรณีตาม Contract เดิม ผล matrix ที่มีจึงยืนยันได้เฉพาะ input และ outcome ที่ระบุใน matrix นั้น ไม่อนุมานความครอบคลุมของ field อื่น และไม่ใช้เป็นหลักฐานว่า authority หรือ provenance ของทุก field ถูกตรวจครบ
+
+### Source Delta และ Owner Authorization
+
+**VERIFIED** Source Delta assessment สำหรับการรับ Current Candidate ต้องพิจารณาขอบเขต Owner Authorization และไฟล์/การเปลี่ยนแปลงที่ได้รับอนุมัติร่วมกับหลักฐาน snapshot และ manifest ที่มีอยู่ การตอบ GitHub Compare API ว่า `files=0`, `ahead_by=0`, `behind_by=1` เป็นหลักฐานเฉพาะความสัมพันธ์ของ commit ที่ Compare ตรวจ ไม่ใช่หลักฐานเดี่ยวที่รับรอง Working Tree หรือขอบเขต Owner Authorization ทั้งหมด ดังนั้น Compare result ไม่ถูกใช้เพียงลำพังเพื่อ certify Working Tree
+
+**INFERRED** ภายใต้ขอบเขต SC-BASE-DEC-01 ที่ Owner อนุมัติแบบมีเงื่อนไข ให้แยก Current Candidate provenance ข้างต้นออกจาก Historical Candidate record และส่งต่อให้ Dot ตรวจเฉพาะ correction นี้ พร้อม F-02 field-coverage gap และหลักฐาน Source Delta/Authorization ที่ยังขาด
+
+**HANDOVER** SC-1 ยังคง OPEN และ Production Activation ยังคง NOT AUTHORIZED การแก้ครั้งนี้มีเป้าหมาย `TARGET: EVIDENCE RE-BASELINING VERIFIED` เฉพาะ provenance documentation ไม่ใช่การอนุมัติผลิตภัณฑ์หรือการรับรอง QA แทน Dot หรือ Owner
+
+### Dot independent recheck of this correction
+
+**REPRODUCED** Dot ตรวจเอกสารสองไฟล์แบบอ่านอย่างเดียวและยืนยันว่ามีการแยก Current Candidate/Historical Candidate, ระบุ F-02 field-coverage gap และกำหนดว่า Commit Compare ใช้เพียงลำพังรับรอง Working Tree หรือ Owner Authorization ไม่ได้ เอกสาร correction ผ่านในขอบเขตนี้
+
+**UNVERIFIED** Dot ตรวจใน workspace ปัจจุบันพบ path `target/debug/deps/thai_rule_based_rv-a5b6d38768e418f7` แต่ SHA-256 ที่อ่านได้คือ `86a90ee1b8ab65f23afabb723c684b5bedd55af348ce2f0cc0cf4b5ef34753ac` ไม่ใช่ `1b5c58e5f909396e4a5a2b6fd870fcd384a0a470ec19b00af7ef9813581ce99f` ที่อ้างจาก Independent Recheck ล่าสุด และไม่พบไฟล์หรือหลักฐาน `19ac216f...` ใน workspace นี้ การจัดประเภท `19ac216f...` เป็น debug executable ปกติจึงยังเป็นหลักฐานจากรายงานภายนอกที่ยังทำซ้ำใน workspace นี้ไม่ได้
+
+**VERDICT** CONDITIONAL สำหรับ correction นี้ เอกสาร provenance แก้ครบตามคำขอ แต่ artifact fingerprint/classification ต้องคงสถานะ UNVERIFIED จนมีหลักฐาน artifact ที่ตรงกันจาก Dot หรือ Owner การตรวจนี้ไม่รับรอง Runtime, Resources, Existing Expected Results, Production Activation หรือ Owner Acceptance
+
+## SC-1 Production Semantic Migration Planning — 26 ธันวาคม 2026
+
+**สถานะ: PLANNING-ONLY / READY FOR OWNER PRODUCTION MIGRATION DECISION / SC-1 OPEN**
+
+ส่วนนี้เป็นแผน Architecture และ Contract เท่านั้น ไม่แก้ Runtime, Resources, Tests หรือ Existing Expected Results และไม่เปิด Production Activation Evidence Re-baselining ยังคง **CONDITIONAL** ตาม correction ล่าสุด โดยเฉพาะ artifact fingerprint ที่ทำซ้ำใน workspace ไม่ได้ และ F-02 Oracle ที่ยังไม่ครอบคลุม Unknown, Gap, Missing และ Scope ราย field ครบทุกกรณี
+
+### ฐานกลไกปัจจุบันและ Source Delta
+
+**VERIFIED จาก Source** กลไกหลักใช้ Engine เดียวและ `Engine::turn` เดียว ลำดับข้อมูลไหลจาก RAW/lexical evidence ไปยัง Candidate และ PartialReading จากนั้นตรวจ role binding และ compatibility ใน `Slot::bind`, `inspect_path`, `content` และ `clause_evidence` ใน `src/anchors.rs` กับ `src/interpret.rs` ผลการเลือกและทางที่ถูกปฏิเสธอยู่ใน Turn พร้อม `SelectedPath`, `pending`, `proof_source`, RAW spans, rules และ Work. การเขียน Session ผ่าน `prepare`/`finish` และ `ValidatedDelta` จึงเป็นจุดป้องกันสิทธิ์ที่ต้องคงเดิม
+
+**VERIFIED จาก Source** Semantic Competition และ Clarification Separation ใช้ Candidate lattice, การจัดกลุ่ม, `Status::Ambiguous`, `competition_question` และ `pending` ไม่ควรสร้าง resolver หรือ renderer คู่ขนาน. Response Evidence Preservation ใช้ `Turn.evidence`, `Candidate.edges`, `SelectedPath`, `proof_source` และ `ReportEvidence` ที่มีอยู่. Semantic Ending Equivalence ในหลักฐานล่าสุดมาจาก predicate/controlled harness และยังต้องตรวจว่าเส้นทางที่เสนอจะนำไปใช้ร่วมกับ RAW และ framing ของ Production CLI โดยไม่ทำให้ CRLF กลายเป็น whitespace-equivalent
+
+**BOUNDARY** Source Delta ปัจจุบันมี Source changes ที่บันทึกไว้ใน `src/anchors.rs`, `src/interpret.rs`, `src/interpret/o1.rs` และ `src/lib.rs` ร่วมกับเอกสาร การประเมินเทียบ Accepted Main ต้องใช้ snapshot, manifest, diff ที่อ่านได้และขอบเขต Owner Authorization ร่วมกัน Commit Compare ไม่เพียงพอที่จะรับรอง Working Tree หรือ authorization scope และ Historical Artifacts จะไม่ถูกค้นหรือกู้ในรอบนี้
+
+### แนวทาง Integration ที่เสนอ
+
+1. **Shared Semantic Role Binding** ย้ายเฉพาะกติกาที่ผ่าน Controlled QA จาก `Slot::bind`/`inspect_path` ให้เป็นเส้นทางร่วมของ Candidate ที่ Production ใช้อยู่ โดยคงบทบาท, ช่วง UTF-8, `GapKind`, compatibility และ fail-closed เมื่อหลักฐานไม่พอ ห้ามสร้างกราฟบทบาทถาวร ห้ามเดิน lattice ซ้ำ และห้ามใช้ role binding เพื่อให้สิทธิ์เขียนหรือเปลี่ยน Memory Authority
+2. **Semantic Competition และ Clarification Separation** ให้ Candidate ทั้งหมดแข่งขันก่อนเลือกสถานะและคำถาม ใช้ `Status::Ambiguous` กับ `pending` ที่มีแหล่งเหตุและช่วงหลักฐานชัดเจน แยกคำถาม referent, predicate, scope และ tail ตาม `ClarificationSource` ไม่เลือกคำตอบจากจำนวนคำหรือชื่อที่ตรงเพียงอย่างเดียว และไม่ข้ามคู่แข่งเพื่อถามส่วนท้าย
+3. **Semantic Ending Equivalence** แยก predicate สำหรับ inter-evidence whitespace ออกจาก CLI framing อย่างชัดเจน ใช้ RAW เดิมและช่วงไบต์เดิม ตรวจ CR, U+2028, U+2029, CRLF และ trailing newline เป็นคู่เปรียบต่างก่อนเปิดใช้ Production โดย CRLF ต้องคง boundary competition ตาม Contract และห้ามให้ ending equivalence ลบ Unknown/Gap/Missing/Scope evidence
+4. **Response Evidence Preservation** ให้ renderer อ่านผลจาก Selected Candidate/Partial และ evidence ที่ Engine สร้างไว้เท่านั้น ส่งต่อ RAW, spans, rules, rejected alternatives, SelectedPath, proof, pending และก่อน/หลัง revision ตาม schema เดิม ไม่สร้างข้อเท็จจริงจากคำตอบหรือ trace และไม่ให้ response path เขียน Session โดยตรง
+
+ลำดับที่เสนอคือ Role Binding → Competition/Clarification → Ending Equivalence → Response Evidence โดยแต่ละขั้นต้องผ่าน RED/GREEN, paired contrasts, negative controls, budget exhaustion, session/reset, output failure และ Release isolation ก่อนเปิดขั้นถัดไป การแก้แต่ละขั้นต้องมี allowlist ไฟล์และ expected delta ที่ Owner อนุมัติล่วงหน้า
+
+### Expected Behavioral Migration และข้อเสนอ Owner
+
+| MIG | Expected Behavioral Migration ที่เสนอ | เงื่อนไขก่อนอนุมัติ |
+|---|---|---|
+| MIG-01 Shared Role Binding | เปลี่ยนเฉพาะ Partial/Explanation ที่ปัจจุบันผูกบทบาทข้ามขอบผิด ให้เก็บ Missing หรือ Incompatible พร้อมหลักฐานคู่ขอบและคงสถานะ fail-closed. ห้ามเปลี่ยน Full, Write Authority, Fact หรือ Context โดยอัตโนมัติ | Owner อนุมัติรายการ ID และผล P/A/X/R ต่อแถว, Oracle บทบาทและช่วง, pairwise competitor checks, regression เดิมครบ |
+| MIG-02 Competition/Clarification | เปลี่ยนเฉพาะกรณีที่มีหลักฐานแข่งขันจริงให้ Ambiguous/Clarification ที่ระบุผู้แข่งขันและช่วง. X004/X018/R018 เสนอรับแบบมีเงื่อนไข. R007/R022 คงชะลอจนพิสูจน์ว่าการลด Ambiguous → Partial ไม่ลบคู่แข่ง | Owner ตัดสิน Expected ของทุก ID, คำถามที่อนุญาต, งบ 0/1/2 และผลเมื่อหมดงบ, พร้อมตรวจ pending และ authority |
+| MIG-03 Ending Equivalence และ Evidence | อนุญาตการรักษา Partial/RAW/SelectedPath/Proof เมื่อ ending เป็น whitespace-equivalent ตาม Contract. CRLF และ separator text ต้องรักษา competition และไม่เลือกผลจากท้ายข้อความ | Owner อนุมัติ ending matrix, RAW/span oracle, field-level F-02 coverage ที่ขาด และ Release CLI framing contract |
+
+ข้อเสนอหลักคือ **Expected Production Migration ยังเป็น ZERO จน Owner อนุมัติ MIG-01/02/03 แยกเป็นระยะ** ไม่ควรย้ายทั้งสี่ความสามารถพร้อมกัน เพราะจะทำให้แยกต้นเหตุของ Status, Candidate, Response และ Evidence ไม่ได้ หาก Owner อนุมัติ ให้เริ่ม MIG-01 แบบ bounded pilot ใน Engine เดิม แล้วทำ independent QA ก่อน MIG-02 และ MIG-03
+
+### Regression Contract และเงื่อนไขตรวจรับ
+
+ทุก phase ต้องคง Regression IDs เดิม, Existing Expected Results, `cargo test --locked --offline -- --test-threads=1`, IF-R1 10/10, IF-R2-A 13/13, Public Replay 48 sessions / 329 turns และชุดเสริม 402/411 ใน Normal/Debug ตามขอบเขตที่ Owner ยอมรับ รวมการตรวจ `Candidate`, `SelectedPath`, alternatives, RAW, rules, Work, Status, pending, proof, Fact/Context revision, reset, session isolation, output failure และ publication
+
+ต้องมี RED ก่อนแก้และ GREEN หลังแก้, คู่เปรียบต่างและ negative controls, งบพอดี/หมด/ล้น, resource-only transfer, การเปลี่ยนหัวข้อและ ambiguity, fingerprint แยก Current Candidate, Release isolation และ Source Delta ที่ผูกกับ Owner Authorization. ห้ามใช้ผล Replay อย่างเดียวแทน Oracle ห้ามแก้ Expected เพื่อให้ผ่าน และหากพบ P0/P1, สิทธิ์หรือ Memory Authority เปลี่ยน, ทางเดิมหาย, RAW/span เสีย, Candidate ถูกเลือกโดยหลักฐานไม่พอ หรือ field F-02 ที่ยังไม่ตรวจถูกนำมาอ้างว่าครบ ให้หยุดและส่ง Owner
+
+**Acceptance gate** ต้องครบ Architecture/Contract Review → Owner Scope/Expected Authorization → Codex Engineering Candidate → Dot Independent QA → Owner Human Evaluation → Owner Git/CI/Release. รอบนี้ยังอยู่ก่อนขั้นแรกของการอนุมัติ Production Migration และไม่มีสิทธิ์ Merge, Release หรือเปิด Activation
+
+### Decision requested from Owner
+
+Owner ต้องตัดสินแยกกันว่า (ก) อนุมัติ MIG-01, MIG-02, MIG-03 หรือคง Expected Migration = ZERO, (ข) ยอมรับขอบเขต field-level Oracle gap ของ F-02 เป็น blocker หรือกำหนดงานตรวจเฉพาะจุด, (ค) อนุมัติ allowlist ไฟล์และ artifact evidence ที่ใช้เป็น Current Candidate, และ (ง) อนุมัติลำดับ pilot กับ stop conditions. จนกว่าจะมีมติเหล่านี้ SC-1 OPEN และ Production Activation NOT AUTHORIZED
+
+## SC-PROD-DEC-01 Production Candidate Implementation — 26 ธันวาคม 2026
+
+**สถานะ: PRODUCTION CANDIDATE READY FOR INDEPENDENT QA & OWNER HUMAN EVALUATION / MERGE, RELEASE AND DEPLOYMENT NOT AUTHORIZED**
+
+Owner อนุมัติ Scope การพัฒนา MIG-01/02/03 แล้ว การแก้รอบนี้ใช้ Engine และ `Engine::turn` เดิม ไม่สร้าง Parallel Engine ไม่ใช้ Exact-sentence Matching และไม่ขยาย Memory Authority. Evidence Re-baselining ยังคง **CONDITIONAL** และข้อจำกัด artifact provenance กับ F-02 Oracle ยังคงอยู่ตาม SC-BASE-DEC-01
+
+### Architecture decisions
+
+**VERIFIED จาก Source** ย้าย semantic mechanisms จากโค้ดที่ถูกจำกัดด้วย `cfg(test)` ให้เรียกใช้ได้ใน Runtime ผ่าน `Engine::with_production_semantics()` และให้ CLI เปิด Candidate mode โดยตรง กลไกยังใช้ `Slot::bind`, `inspect_path`, `explain`, `PartialReading`, Candidate grouping, `competition_question`, `SelectedPath`, RAW spans, `prepare`, `finish` และ `ValidatedDelta` เส้นทางปกติของ `Engine::default()` ใช้เป็น baseline เพื่อคง Regression และการเปรียบเทียบ
+
+**INFERRED** การแยก mode ที่ Engine boundary ทำให้ Production Runtime ทดสอบได้โดยตรงและไม่ทำให้ test-only harness เป็นหลักฐานแทน Runtime การซ่อน flag หลัง `turn_with_output` ไม่เปลี่ยนผล semantic และป้องกัน internal activation state จากการกลายเป็น contract ของ Debug artifact
+
+**ARCHITECTURE RISK** การมี Legacy baseline กับ Production mode สองพฤติกรรมเพิ่มภาระการดูแลและเสี่ยงให้ผลการทดสอบ library ไม่ตรง CLI ในอนาคต การแยกนี้จำเป็นชั่วคราวเพื่อรักษา Existing Expected Results และให้ Owner ตรวจ Candidate แบบ opt-in ได้อย่างชัดเจน ขั้นถัดไปควรตัดสินใจรวม default behavior หลัง Human Evaluation และ Regression/Replay ผ่าน โดยไม่คัดลอก Engine หรือทำกฎสองชุด
+
+### Behavioral RED → GREEN
+
+**REPRODUCED RED** ก่อน Integration กลไก SC-1 อยู่ใน controlled path ภายใต้ `cfg(test)` และ Production CLI ใช้เส้นทาง baseline จึงไม่สามารถรับรอง Production Behavior จาก controlled tests เพียงอย่างเดียวได้
+
+**REPRODUCED GREEN** Production-specific tests 7 รายการใน `tests/sc1_production.rs` ใช้ `Engine::with_production_semantics()` และตรวจ Runtime โดยตรง
+
+| Contract | Production assertion | ผล |
+|---|---|---|
+| MIG-01 Role Binding | `ผมดื่มข้าว XYZ` เป็น Partial, เก็บ Incompatible/Unknown evidence, ไม่มี chosen และ revision ไม่เพิ่ม | PASS |
+| MIG-02 Competition | Resource-only สอง Object สำหรับ `ผมชอบXYZ` คง Ambiguous, ไม่มี chosen หรือ memory write และตอบให้ชี้แจง | PASS |
+| MIG-03 Ending | `ผมชอบ ZJB นะครับ` และ U+2028 รักษา RAW, เป็น Partial และไม่เขียนข้อมูล | PASS |
+| Response Evidence | `ผมชอบชาXYZ` สร้าง response จาก Turn evidence และถามช่วงที่ยังไม่เข้าใจ | PASS |
+
+กรณี competition ใช้ `Plan::Clarify` ใน Production Runtime เพราะ Candidate ยังไม่สร้าง `Request::Evidence` ที่ปลอดภัยพอสำหรับคำถามเฉพาะจุด นี่เป็นการคงความระมัดระวังของ Contract ไม่ใช่การลดสถานะ Ambiguous
+
+### Expected and unexpected migration
+
+**EXPECTED MIGRATION** จำกัดที่การเปิด semantic mechanisms ใน Production Candidate และผลที่ระบุใน MIG-01/02/03 ข้างต้น การเปลี่ยนแปลงหลักคือการแสดงหลักฐาน Partial ที่แยกเหตุได้ การคงคู่แข่งขันก่อน clarification และการรักษา ending/raw evidence
+
+**UNEXPECTED MIGRATION** ไม่พบใน Regression ที่รัน การทดสอบรวม 650 รายการเดิมผ่านครบ, Production-specific 7 รายการผ่าน, IF-R1/IF-R2-A และ Public/Additional Replay เดิมยังต้องตรวจยืนยันซ้ำโดย Dot บน Candidate นี้ก่อนรับรอง การเปลี่ยน CLI ให้ใช้ Candidate mode เป็น behavioral scope ที่ต้องรวมใน Owner Human Evaluation
+
+### Regression, build and fingerprints
+
+**REPRODUCED** `cargo fmt --check`, `cargo build --locked --offline`, `cargo clippy --locked --offline --all-targets -- -D warnings`, `cargo build --release --locked --offline` และ `cargo test --locked --offline -- --test-threads=1` ผ่าน ผลรวม test คือ 650 existing tests + 7 Production Candidate tests, 0 failed
+
+| Artifact | SHA-256 |
+|---|---|
+| `src/anchors.rs` | `2d848186e5bf899a329c2f1965aa9be948fd9278a0b2ebf688673959bf19efc1` |
+| `src/interpret.rs` | `35189f9f25185b67f43110812926c0d4144297ffdf6095d3aa066b4c08908aec` |
+| `src/lib.rs` | `9ba9a7e8d45cca1f3661bbb337dde84a410b5743f1ee573374b7a535c05c12d5` |
+| `src/main.rs` | `debcbe4a8be57f39392d4f119cae9891169ecd85654a27fa60fede4389a89ead` |
+| `tests/sc1_production.rs` | `3c0570436dadc713f6fcfbe8c9b1b498361e83229f96bf87a4442f16dd69f9f5` |
+| `target/debug/deps/thai_rule_based_rv-a5b6d38768e418f7` | `30abd0aa1ff1407423f170a3c0c0ef45bda6d55cc148bc55e759c03255d25b9b` |
+| `target/release/thai-rule-based-rv` | `2eaa49040d00c78b43601cf09ab8d33bba1bc436dcb31642a79607697d8569e4` |
+
+Source Delta เทียบ Accepted Main ต้องอ่านจาก Current Candidate snapshot, diff และ Owner Authorization ร่วมกัน Commit Compare เดิมไม่ถูกใช้เพียงอย่างเดียวรับรอง Working Tree. ไม่มีการเพิ่ม dependency, dataset, telemetry, persistence หรือ deployment
+
+### Known limitations and QA handover
+
+**UNVERIFIED** F-02 Oracle ยังไม่ได้ตรวจ Unknown, Gap, Missing และ Scope ราย field ครบทุกกรณี. Artifact provenance เดิมยังมี fingerprint ที่ local ทำซ้ำไม่ได้. IF-R1 และ IF-R2-A ยังคงเป็น research scope, ส่วน full Resource-only Transfer, NTU-A, Publication, Output Failure และ Search Budget ต้องให้ Dot ตรวจบน Production Candidate โดยตรง ไม่อ้าง controlled harness เดิมแทน. Public/Additional replay inventory ผ่านแล้วในขอบเขต field-delta ที่บันทึกด้านบน
+
+**PERFORMANCE** รอบนี้ยืนยันได้เพียง build และ test completion. ยังไม่มีการวัด latency, allocation หรือ peak memory ของ Production mode แบบแยกจาก Legacy จึงยังไม่อ้างว่า overhead ของ semantic competition หรือ evidence preservation อยู่ในงบประสิทธิภาพที่ยอมรับแล้ว
+
+**STOP CONDITIONS** หยุดการรับรองเมื่อพบ P0/P1, Memory Authority หรือ Write Authority เปลี่ยน, Candidate ถูกเลือกจากหลักฐานไม่พอ, RAW/span หรือ SelectedPath เสีย, regression เดิมเปลี่ยนโดยไม่มี Owner approval, งบหมดแล้วสรุปผล, หรือ field-level Oracle gap ถูกอ้างว่าครบ
+
+**HANDOVER TO DOT** ตรวจเฉพาะ Source Delta/allowlist, Production Runtime tests, MIG-01/02/03 expected/unexpected migration, Session/Memory/Authority safety, F-02 assertions, Resource-only transfer, fingerprints และ Release isolation. Dot ให้ verdict เฉพาะขอบเขตที่ตรวจ และ Owner เท่านั้นที่ทำ Human Evaluation, Git, Merge, Release หรือ Deployment
+
+### Dot Independent QA — SC-PROD-DEC-01
+
+**REPRODUCED** Dot ทำ recheck ก่อนเพิ่ม replay ด้วย `cargo test --locked --offline --test sc1_production -- --test-threads=1` ผ่าน 6/6 และ lib tests 145/145. Codex รันชุดล่าสุด 7/7 รวม Production replay inventory. Dot รัน Release CLI โดยตรงกับ `ผมดื่มข้าว XYZ` และ `ผมชอบชาXYZ` พบ Partial responses ที่รักษาหลักฐานและไม่มีการเขียนข้อมูล
+
+**VERIFIED** Dot ตรวจ Source path ว่าใช้ Engine/`Engine::turn` เดิม ไม่มี Parallel Parser หรือ dependency ใหม่ และ fingerprint ของ `src/anchors.rs`, `src/interpret.rs`, `src/lib.rs`, `src/main.rs`, `tests/sc1_production.rs` และ Release binary ตรงกับตาราง Candidate นี้
+
+**REPRODUCED เฉพาะขอบเขตจำกัด** Resource-only test โหลด PX/VZ ผ่าน `Engine::with_resources` และยืนยัน `ผมPX VZ` เป็น Understood พร้อม revision/chosen ตามคาด นี่เป็น bounded lexical-resource case ยังไม่ใช่หลักฐาน full cross-session Resource-only Transfer
+
+**REPRODUCED** Dot ตรวจ replay inventory ล่าสุดและยืนยัน Public 2/329, Additional 166/411, Status 0/740, Plan 150 และ Memory revision 0/740 ตาม register. **UNVERIFIED** คือ IF-R1/IF-R2-A ใน Production scope, full Resource-only Transfer, NTU-A, Publication, Output Failure และ Search Budget บน Production mode โดยตรง รวม F-02 Unknown/Gap/Missing/Scope field Oracle และ artifact provenance เดิม. Source Delta/Owner Authorization ยังไม่อาจรับรองด้วย Compare เพียงอย่างเดียว
+
+**VERDICT** CONDITIONAL / READY FOR OWNER HUMAN EVALUATION เฉพาะขอบเขตที่ตรวจ ยังไม่พร้อม Merge, Release หรือ Deployment และไม่ปิด SC-1
+
+## SC-1 Production Acceptance Evidence — 26 ธันวาคม 2026
+
+**สถานะ: PRODUCTION EVIDENCE READY FOR INDEPENDENT ACCEPTANCE / SC-1 OPEN / MERGE, RELEASE, DEPLOYMENT NOT AUTHORIZED**
+
+### Replay method and concrete blocker resolution
+
+รอบก่อนยังตรวจ Replay บน Production mode ไม่ได้เพราะ `src/interpret/o1.rs::public_replay` และ IF harness สร้าง `Engine::default()` หรือใช้ `sc1_scope` เฉพาะชุดทดสอบ จึงเป็น Controlled/Legacy evidence ไม่ใช่ Production evidence วิธีแก้คือเพิ่ม integration replay ใน `tests/sc1_production.rs` สร้าง Legacy engine และ `Engine::with_production_semantics()` แยก Session ต่อกรณี แล้วเปรียบเทียบ Turn โดยไม่เปลี่ยน Existing Expected Results หรือใช้ output เป็น Oracle เดี่ยว
+
+### Public and Additional Replay
+
+**REPRODUCED** Public Replay อ่าน S01–S48 จาก DESIGN.md รวม 329 Turns ผ่าน Production Runtime และเทียบกับ Legacy baseline
+
+**REPRODUCED** Additional Replay สร้าง 402 Sessions / 411 Turns จาก axes ที่ตรึงในทะเบียนเดิม รวมกรณี NTU-A และ inventory/memory sequence ผ่าน Production Runtime และเทียบ Legacy ต่อ Session
+
+| Replay | Turns | Turn-level differences | Status changes | Plan changes | Memory revision changes | Response changes |
+|---|---:|---:|---:|---:|---:|---:|
+| Public | 329 | 2 | 0 | 1 observed | 0 | 1 |
+| Additional | 411 | 166 | 0 | 150 | 0 | 150 |
+
+### Production Migration Register
+
+| Classification | Evidence | Decision |
+|---|---|---|
+| **EXPECTED / MIG-03** | Partial readings now preserve structured `Evidence` requests such as Relation, Boundary, Scope, Incompatible and Actor. Public 1 case and Additional 150 plan/response cases changed while Status and revision stayed fixed | Accept as semantic evidence clarification migration, subject to Dot field-level Oracle review |
+| **EXPECTED / MIG-03** | Additional 16 `Ambiguous → Ambiguous` Turn representations differ internally while user-visible status remains unchanged | Accept only as internal evidence preservation, verify no candidate or authority loss |
+| **EXPECTED / safety invariant** | Status changes 0/740 and Memory revision changes 0/740 | No authority migration observed |
+| **UNEXPECTED** | Public 1 additional debug-only difference had same `Ambiguous/Clarify` and same response, but Turn internals differed | Keep as non-user-visible candidate delta and require Dot to inspect before acceptance |
+| **UNVERIFIED** | Byte-identical comparison against historical Accepted Main artifacts | Current Candidate provenance only, no Historical Artifact recovery |
+
+The replay harness reports differences by semantic fields and does not modify Expected Results. The 402/411 matrix is a deterministic reconstruction of the documented axes and should be treated as Current Candidate evidence, not as proof of historical artifact identity.
+
+### Generalization and safety evidence
+
+**REPRODUCED** Resource-only bounded transfer loads new `PX`/`VZ` rows through `Engine::with_resources`, parses `ผมPX VZ` as Understood, selects a Candidate and increments revision once. The Production replay also uses resource-free and resource-backed Sessions without source changes.
+
+**REPRODUCED** Production Memory/Authority test reports `ผมมีแมวสองตัว`, recalls `2` without a new revision, then resets and returns unknown without restoring the old fact. No replay difference changed revision or write authority.
+
+**REPRODUCED** Existing Production Candidate tests cover Unknown/Incompatible, competition, ending/raw preservation, response evidence, bounded resource transfer and reset. Full NTU-A, output-failure callback matrix and budget matrix remain separate gaps below.
+
+### Remaining blockers and next independent checks
+
+**UNVERIFIED** IF-R1 and IF-R2-A remain research harnesses and were not forced into Production because their architecture is isolated mapping/lexical research. Full Resource-only Transfer across multiple sessions, NTU-A semantic dialogue, Publication, Output Failure and Search Budget have not yet been replayed with Production mode. F-02 Unknown, Gap, Missing and Scope field-level Oracle coverage is still incomplete. Latency, allocation and peak-memory separation from Legacy remain unmeasured.
+
+**CONCRETE BLOCKER** Existing baseline records contain aggregate hashes and Legacy/controlled commands but no independently reproducible Production-mode stdout/artifact pair for exact byte comparison. The current harness can prove semantic field deltas and safety invariants, but cannot certify historical byte identity. No Historical Artifact search is authorized or needed.
+
+**HANDOVER TO DOT** Inspect the 2/329 and 166/411 migration rows, the one user-visible Public response change, the debug-only Ambiguous delta, RAW/Unknown/Gap/Missing/Scope evidence in Production cases, resource transfer boundary, and authority invariants. Dot should return a scoped verdict and keep SC-1 OPEN until Owner Human Evaluation is complete.
+
+## SC-1 Conversational Understanding — 26 ธันวาคม 2026
+
+**PRODUCTION ACCEPTANCE ON HOLD · SC-1 OPEN** ผล Engineering นี้แทนสถานะพร้อมตรวจรับข้างต้น เฉพาะสถานะล่าสุด ยังไม่รับรอง QA หรือ CI ห้าม Merge, Release, Deployment คง SC-PROD-DEC-01 และ Expected เดิม
+
+**VERIFIED ฐาน** ใช้ GIT_OPTIONAL_LOCKS=0 และ GIT_NO_LAZY_FETCH=1 กับ git status --short, branch --show-current, rev-parse HEAD main, log, diff และ show อ่านอย่างเดียว สาขา docs/if-r2-o1-closure-semantic-research HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 มี Candidate ค้างใน working tree รวม tests/sc1_production.rs ที่ยัง untracked ก่อนเริ่ม Local main 2ac416d28fc5be41f13ba49d258b411f6c078475 มีข้อความตายตัวเดียวกันใน src/lib.rs แต่ไม่ใช่ฐาน PR #21 ที่ดัชนีระบุ **UNVERIFIED** ไม่มี revision 5166ece9 ให้รันเทียบ Accepted Main จึงใช้ Legacy กับ Production จาก source เดียวกัน ไม่อ้างว่า Legacy เท่ากับ Accepted Main
+
+### เส้นทางและผลทดลองสาธารณะ
+
+**VERIFIED** src/main.rs run อ่าน lines ตัดตัวจบบรรทัด ตรวจคำสั่งด้วย trim แล้วส่ง line เดิมให้ turn_with_output โหมด Production การป้อน CRLF ผ่าน pipe พร้อมช่องว่างสองด้านใน /debug คงช่องว่างของ “  ผมมีสุนัขกี่ตัว  ” ไม่มีหลักฐานระบุปัญหา terminal/IME จากการตรวจนี้ src/lib.rs analyze ใช้ scan → referent_edge → collect_unmatched → interpret::resolve → consult/reason/pending_question ก่อน prepare/finish ตรวจและใช้ delta จากนั้น publish เขียน response และ flush การเขียน fact อาจเกิดก่อน I/O สำเร็จ การเผยแพร่ proof ใหม่อยู่หลัง send ไม่ได้ตรวจ failure matrix ครบ
+
+**REPRODUCED** ใช้ Release CLI คลังเดิมและ harness ชั่วคราวเรียก Engine::turn แยกโหมด เริ่ม session ใหม่แต่ละแถว ลูกศรคือ turn ต่อเนื่อง
+
+| ข้อความ | ผลและตำแหน่งที่แยกสาเหตุได้ |
+|---|---|
+| หมากี่ตัว ทั้งเดี่ยวและหลัง ผมมีหมา 6 ตัว → ผมมีสุนัขกี่ตัว | คำสั้นพบ หมา/กี่/ตัว แต่ candidate และ partial เป็นศูนย์ทั้งสองบริบท Unsupported → Decline ก่อนมีคำถามให้ค้นยอด ส่วนคำเต็ม Recall(6) revision 1→1 คำตอบใช้ “หมา” จาก lex.label ของ concept ใน report ไม่ใช่คำอ้างจาก RAW |
+| ผมมีหมา 6 ตัว → เปลี่ยนเป็น 4 ตัว → ผมมีหมากี่ตัว | พบ เป็น/4/ตัว แต่ไม่มี Correction จึง Decline แล้ว Recall(6) เปลี่ยนเฉพาะทรัพยากรในหน่วยความจำด้วย Engine::with_resources("เปลี่ยนเป็น correction replace -") โหมด Production ได้ Recorded(4) 1→2 แล้ว Recall(4) ไม่เพิ่มลงคลังจริง |
+| ทำซ้ำโดยแทนรอบกลางด้วย “จริงๆ แล้วมี 4 ตัว” หรือ “4 ตัว” หรือ “ผมมีหมา 4 ตัว” | สองแบบแรกไม่มีกรอบแก้ไขที่เลือกได้ ยอดยัง 6 แม้รู้จำนวนและหน่วย แบบเต็มบันทึกและทวน 4 ได้ |
+| แก้เป็น 4 ตัว เมื่อเริ่มใหม่ เทียบกับหลัง ผมมีหมา 6 ตัว | ไม่มี focus ได้ Clarify 0→0 เมื่อมีเป้าหมายได้ Recorded(4) 1→2 ทวนผ่านสุนัขได้ 4 ตรวจข้ามกลุ่ม ผมมีปากกา 5 ด้าม → แก้เป็น 2 ด้าม → ผมมีปากกากี่ด้าม ได้ 2 |
+| ผมชอบกาแฟ → ผมชอบอะไร → ผมชอบกาแฟไหม → ผมชอบกาแฟ ZQ → ผมมีแมว ZQ | ทวนและยืนยันได้ Production ถามส่วนท้าย ZQ ของความชอบผ่าน Evidence(Tail) แต่กรอบครอบครองได้ Explain ขอประโยคเต็มแม้ชี้แมวและ ZQ ได้ ทั้งคู่ Partial ไม่มี chosen ยอด revision 1→1 |
+
+**VERIFIED** src/interpret.rs ผูก [Correction, Number, Classifier] กับ resolve_target(Mention::Focus) ส่วนคำถามจำนวนเต็มมี actor และแกน Verb/Noun/Query/Classifier การพบคำแยกกันไม่สร้าง intent โดยอัตโนมัติ src/anchors.rs inspect_path และ evidence_request ต้องมีคำอธิบายที่รองรับก่อน prepare จึงเปลี่ยน Explain เป็น Evidence ได้ ถ้าไม่มี partial หรือประเด็นอ้างอิง prepare อาจจบที่ Decline ไม่ควรแก้ด้วยการเดาเจ้าของจากหน่วยนับ
+
+### ข้อผิดพลาดที่แก้และขอบเขตหลักฐาน
+
+**REPRODUCED RED → GREEN** เพิ่มถูกใจและโปรดเป็น operator prefer ผ่าน resource ในเทสต์เท่านั้น หลัง “ผมชอบกาแฟ” ส่ง “  ผมถูกใจZQ และชา  ” ได้ Partial แต่ข้อความเดิมอ้าง “เห็นคำว่า «ชอบ»” ทั้งที่ anchor ปัจจุบันเป็นถูกใจ เกิดได้แม้ reset ก่อนถาม ต้นเหตุคือ fallback ของ Request::Explain ใช้ concept เลือกข้อความคงที่ ไม่ได้ดึงคำจากความจำผิดรอบ แก้ใน src/lib.rs โดยอ่านช่วง UTF-8 ของ anchor ที่ตรงใน input ของ Turn นั้น เทสต์ partial_preference_quotes_the_current_operator_across_turns ล้มก่อนแก้ ผ่านหลังแก้ทั้งสองโหมด ตรวจคำที่สาม ชอบ เป็นตัวควบคุม ตรวจ gap, RAW, ไม่มี chosen, revision คงเดิมและทวนกาแฟได้ ไม่พบหลักฐานว่าคลังมาตรฐานมี prefer รูปอื่น หรือว่าเป็นเหตุเดียวกับสิ่งที่ Owner เห็น
+
+**REPRODUCED Regression** cargo build ทั้ง debug/release, test และ clippy --all-targets -- -D warnings ใช้ --locked --offline พร้อม cargo fmt --check และ git diff --no-ext-diff --no-textconv --check ผ่าน ก่อนแก้ 657 หลังแก้ 658 ผ่าน ไม่มี ignored รายชื่อเดิมครบ
+
+เทียบ Release library ก่อน/หลังด้วยทรัพยากรเพิ่มถูกใจ 214 รอบต่อโหมด (34 รอบสนทนาและ 180 รูปผสม reset ทุกกรณี) ตรวจ input และทุก evidence.surface เทียบ RAW[span] ผ่าน เปรียบเทียบ status/plan/revision ก่อนหลัง/จำนวน candidate และ partial/รายการ surface/response ต่างเฉพาะข้อความอ้างคำที่แก้ Production 20 และ Legacy 127 รอบ หลังแก้สองโหมดต่างกัน 108 รอบรวมความต่างการถามกลับ ไม่ใช่อัตราความแม่นยำ ชุดผสมประกอบโดยต่อ {ผม,เขา,มาลี,ผมไม่,ผมเคย,คุณ} + ถูกใจ + {ZQ,กาแฟ ZQ,ZQ กาแฟ,ชาZQ,ZQ และชา} + {ว่าง,ไหม,ครับ,มาก,เมื่อวาน,!} ไม่ใช่ historical replay หรือ oracle ครบทุก field
+
+SHA-256 หลังแก้ src/lib.rs `5e8bbbe21668caae4c5d66f007bbecdaca5c1aea7393245593c46d3252de2c42` · tests/sc1_production.rs `cb112a78ca401a5445e496cb1cdbdb972c7cb21b46b154c78ecef7acd00b9651` · Release CLI `c4d2714e7f0c89b6a6f51e56dd9ed2d871c3f835f9398916f00a136930ff5720`
+
+### ข้อเสนอให้ Owner พิจารณาตามลำดับ
+
+**INFERRED** ข้อจำกัดร่วมสองโหมดและข้อผิดพลาดเดิมยังไม่ชี้ regression ใหม่ในชุดนี้ การเพิ่มคำต้นทุนต่ำช่วยเฉพาะเมื่อกรอบเดิมครบ การเพิ่มสิทธิ์จำไม่ช่วยกรณีไม่มี intent
+
+1. เสนอสัญญาให้กรอบคำถามจำนวนที่ขาดบทบาทเก็บ item/query/unit เป็น partial ถามเฉพาะเจ้าของหรือความสัมพันธ์ที่ขาด ตรวจคู่หลายเจ้าของ เปลี่ยนหัวข้อ reset และงบไม่ครบ ห้ามเลือกหรือเขียนจาก focus ลำพัง วัดว่าคำตอบถัดไปนำไปสู่ Recall ที่มีหลักฐานได้จริง
+2. แยกคำแก้ยอดชัดเจนที่ถ่ายโอนผ่าน resource จากการแก้เชิงวาทกรรม ตรวจคำปฏิเสธ สมมติ เวลา คู่แข่งและหน่วยผิดก่อนอนุมัติคำที่เปิดเส้นทางเขียน คงการยืนยันเป้าหมายเดิม
+3. ทบทวนการถามกลับข้ามกรอบตามหลักฐานร่วมของทุกทางอ่าน แยกคำอ้าง RAW จากป้ายแนวคิดและรายงานเดิม ถ้าจะรับคำเติมข้ามรอบต้องอนุมัติสัญญา dialogue และ lifecycle ก่อน ไม่เปิดช่องเขียนด้วยคำตอบสั้นเอง
+
+**UNVERIFIED / คงเปิด** ยังไม่รัน Production Replay ชุดใหญ่ซ้ำหลังแก้ คง migration 2/329 และ 166/411 ให้ตรวจใหม่ รวม F-02 Unknown/Gap/Missing/Scope, resource transfer หลาย session, NTU-A, publication/output failure, search budget, latency/allocation/peak memory, artifact provenance และ independent QA ตามรายการเดิม ไม่เปิดงานนอก SC-1
+
+<a id="sc1-composition-proposal"></a>
+## SC-1 การประกอบความหมายและเจตนา — 26 ธันวาคม 2026
+
+**ARCHITECTURE READY FOR OWNER DECISION · PRODUCTION ACCEPTANCE ON HOLD · SC-1 OPEN** รอบนี้แก้เอกสารสองไฟล์เท่านั้น ข้อเสนอด้านล่างยังไม่ใช่สัญญาที่อนุมัติ คง SC-PROD-DEC-01 และ Expected ทุก ID
+
+### หลักฐานหลังแก้คำอ้าง RAW
+
+**VERIFIED** ใช้ GIT_OPTIONAL_LOCKS=0 และ GIT_NO_LAZY_FETCH=1 กับ git status --short, rev-parse HEAD และ diff --no-ext-diff --no-textconv --check บน working tree เดิม HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 ไฟล์ tests/sc1_production.rs ยัง untracked ตรวจ SHA-256 ของ src/lib.rs, tests/sc1_production.rs และ Release CLI ตรงกับตารางผลรอบก่อนทั้งสามรายการ ฐานเปรียบเทียบคือ Legacy ใน source เดียวกัน ไม่มีข้อสรุปใหม่เกี่ยวกับ Accepted Main
+
+**REPRODUCED** cargo build --release, cargo test, cargo test --release --test sc1_production -- --nocapture และ cargo clippy --all-targets -- -D warnings ใช้ --locked --offline ก่อนตัวคั่น พร้อม cargo fmt --check ผ่าน เทียบรายชื่อผลเดิมจัดเรียงด้วย grep 'test .* ok$' และ sort ตรง 658/658 SHA-256 e8ebcb4779af44806d9d0824626bc6131fa426d6e86f72f941b1344c6d5ef67a รวมเทสต์คำอ้าง operator ข้ามรอบ Release integration ผ่าน 8/8
+
+| Replay หลังแก้ | รอบ | Turn ต่าง | Status ต่าง | Plan ต่าง | Response ต่าง | Fact revision ต่าง |
+|---|---:|---:|---:|---:|---:|---:|
+| Public S01–S48 | 329 | 2 | 0 | 1 | 1 | 0 |
+| Additional 402 sessions | 411 | 166 | 0 | 150 | 150 | 0 |
+
+จำนวนตรงกับผลก่อนแก้ เป็นการเทียบสองโหมดใหม่ ไม่รับรอง byte identity ข้ามรุ่น เทสต์เดิมตรวจ chosen presence, pending, focus และ topic เพิ่มการตรวจในสำเนาชั่วคราวทั้ง 740 รอบ พบ input ตรง RAW, evidence.surface ตรงช่วง UTF-8, ช่วง gap เปิดอ่านได้ และสองโหมดตรงกันใน chosen แบบ Debug, context_after, count_after และ proof_source ไม่ได้ยืนยันเนื้อหาทุก proof จากผลนั้น
+
+### ผลขยายการตรวจ Production ที่ต้องพิจารณาก่อนรับงาน
+
+**REPRODUCED** สำเนาชั่วคราวของ integration tests สิบชุด ใช้ rustc --edition=2024 --test กับ --extern thai_rule_based_rv=target/release/libthai_rule_based_rv.rlib เปลี่ยนเฉพาะการสร้าง Engine ให้ default และผลสำเร็จของ with_resources/with_knowledge เรียก with_production_semantics() คง Expected และ transfer.txt เดิม วิธีนี้แยกจาก cargo test ของ repo
+
+| ชุด | ผ่าน/ทั้งหมด |
+|---|---|
+| query รวม ntu_* 15 รายการ, grounding, motion | 160/160, 97/97, 78/78 |
+| reasoning, scope, composition | 46/46, 20/20, 19/19 |
+| consistency, conversation, language, memory | 7/7, 15/15, 22/22, **28/29** |
+
+รวม **492/493** ครอบคลุม NTU-A การแข่งขัน งบ ทรัพยากรและการส่งผลล้มเหลวตาม assertions ของชุดเหล่านี้ แยกทดสอบ src/main.rs ในสำเนาที่เปิด Production ให้ test fixtures ผ่าน 5/5 รวม short write/flush, proof และ pending หลังล้มเหลว และ commit ก่อน I/O ไม่เปลี่ยน lifecycle
+
+**จุดรอ Owner ตัดสิน** tests/memory.rs::partial_roles_stop_at_clause_boundaries ล้มที่ assertion สถานะแรกเมื่อเปิด Production ทวนแยกทั้งลำดับด้วย session เดียว พบสองข้อความแรกด้านล่างต่างจาก Partial ที่ตรึงไว้ อีกสองข้อความ “ผมชอบซอร์ก” และ “ผมชื่อ” ยัง Partial
+
+| RAW | Legacy | Production | หลักฐาน |
+|---|---|---|---|
+| ผมอ่านแต่มาลีมีหนังสือ | Partial / Explain | Ambiguous / Clarify | 4 partials ต่างการแบ่งช่วงหลัง “อ่าน” รวม Unbound กับ Unknown |
+| ผมอ่านซอร์กหนังสือซอร์ก | Partial / Explain | Ambiguous / Clarify | 2 partials มี UncertainBoundary ช่วง 33..54 ต่าง edge ของหนังสือ noun/object |
+
+**VERIFIED** src/anchors.rs competing_fragments ใช้ same_fragment เปรียบเทียบ gap ทั้ง span, ชนิด, class, concept และ compatibility ในกรอบที่เปิดใช้ แม้ทั้งสองกรณีมี Actor และ Predicate เหมือนกันและขาด Object ระบบยังแยกทางอ่าน คำถามกลับทั่วไปไม่ชี้ว่าขาดกรรม ทวนทุกข้อความไม่พบ Object/Item ที่ผูกข้ามขอบ ไม่มี chosen, focus, topic, pending, reasoning และ revision ยัง 0
+
+**INFERRED** เป็นความต่างระหว่างโหมดที่อยู่นอกสองชุด Replay ข้างต้น ยังระบุไม่ได้ว่าเริ่มต่างเมื่อใด ไม่จัดว่าเป็นผลจากการแก้คำอ้าง ไม่สรุปว่า MIG-02 อนุมัติย้ายสองข้อความนี้โดยอัตโนมัติ เสนอคงทางอ่านทั้งหมดและแยกการถามสิ่งที่ทุกทางขาดร่วมกันออกจากการตัดสินสถานะ หาก Owner ให้คง Partial ต้องกำหนดก่อนว่าความต่างของหลักฐานที่ยังไม่ผูกมีผลต่อความหมายเมื่อใด พร้อมทวน R007/R022 และกรณีคู่แข่งจริง หากรับ Ambiguous ต้องอนุมัติ migration และถ้อยคำแยกกัน ยังไม่แก้ Expected หรือกฎ
+
+### การทดลองพัฒนาสาธารณะชุดใหม่
+
+**REPRODUCED** harness ชั่วคราวใช้ Engine::turn จาก Release library ทั้ง Legacy และ Production ทดสอบ 4 คลัง × 8 sessions × รวม 30 turns ต่อคลังต่อโหมด (240 turns) แยก session ต่อชุด ตรวจ input และ surface ทุก edge จาก RAW ผลต่อไปนี้เป็นของ Production คำสมมติใช้ควบคุมบทบาทเท่านั้น
+
+- A คลังเดิม B เพิ่มสองบรรทัด `KX noun cat animal` และ `VX noun pen piece` C ใช้ B เพิ่ม `ปรับเป็น correction replace -` D ใช้เฉพาะ KX สองทาง `KX noun cat animal` และ `KX noun dog animal` ไม่มีการเพิ่มข้อมูลจริง
+- ชุด 1 ใช้สี่ข้อความจากเทสต์ข้างต้นเป็นตัวควบคุม regression ชุด 2 ใช้ “ผมมีKX 7 ตัว → KXกี่ตัว → มีKXกี่ตัว → ผมมีKXกี่ตัว → ผมมีแมวกี่ตัว → KXเป็นสัตว์ไหม → คุณรู้ได้ยังไง” A ขาดคำ KX รอบแรก Partial ส่วน B บันทึก 7 ได้ คำถามตามลำดับได้ Decline (ไม่มี candidate/partial), Supply(Actor), Recall(7), Recall(7), Reasoned(Entailed), Explain อ้างรอบ 6 จึงแยกการรู้คำ การมี predicate การมีเจ้าของ และการใช้ KB ออกจากกัน D คำรายงานและคำถามเต็มมีสอง candidates ไม่เลือกแม้แมวและหมาต่างเป็นสัตว์
+- ชุด 3 “ผมมีVX 3 ด้าม → VXกี่ด้าม → ผมมีVXกี่ด้าม” ใน B ได้ Recorded(3), Decline, Recall(3) ปัญหาการละบทบาทถ่ายโอนข้ามชนิดและหน่วย
+- ชุด 4 “ผมมีKX 7 ตัว → ปรับเป็น 9 ตัว → ผมมีแมวกี่ตัว” B ไม่รู้การแก้และทวน 7 ส่วน C ได้ Recorded(9) และ Recall(9) ชุด 5 ถาม “ปรับเป็น 9 ตัว” เดี่ยวใน C ได้ Clarify revision 0 ชุด 6 ทำซ้ำชุด 4 โดยเปลี่ยนหน่วยกลางเป็นด้าม ได้ Clarify และยังทวน 7
+- ชุด 7 “ผมมีKX 7 ตัว → มาลีมีแมว 2 ตัว → KXกี่ตัว → ผมมีKXกี่ตัว” ใน C คำย่อ Decline ระบุเจ้าของแล้วทวน 7 ได้ ไม่ดึง 2 ตามความใหม่
+- ชุด 8 “ผมดื่มข้าว XYZ → ผมชอบ ZRT → ผมชอบ → ถ้าผมชอบชา → ผมมีแมว 3” เสริมการตรวจแยก field ใน A พบ ข้าว เป็น Unbound 18..30 ตรง edge, XYZ เป็น Unknown และ unmatched 31..34 ขาด Object, ข้อสมมติมี Conditional ใน chosen.scope ไม่เขียน และจำนวนขาด Classifier โดยไม่มี unexplained นี่เป็น F-02 บางส่วนเท่านั้น
+- เสริม KX=cat แยก session A/B บันทึก 7 ใน A แล้วลองเขียน 8 ด้วยงบ scan, edges, search และ work ที่กดลงศูนย์ทีละกลุ่ม พบ Incomplete จาก scan/edges/search/expansion ตามลำดับ ไม่มี chosen หรือ pending ยอด A ยัง 7 ส่วน B และ A หลัง reset ได้ Unknown
+
+### ข้อเสนอสัญญาความหมายสำหรับ Owner
+
+**VERIFIED จาก source** interpret::resolve เดินทางอ่านเต็ม ตรวจชนิดและข้อขัดข้องก่อนเปิด walk(true) ภายใต้เงื่อนไข แล้ว group_equivalent ส่วน possession_terms ต้องมีแกนภาคแสดงและหน่วยเข้ากัน PartialReading มี anchors/missing/unexplained/blocked/request ส่วน Candidate มี frame/act/scope/reference และที่มา memory::consult ต้องมี chosen ก่อนสร้าง SemanticQuery ส่วน reasoning::reason ตรวจที่มา proof แยกจากการค้น report ดังนั้นการรู้คำครบไม่รับประกันว่าจะมีคำถามส่งถึงความจำ
+
+**INFERRED** จุดร่วมคือการรักษาหลักฐานบทบาทระหว่างทางอ่านที่ยังไม่ครบจนถึงการเลือกเจตนา ปัญหาคำแก้ไขบางรูปเป็น lexical coverage โดยตรง ส่วนการถามกลับยังขึ้นกับ sc_frame และ evidence_request การเพิ่มศัพท์อย่างเดียวแก้เฉพาะกรอบที่ประกอบได้อยู่แล้ว การเติมจากหัวข้อล่าสุดทุกครั้งเสี่ยงผิดคนและทำให้การอ่านได้สิทธิ์แก้โดยปริยาย
+
+**PROPOSED** ใช้ lattice, Slot::bind, inspect_path, PartialReading และ Candidate เดิม ให้การตีความเต็มและบางส่วนใช้เงื่อนไขบทบาทร่วมกัน ไม่สร้าง parser หรือคลังความจำอีกชุด
+
+1. **รู้** ระบุ evidence แต่ละทางด้วย edge/RAW span และชนิด แยก Unknown, Unbound, UncertainBoundary, ชนิดไม่เข้ากัน และ Missing ที่ไม่มีข้อความให้ยกอ้าง ห้ามสร้าง span สมมติ ข้อมูลจาก context ต้องชี้ session, turn, revision และบทบาทต้นทาง คำจาก KB ต้องชี้ concept ไม่แสดงเป็นคำพูดของผู้ใช้
+2. **ประกอบ** เก็บบทบาทที่มีและขาดต่อทางอ่าน รวมลำดับปฏิเสธ เวลา เงื่อนไข ขอบอนุประโยคและหน่วย ใช้ข้อจำกัดร่วมก่อนจัดกลุ่ม เฉพาะความหมาย เจตนา เป้าหมาย scope และผลต่อสถานะตรงกันจึงรวมโดยรักษาทุกเส้นทาง การถามเหมือนกันหรือได้คำตอบเดียวกันไม่พอ
+3. **เจตนา** แยกคำถามจำนวน รายงาน แก้ยอด และสมมติ คำถามมี item/query/unit แต่ไม่มี predicate ยังไม่ยืนยันว่าถามการครอบครอง ถ้ามี predicate แต่ขาดเจ้าของ ให้ถามเจ้าของเมื่อทุกทางเห็นตรงกัน การเติมจากบริบทในระยะถัดไปจำกัดเฉพาะคำถามอ่านอย่างเดียวที่มีกรอบรองรับและแหล่งอ้างอิงที่อนุมัติใน session ปัจจุบันเพียงรายเดียว ไม่มีการคั่นเปลี่ยนเรื่อง ขัดเวลา คู่แข่ง หรือ revision ล้าสมัย ห้ามใช้ชื่อในทะเบียน หน่วย หรือ fact ที่ค้นเจอเพียงรายการเดียวเป็นตัวเลือก
+4. **ให้เหตุผลและสิทธิ์** เมื่อทางอ่านครบและผ่านการเลือกเดิมจึงส่ง Frame/Act ไปยังเส้นทางเดิมตามชนิด เช่น จำนวนผ่านแผน Recall, รายงานผ่าน SemanticQuery, ความรู้ผ่าน reason และ proof ไม่พบข้อมูลให้แยก Unknown จากศูนย์หรือปฏิเสธ ห้ามใช้คำตอบที่หาได้มาเลือกเจตนาย้อนกลับ การเข้าใจว่าอยากแก้ไม่อนุญาตให้เขียน ต้องผ่าน resolve_target, scope, หน่วย, สิทธิ์เดิมและ prepare/ValidatedDelta/finish เสมอ ห้ามให้คำย่อได้ correction focus ใหม่
+5. **สื่อสาร** สรุปเฉพาะบทบาทที่ทุกทางรองรับ ถ้าต่างที่เจ้าของให้ถามเจ้าของ ถ้ายังไม่รู้ความสัมพันธ์ให้ถามความสัมพันธ์ก่อน ถ้าคู่แข่งต่างเจตนาให้แยกทางเลือกโดยไม่ยืนยันข้อเท็จจริง ถ้าไม่มี pending ที่อนุมัติให้ขอข้อความที่ระบบรับต่อได้จริง ห้ามสัญญาว่าตอบคำเดียวได้ การเปิดช่องเติมข้ามรอบเป็นมติแยก คงลำดับ commit และ publication เดิม
+6. **งบและการหยุด** ใช้ขอบเขตเดิมของ scan/edge/search/partial/expansion/grouping/memory/reasoning คิดงานเปรียบเทียบและการตรวจ context ทุกครั้ง หลีกเลี่ยงผลคูณทุก entity กับทุก path ตรวจบทบาทร่วมหลังค้นครบ หากเกินงบให้ Incomplete ไม่เลือก ไม่เขียน ไม่เผยแพร่สิทธิ์ใหม่ หยุดเสนอ Owner ถ้าเกิด P0/P1, RAW เสีย, เลือกโดยค้นไม่ครบ, เปลี่ยน authority หรือมี migration ที่ไม่ได้อนุมัติ
+
+### ลำดับตัดสินใจและเกณฑ์ตรวจรับที่เสนอ
+
+| ระยะ | ผลที่ต้องพิสูจน์ | ขอบเขต |
+|---|---|---|
+| 0 รักษา Candidate | ตัดสินสองกรณี memory ข้างต้น ตรวจคำอ้าง RAW, R007/R022, safety และ replay ซ้ำตาม fingerprint | SC-1 เดิมสำหรับการตรวจ การเปลี่ยน Expected รอมติ |
+| 1 บทบาทร่วมและคำถามกลับ | แยกไม่รู้คำออกจากขาด predicate/actor และชี้สิ่งที่ขาดได้ข้าม inventory กับ event โดยไม่มีการเลือกหรือสิทธิ์เพิ่ม | ขอ Owner อนุมัติกรอบภาษาและ response migration ก่อน แนะนำเริ่มตรงนี้ |
+| 2 เติมบทบาทเพื่ออ่าน | เปรียบเทียบคำเต็มกับคำละในบริบทที่อนุญาต ต้องตรง target, scope, แหล่งคำตอบและ revision เมื่อมีคู่แข่งต้องไม่เลือก | ขออนุมัติ context contract แยก รวมผลต่อ focus/topic แม้ fact ไม่เปลี่ยน |
+| 3 แก้ข้อมูล | ทดลองคำเทียบความหมายผ่าน resource ก่อน ตรวจการแก้ต่างจากปฏิเสธ ถาม สมมติ เปลี่ยนคน หน่วยผิด และไม่มีเป้าหมาย | ขออนุมัติคำและโครงสร้างที่เข้าถึงเส้นทางเขียน คง authority เดิม |
+| 4 ถามต่อข้ามรอบ | ทดสอบตอบตามคำถามกลับจริงทั้งส่งสำเร็จ ส่งล้มเหลว หมดอายุ reset และต่าง session | ต้องอนุมัติ dialogue/pending lifecycle ใหม่ก่อน หากไม่อนุมัติให้คงการขอประโยคที่ครบ |
+
+ทุกระยะที่ได้รับอนุมัติให้ทำ Behavioral RED ก่อนแก้ ตรึงคู่เต็ม/ละ/สลับคน/สลับคำด้วย resource/เพิ่มคู่แข่ง/เปลี่ยน scope/ลดงบ ตรวจทั้งคำตอบและทางอ่านที่ห้ามเลือก เทียบ SelectedPath, proof, fact/context revision, focus/topic/pending และรอบถัดไป เก็บ migration ต่อ ID แยกจากคะแนนรวม ไม่ใช้ Owner Evaluation หรือ Held-out เป็นข้อมูลพัฒนา
+
+**UNVERIFIED / ส่งต่อ** ผลนี้เป็น Engineering เท่านั้น รอ Dot ตรวจอิสระบน fingerprint เดียวกัน โดยเฉพาะสองกรณีใหม่ ข้อจำกัด F-02 ครบทุก field, ความครอบคลุมทุกขอบงบและ output failure, latency/allocation/peak memory และ artifact provenance ยังเปิด ผลเดิมของ Dot ไม่แทนรอบนี้ ไม่เปิด O2, IF-R2-B, Derived Semantic Integration, SC-2 หรือ Scam Detection ไม่มีอนุมัติ Merge, Release, Deployment
+
+<a id="sc1-foundation-recovery"></a>
+## SC-1 ฐานความหมายและการกู้ Regression — 26 ธันวาคม 2026
+
+**ENGINEERING CANDIDATE READY FOR INDEPENDENT RECHECK · PRODUCTION ACCEPTANCE ON HOLD · SC-1 OPEN** รับผล NEEDS REVISION ของ Dot ตามที่ Owner แจ้ง ผลด้านล่างเป็นการตรวจของ Codex หลังแก้ รอ Dot ตรวจใหม่ก่อน Owner Human Evaluation คง SC-PROD-DEC-01 ไม่เปิด Compositional Understanding Phase 1 หรือเปลี่ยน Expected
+
+### ฐานเปรียบเทียบและข้อสรุป
+
+**VERIFIED** working tree บน HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 มีการแก้ค้างก่อนเริ่ม รวม tests/sc1_production.rs ที่ยัง untracked รอบนี้เปลี่ยน src/anchors.rs และเอกสารสามไฟล์เท่านั้น ตรวจ Git อ่านอย่างเดียวด้วย GIT_OPTIONAL_LOCKS=0 และ GIT_NO_LAZY_FETCH=1 ใช้ status --short, rev-parse HEAD main, log, diff --no-ext-diff --no-textconv, ls-tree และ show --no-ext-diff --no-textconv อ่าน src และ resources ของ local main 2ac416d28fc5be41f13ba49d258b411f6c078475 ไปคอมไพล์เป็น library ชั่วคราวด้วย rustc --edition 2024 ไม่มีการสลับ branch หรือแก้ repo ด้วย Git
+
+**UNVERIFIED** ไม่พบ revision 5166ece9 ที่ดัชนีระบุเป็น Accepted Main PR #21 จึงรายงาน local main แยกจาก Accepted Main ไม่อนุมานว่าเหมือนกันทั้งระบบ ไม่ตรวจประวัติ artifact ย้อนหลัง
+
+**REPRODUCED** ทั้ง local main และ Legacy ตีความ A/B เป็น Partial ส่วน Production ก่อนแก้เป็น Ambiguous ทั้งคู่ Production หลังแก้กลับเป็น Partial โดยไม่มี chosen ไม่เขียนและไม่ให้สิทธิ์แก้ยอด ผลนี้ยืนยันว่าการตีความบางส่วนถดถอยเมื่อเปิด SC-1 ในสองกรณี แต่ไม่มีหลักฐานว่าระบบก่อน SC-1 ดีกว่าทุกด้าน
+
+### หลักฐานต้นเหตุและกลไกที่แก้
+
+**VERIFIED + REPRODUCED** scan เก็บคำและช่วงไบต์ซ้อนกันได้ Search::walk เดินหลาย path การเดิน partial ผ่าน inspect_path หยุดผูกบทบาทเมื่อถึง limit แต่ยังเก็บ gap ต่อจนสิ้น RAW ตามสัญญา จากนั้น competing_fragments ตรวจ ClauseEvidence ก่อน และเมื่อเปิด sc1_scope ในกรอบที่รองรับจะเรียก same_fragment ก่อนเลื่อนทางที่เหมาะใช้ถามขึ้นหน้า ผล semantic กลับออกก่อนถึงการตรวจขอบแบบ Legacy จึงไม่ใช่ความผิดของลำดับ CLI หรือการ recall
+
+| กรณี | หลักฐานจริง | ความต่างที่มีผล |
+|---|---|---|
+| A ผมอ่านแต่มาลีมีหนังสือ | 4 partials มี Actor, Predicate และขาด Object เหมือนกัน “แต่” เป็น Unbound ของ Boundary 18..27 ส่วน 45..66 ยังอยู่ครบ การแบ่งชื่อและชนิดของหนังสือต่างกันหลังขอบ | เดิมเทียบ gap จนจบ RAW จึงยกความต่างนอกกรอบแรกขึ้นเป็นการแข่งขันของกรอบแรก |
+| B ผมอ่านซอร์กหนังสือซอร์ก | 2 partials มี Unknown 18..33 และ 54..69 คั่นด้วย UncertainBoundary 33..54 แนวคิด book ทั้งคู่ ไม่มี Object anchor | noun กับ object ให้ข้อมูลศัพท์ต่างกัน แต่ยังไม่ยืนยันขอบคำทั้งคู่ จึงยังไม่มีกรรมที่ผูกกับอ่าน |
+| ถ่ายโอน ผมPX ZT VX | Unknown คั่นก่อน VX ซึ่งเป็น Unbound ทั้งสองทาง แนวคิดเดียวกัน | ไม่ใช้ชนิดศัพท์ตัดสินว่ามีกรรมเมื่อไม่มีความต่อเนื่อง แต่เมื่อกรรมอยู่ติดกริยาแล้วชนิดขัดกันต้องรักษา Incompatible |
+
+**การแก้** ใช้ clause_separator ร่วมกับการหาขอบเดิม scoped_gaps เทียบถึงตัวเชื่อมหรือช่องว่างหลักฐานที่มีเครื่องหมายแบ่งอนุประโยคหลัง anchor สุดท้าย รวมตัวขอบในคีย์เปรียบเทียบ ทางที่ขอบต่างกันจึงยังต่าง ไม่ตัดข้อมูลใน PartialReading และไม่ข้ามการตรวจ ClauseEvidence การหยุดที่บุคคลหรือภาคแสดงใหม่โดยไม่มีตัวแบ่งชัดเจนยังใช้การเปรียบเทียบแบบระวังเดิม
+
+same_fragment ใช้ unresolved และ Gap::residual ชุดเดียวกับการอธิบายเพื่อแยกกรรมที่เข้ากันไม่ได้ออกจากคำที่ยังไม่ผูก เทียบ noun/object ที่ไม่มีบทบาทด้วยช่วง แนวคิด และชนิดปัญหา แยก Unbound กับ UncertainBoundary เสมอ คง key เต็มของบทบาทที่ผูกแล้วและคู่หัวกับกรรมที่ขัดกัน คง Domain, Missing, Blocked และ ending ที่ผ่านไวยากรณ์และความต่อเนื่อง ใช้จำนวน anchor เพื่อเรียงคำถามตามเดิมเท่านั้น ไม่ใช้เพื่อตัดสินความเท่ากัน
+
+**INFERRED** ปัญหาร่วมคือการเทียบหลักฐานโดยไม่คำนึงถึงหน้าที่ของหลักฐานในทางนั้น การแบ่ง ending ต่างกันอาจเทียบเท่าได้เมื่อไวยากรณ์รองรับ แต่การหายไปของบทบาทหรือ operator ไม่เทียบเท่าจากการที่ anchor เป็น subset กัน จึงไม่เปลี่ยน R007/R022 หรือใช้การรวมตามจำนวนคำ การเลือก intent, consult, reason, prepare, finish และ publication ไม่เปลี่ยน เมื่อไม่มี chosen ยังไม่สร้างคำถามค้น fact จากส่วนที่ขาด ไม่มีการเพิ่มสิทธิ์หรือการตีความอนุประโยคที่สอง
+
+### Behavioral RED → GREEN และการถ่ายโอน
+
+**REPRODUCED** ก่อนแก้ Production Extended memory::partial_roles_stop_at_clause_boundaries ล้มที่ A และตรวจแยก B ได้ Ambiguous เช่นกัน เทสต์ใหม่ anchors::semantic_foundation::unresolved_paths_preserve_evidence_without_claiming_an_object ล้มที่ A ก่อนแก้ และล้มซ้ำที่ Unknown คั่นกลางเมื่อแก้เพียงขอบอนุประโยคกับ UncertainBoundary แล้ว หลังแก้ทั้งคู่ผ่านพร้อม differing_concepts_and_bound_roles_still_compete ตรวจสลับลำดับทรัพยากร มีข้อมูลเดิม ทวนยอดหลัง partial และคง Ambiguous เมื่อ concept ต่างกัน ผูกกรรมได้เพียงบางทาง หรือพบ Incompatible เทียบกับ Unbound กรณีสร้างคลังจำลอง book visual ถูก loader ปฏิเสธ จึงใช้กริยาดื่มที่ชนิดขัดกับ book readable เพื่อทดสอบความขัดกันจริง
+
+**REPRODUCED** เปรียบเทียบผ่าน harness ชั่วคราว 19 sessions / 23 turns ต่อคลัง รวม 92 รอบต่อรุ่น ใช้ 4 คลัง ได้แก่ คลังเดิม, เพิ่ม PX transitive scan readable กับ VX noun book volume และ VX object book readable, เปลี่ยนเฉพาะ object เป็น image visual, และสลับลำดับ VX คู่เดิมในคลังที่สอง เริ่ม session ใหม่แต่ละรายการ ใช้ A/B และชุดต่อไปนี้
+
+~~~text
+ผมPXแต่เขามีVX
+ผมPX และ VX
+ผมPXZTVXZT
+ผมPX VX
+ผมPX VX ZT
+ผมPX ZT VX
+ผมPXZTVXZT นะครับ
+ผมฟังแต่เขาชอบหนังสือ
+ผมดื่มข้าว XYZ
+ผมชอบชาXYZ
+ผมมีปลา 8 ตัว|แก้เป็น 3 ตัว|ผมมีปลากี่ตัว|ปลาเป็นสัตว์ไหม|คุณรู้ได้ยังไง
+ผมอ่าน, มาลีมีหนังสือ
+ผมอ่าน ZT แต่เขามีหนังสือ
+ผมอ่านหนังสือหรือเขาอ่านหนังสือ
+ผมอ่านหนังสือไหม
+ผมชอบชานะครับ
+ผมอ่านซอร์กหนังสือซอร์กไหม
+~~~
+
+ตรวจ RAW และ surface ทุก edge เทียบ status, จำนวนและ Debug ของ partials, chosen presence, revision_after, response ผล local main ตรงกับ Legacy ก่อนและหลังในฟิลด์เหล่านี้ ตัวเลขรวมกรณีซ้ำต่างคลัง ไม่ใช่คะแนนความเข้าใจทั่วไป
+
+| เทียบ | ผลในชุด 92 รอบ |
+|---|---|
+| local main → Production ก่อนแก้ | 38 Partial → Ambiguous และอีก 8 รอบต่างโดยสถานะยัง Partial |
+| Production ก่อน → หลัง | 36 Ambiguous → Partial ในจำนวนนี้ 32 กลับตรงสถานะ local main และ 4 เป็นรูปคั่นด้วยจุลภาคซึ่ง local main เคย Ambiguous ทางอ่าน partial ทั้ง 36 รอบยังตรงเดิม ไม่มี chosen หรือ revision เพิ่ม |
+| local main → Production หลัง | 6 Partial → Ambiguous เป็นคู่ผูกกรรมได้กับยังไม่ผูกใน “ผมอ่านหนังสือหรือเขาอ่านหนังสือ” และ “ผมPX VX ZT” อีก 4 Ambiguous → Partial ตามรูปจุลภาค และ 40 รอบต่างโดยยัง Partial |
+
+**ความสามารถ** Release CLI ทวนปลา 3 ตัวหลังแก้จาก 8 และอธิบายหลักฐานว่าปลาเป็นสัตว์ได้ การถาม “ผมดื่มข้าว XYZ” ของ Production ยังบอกทั้งความไม่เข้ากันของดื่มกับข้าวและส่วน XYZ ได้ ส่วน local main ระบุเพียงข้าว การแก้รอบนี้กู้ความถูกต้องของการจำแนก Partial ไม่ได้ทำให้รู้คำใหม่ เข้าใจกรรมที่ขาด หรือเข้าใจข้อความทั้งหมด คำตอบ A/B ยังขอประโยคเต็ม จึงยังมีข้อจำกัดด้านประโยชน์ของการถามกลับ
+
+### การตรวจและหลักฐาน Candidate
+
+**REPRODUCED** cargo build ทั้ง debug/release, cargo test, cargo test --release --test sc1_production -- --nocapture และ cargo clippy --all-targets -- -D warnings ใช้ --locked --offline ก่อนตัวคั่น พร้อม cargo fmt --check และ git diff --no-ext-diff --no-textconv --check ผ่าน เทียบรายชื่อเดิมครบ 658 เพิ่มสองเป็น 660 ไม่มีการแก้ Expected เดิม SHA-256 รายการ grep '^test .* ok$' จัดด้วย sort เป็น 91f9916c9f97aa589dcdb0d311f90ffbad7be9dd8199475db47c314c038b3baa
+
+- Release Production Integration 8/8 และ Extended Production 493/493 รวม memory 29/29 และ ntu_* 15/15 คอมไพล์สำเนา harness จากวิธีรอบก่อนกับ Release rlib ใหม่ เปิด Production ที่ constructors คง assertions เดิม UI/Publication/Output Failure 5/5
+- Replay สองโหมด Public 2/329 และ Additional 166/411 เหมือนทะเบียนเดิม status และ fact revision ต่าง 0 ตรวจเสริม chosen Debug, context, count, proof_source, pending, focus, topic และช่วง RAW ตามรอบก่อน ผลพิมพ์ TURN ตามด้วย Debug ของ Production ทั้ง 740 รอบ SHA-256 ตรงกันก่อนและหลัง 84cc2d9c5abed8c5c1fcf0693077644ecb59136b990228322db56eb693560e07 ไม่มี migration เพิ่มในทะเบียนนี้ แยกจากชุด 92 รอบ
+- ตัวตรวจชั่วคราวรอบก่อนที่บันทึกอาการ Ambiguous ของ A/B หยุดตรงสถานะ Partial ตามการกู้ regression ตรวจ F-02 แยกด้วย assertion บทบาท ขอบ และช่วงตามตาราง A/B พร้อม Unbound ข้าว, Unknown XYZ, Missing Classifier และ Conditional เดิม ตรวจแยก session/reset และจำกัด scan, edges, search, expansion, partial, grouping ได้ Incomplete ไม่เลือกหรือเขียนในกรณีตรวจ
+- คงงบเปรียบเทียบต่อคู่เดิม เพิ่มการเดิน gap จนถึงขอบและตรวจความต่อเนื่องของกรรม ไม่เพิ่ม path หรือค้น session เพิ่ม ยังไม่วัด latency/allocation/peak memory
+
+**VERIFIED SHA-256** ก่อนแก้ src/anchors.rs 2d848186e5bf899a329c2f1965aa9be948fd9278a0b2ebf688673959bf19efc1 และ Release CLI c4d2714e7f0c89b6a6f51e56dd9ed2d871c3f835f9398916f00a136930ff5720 หลัง build บน working tree นี้
+
+~~~text
+37f841017e1fc6848a283ce287e3fc85fa00d31e12f5d3085c1e9dcd5543bdbc  src/anchors.rs
+5e8bbbe21668caae4c5d66f007bbecdaca5c1aea7393245593c46d3252de2c42  src/lib.rs
+35189f9f25185b67f43110812926c0d4144297ffdf6095d3aa066b4c08908aec  src/interpret.rs
+0d63f5342b9c1501d32025693c275d0a6ae64334fd1d8689773e009f045223b3  src/interpret/o1.rs
+debcbe4a8be57f39392d4f119cae9891169ecd85654a27fa60fede4389a89ead  src/main.rs
+cb112a78ca401a5445e496cb1cdbdb972c7cb21b46b154c78ecef7acd00b9651  tests/sc1_production.rs
+64acded9796e07ae0d389fb6beaceb66397431ebd15f286a6e3f6c5e69f65597  target/release/libthai_rule_based_rv.rlib
+1d47dfe47f298d7b295ca58c72f5ecba892031e5bc96f245f21e24ee037c615a  target/release/thai-rule-based-rv
+~~~
+
+**UNVERIFIED / ส่งต่อ Dot** ทวน A/B และจุลภาคแยกจาก competition ในกรอบแรก ตรวจตัวเชื่อมหลายความหมาย การปฏิเสธ เวลาและ intent ต่างกันจริง การสลับ resources, Unknown คั่น, Incompatible ติดหัว, R007/R022, ending ที่ขาดความต่อเนื่อง และงบก่อนพบคู่แข่งสุดท้าย ไม่ถือว่าครบ F-02 ทุก field, ทุกงบหรือทุก I/O failure ไม่รับรอง CI, Independent QA, Owner Acceptance หรือ artifact ย้อนหลัง คงข้อห้าม Merge, Release, Deployment
+
+<a id="sc1-generalization"></a>
+## SC-1 การถ่ายโอนข้ามขอบเขตภาษา — 26 ธันวาคม 2026
+
+**PARTIAL RECOVERY VERIFIED BY ENGINEERING · FULL MULTILINE CONTRACT DECISION REQUIRED · PRODUCTION ACCEPTANCE ON HOLD** SC-1 OPEN ส่ง Dot ตรวจซ้ำได้ หยุดการรับรองและยังไม่เปิด Compositional Understanding Phase 1, Merge, Release หรือ Deployment
+
+**VERIFIED ฐาน** อ่าน PROJECT_HANDOVER และผล Semantic Foundation Recovery รวมข้อทักท้วง Dot ที่บันทึกในหัวข้อก่อนหน้า ไม่พบรายงาน Independent Semantic Foundation Recovery Review ฉบับแยกใน repo จึงใช้ประเด็นจาก Owner และออกแบบการตรวจเอง ไม่อ้าง verdict ใหม่ ใช้ GIT_OPTIONAL_LOCKS=0 และ GIT_NO_LAZY_FETCH=1 กับ git status --short, rev-parse HEAD และ diff --no-ext-diff --no-textconv --check บน working tree HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 คงการแก้เดิมรวม tests/sc1_production.rs ที่ยัง untracked รอบนี้เปลี่ยน src/anchors.rs เพิ่ม tests/sc1_recovery/ และแก้เอกสารสามไฟล์
+
+### ขอบเขตที่กู้คืนและต้นเหตุ
+
+**REPRODUCED RED → GREEN** ใน Engine::turn หนึ่งครั้ง “ผมอ่าน\nมาลีมีหนังสือ” (แทน \n ด้วย LF จริง) ควรเป็น Partial เหมือนขอบจุลภาค มี Actor กับ Predicate ในกรอบแรก ขาด Object ทุกทาง ก่อนแก้ได้ Ambiguous 4 ทาง ไม่มีการเขียน หลังแก้ได้ Partial และยังมีหลักฐานหนังสือในกรอบหลัง กรณี CRLF และ Unknown ก่อน LF ถ่ายทอดได้เช่นเดียวกัน
+
+**VERIFIED** inspect_path ใช้ clause_separator หยุดผูกบทบาทเมื่อเจอ LF แต่ unknown_gap ตัด whitespace ที่ขอบออกก่อนเก็บช่วง จึงไม่มี Gap แทน LF ล้วน scoped_gaps เคยตรวจเฉพาะ Gap ทำให้ same_fragment นับการแบ่งคำหลังขอบเป็นคู่แข่งของกรอบแรก แก้โดยเดินช่วง RAW ระหว่าง anchor สุดท้ายกับ gap ต่อ ๆ ไปด้วย predicate เดียวกับตอนผูกบทบาท คืนเฉพาะ prefix เพื่อเปรียบเทียบ ไม่สร้าง Unknown ปลอม ไม่ตัด partial จริง ไม่เพิ่มทางค้น และไม่แก้การจัดลำดับคำถามหรือสิทธิ์ใด ๆ การตรวจช่วงเพิ่มเติมเป็นการสแกนช่วงไม่ซ้อนกันต่อทางที่เทียบภายใต้งบ grouping เดิม ไม่มีผลวัด latency/allocation ใหม่
+
+**สัญญาที่ตรวจด้วย oracle ภายนอก Runtime** ใช้ public Turn โดยไม่เรียก same_fragment หรือใช้ผล Legacy เป็น Expected
+
+- ตรวจ 4 ส่วนต้น (ธรรมดา ปฏิเสธ อดีต สมมติ) × 11 ตัวคั่น (แต่ และ เพราะ หรือ จุลภาค ASCII และแบบเต็มความกว้าง อัฒภาค ！ LF CRLF และ Unknown ก่อน LF) ไม่ย้ายกรรมข้ามขอบ คงหลักฐานหลังขอบและไม่เขียน คู่ “แล้ว” มี Boundary และ Changed จึงยังแยกทางอ่านเมื่อหน้าที่ไวยากรณ์ต่างกัน
+- ตรวจ CR, U+2028 และ U+2029 ระหว่างคำลงท้ายเป็น whitespace ตาม MIG-03 ส่วน LF และ CRLF ไม่อนุญาตให้รวม ending ผ่านขอบ การทดลองแรกตั้งสมมติฐานกว้างเกินไปว่ามีสองทางทุกตำแหน่ง ตรวจ lattice พบว่า “นะ{ช่องว่าง}ครับ” ตัดทางคำรวมออกตั้งแต่ scan จึงมีเพียงหนึ่ง partial ส่วน “นะครับ{ช่องว่าง}?” มีสองทางจริง ใช้ทั้งคู่ตรวจจำนวนทางและสถานะแยกกัน ไม่เปลี่ยน Expected เดิมใน repo ไม่ขยายความหมายของ Unicode whitespace ไปเป็นขอบทุกกรอบ
+- “ผมชอบ«ชา,แต่ไม่กาแฟ»” มี Quoted หนึ่ง edge คำภายในไม่กลายเป็น operator ของกรอบนอก เติม “ไหม” เปลี่ยน Assert เป็น AskWhether และ revision จากการเขียนเป็นไม่เขียน ทวน Negate, Temporal(Past), Conditional กับ Act และ revision แยกกัน ตรวจทรัพยากร YX ที่เป็นกรรมแข่งกับเวลา/ปฏิเสธทั้งสองลำดับแถว ยังคง Ambiguous ไม่เขียนและยังแยกคำถามที่ชัดได้
+- F-02 ตรวจช่วง RAW ของ A/B เทียบ surface, Unknown, Unbound, UncertainBoundary, Missing, blocked, Scope, revision, session isolation, reset และงบ scan/edge/search/expansion/partial/grouping พร้อมชุด NTU-A และ publication เดิม ยังไม่รับรองทุก field และทุกเส้นทางล้มเหลว
+
+### ประเด็นสิทธิ์ที่ต้องส่ง Owner ก่อนพัฒนาต่อ
+
+**REPRODUCED / ความเสี่ยงสูงต่อการเขียนเมื่อ caller ส่งหลายบรรทัดใน Turn เดียว** ทั้ง Legacy และ Production ก่อนและหลังแก้ ส่ง “ผมอ่าน\nหนังสือ” หรือ CRLF ภายในข้อความเดียวใน session ใหม่ ได้ Understood, chosen.act=Assert และ Fact Revision 0→1 จากนั้น “ผมอ่านหนังสือไหม” ตอบยืนยันได้จริง เติม “ ZT” ที่ท้ายข้อความเดิมได้ Partial ไม่เขียน ต่างจาก CLI ที่แยกสองบรรทัดเป็นสอง turn และอาจได้รับคำตอบเติมกรรมตาม pending จึงต้องใช้ library probe ตรวจ
+
+**VERIFIED** Search::walk ข้าม whitespace ด้วย trim_start แล้วส่งทางครบให้ compose ส่วน partial ตรวจความต่อเนื่องจาก RAW แยกกัน การแก้ scoped_gaps ไม่มีผลกับการเดินทางครบ **INFERRED** หากใช้ LF เป็นขอบเดียวกันทั้ง Full และ Partial ผลที่ปลอดภัยคือไม่ผูกกรรมข้าม LF และไม่เขียนเมื่อหลักฐานอยู่คนละกรอบ ยังไม่มีมติอนุญาตให้เปลี่ยน Full/Write ตาม MIG-01 จึงคงพฤติกรรม Full และรายงานแยกจากผล PASS ไม่ยืนยันว่าเป็น regression ที่เกิดจาก SC-1
+
+**เสนอ Owner** อนุมัติสัญญา LF/CRLF ภายในหนึ่ง Turn และการตรวจความต่อเนื่องก่อนยอมรับ Full พร้อม migration แยกตามกรอบ แนะนำไม่ให้ความสัมพันธ์ที่ต้องต่อเนื่องข้าม LF แล้วตรวจคำถาม การปฏิเสธ ชื่อที่อ้างตรง บริบทและการเขียนทุกกรอบ ทางเลือกคือกำหนดให้ library รับเฉพาะข้อความบรรทัดเดียวและปฏิเสธทั้ง Turn ก่อนเปลี่ยนสถานะ ซึ่งกระทบผู้ใช้ที่ส่งหลายบรรทัดและต้องอนุมัติ API/Expected เช่นกัน ไม่ควรตัดข้อความหรือแยกเป็นหลาย turn อัตโนมัติ
+
+### วิธีตรวจซ้ำบน Candidate ปัจจุบัน
+
+**สำหรับ Dot** จากราก snapshot ที่อนุญาตให้รัน มี release rlib และ CLI ตรงชุด พร้อม rustc ที่เข้ากันได้ ใช้พื้นที่ชั่วคราวนอก Candidate สคริปต์ไม่ใช้ Git, Cargo, network หรือแก้ไฟล์ใน repo คอมไพล์เฉพาะ harness และสำเนา tests ใน mktemp ไม่ rebuild ตัวระบบ
+
+~~~sh
+sh tests/sc1_recovery/run.sh
+~~~
+
+สคริปต์พิมพ์ที่เก็บผลและสร้าง manifest กับ after ตรวจ SHA-256 ก่อนหลัง รวม Cargo.toml/lock, source, resources, tests, harness และ artifact เปิดตรวจสำเนา .rs ก่อนเชื่อผลได้ เปลี่ยนจุดสร้าง Engine เป็น Production ในสำเนาสิบชุดตามวิธีเดิม เก็บ ids รายชื่อ 493 แบบมีชื่อชุด, log ทุกชุด, legacy.txt กับ prod.txt หนึ่งบรรทัดต่อรอบตามลำดับ compare.rs และ deltas เป็นเลขบรรทัดที่ต่าง ตรวจ multiline.txt แยกเสมอ เพราะกรณี Full ที่รอมติไม่ได้ถูกนับเป็นเทสต์ผ่าน ถ้าไม่มี artifact ที่ใช้ร่วมกันได้ให้รายงานข้อจำกัดโดยไม่อ้าง rebuild
+
+**สำหรับ Codex/Owner เมื่อต้องตรวจ linkage จาก source** ใช้ target ใหม่ที่ว่าง รันคำสั่งต่อไปนี้จากรากโครงการ
+
+~~~sh
+out=$(mktemp -d)
+cargo build --locked --offline --release --target-dir "$out" -v
+sh tests/sc1_recovery/run.sh "$out/release/libthai_rule_based_rv.rlib"
+~~~
+
+**REPRODUCED** ตรวจทั้งสองวิธีบน rustc 1.98.0 aarch64-apple-darwin เห็นการคอมไพล์ src/lib.rs และ src/main.rs ใน target ใหม่ ทดสอบกับ --extern ของแต่ละชุดจริง ผล IDs และ 92 รอบตรงกัน ไม่กำหนดให้การ build ต่างเครื่องต้องได้ SHA เดียวกัน
+
+| รายการ | ผล |
+|---|---|
+| cargo test --locked --offline | 660/660 ID hash ตรงรอบก่อน |
+| Production Extended | 493/493 รวม NTU-A 15 รายการ |
+| Production Integration / UI และ I/O / oracle ใหม่ | 8/8 · 5/5 · 5/5 |
+| เปรียบเทียบ 4 คลัง × 23 รอบ | 92 ต่อโหมด ต่างระหว่างโหมด 50 บรรทัด ผลแต่ละโหมดตรงก่อนแก้รอบนี้ทุกบรรทัด |
+| Public / Additional เทียบ Legacy | 2/329 และ 166/411 ไม่มี status หรือ revision migration เพิ่ม SHA-256 ของ Production Debug 740 รอบก่อนหลังตรง 84cc2d9c5abed8c5c1fcf0693077644ecb59136b990228322db56eb693560e07 |
+| เครื่องมือ | cargo fmt --check, rustfmt --edition 2024 --check tests/sc1_recovery/*.rs, cargo clippy --locked --offline --all-targets -- -D warnings และ git diff --check ผ่าน |
+
+SHA-256 ชุดที่รันด้วย path มาตรฐาน (manifest ของ target แยกมี path ต่างกัน)
+
+~~~text
+75ffc925559b32acc671880833b6df1b0780aa84d06a66a47372b7b6382387f1  src/anchors.rs
+4c2be9205206e0bad38e9a808a189ba0af642622747693db0de7e3f60ada38a3  target/release/libthai_rule_based_rv.rlib
+2a580280edd965d1a183e19256609800bb6739154fdb5d3ea0fb16d5f21c448d  target/release/thai-rule-based-rv
+03fc425eaae7382e64a0ae4cf7e4ff61c2a141e214923dc1dfb72d673fcc39e4  manifest
+892bd5aced9eac79090059636b0598143d2f769a9aaa3fcdd9595fa222765315  ids
+432c265b0bd60689923f566d96b1c36d1748a1251210755c6e7175370a680581  legacy.txt
+0176a3ecf7cb8829d2a9ed9dd41c854be4ef40dd333c264ac893b909fc31a4ef  prod.txt
+~~~
+
+**ข้อจำกัด** สิ่งที่กู้คืนคือความถูกต้องของการจำแนก partial เมื่อขอบไม่เหลือเป็น gap สิ่งที่เพิ่มคือหลักฐานตรวจซ้ำและการตรวจคู่แข่ง ยังไม่ได้เพิ่มคำศัพท์ การอนุมานบทบาท การแก้ข้อมูลภาษาธรรมชาติ หรือการถามกลับข้ามรอบ รอ Owner ตัดสิน Full และ Dot ตรวจอิสระก่อนเสนอเปิด Phase 1 คงงานด้านความครอบคลุม I/O, งบ, F-02 และ performance ที่เหลือ ไม่รับรอง CI หรือปิดงาน
+
+<a id="ssb-dec-01-review"></a>
+## SSB-1 — ผลตรวจก่อนอนุมัติ SSB-DEC-01 · 26 ธันวาคม 2026
+
+**PROPOSED · OWNER AUTHORIZATION REQUIRED** ข้อความกำกับของ Owner ระบุให้เริ่ม Implementation เมื่ออนุมัติชัดแจ้งเท่านั้น รอบนี้ตรวจ Source และพฤติกรรมก่อนแก้พร้อมจัดทำข้อเสนอ ไม่มีการแก้ Runtime, tests, Expected หรือสิทธิ์ SC-1 OPEN / Production Acceptance ON HOLD
+
+**VERIFIED** ฐาน working tree HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 ตรวจ git status --short, rev-parse HEAD และ diff --no-ext-diff --no-textconv --check โดยตั้ง GIT_OPTIONAL_LOCKS=0 และ GIT_NO_LAZY_FETCH=1 คงการแก้เดิมและไฟล์ untracked รวมชุดตรวจ sc1_recovery ไว้ Release rlib และ CLI ตรง SHA-256 ในหัวข้อก่อนหน้า รันกับ artifact ปัจจุบัน ไม่อ้าง rebuild รอบนี้
+
+### ต้นเหตุและผลต่อสิทธิ์
+
+- **VERIFIED** Search::walk ใน src/interpret.rs ใช้ trim_start เพื่อหาตำแหน่งขอบถัดไป จึงยังเดินทางเต็มผ่าน LF ไปถึง compose ได้ ส่วน supports_argument ใช้ Turn::continuous ตรวจช่องระหว่างคำใน Partial แต่ complete_prefix ยังใช้ trim และ inspect_path ใช้ clause_separator จำกัดบทบาท ส่วน scoped_gaps จำกัดหลักฐานที่นำมาเทียบ การมี whitespace ครบในทางอ่านไม่พิสูจน์ว่าคำสองข้างผูกกันได้
+- **VERIFIED** SelectedPath::covers_input ตรวจ RAW, surface และความครอบคลุมโดยอนุญาต whitespace และ matches_candidate ตรวจ session/revision/context จากนั้นวิเคราะห์ซ้ำหรือ scan และ compose ทางเดิม การวิเคราะห์ซ้ำผ่าน grammar ที่ยอมรับขอบแบบเดิมยังยืนยันความสัมพันธ์เดิมได้ Session::validate ป้องกันข้อมูลผิด session หรือเก่า แต่ไม่มีหลักฐานใหม่มาแก้ขอบที่ยอมรับผิดตั้งแต่ต้น
+- **VERIFIED** pending_question ตรวจ offers และสิทธิ์ของกรอบ ส่วน turn_with_output ทำ prepare/finish ก่อนส่งข้อความและเผยแพร่ pending/proof หลังส่งสำเร็จ การป้องกันเฉพาะการเขียน Fact จึงไม่พอสำหรับการเลือก intent, ตั้งหัวข้อ หรือสร้างข้อเสนอให้ตอบต่อ
+- **REPRODUCED** หลัง “ผมมีปลา 3 ตัว” ส่ง “แก้เป็น\n9 ตัว” ในหนึ่ง Engine::turn ได้ Recorded(9) และ revision 1→2 ส่วน “ผมมีปลา\nกี่ตัว” ได้ Recall(3) และ focus แม้ revision 1→1 รอบต่อมา “แก้เป็น 5 ตัว” ได้ Recorded(5) กรณีหลังมี focus เดิมอยู่แล้ว จึงไม่สรุปจากลำดับนี้เพียงอย่างเดียวว่าคำถามสร้างสิทธิ์ใหม่
+- **REPRODUCED** ส่ง “ผมอ่าน\nหนังสือ” แล้วให้ callback คืน Err ยังพบ revision 1 และถามซ้ำได้ Matches(true) ไม่มี pending คงอยู่ นี่เป็นผลของการยอมรับทางเต็มก่อน I/O การเปลี่ยน commit/publication lifecycle ไม่อยู่ในข้อเสนอ ส่ง “ผมอ่าน” และ “หนังสือ” สอง turn แยกกันได้ Partial พร้อม pending แล้ว Understood ตามลำดับ จึงใช้ CLI สองบรรทัดแทนการทดสอบ RAW เดียวไม่ได้
+
+### ทะเบียนเปรียบเทียบก่อนแก้
+
+**REPRODUCED** harness ชั่วคราวใช้ Release rlib ปัจจุบัน เปิดทั้ง Legacy และ Production ด้วย Engine::with_resources เพิ่ม `BR transitive braid cord` และ `TW object thread cord` คนละบรรทัด แทน ¦ ด้วย space, LF, CRLF, CR, U+2028, U+2029 และ tab ทีละแบบ ใช้ session ใหม่ทุกกรณี เริ่มด้วย “ผมมีปลา 3 ตัว” เฉพาะ 08, 09, 12 ตรวจ RAW กับทุก evidence.span รวม 15 × 7 × 2 = 210 รอบเป้าหมาย ไม่รวมรอบเตรียม ค่า \n ในรายงานหมายถึงอักขระ LF จริง
+
+| ID | กรอบ | ผล LF และ CRLF ก่อนแก้ทั้งสองโหมด |
+|---|---|---|
+| 01–04 | ผมอ่าน¦หนังสือ · ผม¦อ่านหนังสือ · ผมไม่¦อ่านหนังสือ · เมื่อวาน¦ผมอ่านหนังสือ | Assert 0→1 |
+| 05–06 | ถ้า¦ผมอ่านหนังสือ · ผมอ่านหนังสือ¦ไหม | Hypothesis และ AskWhether 0→0 |
+| 07 | ผมBR¦TW | Assert 0→1 |
+| 08–09 | ผมมีปลา¦9 ตัว · แก้เป็น¦9 ตัว | Assert และ Correct 1→2 |
+| 10 | ผมชื่อ¦«ดาว» | Assert 0→1 |
+| 11 | ผมอ่าน¦หนังสือ ZT | Partial ไม่มี chosen |
+| 12–13 | ผมมีปลา¦กี่ตัว · ปลาเป็น¦สัตว์ไหม | AskCount มี focus และ AskWhether มี reasoning |
+| 14 | ผม¦อ่าน | Unsupported ไม่มี pending |
+| 15 | ผมชอบ¦กาแฟ | Assert 0→1 |
+
+พบการเขียน 9/15 โครงสร้างต่อโหมดต่อขอบ ไม่ใช่อัตราผิดพลาดของภาษาทั่วไป CR เดี่ยว, tab และ U+2028/U+2029 ให้สถานะ act revision การมี focus/pending/reasoning และจำนวน partial ตรงกับ space ในชุดนี้ ทดสอบ LF นำหน้าและ CRLF ท้าย “ผมอ่านหนังสือ” ยังบันทึกได้ จึงต้องแยก framing จากขอบระหว่างคำ
+
+### ข้อเสนอให้ Owner ตัดสิน
+
+**INFERRED / PROPOSED** ใช้เกณฑ์ร่วมบนช่วง RAW ระหว่างหลักฐานจริง แยกการเดิน lattice และตรวจ coverage ออกจากการประกอบบทบาทและ scope ให้ Full ตรวจความต่อเนื่องก่อนสร้าง candidate หรือ offer และตรวจซ้ำใน SelectedPath รวมทาง replay ใช้เกณฑ์เดียวกันสำหรับ prefix และ partial ที่ต้องพึ่งความสัมพันธ์เดียวกัน เก็บทุกทางไว้ตรวจการแข่งขันโดยไม่ให้อำนาจจากทางที่ข้ามขอบ ไม่ตัด LF ไม่แยก Turn เอง และไม่ห้ามทั้งข้อความเพียงเพราะมี LF การปิดที่ walk อย่างเดียวเสี่ยงเสียหลักฐาน ส่วนการปิดเฉพาะ validate ยังปล่อยให้การเลือกคำตอบและการสร้าง pending เกิดก่อนหน้า
+
+เสนอใช้ 01–15 เป็นคู่เทียบก่อนแก้ กำหนด RED ที่ความสัมพันธ์และสิทธิ์ ห้ามใช้การเปลี่ยน status อย่างเดียวเป็น GREEN ถ้าไม่มีพยานรองรับการข้ามขอบให้คงข้อมูลเดิม ไม่เลือกความสัมพันธ์นั้น ไม่ตกกลับไปยืนยันข้อความที่ตัดคำปฏิเสธ เวลา เงื่อนไข หรือคำถามออก ทวนกรอบที่จบครบและมีเพียง whitespace ล้อมรอบ การตอบ pending ในคนละ Turn, budget, session isolation, proof และ callback ล้มเหลว การย้ายผลจริงรออนุมัติและการรันหลังแก้
+
+**REPRODUCED ฐานก่อนแก้** cargo test --locked --offline ผ่าน 660 รายชื่อ hash เดิม และ sh tests/sc1_recovery/run.sh ผ่าน Extended 493, Integration 8, UI 5, Oracle 5 ผล 92 รอบต่อโหมด hash เดิม Replay ยังต่าง 2/329 และ 166/411 ตามทะเบียนเดิม การผ่านชุดนี้ไม่ลบปัญหาใน multiline.txt
+
+**UNVERIFIED** ยังไม่มี GREEN, migration หลังแก้, Candidate SSB-1 หรือผล Independent QA รอบใหม่ ไม่เปิด SSC-1, CU-1, Merge, Release หรือ Deployment
+
+<a id="ssb-dec-01"></a>
+## SSB-1 — Shared Semantic Boundary Implementation · 26 ธันวาคม 2026
+
+**SSB-DEC-01 — OWNER APPROVED · 26 December 2026**
+
+> Owner อนุมัติ Implementation และ Verification ตามขอบเขตที่เสนอ โดยรักษากลไกกลาง ความสามารถเดิม Evaluation Integrity และ Governance ไม่ขยาย Memory Authority และไม่อนุมัติ Merge, Release หรือ Deployment
+
+**IMPLEMENTED & READY FOR INDEPENDENT QA · SC-1 OPEN · PRODUCTION ACCEPTANCE ON HOLD** มตินี้แทนสถานะรออนุมัติใน [การทบทวนก่อนแก้](#ssb-dec-01-review) เก็บทะเบียนก่อนแก้และผลเดิมไว้ ไม่เปิด SSC-1 หรือ CU-1
+
+### ฐานและข้อสรุปทางสถาปัตยกรรม
+
+**VERIFIED** working tree บน HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 ตาม git rev-parse HEAD, git status --short และ git diff --no-ext-diff --no-textconv --stat/--check ตั้ง GIT_OPTIONAL_LOCKS=0 และ GIT_NO_LAZY_FETCH=1 ใช้ Git อ่านอย่างเดียว คงไฟล์แก้ค้างและ .DS_Store เดิม ไม่ใช้ commit เดี่ยวเป็นตัวแทน Candidate รอบนี้เปลี่ยน src/anchors.rs, src/interpret.rs, tests/ssb_boundary.rs, tests/sc1_recovery/run.sh, tests/sc1_recovery/multiline.rs และเอกสารสามไฟล์ ไม่เปลี่ยน resource หรือ dependency
+
+**ต้นเหตุ** การเดินถึงท้าย RAW โดยข้าม whitespace ให้หลักฐานความครอบคลุมอักขระได้ แต่ไม่ได้ยืนยันว่าผู้กระทำ ภาคแสดง กรรม ตัวกำกับ scope หรือเจตนาสัมพันธ์กัน การตรวจซ้ำด้วย grammar เดิมเคยยืนยันความสัมพันธ์ข้ามบรรทัดได้แม้ SelectedPath ครอบคลุมอักขระครบ การเลือกผิดเกิดก่อนการเขียนและอาจให้ focus หรือ proof แม้ไม่เปลี่ยน Fact
+
+**สัญญาที่ใช้ทั้งสองโหมด**
+
+1. คง scan, lattice, RAW, การเดิน segmentation และ covers_input สำหรับตรวจช่วงและรูปคำ แยก framing ก่อนหลักฐานแรกและหลังหลักฐานสุดท้ายออกจากช่วงระหว่างคำ ไม่ลบ LF หรือแยก turn อัตโนมัติ
+2. [grammatical_gap และ continuous_path](src/anchors.rs) ตรวจช่วงระหว่างขอบจริง อนุญาต whitespace ตามเดิมเมื่อไม่มี LF ส่วน CRLF มี LF อยู่ ใช้ร่วมกับการทวน prefix, ความสัมพันธ์หัวกับกรรม, quoted argument, กิจกรรมต่อท้าย, ส่วนคำถามอิสระและคำลงท้าย ขอบในข้อความที่สแกนเป็น Quoted หนึ่งหน่วยยังอยู่ภายใต้กฎ lexer เดิม การหยุด scope ด้วย punctuation และ Boundary ยังแยกหน้าที่จากการทดสอบความต่อเนื่อง
+3. [Search::walk](src/interpret.rs) ตรวจทางที่เดินครบก่อน compose, answer, offer และการเก็บทางภาคแสดงแข่งขัน เมื่อขาดความต่อเนื่องไม่สร้างกรอบเดียวจากทางนั้น ยังเดินทางอื่นและใช้การตรวจ partial ตามเงื่อนไขเดิม ถ้ามีคำเชื่อมชัดเจน clause_pair ยังอธิบายความสัมพันธ์ของสองกรอบได้ โดยตรวจความต่อเนื่องภายในแต่ละข้างรวมคำลงท้าย ห้ามใช้ตัวเชื่อมเป็นสิทธิ์เขียนข้ามขอบ
+4. SelectedPath::matches_candidate ตรวจ grammatical_gap ของคำที่ตรึงไว้แยกจาก covers_input ก่อน replay หรือยอมรับ delta คงการตรวจ session, snapshot, context, revision และทางเลือกเดิม ไม่เปลี่ยน prepare/finish, อายุ pending/proof หรือจังหวะ commit ก่อน I/O และ publication หลังส่งสำเร็จ
+
+**Trade-offs** ตัดข้อความที่ walk จะเสียทางอ่านและ partial หลังขอบ การตรวจเฉพาะก่อน commit ยังปล่อยให้ตอบ ตั้ง focus หรือเสนอ pending ได้ การเลือกตรวจต่อทางที่เดินครบและทวน SelectedPath เพิ่มการเดินคู่คำและอ่านช่องว่างตามความยาวทาง ไม่สร้างผลคูณของการแบ่งใหม่ ไม่มีงบเพิ่มหรือการยกเว้นเมื่อค้นไม่ครบ ยังไม่ได้วัดเวลาและหน่วยความจำแยก
+
+### Behavioral RED → GREEN
+
+**REPRODUCED** ก่อนแก้ tests/ssb_boundary.rs ล้มที่ “ผมอ่าน\nหนังสือ” ได้ Assert 0→1, callback คืน Err แล้วยังเขียน, “ผมชอบ\n«ชา,แต่ไม่กาแฟ»” ถูกเลือก และยังพบ predicate ในกรอบขวาที่แยก “ชอบ\nกาแฟ” เทสต์ภายใน interpret::boundary_tests เปลี่ยน space หนึ่งไบต์เป็น LF ใน snapshot จำลองก่อนตรวจซ้ำ เดิม covers_input และ matches_candidate ผ่านทั้งคู่ หลังแก้ coverage ยังผ่านแต่ matches_candidate ปฏิเสธ ทุกกรณี RED ผ่านหลังแก้ เพิ่มคู่ตรวจสิทธิ์ทางอ้อมและการแข่งขันแยกจากผล RED เดิม รวม 7 IDs ใหม่
+
+**Generalization** ทดสอบ BR/TW จาก resource เพิ่มโดยไม่แก้คลังจริง ข้อความมี whitespace ล้อมรอบยังบันทึกได้ “มาลีไม่ค่อยชอบชา\nแต่\nผมชอบกาแฟมากครับ” คงสองอนุประโยคและการปฏิเสธเฉพาะด้านซ้าย ไม่มีสิทธิ์เขียน การปฏิเสธ เวลา เงื่อนไข คำถาม และการเปลี่ยนเจ้าของกรอบไม่ทำให้เลือกข้อความที่ตัดตัวกำกับทิ้ง กรณี ZT คง Unknown, Missing Object และหลักฐานทุกทางที่ตรวจ
+
+### Migration Register เทียบ 210 รอบ
+
+ใช้ ID และลำดับตัวคั่นเดิมใน [ทะเบียนก่อนแก้](#ssb-dec-01-review) เทียบ status, chosen.act, Fact Revision, pending, focus, การมี reasoning และจำนวน partial พร้อมตรวจ RAW/surface ไม่ใช้ผลเดิมเป็น oracle เดี่ยว คำว่า LF/CRLF ด้านล่างหมายถึงอักขระภายในหนึ่ง Turn
+
+| ID เมื่อคั่นด้วย LF หรือ CRLF | ก่อน → หลัง | ผลต่อสิทธิ์ |
+|---|---|---|
+| 01, 07, 08, 10, 15 | Assert → Partial | ไม่รายงานข้ามขอบ รวมคำสมมติและชื่อ |
+| 02–04, 09 | Assert หรือ Correct → Unsupported | ไม่เขียนและไม่แก้ยอดเดิม |
+| 05 | Hypothesis → Unsupported | ไม่เลือกสมมติฐานข้ามขอบ ไม่เปลี่ยน fact |
+| 06 | AskWhether → Legacy Partial / Production Ambiguous | ไม่เลือกหรือเขียน ประโยคส่วนต้นมี Object ที่ผูกได้ในทางหนึ่งและ Missing Object อีกทาง เก็บ “ไหม” หลังขอบทั้งสองทาง |
+| 12–13 | AskCount หรือ AskWhether → Partial | ไม่เรียกยอดข้ามขอบ ไม่ตั้ง focus และไม่สร้าง reasoning ใหม่ |
+| 11, 14 | Partial และ Unsupported คงเดิม | ไม่ให้อำนาจใหม่ |
+
+**REPRODUCED** เปลี่ยนตาม SSB-DEC-01 จำนวน 52/210 รอบ (13 รูป × 2 ขอบ × 2 โหมด) ใน 60 รอบ LF/CRLF การเขียนลดจาก 36 เหลือ 0 และ focus จาก 12 เหลือ 0 ไม่มี chosen, pending, topic หรือ proof ใหม่ ยอดเดิม 3 ยังทวนได้ อีก 150 รอบ space, CR เดี่ยว, U+2028, U+2029, tab ผลตรงก่อนแก้ในฟิลด์เปรียบเทียบทุกแถว ไม่พบ unexpected regression ในชุดตรวจ ไม่เปลี่ยน Existing Expected
+
+**บริบทและการส่งผล** คำถามจำนวนข้ามขอบไม่เปิดสิทธิ์แก้ 7 ต่อจากยอด 3 ทั้งกรณีส่งสำเร็จและส่งล้มเหลว คำถาม KB ข้ามขอบไม่เผยแพร่หลักฐานให้ถามต่อใน session ใหม่ เมื่อส่งรายงานข้ามขอบแล้ว I/O ล้มเหลวทวนได้ Unknown ส่วนข้อความที่ครบและมี LF ล้อมรอบยัง commit ก่อน I/O ตามเดิม ตรวจแยก session, reset, pending และ budget ด้วย suite เดิมและเทสต์ใหม่ Release CLI ป้อน “ผมอ่าน” ตามด้วย “หนังสือ” ด้วย CRLF แยกบรรทัดได้คำถามกลับและการบันทึกจาก pending จริง ทวน “ผมอ่านหนังสือไหม” ยืนยันได้ เป็นคนละเงื่อนไขกับส่งสองส่วนใน Turn เดียว
+
+### หลักฐาน Current Candidate และวิธีให้ Dot ตรวจซ้ำ
+
+**REPRODUCED** cargo build debug/release, cargo test, cargo test --release --test sc1_production -- --nocapture, cargo clippy --all-targets -- -D warnings ใช้ --locked --offline ก่อนตัวคั่น พร้อม cargo fmt --check และ git diff --check ผ่าน ตรวจซ้ำด้วย cargo build --release --locked --offline --target-dir ในพื้นที่ใหม่และใช้ run.sh กับ rlib ที่ได้ ผลตรงกันทั้งสอง build บน rustc 1.98.0 aarch64-apple-darwin ไม่กำหนด byte identity ข้ามเครื่อง
+
+| ชุดตรวจ | ผล |
+|---|---|
+| Cargo Regression | 667/667 ตรวจชื่อเดิม 660 ครบ เพิ่ม 7 ไม่มี ignored |
+| Extended Production | 493/493 รวม NTU-A 15 รายการ |
+| Production Integration / Oracle เดิม / UI และ I/O | 8/8 · 5/5 · 5/5 |
+| SSB integration | 6/6 รวม matrix 210 รอบ ส่วน SelectedPath อีกหนึ่งเป็น unit test |
+| Comparative 92 ต่อโหมด | SHA ของ Legacy และ Production ตรงรอบก่อน ต่างระหว่างโหมด 50 แถวเท่าเดิม |
+| Replay | Public 2/329, Additional 166/411 ต่างระหว่างโหมดเท่าเดิม ไม่มี status หรือ revision migration เพิ่ม ผล Production Debug ก่อนและหลัง 740 รอบ SHA-256 84cc2d9c5abed8c5c1fcf0693077644ecb59136b990228322db56eb693560e07 |
+
+**Dot** ใช้ snapshot ที่รวม tests/sc1_production.rs, tests/sc1_recovery/ และ tests/ssb_boundary.rs ที่ยัง untracked พร้อม Release rlib และ CLI เรียกจากรากด้วย `sh tests/sc1_recovery/run.sh` ตามสิทธิ์รันเดิม ไม่ต้องใช้ Git หรือ build ตัวระบบ สคริปต์ตรวจ manifest ก่อนและหลัง เก็บผลในพื้นที่ชั่วคราว อ่าน ssb.log, matrix.txt, multiline.txt, ids, integration.log และผล 92 รอบ matrix.txt เรียงโหมด false/true, ID 1–15, ตัวคั่น 0–6 ตามลำดับ space/LF/CRLF/CR/U+2028/U+2029/tab ตามด้วยฟิลด์ในทะเบียน ตรวจพิเศษกรอบมีตัวเชื่อม การแบ่งชื่อและคำลงท้าย คู่ Pending/Focus หลังเปลี่ยนเรื่องและขอบงบ อ่าน unit test การทวน SelectedPath จาก source แยกจากผล integration ที่รันเอง
+
+SHA-256 บน Candidate ปัจจุบันและรายการที่ใช้เทียบ
+
+~~~text
+a1a60994ead173854aa938d0a2e8c827355ef6bd8c876fc6785b3aff1403f30f  src/anchors.rs
+76c6c721e7be089839482544484aeb02ddd6e0373eacde931eb69e46cb01de53  src/interpret.rs
+a1023c245cbc8cd29db6b8f4fbba0138fbcc68993b6a841a9c5f5745a5c94dc2  tests/ssb_boundary.rs
+ea8ac51f8e514de9d360870ea1f225287dbbb3ccc9e3a99a7545fd35612fd8aa  tests/sc1_recovery/run.sh
+5a65a3b2cbbf1603bc1c5eac9bfb4c842458ff7c85df7444604d22c3dfe1b4a1  tests/sc1_recovery/multiline.rs
+b9678cd001e5ae5492c9649a18a48e7eb6e65356fc4d75e249979526bbd2bd38  target/release/libthai_rule_based_rv.rlib
+2e647b6401718d61cd20253afb708dde79a096d7d591977bf4e70a2447916c2e  target/release/thai-rule-based-rv
+fe8509a5112b0396188cfd7a13143c6bbfc1da2815af06bb5f78bfccdc7ba46d  manifest (path มาตรฐาน)
+5e224ed32dc87ae124eaac36dbc9f618fd5f55b5a36a299718a355257c292a48  รายชื่อ Cargo ที่ผ่านเรียงด้วย sort
+24fd9f34111bb1695f162bcac4d64b69e8b8f5e58c48e73827efbad486810510  matrix ก่อนแก้
+1401b9ea22ea82e52e5dfd8cd5266f1e5ac549d0a9e1ae34534c197da8350e8f  matrix.txt หลังแก้
+~~~
+
+**ข้อจำกัด / UNVERIFIED** ระบบแยกความต่อเนื่องและการยืนยันบทบาทได้ดีขึ้น แต่ยังไม่อนุมานว่ามนุษย์ขึ้นบรรทัดเพื่อจัดหน้าเมื่อไม่ปรากฏหลักฐานอื่น บางกรณีจึงได้ Unsupported หรือขอประโยคเต็ม ไม่เพิ่มภาษาใหม่ ไม่รับรองทุกกรอบหรือ F-02, งบ, output failure และ performance ที่ยังไม่ครบ รอ Independent QA และ Owner Human Evaluation ไม่อ้าง CI หรือปิดงาน
+
+<a id="ssb-dec-02"></a>
+## SSB-DEC-02 — Boundary Limitation & Evidence Resolution · 26 ธันวาคม 2026
+
+**OWNER APPROVED · 26 December 2026**
+
+> Owner อนุมัติ SSB-DEC-02 ตามขอบเขตที่เสนอ โดยรักษาเป้าหมายความเข้าใจภาษามนุษย์ ไม่กำหนด LF/CRLF เป็น Hard Semantic Boundary ถาวร และไม่ขยาย Memory Authority หรืออนุมัติ Merge, Release, Deployment
+
+**CONTRACT RESOLVED & READY FOR TARGETED INDEPENDENT RECHECK** ผล Dot ที่ Owner แจ้งยังเป็น CONDITIONAL ใช้มตินี้กำกับ [SSB-DEC-01](#ssb-dec-01) คง SC-1 OPEN และ Production Acceptance ON HOLD ไม่เปิด SSC-1 หรือ CU-1 ไม่มีการเปลี่ยน Runtime, Resources, Tests หรือ Expected ในรอบนี้
+
+### นโยบายปัจจุบันและข้อจำกัดที่ Owner รับทราบ
+
+**Unresolved Continuity Boundary** เมื่อ Engine API รับ LF หรือ CRLF ภายใน Turn เดียว การขึ้นบรรทัดเพียงอย่างเดียวไม่ได้บอกว่าผู้ใช้ตั้งใจจบความหมายหรือเพียงจัดหน้า ถ้ายังไม่มีหลักฐานตามไวยากรณ์ที่รองรับความสัมพันธ์ ระบบจะไม่เลือกความสัมพันธ์นั้นหรือใช้เพื่อเขียนข้อมูล นี่เป็นข้อจำกัดชั่วคราวของการรองรับข้อความที่ตัดบรรทัดกลางประโยค ไม่ใช่ข้อสรุปทางภาษาว่าทุก newline แบ่งความหมายถาวร
+
+ยังเก็บ RAW ช่วงหลักฐาน ทางอ่าน คู่แข่งและขอบเขตเดิม คงการตีความข้อความสมบูรณ์ที่มีบรรทัดว่างล้อมรอบ และการตรวจกรอบแยกเมื่อมีคำเชื่อมรองรับ การกด Enter ใน CLI ส่งคนละ Turn ซึ่งอาจตอบช่องที่ถามค้างได้ตามกติกาเดิม Engine ไม่แยก Turn หรือลบ newline อัตโนมัติ ไม่ขยายนโยบายไปยัง CR เดี่ยวหรือ Unicode whitespace อื่น และไม่เพิ่มสิทธิ์ในการเขียน การใช้บริบท หรือการเผยแพร่ proof
+
+### ส่งต่อ Dot เฉพาะประเด็นค้าง
+
+**VERIFIED โดย Codex** จัดเตรียม executable และทะเบียนไว้ที่ `target/ssb-dec-02/` ใน shared workspace เดิม รันจากราก Candidate บน macOS arm64 ที่มีสิทธิ์อ่านและ execute ใช้คำสั่งด้านล่างได้โดยไม่ต้องมีพื้นที่เขียน ไม่ต้องเรียก Git, Cargo, rustc, mktemp หรือ run.sh ไม่ใช้คำสั่งสร้าง manifest ใหม่
+
+~~~sh
+E=target/ssb-dec-02
+shasum -a 256 "$E/SHA256SUMS"
+sh "$E/recheck.sh" targeted
+~~~
+
+ตรวจ hash แรกกับรายการท้ายหัวข้อนี้ก่อนรัน สคริปต์ตรวจ hash รายไฟล์และเทียบข้อมูล S01–S48 ใน DESIGN.md กับ inventory/public48.txt ก่อนเริ่ม ใช้ stdout เท่านั้น เมื่อต้องการทวนส่วนเดียวเปลี่ยน targeted เป็น five, extended, boundary, compare, replay หรือ regression ใช้ all สำหรับรวม regression กับ targeted หากต้องการตรวจครบ ห้ามนับผลรันซ้ำบวกกับจำนวนเดิม
+
+| งานที่ต้องทวน | คำสั่งตรงหลังตั้ง E | หลักฐานและขอบเขต |
+|---|---|---|
+| 5 รายการที่ต้องระบุตัว | `"$E/regression/main" --list` และ `"$E/regression/main"` | binary จาก src/main.rs ของ Cargo เดิม แยกจาก tests/cli.rs และ lib |
+| ทวนชุดเดียวกันเมื่อเปิด Production ใน fixture | `"$E/production/ui"` | 5 ชื่อเดิม ทวนเพิ่ม ไม่ใช่ 5 ID ใหม่ |
+| Regression | `sh "$E/recheck.sh" regression` | รัน 15 executables ตรวจชื่อรายชุดกับ inventory/regression.tsv และเทียบ old660.txt |
+| Extended | `sh "$E/recheck.sh" extended` | รันสำเนา 10 ชุดที่เปิด Production และเทียบชื่อครบ 493 กับ production/ids |
+| Semantic Oracle และ F-02 | `"$E/production/oracle" --nocapture` | 5 tests แยกจาก UI และ regression ตรวจเพิ่มได้ด้วย `"$E/production/ssb"` |
+| เปรียบเทียบ 92 รอบต่อโหมด | `sh "$E/recheck.sh" compare` | เทียบ stdout กับ legacy.txt และ prod.txt ใน production ทีละโหมด เรียก production/legacy หรือ production/prod เพื่อดูผลเต็ม |
+| Boundary | `sh "$E/recheck.sh" boundary` | รัน oracle และ SSB เทียบ 210 แถวใหม่กับ production/matrix.txt และคำนวณ 52 แถวที่ต่างจาก inventory/before210.txt เทียบกับ migration.tsv |
+| Production Replay | `"$E/production/integration" --exact production_public_and_additional_replay_migration_inventory --nocapture` | เทสต์เดียวตรวจ Public 329 และ Additional 411 รอบพร้อม assertions เดิม เรียก binary โดยไม่กรองเพื่อตรวจ 8/8 |
+
+**INFERRED การระบุ 5 รายการ** หลักฐานที่ Owner ส่งระบุผล Dot 662/662 และ Boundary Matrix แต่ไม่ได้แนบรายชื่อทั้ง 662 ให้เทียบ ผลตรวจ Cargo จริงแยกได้เป็น lib 148 + integration 514 = 662 และ src/main.rs 5 = 667 โดย main เป็น executable แยกอีกตัวที่ใช้ชื่อ crate เดียวกับ lib ทั้งห้าเป็น ID เดิมใน 660 จึงให้ Dot เทียบห้าชื่อนี้กับรายการที่รันจริง หากต่างให้ใช้ inventory/regression.tsv และโหมด regression เพื่อระบุ ID ที่ขาดโดยตรง ไม่อ้างว่าได้ตรวจรายชื่อของ Dot แล้ว
+
+1. tests::commit_precedes_io_and_an_unrelated_failure_keeps_the_numbered_proof
+2. tests::failed_reasoning_invalidates_old_proof_and_pending
+3. tests::plain_terminal_keeps_prompt_and_skips_blank_turns
+4. tests::publication_requires_a_complete_line_and_flush
+5. tests::wide_terminal_separates_conversation_and_debug
+
+**F-02 ที่เกี่ยวข้อง** ตรวจ tests/sc1_recovery/oracle.rs และ tests/ssb_boundary.rs คู่กับ executable ข้างต้น ครอบคลุม RAW/surface ตรงช่วง UTF-8, ตำแหน่งและชนิด Unknown/Unbound/UncertainBoundary, Missing Object และ Classifier, anchor ไม่ข้ามขอบ, คำอ้าง, scope ปฏิเสธ เวลา เงื่อนไข, คู่แข่งต่างบทบาท, การระงับ Fact/Focus/Pending/Proof และ callback ล้มเหลวในกรณีที่ระบุ ตรวจการสิ้นงบและแยก session ตามชุดเดิม ไม่รับรองทุกฟิลด์ในทุกกรอบ
+
+### Source → Build → Artifact → Execution
+
+**VERIFIED / REPRODUCED โดย Codex** ฐาน working tree HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 รวมไฟล์ untracked ของ SSB-1 ตามทะเบียนเดิม ตรวจด้วย GIT_OPTIONAL_LOCKS=0 และ GIT_NO_LAZY_FETCH=1 กับ git status --short, rev-parse HEAD, diff --no-ext-diff --no-textconv --check เฉพาะอ่าน ใช้ source.sha256 ตรึง source, resources, Cargo และ tests ก่อนและหลัง build ตรวจ SHA ของ Release เดิมตรง SSB-1
+
+- สร้างใหม่ด้วย rustc 1.98.0 aarch64-apple-darwin ผ่าน cargo build --locked --offline --release และ cargo test --locked --offline ใช้ --target-dir target/ssb-dec-02/build -v เก็บ logs/toolchain, release.log, cargo.log ในชุดหลักฐาน ชื่อใน regression เป็น hard link ไปยัง executable เดียวกับ Cargo ตาม inventory/links.tsv เทียบด้วยรายการ --list และผลรันจริง tests/cli.rs เรียก debug CLI ตาม path ที่ Cargo ฝังตอน build จึงควรรันจาก workspace นี้
+- ใช้ tests/sc1_recovery/run.sh กับ rlib ใน build/release ของชุดใหม่ เก็บ logs/production.trace และ production.log ระบุคำสั่ง rustc --extern และการรันจริง ตรวจว่า source สำเนาของทั้งสิบชุดต่างเฉพาะจุดสร้าง Engine และ helper ที่เปิด with_production_semantics() ทั้ง default และ resource/knowledge สำเร็จ ตรวจ ID ของแต่ละชุดตรงกับ regression เดิมก่อนรัน 493 รายการ รวม NTU-A 15 รายการ โฟลเดอร์ production เป็นลิงก์ภายในชุดเดียวกัน
+- ตรวจด้วย macOS sandbox-exec นโยบาย deny file-write* ครอบการรัน recheck.sh แบบ targeted และ all ไม่ต้องสร้าง directory ชั่วคราวฝั่ง Dot ได้ 667/667 รวมชื่อเดิม 660 และเพิ่ม 7, Extended 493/493, UI 5/5, Oracle 5/5, SSB 6/6, ผล 92 รอบต่อโหมดตรงทะเบียนเดิม, migration 52/210 ตรงเดิม, Replay ต่างระหว่างโหมด 2/329 และ 166/411 ไม่มี status หรือ Fact Revision migration เพิ่ม ตาม assertions เดิม ก่อนและหลังใช้ทะเบียนฐานที่มี SHA ตรง SSB-1 ไม่ย้อนค้น historical artifacts
+- หลักฐานเป็น local artifact ใน target ที่ Git ignore ต้องคง directory นี้พร้อมสิทธิ์ execute และโครงสร้างลิงก์จนจบการตรวจ การส่ง source อย่างเดียวหรือการล้าง target จะไม่รวม executable เหล่านี้ หากสิทธิ์อ่านหรือ execute ไม่พอให้รายงานข้อจำกัด ไม่เปลี่ยนเป็นผล PASS
+
+~~~text
+9cd1489672191c727a184f3736ecb0be1212c2587bb65fd8ac6bcc82016d7ad1  SHA256SUMS
+4cc3db421431f891d01b87511b0132b1a882ae9f8cd243ec88934317da9a7c34  source.sha256
+37bcd2600ead1a3929b9cef730c837d367b5cea9599fa56e39095cae6a86f283  inventory/regression.tsv
+91f9916c9f97aa589dcdb0d311f90ffbad7be9dd8199475db47c314c038b3baa  inventory/old660.txt
+5e224ed32dc87ae124eaac36dbc9f618fd5f55b5a36a299718a355257c292a48  inventory/cargo667.txt
+3d3cfca83fc9bb3666fb6d1cb87823ad417fb9e50f7e846bbb1c683b5b50bf07  regression/main
+b9678cd001e5ae5492c9649a18a48e7eb6e65356fc4d75e249979526bbd2bd38  build/release/libthai_rule_based_rv.rlib
+2e647b6401718d61cd20253afb708dde79a096d7d591977bf4e70a2447916c2e  build/release/thai-rule-based-rv
+a7c606672338e337f5a3e1e34f7ac7f8d865a0c9bb3e3fc4f0412d0d457a9412  inventory/migration.tsv
+~~~
+
+**UNVERIFIED** ยังไม่มีผล Independent Recheck ของ Dot บนชุดนี้ การที่ Dot ตรวจ hash และรัน executable เองเป็น Independent Execution การสร้าง executable จาก source รอบนี้เป็นงาน Codex จึงไม่ใช่ Independent Rebuild ไม่อ้าง CI หรือ Owner Acceptance รอ Dot ส่งผลเฉพาะ blockers ก่อน Owner ตัดสินขั้นถัดไป
+
+<a id="ssc-1-review"></a>
+## SSC-1 — Shared Semantic Composition และ RAW Integrity · 26 ธันวาคม 2026
+
+**ARCHITECTURE READY FOR OWNER DECISION · INVESTIGATION ONLY · SSC-1 IMPLEMENTATION NOT AUTHORIZED**
+
+**OWNER-CERTIFIED** Owner แจ้งว่า Dot ให้ SSB-DEC-02 / SSB-1 Independent QA **PASS** และ Regression 667/667 สถานะนี้แทน CONDITIONAL ใน [บันทึกก่อนหน้า](#ssb-dec-02) ตามคำรับรองของ Owner ไม่ใช่ผล Independent QA หรือ Independent Rebuild ของ Codex และไม่อนุมานว่า Dot ได้รันคำสั่งใดเพิ่มเติม **Owner Acceptance PENDING · SC-1 OPEN · Production Acceptance ON HOLD** ยังไม่อนุญาต Merge, Release หรือ Deployment
+
+**Owner Human Evaluation แยกจาก Development** Owner แจ้งว่าคุณภาพการสนทนายังไม่ถึงเป้าหมาย ใช้เพื่อเลือกตรวจความตรงของคำอ้างและการประกอบความสัมพันธ์เท่านั้น ไม่มีข้อความส่วนตัว คำตอบส่วนตัว หรือ Held-out ในการทดลองหรือใน Expected รายงานนี้ไม่ประเมินอัตราเข้าใจภาษาไทยทั่วไปจากจำนวนเทสต์
+
+**ฐานตรวจ** working tree HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 รวมไฟล์ค้าง SSB-1 ตามทะเบียน SSB-DEC-02 ใช้ GIT_OPTIONAL_LOCKS=0 และ GIT_NO_LAZY_FETCH=1 ตรวจ git status --short, rev-parse HEAD และ diff --no-ext-diff --no-textconv --check แบบอ่านอย่างเดียว ตรวจ manifest เดิม ใช้ Release CLI และ rlib ของ Candidate ปัจจุบันกับ harness ชั่วคราวนอก repo ไม่ rebuild Runtime ไม่ติดตั้งเครื่องมือ เปลี่ยนเฉพาะ DESIGN.md กับ PROJECT_HANDOVER.md
+
+### A — RAW Integrity และที่มาของคำตอบ
+
+**VERIFIED ประวัติ** RV-006-R3 ช่วงบรรทัด 532 บันทึกว่า RAW ที่รายงานมีตัวอักษรเพิ่ม แต่การส่ง RAW นั้นเข้า pipe รักษาข้อมูลเดิม การตรวจต่อช่วง 973–975 และ RV-007-B หัวข้อ 9 (1374–1388) แยกกรณีช่องว่างออกจากอาการอักขระเพิ่ม ผล Whitespace NOT REPRODUCED ส่วน G12 ช่วง 1542 ยังไม่มีหลักฐานที่ระบุจุดเกิดความต่างระหว่างหน้าจอและข้อมูลที่ส่งเข้าโปรแกรม การแก้คำอ้าง operator ของ SC-1 แก้ข้อความตายตัวใน fallback บางทางแล้ว ไม่มีหลักฐานว่าเป็นต้นเหตุเดียวกับอาการที่ Owner เห็น
+
+**VERIFIED จาก source**
+
+| จุดที่ตรวจ | สิ่งที่ยืนยันได้และข้อจำกัด |
+|---|---|
+| [main.rs](src/main.rs) main, run, publish | ต้องให้ทั้ง stdin/stdout เป็น terminal จึงเข้า interactive ใช้ BufRead::lines ถอด LF หรือ CRLF ที่ปิดบรรทัด ตรวจคำสั่งด้วย trim และข้ามบรรทัดว่างเฉพาะ interactive ส่ง &line เดิมให้ turn_with_output การพิมพ์ echo หน้าจออยู่นอก publish ซึ่งเพิ่มป้าย/สี เขียนคำตอบและ flush |
+| [lib.rs](src/lib.rs) analyze และ [lexicon.rs](src/lexicon.rs) scan | Turn รับสำเนา input ตัวเลข คำที่พบ รูปแปร และ Quoted ใช้ช่วงไบต์ RAW สำหรับ surface ส่วน concept เป็นคนละค่า การอ่าน Debug ต้องถอดรูป escape ของ Rust ก่อนเทียบ ไม่ใช้จำนวน glyph เป็น byte offset |
+| [anchors.rs](src/anchors.rs) inspect_path, residual, evidence_request | เลือกบทบาทและช่วงที่ใช้ถามจากแต่ละทาง ช่วงคำถามอาจครอบหลาย edge หรือรวมส่วนที่ไม่รู้จัก เช่น “ชาQX” การเลือกช่วงไม่ตรงสิ่งที่ผู้ใช้หมายถึงเกิดได้แม้ไบต์ถูกต้อง |
+| [lib.rs](src/lib.rs) Request::Explain, render_explanation และ report | มีทั้งการอ้างช่วงของ Turn ปัจจุบัน การแทนอักขระเพื่อแสดงผล การใช้ป้าย concept และการทวนรายงานเดิม คำทั่วไปในคำตอบจึงไม่จำเป็นต้องเป็น substring ของ RAW แต่ข้อความที่อ้างว่าเห็นต้องมีช่วงและที่มาอธิบายได้ |
+
+**REPRODUCED วิธีทดลองสาธารณะ** ใช้ Engine::default().with_production_semantics() และ session ใหม่ต่อข้อความ รับ UTF-8 ตรงจาก stdin ของ harness พิมพ์ response และ Turn แบบ Rust pretty Debug แบบเดียวกับ CLI ตรวจ input.as_bytes() กับไบต์ที่ส่ง ช่อง surface เทียบ RAW[span] ทุก edge, เปิดอ่าน gap ทุกช่วงและตรวจ edge ที่ Unbound/UncertainBoundary อ้างถึง จากนั้นส่งข้อความเดียวกันผ่าน /debug ทาง pipe จบด้วย LF และ CRLF และผ่าน pseudo-terminal (PTY) สองฝั่งเป็น TTY, ICANON/ICRNL, NO_COLOR=1, COLUMNS=60, จบบรรทัดด้วย CR เปิด/ปิด ECHO แยกกัน รอ prompt ก่อนส่งแต่ละบรรทัด เทียบ response และ Debug ทั้งก้อนหลังถอดเฉพาะ framing ของ UI และ CRLF ฝั่งแสดงผล ไม่แก้ RAW ใน Engine
+
+ชุด 15 ข้อความด้านล่างใช้รูป escape เพื่อระบุอักขระจริง เช่น \u200B คือหนึ่ง code point ห้ามนำตัวควบคุมทิศทางมาแสดงสดในรายงาน
+
+~~~text
+ผมชอบ ZMX
+ผมชอบ ZMMX
+  ผมชอบ\tZMX\u00A0
+ผมชอบ Z\u200BMX
+ผมชอบ 🧭ZX
+ผมชอบ กำZX
+ผมชอบ ก\u0E4DาZX
+ผมชอบ Z\u202EMX
+ผมมีปลา Z\u202EMX
+ผมชอบชาQX
+ผมอ่านZZหนังสือZZ
+ผมชอบ ZMX นะ\u2028ครับ
+ผมมีสุนัข ๗ ตัว
+ผมชอบ«ชา,ไม่หวาน»
+ผมชอบ Z\u0301X
+~~~
+
+- **REPRODUCED** 15 API, 30 pipe และ 30 PTY ให้ response และ Debug ที่ตรงกันตามวิธีข้างต้น 42 lexical edges ใน API ตรงไบต์และช่วงทั้งหมด echo ที่เปิดตรงข้อความส่งหลังถอด framing ไม่พบการเพิ่มอักขระเองในชุดนี้ การเปลี่ยน ZMX เป็น ZMMX เปลี่ยนช่วงท้าย 16..19 เป็น 16..20 ตาม RAW ตัวอย่าง กำZX ที่ใช้ U+0E33 เทียบกับ ก ตามด้วย U+0E4D U+0E32 และ ZX ได้ 16..24 กับ 16..27 ตามลำดับ ไม่เกิดการรวมรูปในเส้นทางที่วัด
+- **REPRODUCED** PTY เมื่อส่ง ZMX ตามด้วย DEL ก่อน Enter echo ลงท้ายด้วย backspace, space, backspace ผล CLI ตรง API ของข้อความที่เหลือ ZM กรณีไม่ส่ง DEL ตรง ZMX แสดงว่ากระบวนการแก้บรรทัดก่อนถึงโปรแกรมเปลี่ยนอินพุตได้จริง ตัวควบคุม pipe 0xFF ตามด้วย LF จบด้วย InvalidData ไม่มีคำตอบ ไม่แปลงเป็นคำอื่น
+- **REPRODUCED** สนทนาต่อเนื่อง API และ pipe หกรอบ “ผมชอบชา → ผมชอบ ZMMX → ผมชอบ ZMX → ผมชอบอะไร → ผมมีปลา 4 ด้าม ZX → ผมมีปลากี่ตัว” ให้ผล Debug ตรงทุกบรรทัด คำอ้างรอบ 2–3 เปลี่ยนตามข้อความใหม่ รอบ 4 ทวนชาได้ รอบ 6 ไม่มีข้อมูลจำนวน ส่วน “ผมมีสุนัข ๗ ตัว” ตอบด้วยป้าย “หมา” และเลข 7 ตามการแสดงแนวคิด ไม่ใช่การอ้าง RAW ผิด
+- **REPRODUCED ช่องว่างด้านการแสดงผล A1** ใช้ส่วนไม่รู้จักเดียวกัน Z + U+202E + MX คำถามความชอบผ่าน Evidence(Unknown) ช่วง 16..22 ใน render_explanation แสดง Z�MX แต่กรอบครอบครองผ่าน Explain ช่วง 22..28 ยังส่ง U+202E เดิมในคำอ้างออกมา ทั้งสองเก็บ RAW และ surface ถูกต้อง ตรวจได้ที่ไบต์คำตอบก่อน publish ส่วน U+200B ถูกแทนในเส้นทางที่ตรวจ สาเหตุของความต่างนี้คือชุดตัวกรองคนละชุดใน lib.rs ไม่ใช่การแปลงใน scan
+- **INFERRED** ตัวควบคุมทิศทางที่ยังปรากฏในคำตอบอาจเปลี่ยนลำดับที่ตาเห็นบนโปรแกรมที่รองรับ bidi ผลนี้ชี้ความเสี่ยงของการแสดงคำอ้าง ไม่พิสูจน์ว่าทำให้เกิดอักขระเพิ่มใน RAW เสนอให้ Owner พิจารณานโยบายแสดงช่วงที่อ้างแบบเดียวกัน แยก RAW ออกจากข้อความที่แสดงและระบุการแทนตัวควบคุม ตรวจทั้งคำพูดปัจจุบัน ชื่อ และคำทวนข้ามรอบก่อนเปลี่ยน Expected เป็นงานแยกจาก SSC-1
+- **UNVERIFIED** ต้นเหตุเฉพาะของ Owner ยังเปิด PTY ไม่มีภาพ glyph ของ Terminal จริง ไม่มีข้อมูล IME, clipboard, ฟอนต์ หรือ stdin ก่อนและหลังการแก้บรรทัดของเหตุการณ์เดียวกัน จึงไม่สรุปว่าผู้ใช้พิมพ์ผิด การแบ่งคำผิด หรือ Terminal ผิด หากตรวจซ้ำให้ใช้ข้อความสาธารณะและเปรียบเทียบข้อความที่ตั้งใจส่ง ภาพที่เห็น echo ไบต์หลัง framing, Turn.input, edge และ response ในรอบเดียวกัน หยุดที่จุดแรกที่ต่าง ไม่เพิ่ม telemetry การบันทึกถาวร การลบตัวซ้ำ หรือ normalization
+
+### B — แผนที่กลไกหลัง SSB-1
+
+| ขั้น | กลไกที่ใช้ร่วม | จุดที่ยังแยกและผลต่อความหมาย |
+|---|---|---|
+| รู้ | Lexicon::scan, referent_edge และ lattice เดิม | รู้รูปและชนิดไม่ได้บอกว่าคำนั้นเข้าบทบาทใดบนแต่ละทาง |
+| ประกอบ | [interpret.rs](src/interpret.rs) resolve, Search::walk, [anchors.rs](src/anchors.rs) grammatical_gap, continuous_path และ Slot::bind | Full เข้าทาง compose_path, Ending::read, Clause::read/header/predicate, scoped_content/content หรือ possession_terms ตามกรอบ ส่วน inspect_path ประเมิน head, limit, actor, item และช่องขาดเอง โดย Production ตรวจ supports_argument เพิ่มเฉพาะบางกรอบ เช่น Interest และ Event แบบ transitive |
+| ตรวจความสัมพันธ์ | Slot::Content กับ Slot::ObjectOf ใช้ชนิดและ compatibility ร่วม สาย Partial ใช้ Gap::residual อธิบายความขัดกันกับหัวที่ต่อเนื่อง | ชนิดที่รับได้ยังขาดพยานลำดับ ขอบและ scope บางกรอบมีเพียงธง quantity/unit ตรวจตามลำดับ จึงเกิดหลักฐานต่างจาก Full |
+| เข้าใจเจตนา | Ending, Act, Frame, scope, การตรวจคู่แข่งและ SelectedPath | Full ใช้ชนิดกรอบกับรูปท้ายและบริบทเพื่อแยก Assert, Correct, AskCount, AskWhether, Hypothesis ฯลฯ ส่วน Partial มี request เพื่อสื่อสารกับผู้ใช้ ไม่ใช่เจตนาที่เลือกแล้ว อาจมีเนื้อหาครบแต่ยังไม่ยืนยัน act |
+| คัดเลือก | check_types, group_equivalent, competing_fragments, same_fragment และการตรวจงบ | resolve เปิด walk(true) เมื่อผ่านเงื่อนไขเท่านั้น เช่น classifier.incompatible อาจกัน fallback ส่วนการพบ Unknown อาจทำให้ไม่เข้า grammar เต็มตั้งแต่ต้น ห้ามอนุมานจากการไม่มี Partial ว่าไม่มี lexical evidence |
+| ให้เหตุผลและตอบ | [memory.rs](src/memory.rs) consult/SemanticQuery, [reasoning.rs](src/reasoning.rs) reason, [grounding.rs](src/grounding.rs) answer/offer/pending_question, prepare/finish | การถามยอดใช้กรอบจำนวนของตัวเอง การค้นรายงานและ KB ต้องได้ความหมายที่รองรับ ตรวจสิทธิ์ผ่าน SelectedPath, snapshot และ validate ต่อไป คำถามกลับที่มี request ไม่ได้แปลว่าอนุญาตให้ตอบสั้นข้ามรอบได้ทุกกรณี |
+
+### Public Development และทะเบียนช่องว่าง
+
+**REPRODUCED** Engine::turn เดิม 11 sessions ใหม่ต่อคลังต่อโหมด 49 รอบต่อชุด × 3 คลัง × Legacy/Production = 294 รอบ ตรวจ RAW และ surface ทุก edge ไม่มีการแก้ไฟล์คลัง คลัง A ไม่เพิ่มคำ B เพิ่มสี่บรรทัดต่อไปนี้ C เพิ่ม `QV time past -` จาก B เปรียบเทียบ status/plan, revision, act/scope, response, partial roles/gaps, classes และ rules คลัง A/B/C ต่างระหว่างโหมด 2/13/7 รอบตามลำดับ ไม่พบความต่างของ revision ระหว่างโหมดในชุดนี้ ไม่จัดความต่างทั้งหมดเป็น regression
+
+~~~text
+ZR transitive fold sheet
+QV object origami sheet
+HG object seed grain
+NV noun fish animal
+~~~
+
+รูป | ด้านล่างแยก Turn และแต่ละบรรทัดเริ่ม session ใหม่ ใช้ \n และ \u202E เป็น escape แบบเดียวกับส่วน A
+
+~~~text
+ผมZR QV|ผมZR QVไหม|ผมZR HG|ผมZR QVไหม
+ผมZR|QV|ผมZR QVไหม
+ผมZR QV TX|ผมZR TX QV|ผมZR\nQV|ผมZR QVไหม
+ผมZR QVไหม|ผมZR QV ไหมไหม|ผมZR QV ไหมแล้ว|ZR QVไหม|ผมZR QV หรือ
+ถ้าผมZR QV|ผมไม่ZR QV|ผมZR QVไหม|เมื่อวานผมZR QVไหม
+ผมมีNVกี่ตัว|ผมมีNV 12 ตัว|NVกี่ตัว|มีNVกี่ตัว|ผมมีปลากี่ตัว|NVเป็นสัตว์ไหม|คุณรู้ได้ยังไง
+ผมมีNV 12 ตัว|แก้เป็น 8 ตัว|ผมมีปลากี่ตัว|ขอแก้เป็น 9 ตัว|ผมมีปลากี่ตัว
+ผมชอบ Z\u202EMX|ผมมีปลา Z\u202EMX|ผมชอบชาQX
+ผมZR QV|ผมZR QVไม่|ผมZR QV ไหม TX|ผมZR QV นะครับ|ผมZR QV หรือไม่
+ผมมีปลา 5 ตัว|มาลีมีNV 2 ตัว|NVกี่ตัว|ผมมีNVกี่ตัว|มาลีมีปลากี่ตัว
+ผมZR HG QV|ผมZR QV HG|ผมZR QV TX นะครับ|ผมZR QV ไม่ไหม
+~~~
+
+| ID และความสามารถ | คู่เปรียบต่างและผลจริง | ตำแหน่งที่ต้องแยก |
+|---|---|---|
+| B1 ความรู้ศัพท์ | ผมZR QV ใน A พบเพียง Owner ขาด Predicate ใน B ได้ Assert และทวนด้วยไหมได้ | เพิ่ม resource ใช้ความสัมพันธ์ที่ grammar มีอยู่แล้ว ไม่ต้องเพิ่ม Rust รายคำ |
+| B2 ความเข้ากันและการผูก | ใน B “ผมZR QV TX” คง Object กับ Unknown ท้าย ส่วน “ผมZR TX QV” Production ขาด Object, TX Unknown 9..11 และ QV Unbound 12..14 แต่ Legacy เก็บ Object ข้าม TX ส่วน HG ชิด ZR ได้ Incompatible และไม่ดึง QV ที่อยู่ถัดไปมาแทน | Production รักษาความหมายบางส่วนได้ดีกว่าในกรอบนี้ ตรวจชนิดอย่างเดียวไม่พอ |
+| B3 คู่แข่ง | “ผมZR QV TX” ใน B เป็น Partial ใน C เป็น Ambiguous มีทั้งทาง Object กับ Time ที่ขาด Object ส่วนประโยคเต็มใน C ยังเลือกได้เมื่อมีทางครบ | ต้องวัดผลต่อบทบาทและ scope ของทางอ่าน ไม่ใช้จำนวน lexical edges |
+| B4 รู้คำแต่ประกอบไม่ได้ | “NVกี่ตัว” มี Noun/Query/Classifier ไม่มี candidate หรือ partial ได้ Decline ส่วน “มีNVกี่ตัว” ได้ Supply(Actor) | ขาดกรอบความสัมพันธ์ก่อนถึง intent การเห็นหน่วยหรือยอดเดียวไม่ให้สิทธิ์เติมเจ้าของ |
+| B5 เนื้อหาพอแต่เจตนายังไม่ยืนยัน | “ผมZR QV หรือไม่” เก็บ Actor/Predicate/Object แต่ หรือ กับ ไม่ เป็น Unbound ไม่มี chosen เปรียบเทียบกับ “ผมZR QVไหม” ที่เป็น AskWhether คลังเดิมให้ผลคล้ายกันกับ “ผมมีปลา 4 ตัวหรือไม่” เทียบ “ผมมีปลา 4 ตัวไหม” | หรือ เป็น boundary และ ไม่ เป็น negation แยกกัน ยังไม่มีหลักฐาน grammar ประกอบเป็นคำถามในกรอบนี้ ห้ามเดา act จากคำท้ายเดี่ยว |
+| B6 คำถามไม่มีคำตอบกับการเรียกใช้ไม่ได้ | ผมมีNVกี่ตัว ก่อนแจ้งเป็น AskCount/Unknown หลังแจ้ง 12 แล้วคำย่อ Decline แต่ถามเต็มด้วยปลาได้ Recall(12) และ KB ตอบว่า NV เป็นสัตว์พร้อม Explain ได้ เมื่อสองเจ้าของมี 5 กับ 2 คำถามเต็มแยกยอดถูก | Unknown หลังเลือกคำถามต่างจากไม่มีกรอบถาม ไม่พบเหตุให้เพิ่ม Memory Authority |
+| B7 ความต่อเนื่องข้าม Turn | “ผมZR” เผยแพร่ Prompt(Object) แล้วตอบ QV รอบใหม่ได้ Assert และทวนได้ ขณะที่ ZR กับ QV คั่น LF ในหนึ่ง Turn ไม่เขียน เงื่อนไขไม่เขียน รายงานปฏิเสธได้ Matches(false) ถามผิดเวลาได้ Unknown | เก็บ grammar ของ pending และความสอดคล้องเรื่องเวลา แยกจากความสามารถในการอ่านคำชิดกัน |
+| B8 การแก้ข้อมูล | แก้เป็น 8 ตัว ได้ Correct และทวน 8 แต่ขอแก้เป็น 9 ตัว ไม่ได้กรอบแม้มี Correction, Number, Classifier ยังทวน 8 | คำที่เพิ่มทำให้โครงสร้างไม่ครบ ไม่ควรลบคำนำหน้าโดยอัตโนมัติหรือข้ามการตรวจเป้าหมาย |
+
+**B9 ช่องว่างหลักของ SSC-1 — REPRODUCED** ตรวจเพิ่ม Production 18 กรณีแยก session เริ่มด้วย “ผมมีNV 6 ตัว” ใช้ `NV noun fish animal`, `ZA noun pen piece`, `RK correction replace -` และทวนคู่ปลากับปากกาผ่าน CLI คลังเดิม
+
+| รายงาน | หลักฐานที่เกิดขึ้น |
+|---|---|
+| ผมมีNV 4 ด้าม | Full ตรวจ classifier.incompatible แล้ว Unsupported ไม่มี partial |
+| ผมมีNV 4 ด้าม TX และ ผมมีNV 4 ตัว TX | ได้ Partial มี Actor, Predicate, Item, Quantity, Classifier เท่ากัน ไม่มี missing และถามเฉพาะ TX แม้หน่วยหนึ่งผิด |
+| ผมมีZA 4 ตัว TX เทียบ ผมมีZA 4 ด้าม TX | กลับด้านหน่วยที่เข้ากัน ผลบทบาท Partial ยังเหมือนกัน |
+| ผมมีNV TX 4 ตัว และ ผมมีNV 4 TX ตัว | พบ Unknown แต่ทั้งสองยังมี Quantity กับ Classifier เป็น anchors ไม่มีข้อมูลแยกว่าเชื่อมข้าม TX ได้หรือเพียงพบคำ |
+| ผมมีNV 4\nตัว | SSB-1 คง Missing Classifier กับ Unbound หลัง LF ไม่เขียน |
+| RK 5 ตัว | เมื่อมี focus เดิม resource ที่ให้ Correction ทำงานได้ผ่านกรอบเดิม จึงต้องทบทวนผลต่อสิทธิ์ก่อนเพิ่มคำที่เปิดการเขียน |
+
+**VERIFIED** possession_terms ใน interpret.rs ตรวจ compatibility ของ noun กับ concept ของหน่วยก่อนยอมรับรูปจำนวน ส่วน inspect_path ใน anchors.rs ใช้ตำแหน่งและธง quantity/unit ในกรอบปกติ เมื่อ TX ทำให้ไม่มี Full ที่เดินครบ การตรวจความเข้ากันแบบ Full จึงไม่ถูกใช้ใน Partial นั้น การตอบจริงผ่าน CLI ของ “ผมมีปลา 4 ด้าม ZX” และ “ผมมีปลา 4 ตัว ZX” ถามถึง ZX เหมือนกัน ไม่พบการเขียนจาก partial **INFERRED** ความเสี่ยงหลักคือผู้ใช้แก้เฉพาะส่วนท้ายแล้วยังเจอหน่วยผิด และผู้พัฒนาต่ออาจใช้ anchor เป็นความสัมพันธ์ที่ยืนยันแล้ว ยังไม่ใช่หลักฐานว่าปัจจุบันเขียนยอดผิด
+
+### SSC-1 Contract ที่เสนอให้ Owner ตัดสิน
+
+**PROPOSED ยังไม่อนุมัติ** คง Engine, lattice, Candidate, PartialReading และงบค้นเดิม เริ่มด้วยการแชร์เงื่อนไขยืนยันความสัมพันธ์เฉพาะกรอบ แยกการพบคำออกจากการผูกบทบาทและการยืนยัน act ให้ตรวจผลแต่ละทางได้ ไม่บังคับให้ Full และ Partial สร้างโครงสร้างเดียวกัน
+
+1. **หลักฐาน** Known คือพบ edge ใน lattice, Unknown คือช่วงไม่มีคำรองรับบนทางนั้น, Unbound คือมี edge แต่ยังไม่มีพยานผูก, Incompatible ต้องระบุคู่ที่ขัดพร้อม span, Missing คือความต้องการของกรอบที่ยังไม่ครบและไม่มี span สมมติ คง UncertainBoundary เมื่อขอบคำยังไม่ชัด เหตุเหล่านี้เกิดพร้อมกันได้ ไม่ใช้ rules รวมของ Turn แทนเหตุเฉพาะทาง
+2. **ความสัมพันธ์** ตรวจจากหัวและข้อกำหนดบทบาทผ่านชนิด ลำดับ ความต่อเนื่องตาม SSB และ scope เดียวกันก่อนยืนยัน ห้ามข้าม Unknown, ตัวกำกับ หรือคู่ที่ขัดกันเพื่อหาคำที่พอดีภายหลัง รักษากลุ่มย่อยที่พิสูจน์ได้ เช่น “4 ตัว” อาจเป็นกลุ่มจำนวนที่สอดคล้องในตัวเองแม้ยังไม่รู้ว่าขยายรายการใด ห้ามบันทึกการเชื่อมต่อที่ยังพิสูจน์ไม่ได้ จำนวนไม่ระบุต่างจากศูนย์และคำถามจำนวน
+3. **เจตนา** ประเมินเนื้อหาแยกจากตัวบอก act และผลต่อสถานะ ประกอบจากกรอบ คำถาม ลำดับ operator, polarity, time, condition และบริบทที่อนุมัติ จัดการรูปที่ไม่ครบเป็นเจตนาที่ยังไม่ยืนยันได้แม้รู้กรรมแล้ว รักษาทางแข่งขันเมื่อเป้าหมาย scope, act หรือผลต่อสถานะต่างกัน การสื่อสารบางส่วนอ้างเฉพาะข้อที่ทุกทางรองรับ
+4. **การใช้ความรู้** กรอบที่ครบและผ่าน selection เดิมเท่านั้นเข้าสู่การค้นรายงาน จำนวน KB หรือ reasoning ไม่ยกระดับ partial เป็น chosen เพื่อค้นว่าคำตอบใดมีอยู่ ไม่ใช้ registry, classifier, ยอดที่พบ หรือความใหม่เลือกเจ้าของ ถ้าค้นไม่ครบคืน Incomplete ตามสัญญาเดิม ไม่ให้สิทธิ์ใหม่
+5. **ความจำและการสื่อสาร** ห้ามเพิ่ม write, focus, pending หรือ proof จากหลักฐานเพิ่มใน Partial คง snapshot, revision, SelectedPath และ publication เดิม คำถามกลับควรระบุปัญหาที่ผู้ใช้แก้ได้จริง ถ้าความขัดกันของหน่วยกับ Unknown เกิดพร้อมกันต้องไม่สื่อว่าแก้ Unknown แล้วหน่วยจะถูก ห้ามรับปากว่าจะเติมคำสั้นได้ถ้าไม่ได้เผยแพร่ pending ที่รองรับ แยกคำอ้าง RAW ปัจจุบัน ป้าย KB และรายงานก่อนหน้าตามที่มาจริง
+
+### ทางเลือกและขอบเขตเสนอ
+
+| ทางเลือก | ประโยชน์ | ข้อแลกเปลี่ยน |
+|---|---|---|
+| เพิ่มรูปศัพท์หรือปรับข้อความตอบ | เหมาะกับ B1 และการแสดงคำอ้าง A1 ต้นทุนเฉพาะจุดต่ำ | ไม่แยกความสัมพันธ์ของ B9 และศัพท์แก้ยอดอาจเข้าถึงเส้นทางเขียน |
+| **แนะนำให้ใช้เงื่อนไขร่วมระดับความสัมพันธ์** | ให้ Full และ Partial ตรวจคู่เดียวกัน ตรวจ B9 ข้ามชนิดสินค้าได้ ใช้ B2/B3 เป็นตัวควบคุม ลดผลกระทบต่อ authority | ต้องรักษาบริบทเฉพาะทางและหลักฐานที่ขัดกัน มีงานตรวจเพิ่มตามจำนวนความสัมพันธ์ |
+| รวม parser หรือเปิดการค้นทุกทางพร้อมกัน | อาจเก็บทางอ่านได้กว้างขึ้น | กระทบ gating, งบ, selection และ replay หลายกรอบพร้อมกัน เสี่ยงเพิ่ม false ambiguity ยังไม่มีหลักฐานคุ้มต้นทุน |
+
+**ขอบเขตรอบแรกที่เสนอ** เริ่ม B9 เฉพาะความสัมพันธ์ item–quantity–classifier ของ possession ที่ระบุรายการและมีจำนวนหรือคำถามจำนวนชัดเจน ไม่รวมยอดรวม การถ่ายโอน การแก้เป้าหมายหรือการเติมคนจาก context ใช้เงื่อนไขหน่วยร่วมกับ possession_terms และตรวจช่วงเชื่อมบน path ใน Partial ไม่เพิ่มการเดิน lattice หรือสร้างผลคูณ Cartesian ใหม่ ต้องคิดงบงานเพิ่มหรือหยุดขอมติหากงบเดิมไม่พอ ใช้ Event/Interest เป็นกรอบควบคุมและพิสูจน์การถ่ายโอน ไม่เริ่มเขียนในรอบนี้
+
+**Expected migration ที่ต้องขอแยกก่อนแก้** เสนอให้เปลี่ยนเฉพาะหลักฐาน Partial ที่เกินพยานของ B9 และคำถามกลับที่อ้างหลักฐานนั้น ระบุคู่ผิดกับช่วงที่ยังไม่รู้พร้อมกัน คงเลขเดิมและคู่ที่เข้ากัน คง Full ที่ถูกต้องทั้งหมดและรูปหน่วยผิดเดิมที่ถูก gate ไว้ หากต้องเปิด fallback ให้ Unsupported เดิมหรือเปลี่ยน status/plan/Expected อื่น ให้ส่ง ID และผลเก่า–ใหม่ให้ Owner ก่อน ไม่เปลี่ยนสิทธิ์การเลือกหรือการเขียน คง SSB-DEC-02 และ R007/R022 แยก A1 เป็นข้อเสนอความปลอดภัยการแสดงผลก่อนพึ่งพาคำอ้างมากขึ้น
+
+**ทางต่อยอดที่ไม่รวมในมติครั้งนี้** CU-1 ใช้บทบาทที่ยืนยันแล้วกับสิ่งที่ขาดสร้างกรอบถามที่ละส่วนได้ในอนาคต Contextual Completion ต้องมีพยานอ้างอิงที่ยังมีชีวิตและตรวจคู่แข่งก่อนเติม ข้อเสนอ Natural Correction ต้องแยกรายงานใหม่จากการแก้เป้าหมายเดิมและยืนยัน scope/หน่วย/เจ้าของก่อนส่งให้ authority เดิม รูปคำถาม “หรือไม่” ต้องทวนคู่เปรียบต่างกับทางเลือกและการปฏิเสธก่อนอนุมัติ grammar แยก
+
+### วิธีตัดสินว่าความเข้าใจเพิ่มขึ้น
+
+- ตรึง oracle สาธารณะล่วงหน้าแยกต่อทางและต่อความสัมพันธ์ ทดสอบถูก/ผิดหน่วย × ตำแหน่ง Unknown ก่อนจำนวน ระหว่างจำนวนกับหน่วย และท้าย × จำนวนระบุ/ศูนย์/คำถาม × บุคคล/เวลา/เงื่อนไข ใช้รูปใหม่จาก resource โดยสลับลำดับแถวและให้ concept คู่แข่ง ตรวจว่าการเติมคำท้ายไม่ทำให้ข้อขัดแย้งเดิมหาย การเปลี่ยนเป็น LF ยังคง SSB และการขยับ Unknown ต้องเปลี่ยนเฉพาะความสัมพันธ์ที่พาดผ่าน
+- รายงานเป็นเศษส่วนแยกกรอบ ได้แก่ จำนวนความสัมพันธ์ที่ยืนยันถูกต่อทั้งหมดที่ยืนยัน จำนวนที่เก็บได้ต่อทั้งหมดที่มีหลักฐาน จำนวน act/เป้าหมายถูกต่อกรณีที่ตัดสินได้ และกรณีที่เลือกเกินหลักฐานต่อกรณีที่ควรงด ห้ามได้คะแนนดีด้วยการปฏิเสธทุกกรณี วัดความสำเร็จในการตอบคำถามจริงและการแก้ข้อมูลแล้วทวนถูกใน session เดิม ไม่ให้คะแนนจากคำถามกลับอย่างเดียว
+- คุมความปลอดภัยด้วยจำนวนการเขียนหรือเปิดสิทธิ์ผิดที่ต้องเป็นศูนย์ ตรวจ RAW, scope, proof, context/fact revision, pending, output failure, reset, สอง session และงบก่อน/พอดี/เกินขีด เทียบ 667 IDs, Production Extended 493, oracle, 92 คู่, boundary 210 และ replay 740 รายรอบ แยก migration ที่อนุมัติและผลที่ไม่ได้คาดไว้ หยุดเมื่อพบความหมายหรือสิทธิ์เปลี่ยนนอกมติ
+- **Owner Human Evaluation รอบหน้า** ให้ Owner เลือกสถานการณ์ใหม่เอง เช่น เล่าเรื่อง เปลี่ยนถ้อยคำ ทวนข้อมูลหลังเปลี่ยนเรื่อง หรือแก้รายละเอียดโดยไม่ป้อน template ทดลองตอบคำถามกลับจริง แยกว่าระบบรู้เรื่องตั้งแต่ครั้งแรก สำเร็จหลังชี้แจงกี่รอบ เลือกคน/เวลา/ยอดถูกหรือไม่ และคำอ้างตรวจที่มาได้หรือไม่ เปรียบเทียบ Candidate ที่ระบุ fingerprint กับฐานภายใต้สถานการณ์ใกล้กัน แยกผลตามช่องทางและการตัดบรรทัด เก็บผลส่วนตัวกับ Owner ใช้เฉพาะข้อสรุประดับความสามารถเพื่อกำหนดทิศทาง ไม่มีการบันทึกบทสนทนาอัตโนมัติหรือแปลงเป็นข้อสอบพัฒนา
+
+**สถานะส่งต่อ** รอ Owner พิจารณาขอบเขต B9 และ A1 แยกกัน ไม่มี RED → GREEN หรือ Candidate SSC-1 เพราะรอบนี้เป็น investigation เท่านั้น ไม่ใช้ผล Engineering แทน Independent QA หรือการอนุมัติของ Owner
+
+**REPRODUCED การคงฐาน** หลังอัปเดตเอกสาร รัน `sh target/ssb-dec-02/recheck.sh all` จากรากโครงการด้วย executable ที่ตรึงไว้ ตรวจ manifest และ S01–S48 ผ่าน Regression 660+7, Extended 493, Semantic Oracle 5, SSB Integration 6, matrix ต่างตามทะเบียน 52/210, comparative 92 ต่อโหมด และ replay ต่างระหว่างโหมด 2/329 กับ 166/411 ตรงเดิม ผลนี้ยืนยันการคงฐานในชุดตรวจ ไม่ใช่หลักฐานว่าสนทนาทั่วไปดีขึ้น
+# SSC-1 Implementation Record — 27 ธันวาคม 2026
+
+**สถานะ: IMPLEMENTED / READY FOR INDEPENDENT QA · SC-1 OPEN · Production Acceptance ON HOLD**
+
+Owner อนุมัติ SSC-DEC-01 และ RP-DEC-01 แล้ว รอบนี้แก้เฉพาะกลไกที่อยู่ในสัญญา ไม่อนุมัติ Merge, Release, Deployment หรือ Production Activation และไม่เริ่ม CU-1 ถึง CU-4
+
+## ผล Engineering
+
+- **SSC-DEC-01:** สาเหตุ B9 คือเงื่อนไข Item–Quantity–Classifier ซ้ำอยู่ใน `possession_terms`, `clause_evidence` และ `care_arguments` ทำให้ Full กับ Partial มีจุดตรวจคนละชุด จัดให้มี `quantity_classifier_compatible` เป็นเกณฑ์ชนิดร่วม โดยยังแยกการรู้คำออกจากการตรวจ compatibility และไม่ข้าม Unknown หรือขอบ clause
+- **RP-DEC-01:** สาเหตุ A1 คือเส้นทาง `Request::Explain` sanitize RAW แยกจาก `render_explanation()` จึงจัดการ control, zero-width และ bidi formatting ไม่เท่ากัน เพิ่ม `display_raw()` เป็นนโยบายกลาง รักษา UTF-8, ภาษาไทย และเครื่องหมายเดิม ไม่แก้ Interpretation หรือ Memory Authority
+- **Behavioral migration:** ไม่มีการเปลี่ยน Expected เดิมที่ตรึงไว้ สถานะและสิทธิ์เดิมคงเดิม การเปลี่ยนครั้งนี้เป็นการรวมกลไกและแก้ความสอดคล้องของการแสดงหลักฐาน
+- **RED → GREEN:** เพิ่ม unit checks สำหรับ compatibility และ RAW display ใน `src/interpret.rs` กับ `src/lib.rs` ผล `cargo fmt --all` และ `cargo test --offline --quiet` ผ่าน 150 unit tests และชุด integration เดิมทั้งหมดในรอบนี้
+- **ข้อจำกัด:** ยังไม่ได้ยืนยัน RAW anomaly เฉพาะเครื่อง Owner, ยังไม่มี Dot Independent QA, fingerprint ใหม่, CI หรือ Post-Merge Verification ผล Engineering จึงไม่ใช่ Owner Acceptance
+
+## Current Candidate Evidence
+
+ไฟล์ Candidate ที่ตรวจได้โดยตรงคือ `src/interpret.rs`, `src/lib.rs` และเทสต์ที่แก้ใน working tree ปัจจุบัน ตรวจซ้ำได้ด้วย `cargo test --offline --quiet` โดยไม่ต้องสร้าง Temporary Directory การตรวจนี้ไม่เปลี่ยน Git state
+
+## Engineering Verification Completion — 27 ธันวาคม 2026
+
+### Contract coverage
+
+- **VERIFIED:** `quantity_classifier_compatible()` เป็น predicate กลางเดียวที่ถูกเรียกจาก Full possession, Partial clause evidence และ Care argument โดยตรวจชนิด Item กับ Classifier ร่วมกัน ไม่เลือก Item หรือ Actor จากหน่วยเพียงอย่างเดียว
+- **VERIFIED:** Full/Partial ยังคงใช้ lattice, clause boundary, scope และ partial blocking เดิม การเก็บ Unknown, Incompatible และ competing paths อยู่ใน `PartialReading`, `issues`, `rules` และ candidate alternatives ของกลไกเดิม ไม่เพิ่ม Write, Focus หรือ Pending Authority
+- **VERIFIED:** Care ใช้ predicate เดียวกันเฉพาะการตรวจหน่วยของ Care argument ไม่ถูกแปลงเป็น Possession
+- **INFERRED:** การแยก Lexical Recognition และ Semantic Role Binding ยังคงมาจาก parser และ frame binding เดิม ไม่ได้ถูกรวมไว้ใน helper ใหม่โดยตรง จึงไม่อ้างว่า helper เดี่ยวครอบคลุมสถานะ Relationship ทุกชนิด
+- **VERIFIED:** `display_raw()` เป็นนโยบายกลางที่ถูกใช้โดย `render_explanation()` และ `Request::Explain` แทน control, zero-width และ bidi formatting โดยไม่แก้ `Turn.input`, spans, evidence, interpretation หรือ memory
+- **UNVERIFIED:** RAW anomaly เฉพาะเครื่อง Owner ยังไม่ทราบต้นเหตุและยังไม่ถือว่าปิด
+
+### Behavioral evidence
+
+**REPRODUCED** คู่ควบคุมผ่าน unit test ใหม่ `quantity_classifier_uses_item_type_compatibility` และ `display_raw_replaces_controls_and_bidi_without_normalizing_thai` รวมถึง Production test `production_role_binding_preserves_unknown_and_incompatible_evidence` และ `production_response_evidence_is_from_engine_turn` ผลยืนยันการคงหลักฐานและการแสดงผลที่ปลอดภัย
+
+**UNVERIFIED** ไม่มี RED artifact ที่เก็บไว้ก่อน Implementation จึงไม่สร้างประวัติ RED ย้อนหลัง หลักฐานปัจจุบันเป็น post-change controlled checks เท่านั้น ยังไม่มี public metamorphic matrix หรือ resource-only transfer ที่ออกแบบเฉพาะ SSC-1 เพิ่มจากชุด SSB เดิม
+
+### Regression and executable evidence
+
+**REPRODUCED** `cargo test --release --locked --offline -- --test-threads=1` ผ่านทุกชุดใน working tree ปัจจุบัน รวม unit 150, Regression suites, Production Extended suites, `sc1_production` 8, `ssb_boundary` 6 และ doc tests 0 ผ่านทั้งหมด นอกจากนี้ `cargo build --release --locked --offline` และ `cargo clippy --all-targets --locked --offline -- -D warnings` ผ่าน
+
+ชุด `target/ssb-dec-02/recheck.sh` ไม่สามารถใช้เป็น SSC-1 pass/fail ได้เพราะ manifest ตรึง source ก่อน SSC-1 การรันจริงล้มเหลวเฉพาะ checksum ของ `src/interpret.rs` และ `src/lib.rs` ตามที่คาดหมาย จึงไม่ใช่ Semantic Regression evidence
+
+### Current Candidate
+
+**VERIFIED** Current Candidate manifest, release executable hash, rlib hash, toolchain, build command, test command และ clippy command อยู่ใน `target/ssc-1/CANDIDATE.md`, `target/ssc-1/SHA256SUMS` และ `target/ssc-1/verification.log` Dot สามารถอ่านและรันคำสั่งเดิมได้โดยไม่สร้าง Temporary Directory
+
+**UNVERIFIED** Artifact hash นี้เป็นผลจาก local working tree และยังไม่มี CI, Merge, Post-Merge Verification หรือ Independent QA จึงไม่แทน Owner Acceptance
+
+### Migration register
+
+| Workstream | Expected migration | Unexpected regression | Status |
+| --- | ---: | ---: | --- |
+| SSC-DEC-01 | 0 | 0 observed in offline suite | REPRODUCED, scope-limited |
+| RP-DEC-01 | 0 | 0 observed in offline suite | REPRODUCED, scope-limited |
+
+ไม่มีการแก้ Existing Expected Results และไม่มีหลักฐาน Behavioral migration ที่อนุมัติไว้แยกต่างหาก
+
+## SSC-1 Source Review Correction — 27 ธันวาคม 2026
+
+### Root cause and correction
+
+**VERIFIED RED:** ก่อนแก้ `Search::walk(false)` ใส่ `classifier.incompatible` แล้ว gating ไม่เปิด `walk(true)` ทำให้ข้อความที่มี Item–Quantity–Classifier ขัดกันพร้อม Unknown ต่อท้ายไม่สร้าง Partial evidence. `quantity_classifier_compatible()` เพียงรวม type check ใน parser paths และไม่ครอบคลุม `anchors::inspect_path()`
+
+**GREEN:** `inspect_path()` ไม่ bind Classifier ที่ชนิดไม่ตรงกับ Item เมื่อไม่มี Unknown ก่อน Item และสร้าง `GapKind::Unbound` ให้ Classifier. `Gap::residual()` จัดคู่ Item–Classifier เป็น `Residual::Incompatible` เมื่อมี Quantity/Query ที่ต่อเนื่องบน path เดียวกัน. Resolve เปิด Partial walk เฉพาะกรณี `classifier.incompatible` มี Unknown ต่อท้าย Classifier เพื่อรักษา Expected เดิมของ Unknown ก่อน Item
+
+### Behavioral evidence
+
+- **REPRODUCED:** `ผมมีหนังสือ2ตัว XYZ` เดิมเป็น Unsupported และไม่มี Partial. หลังแก้เก็บหลักฐาน gap ของ `ตัว` และ `XYZ`, ไม่มี write และไม่มี chosen
+- **REPRODUCED:** `มาลีซอร์กมีหนังสือ2เล่ม` ยังคง Partial ตาม Expected เดิม แม้มี Unknown ก่อน Item
+- **REPRODUCED:** unit test `quantity_classifier_incompatibility_is_preserved_in_partial_path` ผ่าน และ Regression/Production tests ปัจจุบันผ่านทั้งหมด
+- **VERIFIED:** Quantity–Classifier ที่เข้ากันยังคง bind เดิม, mismatch เดี่ยวไม่ถูกบังคับให้เปลี่ยนสถานะ, Care ยังเรียก helper เดิมโดยไม่เปลี่ยนเป็น Possession
+- **VERIFIED:** `display_raw()` แทน control, zero-width, bidi formatting และ delimiter `«»` ภายใน quote โดยไม่แก้ RAW หรือ spans
+
+### Contract coverage and limits
+
+**VERIFIED** การแก้ครั้งนี้ครอบคลุม Partial path ของ B9 ที่ Source Review ระบุ และรักษา Unknown/Unresolved/Competing ผ่านกลไกเดิม. การแยก Lexical Recognition, Type Compatibility และ Role Binding ยังคงเป็นคนละชั้นของ parser, anchors และ frame construction ไม่ได้ยืนยันจาก helper เดี่ยว
+
+**UNVERIFIED** Unknown ก่อนหรือภายใน Item–Quantity–Classifier ที่มีหลายทางอ่านยังต้องให้ Dot ตรวจเพิ่มเติม. RAW anomaly ของ Owner, CI, Independent QA, Merge และ Post-Merge Verification ยังไม่ปิด
+
+### Current Candidate after correction
+
+`target/ssc-1/SHA256SUMS`, `ARTIFACTS`, `verification.log` และ `CANDIDATE.md` ถูกอัปเดตด้วย Source Candidate ใหม่. Artifact hashes หลัง correction คือ release executable `9f1f5ccbe9c7aec16501530c059a2f1b0875329749e7d8dc689a3fb65af50ceb` และ rlib `6fecbc2244d168c972e978dd05845f93939a20c2044121104a04a80b23fd6a60`
+
+SSB-1 ยังคง **OWNER ACCEPTED — LIMITED SCOPE / NOT DONE**. SC-1 ยังคง OPEN และ Production Acceptance, Merge, Release, Deployment และ Production Activation ยังไม่อนุญาต
+
+## SSC-1 Path-local Semantic Composition Correction — 27 ธันวาคม 2026
+
+### Root cause
+
+**VERIFIED:** `item` ใน `inspect_path()` เป็นตำแหน่งภายใน `path` แต่ถูกใช้เป็น index ของ `Turn.evidence` ทำให้ overlapping lexical paths ตรวจ compatibility ผิด edge. นอกจากนี้ `quantity_classifier_continuous()` เดิมสแกน `t.evidence` ทั้ง lattice และ gating ใช้ `Turn.unmatched` จากหลายทางอ่าน
+
+### Architecture decision
+
+แก้ที่เจ้าของหลักฐานของทางอ่านโดยตรง
+
+- แปลง `item` ด้วย `path[item]` ก่อนเข้าถึง evidence
+- ตรวจ Quantity/Query ที่คั่นกลางจาก Anchor ของ Partial path เดียวกัน
+- ตรวจ Unknown จาก Gap ของ path เดียวกัน ไม่อ่าน evidence จากทางคู่แข่ง
+- บันทึกสิทธิ์เปิด Partial walk เฉพาะเมื่อ `compose(path)` ของ path นั้นคืน `classifier.incompatible` และมี RAW ต่อท้าย Classifier ใน path เดียวกัน
+- ไม่ใช้ `unmatched` หรือ global `rules` เป็นหลักฐานความสัมพันธ์เฉพาะ path
+
+### Behavioral RED → GREEN
+
+- **RED:** overlapping lexical evidence ของ `หนังสือ` ทำให้ `self.evidence[item]` อ้าง edge ผิด และกรณี `ผมมีหนังสือ2ตัว XYZ` ถูกหยุดก่อน Partial walk
+- **GREEN:** `quantity_classifier_incompatibility_is_preserved_in_partial_path` ผ่าน โดยเก็บ gap ของ `ตัว` และ `XYZ` จาก path เดียวกัน ไม่มี chosen หรือ write
+- **GREEN:** `มาลีซอร์กมีหนังสือ2เล่ม` ยังคง Partial เดิม และกรณี incompatible เดี่ยว `ผมไม่มีหมา2เล่ม` ยังคง Unsupported ตาม Expected เดิม
+
+### Contract coverage
+
+**VERIFIED** Compatibility, Quantity/Classifier relationship, Unknown preservation และ residual explanation ใช้ evidence ที่เป็นเจ้าของ path เดียวกัน. Quantity/Classifier ที่ไม่มี Item หรือ Actor ยังไม่ถูกยกระดับเป็น Memory authority. Care และ Resource-only transfer ใช้กลไกเดิมและ regression เดิมผ่าน
+
+**REPRODUCED** Full/Partial contrasts, overlapping lexical evidence, incompatible-plus-Unknown, session/write safety, RP delimiter sanitization, release build และ Clippy ผ่านใน Candidate ปัจจุบัน
+
+**UNVERIFIED** Unknown ระหว่างองค์ประกอบในทุกโครงสร้างภาษา, Resource alias combinations นอกชุด public, Production Extended 493/Oracle/Boundary/Replay ที่อ้าง artifact SSB เดิม และ RAW anomaly ของ Owner ยังต้องให้ Dot ตรวจด้วย Candidate ใหม่
+
+### Current Candidate
+
+อัปเดต `target/ssc-1/SHA256SUMS`, `ARTIFACTS`, `CANDIDATE.md` และ `verification.log` หลัง Path-local correction แล้ว. SSB-DEC-02 historical evidence ไม่ถูกแก้หรือแทนที่
+
+## SSC-1 Semantic Relationship Integrity Completion — 27 ธันวาคม 2026
+
+### AR-06 call trace correction
+
+**VERIFIED:** `compose_content()` now returns `Err("classifier.incompatible")` for semantic rejection after recording the rule. `Search::walk(false)` catches this one semantic rejection, records whether the same path has Unknown after its Classifier, and continues the full search. Other errors remain search failures and still stop the walk. Therefore Partial Search can run only after a path-local semantic rejection, without confusing it with a failed search.
+
+`path_has_unknown_after_classifier()` walks the selected path edges and RAW gaps in order. Recognized suffixes such as polite particles do not count as Unknown. This preserves the prior Unsupported Expected for an incompatible relation without Unknown.
+
+### Relationship continuity
+
+**VERIFIED:** `quantity_classifier_continuous()` requires a Quantity/Query Anchor between the Item and Classifier, requires every Anchor in that interval to have `Role::Quantity`, rejects Unknown gaps, and never scans unrelated lattice edges. `inspect_path()` uses `path[item]` for compatibility. Residual classification remains path-local and distinguishes Item–Classifier Incompatible from Unknown and Unbound.
+
+### Semantic evidence flow
+
+**VERIFIED:** The relationship is retained in `PartialReading.anchors` and `unexplained`, converted to `Residual::Incompatible`, and consumed by `explanation()` and the existing response planning path. The direct unit assertion now checks the residual pair, not only response text. Possession remains authority-blocked and does not create Focus, Pending, Proof or writes.
+
+### Final verification
+
+**REPRODUCED:** Current offline suite passed with 151 unit tests plus all integration suites. Release build, rustfmt and Clippy passed. Existing Expected Results remained unchanged.
+
+**UNVERIFIED:** Production Extended 493, Semantic Oracle, Boundary Matrix 210 and Replay 740 still require Dot to execute against this new Candidate artifact. RAW anomaly from Owner remains UNVERIFIED. `target/ssc-1/verification.log` is the current execution record and is separate from the prior Candidate log.
+
+<a id="foundation-recovery"></a>
+## SSC-1 / RP-DEC-01 Foundation Recovery · 27 ธันวาคม 2026
+
+**Engineering — READY FOR INDEPENDENT RECHECK** ตาม SSC-DEC-01 / RP-DEC-01 ฐาน working tree HEAD `2646163224fbbebb3d6e23ea7c9a51ea8737b593` ตรวจ SHA-256 ของ anchors, interpret, lib ก่อนแก้ตรงรายงาน Dot ทั้งสามไฟล์ ผล Dot เดิม NEEDS REVISION มีผลกับฐานเดิม บันทึกนี้แก้ข้อสรุป AR-06 และการอ้างหลักฐานรอบก่อน ใช้ Git อ่านด้วย GIT_OPTIONAL_LOCKS=0 ร่วมกับ status --short, rev-parse HEAD และ diff --no-ext-diff --no-textconv --check เท่านั้น
+
+### VERIFIED · สถาปัตยกรรมและต้นเหตุ
+
+- F01 ใน src/interpret.rs ทางเต็มข้ามได้เฉพาะช่องว่าง ถึงท้ายแล้วต้องผ่าน continuous_path ก่อน compose จึงไม่มีช่องให้ path_has_unknown_after_classifier พบ Unknown ตัด helper และ flag ออก คง gate เดิม การคืน classifier.incompatible ปฏิเสธเฉพาะทางนั้นและเดินต่อ ข้อผิดพลาดค้นหายังส่งกลับทันที กรณี B9 มี Unknown ทางเต็มตันก่อน compose แล้ว fallback จึงเปิดได้จริง ไม่มีการเปิด fallback เพิ่มให้หน่วยผิดเดี่ยว
+- F02 ใน src/anchors.rs การใช้ธงจำนวนกับหน่วยและการย้อนตรวจเฉพาะ Unknown ทำให้การรับและการปฏิเสธคู่มีเกณฑ์คนละชุด เลือกประเมินขอบด้วย count_link จาก edge ของทางที่อยู่ในกรอบก่อน limit และบทบาทที่อนุญาต ตรวจ Quantity → Unit และ Item → Quantity แยกกันด้วย continuous_path ตาม SSB ตรวจชนิดด้วย quantity_classifier_compatible ร่วมกับ Full และ Care การมีคำคั่นที่กินไบต์ทำให้ช่วงไม่ใช่ช่องว่างต่อเนื่อง LF/CRLF ตัดกรอบแม้ trim ได้
+- Evidence เก็บคำและช่วงเดิม Anchor ระบุบทบาทเฉพาะส่วน ตัวเลขที่เป็น Quantity ยังไม่ยืนยันว่าเป็นจำนวนของ Item ถ้าเชื่อมหน่วยไม่ได้เป็น Detached ถ้าเชื่อมได้เพียงจำนวนกับหน่วยเก็บความหมายย่อย QuantityUnit ผ่าน residual เมื่อมีรายการที่เชื่อมไม่ได้ หรือผ่านสองบทบาทเมื่อขาดรายการ คู่ครบและเข้าชนิดจึง Supported ถ้าขัดกันเก็บ Incompatible พร้อม edge ของรายการและหน่วย แยก Missing จากหน่วยที่พบแต่ชนิดผิด เก็บ Unbound และ UncertainBoundary ตามทางเดิม
+- F03 เดิม Possession ส่งเฉพาะ Explain ช่วงแรก ใช้ same_fragment เทียบความหมายรวม residual และช่วงใน scope ด้วยงบเดิม covers_count รับส่วนย่อยเมื่อขาด Item เพียงบทบาทเดียว คำที่ยังผูกไม่ได้ตรงช่วงและแนวคิดเดียวกับรายการที่อีกทางผูกกับหน่วยได้ และหลักฐานอื่นตรงกัน เก็บทุกทางไว้ ใน src/lib.rs เมื่อไม่มีผู้ชนะ ไม่มี pending, issues หรือ candidate และเป็น Production ให้ count_question ดึงคู่ขัดและ Unknown จากทางเดียวกันส่ง Request::Evidence ถ้าคู่ขัดให้ช่วงต่างกันไม่เลือกคู่ใด ถ้า Ambiguous ระบุว่าเป็นเพียงทางหนึ่ง เก็บ Change::Clear เดิม
+- RP ใช้ display_raw ตอนแสดงคำอ้างใน Explain และ Evidence แทน control, «», U+00AD, 061C, 200B, 200E–200F, 2028–202E, 2060–206F, FEFF, E0001 และ E0020–E007F ด้วย � แสดง ZWNJ/ZWJ เป็นรหัสในวงเล็บเหลี่ยม ไม่กรองอักษรประกอบหรือ variation selector แบบเหมารวม ไม่แก้ input, lexer หรือ span
+- **INFERRED** การตรวจขอบย่อยก่อนประกอบคู่ใหญ่ถ่ายทอดได้โดยให้กรอบอื่นกำหนดชนิด บทบาท และหลักฐานเชื่อมของตนเอง การเพิ่มธงไม่เก็บเจ้าของหลักฐาน ส่วนกราฟใหม่ต้องดูแลการเดินและงบซ้ำ จึงใช้ edge เดิม การประเมินคู่ตรวจสองช่วงโดยไม่ขยาย lattice การเทียบและถามอ่านรายการใน Partial ที่มีขอบเขตอยู่แล้ว ไม่มีผลวัด latency หรือข้ออ้างว่าครอบคลุมไวยากรณ์ทุกกรอบ
+
+### REPRODUCED · การย้ายผลและการตรวจ
+
+RED ใน logs/red.log พบสามกรณีล้มก่อนแก้ ได้แก่ ผูกหน่วยข้ามช่อง แผนถามไม่เก็บสองเหตุ และส่งตัวกำกับเข้า display หลังแก้ผ่านทั้งสาม เพิ่มการเปลี่ยนคำด้วย NX/UK สลับลำดับคลังและชนิดหน่วย เทียบตัวเลขกับคำถามจำนวน ช่องว่าง แท็บ LF CRLF เครื่องหมายคั่น เวลา ปฏิเสธ และ Unknown ตรวจคู่ edge ช่วง UTF-8 และการไม่ใช้ Focus เก่า ทดสอบที่ src/interpret/o1.rs ใช้ trace เฉพาะตอนทดสอบ เห็น Leave(Err) และ Drained(false) สำหรับหน่วยผิดเดี่ยว เทียบกับ Walk(true) เมื่อมี Unknown
+
+ทะเบียนใน inventory/recovery.tsv ระหว่างพัฒนา Production Extended พบ partial_asks_about_the_gap_even_with_overlapping_words กลายเป็น Ambiguous เพราะแยก Noun กับ Object ของแนวคิดเดียวกันเกินจริง แก้การครอบคลุมหลักฐานและตรวจกลับเป็น Partial โดยไม่เปลี่ยน Expected ไม่มี Unexpected Regression ค้างในชุดที่รัน การต่างระหว่างโหมดด้านล่างเป็นผลเปรียบเทียบ Legacy กับ Production ไม่ใช่จำนวนการเปลี่ยนใหม่จากรอบนี้
+
+| ชุด | ผล Candidate |
+|---|---|
+| cargo test --locked --offline | 676 ผ่าน 15 executable รวม lib 157, main 5 ตรวจครบ 667 ID เดิม + 3 หลัง SSB + 6 ใหม่ |
+| Production Extended / Semantic Oracle | 493 / 5 ผ่าน |
+| SSB Matrix | 210 แถว ต่างจากก่อน SSB 52 ตามทะเบียนเดิม |
+| Comparative | Legacy 92 และ Production 92 ต่างกัน 50 แถว |
+| Replay | 329 + 411 รอบ ต่างระหว่างโหมด 2 + 166 สถานะและการเขียนต่าง 0 |
+| Release fields | 2 ผ่าน ทวนคู่และช่วงก่อนแสดงผล การส่งล้มเหลว reset และขีดจำกัด partial/expansion/grouping ที่พอดีและต่ำกว่าหนึ่ง |
+| CLI | ทวนตัวอย่างจริงและ 14 codepoint ต่อทางตอบ รวม 28 ครั้ง |
+| เครื่องมือ | rustc 1.98.0 aarch64-apple-darwin, fmt --check, Clippy all-targets -D warnings และ release build แบบ locked offline ผ่าน |
+
+### VERIFIED · Candidate สำหรับ Dot
+
+ใช้เฉพาะ `target/foundation/` ใน workspace เดิม แยก build ใหม่ CARGO_INCREMENTAL=0 ตรวจ source.sha256 ก่อนและหลัง (39 paths รวม Cargo.lock, resources และ harness) ไม่มี dependency ภายนอก logs/cargo.log และ inventory/links.tsv เชื่อมคำสั่งคอมไพล์กับ binary และชื่อเทสต์ logs/release.log, production.trace, fields.log เชื่อม release rlib กับ harness ที่สร้างใหม่ ตรวจ inventory จาก --list และผลรัน ใช้ข้อมูลเก่าเฉพาะทะเบียน ID และข้อมูลเปรียบเทียบ ไม่ใช้ executable หรือผลรันเก่ารับรอง รอบนี้ใช้ CLI และ rlib ใต้ build/release ของชุดนี้เท่านั้น
+
+- SHA256SUMS 140 รายการ SHA-256 `f961245aee26d90d7226329d5808f8b87d951f9016cc225b900fe252d91e20f9`
+- CLI `4b26bf3566d327c35b3e0a83b1462225affbf6f1a1309f97cf5cda5894ae6b59`
+- rlib `bb825c6946b996519fa27d1f435609f961a34beef713856e389d2d10a410939f`
+
+Dot ตรวจจากรากเดิมโดยไม่ใช้ Git เทียบค่าแรกกับที่ระบุข้างต้นก่อนรัน สองโหมดผ่าน Engineering แล้ว runner ตรวจ manifest และใช้ executable เดิมโดยไม่ build หรือเขียนไฟล์ ชุดนี้อยู่ในพื้นที่ ignored และ CLI integration อ้างพาธเดิม ห้ามย้ายหรือล้าง build ระหว่างตรวจ
+
+```sh
+shasum -a 256 target/foundation/SHA256SUMS
+sh target/foundation/recheck.sh all
+sh target/foundation/recheck.sh trace
+```
+
+**UNVERIFIED** RAW Input Anomaly เฉพาะเครื่อง Owner, Independent QA ของ Candidate นี้, Owner Evaluation, CI และการตรวจหลังรวมงาน คง SSB-ACC-01 LIMITED SCOPE / NOT DONE, SC-1 OPEN, Production Acceptance ON HOLD, GOV-ROLES-01/02 ไม่เริ่ม CU-1 ถึง CU-4 ไม่อนุญาต Merge, Release, Deployment หรือ Production Activation
+
+<a id="ssc1-f03-r1"></a>
+## SSC1-F03-R1 และ RP-ACC-01 · 27 ธันวาคม 2026
+
+**มติ Owner RP-ACC-01** อนุมัติ Response Provenance Acceptance ในขอบเขตที่เสนอ RP-DEC-01 OWNER ACCEPTED — LIMITED SCOPE / NOT DONE คง RAW Input Anomaly เป็น UNVERIFIED ไม่อนุญาต Merge, Release, Deployment หรือ Production Activation
+
+**ผล Dot ต่อ foundation ตามที่ Owner แจ้ง** SSC-1 NEEDS REVISION เฉพาะ F03-R1 โดย F01 Independent QA PASS / CLOSED FINDING, F02 PASS ในขอบเขตที่ตรวจ, F03 ส่วนหลักผ่านและ RP-DEC-01 Independent QA PASS ผล Independent Execution ครบ manifest 140/140, regression 676/676 รวม 667 เดิม, Extended 493, Oracle 5, Boundary 210, Comparative 92 ต่อโหมด, Replay 740, release fields 2 และ foundation trace 8 ผลเหล่านี้เป็นของ foundation เท่านั้น
+
+**VERIFIED · การตัดสินใจ** Owner อนุมัติแก้ F03-R1 ตาม SSC-DEC-01 ฐาน working tree HEAD `2646163224fbbebb3d6e23ea7c9a51ea8737b593` ตรวจ manifest เดิมครบก่อนแก้ เทียบ source manifest 39 รายการต่างเฉพาะ src/anchors.rs รวมเทสต์ในไฟล์นั้น ใช้ GIT_OPTIONAL_LOCKS=0 กับ git rev-parse HEAD, git status --short และ git diff --no-ext-diff --no-textconv --check แบบอ่านอย่างเดียว
+
+เดิม covers_count บังคับให้ทางที่มีหลักฐานมากกว่าครบทุกช่องและมี Classifier จึงนับการขาดหน่วยร่วมกันเป็นความขัดแย้ง แทนการผ่อนเงื่อนไข missing อย่างเดียว ใช้การครอบคลุมทิศเดียวใน Possession ที่มี Quantity ตรวจว่าเมื่อลบ Item จากรายการบทบาทที่ขาดของทางย่อยแล้ว บทบาทที่เหลือตรงกัน และคำที่ยังไม่ผูกเป็น Residual::Unbound ตรงช่วง RAW และความหมาย Item ตาม Slot::Content เท่านั้น ใช้ compare_fragment ร่วมกับ same_fragment ข้ามเพียงคู่ที่พิสูจน์แล้วในการเทียบ ตรวจบทบาทอื่น แนวคิด ชนิด ความเข้ากันได้ ขอบเขต คำลงท้าย ข้อห้าม และ residual บนทางเดิมของแต่ละฝ่าย การตรวจ coverage เก็บช่องทั้งหมดในการเทียบ ไม่ข้าม Boundary หรือเปลี่ยน Incompatible เป็น Unbound ไม่รวมหลักฐาน ไม่เลือก Candidate ไม่เปลี่ยนสิทธิ์
+
+**INFERRED · ต้นทุนและตัวแทน** คงตัวแทนที่มีจำนวนบทบาทนอก Ending มากสุด เพราะทางที่ครอบคลุมต้องมี Item เพิ่มหนึ่งบทบาทเสมอ ทางที่มีจำนวนเท่ากันต้องผ่านการเทียบความหมายตามเดิม ตัวแทนใช้ตรวจคู่แข่งอย่างเดียว จึงไม่ต้องสร้างทุกคู่หรือเดิน lattice เพิ่ม คงการคิด grouping หนึ่งครั้งต่อคู่ที่ตรวจ อาจอ่าน residual ซ้ำในคู่ที่เข้าเงื่อนไข ไม่มีการวัด latency หรือรับรองทุก permutation นอกชุดตรวจ
+
+**REPRODUCED · RED → GREEN** ดู target/f03-r1/logs/red.log ก่อนแก้ สองเทสต์ได้ Ambiguous แทน Partial และ logs/green.log หลังแก้ผ่านสามเทสต์ รวมการตรวจเวลาและจำนวนที่เพิ่มภายหลัง ใช้ VX จาก resources เสริมในเทสต์ สลับลำดับคลัง กลับลำดับทางอ่าน ตรวจจำนวนและคำถามจำนวน คำลงท้าย ช่องที่มีปฏิเสธ หน่วยตรงและผิด ช่วง Unknown และบทบาทที่ขาดร่วม ตรวจ TX สองเวลาบนสี่ทางอ่าน นอกจากนี้เปลี่ยนหลักฐานในสำเนาเฉพาะเทสต์เพื่อทวนจำนวนต่างกัน ช่วงต่างกัน ข้อห้ามและ missing ที่ไม่ตรงกัน งบ grouping 0 ให้ Incomplete และ 1 เพียงพอสำหรับคู่เดียว ไม่เพิ่ม Focus, Pending, Proof หรือ Fact
+
+- **Expected Behavioral Migration** inventory/r1.tsv เปรียบเทียบ CLI เดิมและใหม่ใน session แยก สองกรณีจำนวนและคำถามจำนวนที่ขาดหน่วยพร้อม Unknown เปลี่ยน Ambiguous/Clarify เป็น Partial/AskMissing, Fact Revision คง 0 อีกห้ากรณีควบคุมคงสถานะ ชนิดแผนและ revision เดิม รวมทั้งการบันทึกที่ถูกต้อง
+- **Unexpected Regression** ไม่พบในชุดตรวจ ไม่แก้ Expected เดิม cargo test แบบ locked offline 679/679 รวม 676 ID เดิมทั้งหมดและใหม่ 3 ผ่าน fmt, Clippy -D warnings และ release build ใหม่ Production Extended 493, Oracle 5, Boundary 210, Comparative 92 ต่อโหมด, Replay 740, release fields 2, foundation trace 8 ผ่าน ผล matrix และ comparative ทั้งสองไฟล์เท่ากับ foundation ทุกไบต์ Replay เทียบ Legacy/Production ต่าง 2/329 และ 166/411 สถานะและการเขียนต่าง 0
+
+**Candidate R1 · READY FOR TARGETED INDEPENDENT RECHECK** แยก target/f03-r1/ จาก target/foundation/ ซึ่งยังคง manifest เดิมแต่ source ใน workspace เปลี่ยนแล้ว ห้ามใช้ runner เดิมรับรอง R1 ใช้ build ใหม่และ harness ที่ compile ใหม่จาก release rlib ของ R1 ดู source.sha256, inventory/links.tsv, regression.tsv ใน inventory, logs/cargo.log, release.log, production.trace และ fields.log ใน logs ใช้เครื่องและพาธเดิม ทวน SHA-256 ของ SHA256SUMS 142 รายการให้ตรง `cabbe6e89fa0c6b8a859d87a4e4b7f06a4b529f43d4dbba96e642cc2952b7cc3` ก่อนรัน Dot อ่านอย่างเดียวและไม่ใช้ Git
+
+```sh
+shasum -a 256 target/f03-r1/SHA256SUMS
+sh target/f03-r1/recheck.sh r1
+sh target/f03-r1/recheck.sh trace
+sh target/f03-r1/recheck.sh all
+```
+
+CLI SHA-256 `df8e083f6550e14907a17a1df04ce64bff34a5f7385132792165de46e44c5d7f` และ rlib `68cd56c1edbb5797fd36c490378ae51fb494f4f7a2c70d7b4bdda4b3c91911d5` Engineering ทวน r1, trace, targeted และ all ผ่าน
+
+**UNVERIFIED** ยังรอ Dot ตรวจ R1, Owner Evaluation และ CI คง SSB-ACC-01 OWNER ACCEPTED — LIMITED SCOPE / NOT DONE, SC-1 OPEN / Production Acceptance ON HOLD และ GOV-ROLES-01/02 ไม่เริ่ม CU-1 ถึง CU-4
+
+<a id="cu1-study"></a>
+## RV-007 CU-1 · Semantic Sufficiency Architecture Study · 27 ธันวาคม 2026
+
+**ARCHITECTURE AND CONTRACT READY FOR REVIEW · STUDY ONLY**
+
+**ที่มาของมติ** ตามข้อความมอบหมายที่ได้รับ Owner มอบอำนาจให้ ChatGPT พิจารณาและเลือกมติด้านสถาปัตยกรรมภายในขอบเขตเดิม ChatGPT ใช้อำนาจที่ได้รับตัดสิน **SSC-ACC-01 ACCEPTED — LIMITED SCOPE / NOT DONE** และ **CU1-DEC-01 ARCHITECTURE STUDY AUTHORIZED** ผล Independent QA ของ Dot ตามที่แจ้งคือ SSC1-F01/F02/F03/R1 PASS ในขอบเขตที่ตรวจ การรับ SSC นี้เป็นมติของ ChatGPT ตามที่ได้รับมอบหมาย ไม่มีการอ้างว่า Owner กล่าวคำอนุมัตินี้โดยตรง ไม่มีผลเปลี่ยน GOV-ROLES-01/02 หรือให้อำนาจ Codex อนุมัติ Contract, Migration หรือ Implementation
+
+คง SSB-ACC-01 และ RP-ACC-01 LIMITED SCOPE / NOT DONE, SC-1 OPEN, Production Acceptance ON HOLD และ RAW Input Anomaly UNVERIFIED ยังไม่อนุญาต Merge, Release, Deployment, Production Activation หรือ Implementation ของ CU-1 ถึง CU-4
+
+**ข้อเสนอหลัก** ให้ระบบตัดสินว่า “หลักฐานพอสำหรับทำอะไร” เป็นรายข้อ เช่น ระบุกิจกรรม ถามว่าใคร ตอบจำนวน หรือบันทึกรายงาน ประโยคเดียวกันอาจพอสำหรับสองข้อแรกแต่ไม่พอสำหรับข้อหลัง เริ่มจากทำให้คำถามกลับใช้สิ่งที่เข้าใจแล้วโดยไม่ต้องให้ผู้ใช้ย้ำทั้งหมด การตอบข้อเท็จจริงยังผ่านช่องทางที่ตรวจรับเดิม
+
+### 1. VERIFIED · ฐานและจุดตัดสินใน R1
+
+ฐาน working tree HEAD `2646163224fbbebb3d6e23ea7c9a51ea8737b593` มีงานเดิมนอก HEAD ยึด manifest R1 `cabbe6e89fa0c6b8a859d87a4e4b7f06a4b529f43d4dbba96e642cc2952b7cc3` ตรวจ SHA-256 ครบ 142 รายการ ใช้ GIT_OPTIONAL_LOCKS=0 กับ git rev-parse HEAD, status --short และ diff --no-ext-diff --no-textconv --check แบบอ่านอย่างเดียว ไม่มีการสร้าง Candidate ใหม่
+
+| ขั้น | กลไกที่ตรวจจากซอร์ส | จุดที่ขยายได้และข้อที่ต้องคงไว้ |
+|---|---|---|
+| รู้คำ | src/lib.rs Engine::analyze → src/lexicon.rs scan → referent_edge → collect_unmatched เก็บ Evidence พร้อมช่วงไบต์ รูปคำ ชนิด แนวคิดและชนิดที่เข้ากัน | การมีคำใน lattice ยังไม่ยืนยันบทบาท การไม่มีคำเต็มอาจเหลือขอบคำสั้นที่รู้จัก ห้ามเอา unmatched ระดับ Turn มาอุดช่องของทางใดทางหนึ่ง |
+| ประกอบกรอบ | src/interpret.rs resolve, Search::walk, compose_path, compose_content และ check_types ใช้ทางเต็มก่อน เรียก walk(true) เฉพาะเมื่อผ่าน gate ไม่มี candidate, issue, partial และข้อห้ามเดิม | Partial ไม่ได้ครอบคลุมทุกทางที่เป็นไปได้ใน lattice ห้ามใช้จำนวน partial เป็นความมั่นใจ หรือเปิด fallback เพิ่มเพื่อหาเสียงสนับสนุน |
+| ผูกบทบาท | src/anchors.rs inspect_path ตรวจหัว ขอบ clause, Actor, argument, supports_argument, count_link เก็บ anchors, missing, unexplained, blocked, request | ทางไม่มีหัวหรือขาดคนและหลักฐานประกอบบางแบบ return ก่อนสร้าง PartialReading จึงแก้ด้วย renderer อย่างเดียวไม่ได้ ทางที่เก็บแล้วอาจพอชี้เนื้อหาแม้ขาดคน |
+| แข่งขัน | group_equivalent และ competing_fragments ใช้ same_fragment, covers_count, compare_fragment คงความต่างของ scope, ending และ residual | Coverage เป็นทิศเดียว ทางย่อยยังมีที่มาของตัวเอง ทางที่มี anchor มากสุดใช้เป็นตัวเปรียบเทียบ ไม่ได้สิทธิ์ตอบแทนทางอื่น |
+| เจตนา | Candidate มี Act และ Frame ส่วน PartialReading มี Domain กับ Request และกั้น Intent, FactWrite, CorrectionFocus | Request คือสิ่งที่ระบบจะถาม ไม่ใช่สิ่งที่ผู้ใช้ตั้งใจทำ คำลงท้ายที่ผูกได้ช่วยจำกัดชนิดคำถามโดยยังไม่ยืนยันผู้กระทำหรือการบอกเล่า |
+| ค้นและให้เหตุผล | src/memory.rs consult ใช้ chosen กับ SemanticQuery และ ScopeFit ส่วน src/reasoning.rs reason ต้องมี Frame::Reason หรือ Explanation ที่เลือกแล้ว | การรู้ชนิดคำถามยังไม่พอเลือก key หรือสร้าง proof ห้ามใช้ข้อมูลที่มีอยู่ในคลังตัดสินว่าผู้ใช้หมายถึงใคร |
+| ตอบ | inspect_path เลือก Explain ก่อน Supply ในเส้นทางทั่วไป ส่วน src/lib.rs prepare ให้ pending เดิมมาก่อน แล้วจึงใช้ count_question, evidence_request หรือ request ของทางจัดอันดับแรก | คำถามที่ตั้งก่อนเทียบทางอาจถามกว้างเกินไป ควรทวนสิ่งที่พอพูดได้และสิ่งที่ยังติดขัดหลังการเทียบ โดยไม่เปลี่ยนสถานะค้นหา |
+| ตรวจและเผยแพร่ | finish ตรวจ Selection, SelectedPath, prompt และ Session::validate ตรวจ identity, Fact Revision, Context Revision และเป้าหมายก่อน commit จากนั้น turn_with_output ส่งข้อความและเผยแพร่ pending/name/proof ตามเงื่อนไข | การ commit เดิมอาจเกิดก่อนส่งสำเร็จ และ Change::Clear อาจเปลี่ยนบริบทแม้ revision ข้อเท็จจริงคงเดิม จึงตรวจผลต่างทั้ง session ไม่อนุมานจาก revision เดียว |
+
+**REPRODUCED** ใช้ `sh target/f03-r1/recheck.sh all` ผ่าน 679 IDs, release fields 2, Production Extended 493, Oracle 5, SSB 210, Comparative 92 ต่อโหมด และ Replay 740 ใช้ executable ที่ตรึงไว้ ไม่อ้าง rebuild หรือ CI ตรวจ CLI เพิ่มด้วยการเปิด process ใหม่ต่อข้อความ ส่ง /debug ตามด้วย RAW แล้วทวนข้อความตอบปกติ ตัวอย่างสาธารณะเขียนเพื่อการศึกษารอบนี้ ไม่มีข้อมูลประเมินส่วนตัว
+
+| RAW หรือคู่เปรียบต่าง | ผล R1 ที่ทำซ้ำได้ | ข้อสังเกต |
+|---|---|---|
+| ฟังเพลง / ฟังเพลงไหม | Partial, AskMissing ทั้งคู่ ขาด Actor คำตอบขอให้ระบุบุคคลและกิจกรรมเหมือนกัน ทางหลังมี Question 21..30 ต่อจาก Transitive 0..9 และ Object 9..21 | รักษากิจกรรมได้แล้ว แต่ยังให้ผู้ใช้ย้ำกิจกรรม คำถามไม่ได้บอกว่าใครเป็นผู้ฟังหรือเป็นคำชวนหรือไม่ |
+| ผมฟัง / ผมวิ่ง | Partial, Prompt กับ Understood, Describe ตามลำดับ | กรอบต้องการส่วนเติมเต็มต่างกัน และ Prompt เดิมอาจมี pending จึงห้ามสับเปลี่ยนกับ AskMissing ตามรูปข้อความ |
+| ผมฟัง QT เพลง / ผมฟังเพลง QT | คู่แรกไม่มี Object anchor มี Unknown กับ Unbound คู่หลังมี Object และ Unknown ท้าย ทั้งคู่ Partial | คำเหมือนกัน การย้ายช่องเปลี่ยนหลักฐานความสัมพันธ์ ห้ามถือว่าช่วงท้ายปลอดผลเพียงเพราะอยู่ท้าย |
+| ผมไม่ฟังเพลง QT / ผมฟังเพลงไหม QT | ทางแรกเก็บ Operator และยกส่วนต้นรวมคำปฏิเสธ ทางหลังเก็บ Ending แต่ขอให้บอกใหม่ทั้งประโยค | ตรวจว่าคำลงท้ายปิดกรอบได้จริงก่อนพูดถึงแรงคำถาม |
+| ผมฟังทำนอง | เจอ Action 15..21 หลังคำว่า ฟัง ไม่มีขอบ Object เต็มสำหรับ ทำนอง มี Unbound และ Unknown | ช่องคลังศัพท์แยกจากการตรวจชนิดของกรรม ต้องทดลองเพิ่มทรัพยากรแยกก่อนสรุปต้นเหตุทั้งหมด |
+| มีปลากี่ตัว / ผมมีปลากี่ตัว / ปลากี่ตัว | Partial ขาด Actor และยังเก็บ Item, Quantity, Classifier / Understood กับ Plan::Unknown ใน session ว่าง / Unsupported | กรณีแรกถามเจ้าของได้ กรณีสองไม่มีข้อมูล กรณีสามไม่มีหัวที่รองรับ ห้ามเดาว่าถามยอดครอบครอง |
+| ผมมีปลา / ผมมีปลา 4 | Understood, Existence / Partial, NeedClassifier | การไม่ระบุจำนวนเป็นความหมายที่ต่างจากศูนย์และจากการระบุจำนวนแต่ขาดหน่วย |
+| ผมฟังเพลง / พรุ่งนี้ผมฟังเพลง / ถ้าผมฟังเพลง | Understood ทั้งสาม Fact Revision หลังตอบเป็น 1, 0, 0 ตามลำดับ กรณีท้าย Plan::Conditional | การเข้าใจไม่ได้ให้สิทธิ์บันทึกทุกกรณี |
+| ปลาเป็นสัตว์ไหม / ปลาเป็นสัตว์ไหม QT | Understood, Reasoned / Partial, AskMissing กรณีหลังถามความสัมพันธ์ของคำว่า สัตว์ | ต้องทวนหลักฐานกรอบคำถามก่อนเสนอบริการ reason จากกรอบย่อย |
+| สวัสดี / สวัสดี ผมฟังเพลง | Understood, Greet / Unsupported, Decline | รู้จักทั้งสองส่วนแยกกันแต่ยังไม่มีหลักฐานว่าประกอบเป็นสองการกระทำในรอบเดียวได้ |
+
+**INFERRED · ต้นเหตุ** ความสมบูรณ์ของกรอบที่จำเป็นต่อการเลือกเป้าหมายถูกนำมาใช้กำหนดความละเอียดของคำถามกลับด้วย บางทางมีหลักฐานพอระบุความสัมพันธ์แต่ไม่มีช่องบอกว่าพอใช้เพื่อการใด บางทางถูกกันก่อนสร้างกรอบ แยกสองกรณีนี้ออกจากปัญหาคำขาดในคลังและปัญหาไม่มีข้อมูลตอบ การตัด gate หรือแปลง Partial เป็น Understood ทั้งกลุ่มเสี่ยงกระทบ consult, reason และ commit พร้อมกัน
+
+### 2. หลักฐานวิจัยและขีดจำกัดการใช้
+
+| แหล่งที่ตรวจ | หลักที่นำมาพิจารณา | ข้อจำกัด |
+|---|---|---|
+| [Nöth และคณะ เรื่อง partial parsing ในบทสนทนา](https://www.isca-archive.org/eurospeech_1999/noth99_eurospeech.html) | วิเคราะห์ส่วนที่สำคัญต่องานได้แม้มีคำที่ไม่รู้จัก | งานเสียงพูดใช้สัญญาณและวิธีสถิติที่โปรแกรมข้อความนี้ไม่มี ไม่อนุญาตให้ทิ้งคำที่อาจกลับความหมาย |
+| [Compositionality ใน Stanford Encyclopedia of Philosophy](https://plato.stanford.edu/entries/compositionality/) | ความหมายรวมขึ้นกับความหมายส่วนย่อยและวิธีประกอบ จึงต้องตรวจลำดับและขอบเขต | เป็นหลักทฤษฎี ไม่ได้ให้ grammar ไทยหรือเงื่อนไขอนุญาตเขียน |
+| [Intratat, Zero Anaphor Subjects in Thai Sentences](https://digital.lib.kmutt.ac.th/journal/kmuttv30n3_1.pdf#page=2) | ประธานที่ละในภาษาไทยอาจอ้างบุคคลต่างกัน แม้ในประโยคเดียวกัน จึงเก็บบทบาทที่ยังเปิดไว้ | ข้อมูลบทความหนังสือพิมพ์และนิตยสาร 50 เรื่อง ไม่ใช่ชุดแชต ไม่ได้บอกว่าควรเดาผู้พูดด้วยความถี่เท่าใด |
+| [FrameNet Glossary](https://berkeleyfn.framenetbr.ufjf.br/glossary) | แยกบทบาทแกน บทบาทเสริม และบทบาทที่ไม่ปรากฏในถ้อยคำ ความสำคัญต่อกรอบกับการต้องออกเสียงเป็นคนละข้อ | ห้ามยกบัญชีบทบาทภาษาอังกฤษมาบังคับไทย และเวลาแม้เป็นส่วนเสริมก็อาจเปลี่ยนสิทธิ์ใช้ข้อมูล |
+| [ISO 24617-2:2020 บทคัดย่อเรื่อง dialogue acts](https://www.iso.org/standard/76443.html) | หนึ่งหน่วยสื่อสารอาจมีหลายหน้าที่ แยกเนื้อหาจากการทักทาย การถาม และการจัดการบทสนทนา | ใช้เฉพาะกรอบแนวคิดจากบทคัดย่อ ไม่อ้างว่าใช้มาตรฐานครบหรือว่าคำลงท้ายคำเดียวระบุเจตนาได้ |
+| [Purver, Ginzburg และ Healey, On the Means for Clarification in Dialogue](https://aclanthology.org/W01-1616.pdf) | รูปคำถามกลับสัมพันธ์กับสิ่งที่ผู้ฟังตีความว่ากำลังขอให้ชี้แจง จึงแยกถามคำ ถามบทบาท และถามการแบ่งข้อความ | ข้อมูลต่างภาษา ต้องทวนภาษาไทยและลองตอบตามจริงก่อนตรวจรับ |
+
+การละส่วนที่ไวยากรณ์อนุญาต การละผู้กระทำที่ต้องอาศัยบริบท และการมี RAW ที่ยังอ่านไม่ออกให้ผลต่างกัน แม้จะเห็นช่องว่างในกรอบเหมือนกัน งานวิจัยสนับสนุนการตั้งสมมติฐาน ไม่ได้ยืนยันผลของ Contract นี้ ไม่มีการนำคลังภายนอก โค้ดหรือ dependency เข้ามา
+
+### 3. ทางเลือกสถาปัตยกรรม
+
+| ทางเลือก | ความหมาย การถ่ายโอน และคู่แข่ง | หลักฐาน ต้นทุน และความเสี่ยง |
+|---|---|---|
+| A ปรับลำดับ Request ในแต่ละ domain | แก้คำถามเฉพาะกรอบได้เร็ว แต่ตรวจเจตนาและ residual ซ้ำ ทางอื่นอาจมีข้อคัดค้านที่ renderer มองไม่เห็น | ต้นทุนต่ำ ใช้ span เดิมได้ แต่เสี่ยงคำตอบต่างนโยบายเมื่อเพิ่มกรอบหรือ context |
+| **B แนะนำ** ประเมินความเพียงพอต่อการกระทำจากทางอ่านเดิมก่อนเลือกคำถาม | ใช้กฎบทบาทของแต่ละกรอบร่วมกับเงื่อนไขกลาง เก็บคู่แข่งและที่มาแยกกัน นำไปใช้กับศัพท์ใหม่ที่มีบทบาทเดิมได้ | อ่านข้อมูลชั่วคราวใน Turn ตรวจย้อนกลับได้ ไม่สร้าง parser ใหม่ ต้องจำกัดการทวน residual และห้ามผู้บริโภคใช้ผลนี้เป็นสิทธิ์เลือกบุคคล |
+| C สร้างทางอ่านเติมช่องว่างทุกตำแหน่งแล้วจัดอันดับ | อาจรองรับการละหลายชั้น แต่เพิ่มทางสมมติที่แข่งกับหลักฐานจริง และอันดับสูงไม่พิสูจน์เจตนา | จำนวนทางอาจคูณตามช่องและบุคคล ต้องออกแบบงบ การทวน SelectedPath และผลต่อ session ใหม่ เลื่อนออกนอก CU-1 |
+
+เลือก B สำหรับทางที่ R1 มีอยู่ก่อน ทางที่ไม่มี PartialReading ต้องพิสูจน์ประโยชน์และขออนุมัติการเปลี่ยน admission แยก ห้ามให้ชั้นตอบสร้างทางอ่านที่ parser ไม่เคยตรวจ
+
+### 4. Proposed Contract · ยังไม่อนุมัติ Implementation
+
+**หน่วยตัดสิน** ระบุการกระทำและข้อความที่กำลังจะกล่าวก่อน เช่น “ถามว่ากำลังพูดถึงผู้ฟังคนใด” การประเมินแต่ละทางต้องชี้กลับไปยังกรอบ ขอบที่ผูกแล้ว บทบาทที่จำเป็นสำหรับการกระทำนั้น ขอบเขตของตัวดำเนินการ หลักฐานเจตนา ช่องที่ยังค้าง และสิ่งที่ห้ามสรุป ใช้ดัชนีทางและช่วง RAW เดิม ไม่บังคับเพิ่ม struct หรือ public API
+
+1. **รักษาหลักฐาน** Known คือพบคำ Supported ต้องมีพยานของความสัมพันธ์บนทางเดียว ตรวจชนิด ลำดับ continuity, scope และ ownership ตาม SSB/SSC รักษา LF/CRLF และ UncertainBoundary ห้ามเอากรรมจากอีกอนุประโยคหรือเอารายการจากอีกทางมาเติม
+2. **ระบุเหตุแยกกัน** Unknown มี RAW ที่ไม่รู้จัก Missing มีบทบาทที่จำเป็นแต่ยังไม่มีหลักฐานและไม่สร้าง span ปลอม Unbound มีขอบคำแต่ผูกไม่ได้ Incompatible มีคู่ขัดที่พิสูจน์การเชื่อมถึงกันได้ Competing เป็นความต่างระหว่างความหมายที่ยังตัดไม่ได้ เหตุเหล่านี้อยู่ร่วมกันได้ คง UncertainBoundary แยกจาก Unknown และ Incomplete จากงบแยกจากทุกเหตุทางภาษา
+3. **ประเมินตามงาน** แยกบทบาทที่จำเป็นต่อการชี้เนื้อหา การถาม การตอบ และการเปลี่ยนสถานะ การไม่มีองค์ประกอบเสริมไม่ขวางงานที่ไม่ต้องใช้ แต่ถ้ามีองค์ประกอบนั้นต้องตรวจผลต่อความหมายก่อน ห้ามแปลงการไม่มีหลักฐานปฏิเสธเป็นการยืนยันในข้อความที่ยังมีช่องอาจกลับขั้ว
+4. **ทวนเจตนา** ใช้ความสัมพันธ์ ตัวถาม ตำแหน่งคำลงท้าย เงื่อนไข ขอบเขตเวลาและคนร่วมกัน เก็บได้เพียงข้อจำกัด เช่น “มีรูปคำถาม” โดยไม่ยืนยันว่าเป็นคำถามข้อเท็จจริง คำชวน คำสั่ง หรือรายงานเมื่อยังแข่งขัน ห้ามออก Act::Assert หรือปลด Blocked::Intent จากผลนี้
+5. **ทวนทุกทางที่เกี่ยวข้อง** สำหรับข้อที่จะพูด แต่ละทางต้องมีหลักฐานของตนเองรองรับข้อเดียวกัน หรือเป็นทางย่อยตาม R1 ที่ไม่ขัดกับข้อที่ใช้ถาม ห้ามถือว่าทางย่อยยืนยันรายละเอียดที่มันขาด ถ้ามีแต่บางทางรองรับ ให้ยกเป็นทางเลือกมีเงื่อนไขหรือถามจุดแยก ห้ามยืนยันเป็นข้อเท็จจริง คำตอบที่บังเอิญเท่ากันจากคนละเจ้าของยังเป็นคู่แข่ง คงสถานะและหลักฐานคู่แข่งแม้ใช้คำถามกลางร่วมกันได้
+6. **ตรวจผลของช่องต่อข้อสรุป** ถ้าเอาคำปฏิเสธ เงื่อนไข เวลา ผู้กระทำ การแก้ไข หรือคำถามวางในช่วงที่ยังไม่รู้แล้วอาจเปลี่ยนข้อสรุป ให้ถือว่ายังไม่พอ เว้นแต่มีพยานขอบเขตที่กันผลได้จริง ใช้กฎขอบเขตที่มีอยู่ ไม่แจกแจงคำสมมติระหว่าง runtime ข้อความส่วนต้นที่คงเดิมอาจยกเป็นคำอ้างเพื่อถามได้โดยไม่รับรองว่าเหตุการณ์เกิดจริง
+7. **เลือกการตอบ** ให้ความสำคัญกับงบและข้อห้ามเดิมก่อน จากนั้นถามจุดที่แยกเจตนาหรือ scope ที่มีผลต่อเป้าหมาย ถัดมาถามผู้เกี่ยวข้องหรือบทบาทจำเป็นที่ขาด ถ้าหลายเหตุสำคัญอยู่ร่วมกันให้รักษาทุกเหตุในแผนและไม่สื่อว่าแก้เหตุเดียวแล้วครบ ใช้ display_raw ตาม RP และอ้างเฉพาะ span จริง ไม่ขอให้ย้ำส่วนที่พิสูจน์แล้วโดยไม่มีเหตุ หากคำตอบสั้นต่อคำถามใช้ไม่ได้เพราะไม่มี Pending ให้ใช้คำถามที่บอกวิธีส่งข้อความใหม่ให้ชัด และทดสอบรอบถัดไป
+8. **แยกสิทธิ์** ผลใหม่ใช้ได้เพียงอธิบายหรือถามบนเส้นทางไม่มีผู้ชนะที่เข้าเงื่อนไขเดิม ไม่สร้าง Candidate, chosen, Act, Query, SelectedPath, offer, Pending, Focus, topic, proof หรือ delta ใหม่ ไม่เรียก consult/reason เพิ่ม ไม่ยืม session มาแก้ช่อง คง pending ที่มีสิทธิ์อยู่ก่อนและวงจร Clear, commit, send, publish รวมผลเมื่อส่งล้มเหลวตาม R1 หากค้นไม่ครบให้ Incomplete/Retry ห้ามใช้ผลบางส่วน
+
+| จุดประสงค์ | หลักฐานขั้นต่ำที่เสนอ | เมื่อขาด |
+|---|---|---|
+| ระบุเนื้อหากิจกรรมเพื่อถาม | หัวกับส่วนเติมเต็มที่จำเป็นเชื่อมถึงกันได้ ยกเป็นคำอ้างได้โดยไม่ระบุผู้กระทำ | ถามความสัมพันธ์หรือกรรม ไม่ทึกทักว่าเป็นกิจกรรมของผู้พูด |
+| ถามผู้เกี่ยวข้องกับจำนวน | กรอบครอบครองและคำถามจำนวนผูกกับรายการได้ หน่วยถ้าปรากฏต้องตรวจชนิด | ถ้าหน่วยขัดให้ชี้คู่ก่อน ถ้าไม่มีหัวอย่าเติม “มี” เอง |
+| ตอบคำถามที่เข้าใจแล้ว | มี chosen และเป้าหมายตามสัญญาปัจจุบัน มีคำตอบหรือ verdict ตามทางค้นเดิม | ไม่มีรายงานให้แจ้งว่าไม่มีข้อมูล ไม่ตอบศูนย์ ไม่ถามซ้ำราวกับไม่เข้าใจ หากไม่รู้เป้าหมายต้องถามก่อน |
+| ยืนยันข้อเท็จจริงหรือแก้ข้อมูล | ต้องผ่านสิทธิ์เดิมทุกชั้นเท่านั้น หลักฐานพอถามไม่มีน้ำหนักเพิ่ม | ไม่เขียน ไม่เปิดโอกาสให้ตอบสั้นแล้วเปลี่ยนยอด |
+
+ตัวอย่างถ้อยคำเพื่อพิจารณาเท่านั้น สำหรับ “ฟังเพลงไหม” อาจถาม “ที่ถามเรื่องฟังเพลง หมายถึงใครครับ” เมื่อยืนยันได้เพียงรูปคำถาม และสำหรับ “มีปลากี่ตัว” อาจถาม “ต้องการทราบจำนวนปลาของใครครับ” ต้องไม่สัญญาว่าตอบชื่ออย่างเดียวแล้วค้นต่อได้ หากยังไม่มีช่องรับคำตอบ กรณี “ปลากี่ตัว” ต้องศึกษาแยกว่าสามารถถามชนิดความสัมพันธ์ได้หรือไม่ ห้ามเปลี่ยน Unsupported ในระยะแรก
+
+**งบ** ใช้ผลการเทียบเดิมและเก็บเฉพาะข้อมูลอ้างอิงใน Turn เป้าหมายการอ่านเพิ่มไม่เกินหนึ่งรอบตามผลรวมจำนวน anchor และ gap ที่เกี่ยวข้อง ไม่มีผลคูณข้ามทาง หลีกเลี่ยงการเรียก unresolved ซ้ำในลูปค้น anchor หากต้องเทียบคู่ใหม่ให้คิด grouping ทุกครั้ง อย่าใช้การประมาณเชิงเส้นแทนผลวัด หากงบเดิมไม่พอหรือทำให้จุดตัดเดิมเปลี่ยนให้หยุดเสนอผลก่อน ไม่เพิ่ม limit เอง
+
+### 5. การทดลองสาธารณะที่เสนอและเกณฑ์ตรวจรับ
+
+รายการต่อไปนี้เป็นแผนสำหรับรอบที่ได้รับอนุมัติ ยังไม่ได้เพิ่ม fixture หรือเปลี่ยน Expected ตัวอย่างเป็นคู่ควบคุม ไม่ใช่แม่แบบจับประโยค
+
+| ชุด | การเปลี่ยนที่ควบคุม | สิ่งที่ต้องพิสูจน์ |
+|---|---|---|
+| E1 การละบทบาท | เริ่มจาก “ผมกินอาหาร” ละผู้กระทำ ละกรรม เติม “ไหม” หรือเปลี่ยนเป็นกิจกรรมไม่ต้องการกรรม | แยกการรู้คู่กริยา–กรรมจากการรู้คน ตรวจชนิดเจตนาเท่าที่รองรับ ไม่ถามกรรมของกิจกรรมที่ไม่ต้องมี |
+| E2 ตำแหน่งช่วงไม่รู้ | แทรก QZ ก่อนหัว ระหว่างหัวกับกรรม และหลังกรรม เปลี่ยนช่องว่างเป็น TAB แล้วเทียบ LF/CRLF ใน API | รักษาคู่ที่ต่อเนื่องจริง ตรวจ byte span ทุกรูป ห้ามข้ามขอบหรือถือว่าคำท้ายไม่สำคัญ |
+| E3 ขั้วและเวลา | เปลี่ยน “ผมชอบชา” ด้วย ไม่, ถ้า, เมื่อวาน, พรุ่งนี้ หรือคำถาม เปลี่ยนตำแหน่งและซ้อน operator | แยกสิ่งที่ขยายได้จาก scope ที่ยังไม่รู้ ห้ามเปลี่ยนสมมติฐานเป็นรายงานปัจจุบัน |
+| E4 การแข่งขัน | ใช้คำคนละบทบาทแนวคิดเดียวและต่างกัน สลับ resource และลำดับ path เพิ่มทางที่หน่วยขัดกับทางที่รองรับ | แยก equivalence, coverage และ competition คงทุกพยาน ไม่ใช้จำนวนทางหรือเลขขอบ เลือกคำถามที่ไม่ลำเอียง |
+| E5 คลังอย่างเดียว | ทดลองทรัพยากรในหน่วยทดสอบ `LK transitive listen audio`, `MN object music audio` เทียบไม่มี MN, มีเฉพาะ `MN object meal food`, มีทั้งสอง และย้อนลำดับ เปลี่ยนคู่เป็น read/readable | แยกไม่รู้คำจากรู้แต่ผิดชนิด ส่งผ่านคู่ขัดและ Unknown พร้อมกัน ใช้โค้ดเดิม ทวนการรับ resource ของ loader ก่อนตั้ง oracle |
+| E6 คำถามกับความรู้ | ถามจำนวนใน session ว่าง มีเลขศูนย์ มีรายงานไม่ระบุจำนวน และมีคนสองคนยอดเท่ากัน แยกคำถามประเภทที่มี proof จากคำถามขาดเป้าหมาย | ไม่ใช้เลขเท่ากันรวมเจ้าของ แยกไม่มีคำตอบจากไม่รู้เจตนา ไม่เผย proof ใหม่จาก Partial |
+| E7 การถามและสิทธิ์ | หลังคำถามทดลองตอบเฉพาะชื่อ จำนวน คำว่า “ใช่” และประโยคเต็ม แยก session, reset, เปลี่ยน topic, ทดสอบส่งล้มเหลวและงบพอดี/ต่ำกว่าหนึ่ง | ไม่เปิด pending หรือใช้ focus เก่าเพิ่ม ตรวจผลการส่งและ revision กับ R1 รวมกรณีมี pending หรือ proof อยู่ก่อน |
+| E8 ตัวควบคุมข้ามกรอบ | คำทักเดี่ยว ตามด้วยคำบอกเล่า คำถอน และคำแก้จำนวน เทียบคำเดียวกันในคำอ้าง | ห้ามตัดคำทักแล้วเขียนส่วนหลัง ห้ามเปลี่ยนคำอ้างเป็นคำสั่งหรือเปลี่ยนรายงานเป็นการแก้ไข |
+
+**เกณฑ์แยกห้าระดับ** ตรึงผลความหมายก่อน RED และรายงานจำนวนผ่านต่อจำนวนที่ใช้ได้แยกแต่ละระดับ ไม่เฉลี่ยกลบความเสียหาย
+
+- Recognition ตรวจ RAW และ UTF-8 span, class, concept, transformation และขอบคู่แข่งตรงทุกจุด
+- Relationship ตรวจคู่ edge บนทางเดียว Role, scope, ending, missing และ residual พร้อมคู่ที่ต้องไม่เกิด
+- Intent ตรวจชนิดที่ยังเป็นไปได้ สิ่งที่ถูกห้ามและเหตุผล ห้ามสร้างเจตนายืนยันเพิ่มจากทางไม่ครบ
+- Response ตรวจแผน คำอ้าง และความจำเป็นของคำถาม ลบหลักฐานที่ใช้แยกคู่แล้วต้องลดระดับข้อสรุป ทวนคำตอบรอบต่อไปจริง ความเป็นธรรมชาติรอ Owner ประเมินแยก
+- Authority เทียบ chosen, decision, SelectedPath, snapshot, Fact/Context Revision, memory, focus, topic, pending, proof และผลก่อน/หลัง I/O กับฐานเดียวกัน จำนวนการเพิ่มสิทธิ์ที่ไม่ได้อนุมัติต้องเป็นศูนย์
+
+ก่อนรับ Candidate ต้องผ่านทุกข้อบังคับของ matrix ที่อนุมัติ คง 679 IDs และเทสต์ต่อยอด, Extended 493, Oracle 5, Boundary 210, Comparative 92 ต่อโหมด, Replay 740, release fields 2, trace 8 และ R1 3 ทวนงบ scan, edges, partial, expansion, grouping, memory และ reasoning แยกกัน เก็บทะเบียนเก่า–ใหม่ต่อ ID หากต้องเปลี่ยน Status, Plan, ถ้อยคำที่ตรึงไว้ หรือ Expected ใด ให้หยุดขออนุมัติก่อน เปรียบเทียบผลกับ R1 ไม่อ้างว่าจำนวนผ่านพิสูจน์คุณภาพภาษา ห้ามใช้ Sealed Held-out หรือบทสนทนาส่วนตัวปรับกฎ
+
+### 6. ลำดับที่เสนอและขอบเขต CU-1 ถึง CU-4
+
+การแบ่งต่อไปนี้เป็นข้อเสนอจัด Roadmap เพื่อทบทวน ไม่ใช่มติอนุมัติงานที่เหลือ
+
+| ลำดับ | ขอบเขตและเหตุผล | เงื่อนไขเลื่อนไปขั้นต่อไป |
+|---|---|---|
+| CU-1A | ตรึงการทดลองและวัดสิ่งที่ทางเดิมรู้ก่อน prepare ใช้ Event กับส่วนเติมเต็ม และ Possession ที่ขาดเจ้าของเป็นสองกรอบแรก ใช้ Interest เป็นตัวทวนการถ่ายโอน | อธิบายทุกความต่างจาก R1 ได้โดยยังไม่เปลี่ยนคำตอบ |
+| CU-1B | เสนอถามเฉพาะจุดจากทางเดิม ตรวจ speech act, negation, เวลาและเงื่อนไขเป็นข้อจำกัด แยกไม่มีข้อมูลตอบจากไม่เข้าใจ | อนุมัติ Migration ก่อนทำ RED → GREEN แล้วตรวจทุกชั้นรวมการตอบกลับจริง |
+| CU-1C | ศึกษาแยกการเปิดบทสนทนาร่วมกับเนื้อหา กรอบขาดหัว และคำถามความรู้ที่ยังไม่ครบ หลังพิสูจน์ขอบเขตคำถามได้ | ต้องมีมติแยกหากเปลี่ยน admission, grammar, reasoning หรือสิทธิ์เผยแพร่ ไม่รวมในรอบแรก |
+| CU-2 | Contextual Completion และความต่อเนื่องข้ามรอบ ใช้ช่องที่ยังเปิดของ CU-1 ระบุแหล่งอ้างอิง อายุ คู่แข่ง การเปลี่ยนหัวข้อและ reset | ต้องพิสูจน์ตัวตนและขอบเขตก่อนเติม ห้ามใช้คนล่าสุดโดยอัตโนมัติ |
+| CU-3 | Natural Correction แยกบอกใหม่ ถอน แทนค่า และแก้เป้าหมาย อาศัยตัวบุคคลและเวลาใน CU-2 | เสนอ Contract แยกสำหรับเป้าหมาย หน่วย การยืนยันและ revalidation ก่อนเปลี่ยนสิทธิ์ |
+| CU-4 | Memory History และ Temporal Semantics หลายรุ่น ปัจจุบัน Session::store เก็บ current กับ previous ต่อ key ศึกษาเวลาเกิดเหตุเทียบเวลารายงาน การขัดกัน ความจุ และการทวนหลักฐาน | ต้องอนุมัติ lifecycle และงบแยก หาก CU-3 ต้องอ้างรุ่นเก่ากว่าที่รองรับ ให้เลื่อนกรณีนั้นมาหลัง CU-4 |
+
+**จุดตัดสินที่เสนอ** ให้ทบทวน B และกรอบทดลอง CU-1A ก่อน การเปลี่ยนคำตอบ CU-1B ควรเกิดเมื่อทวนแล้วว่าผู้ใช้ตอบคำถามกลับได้จริงโดยไม่ต้องพึ่งสิทธิ์ใหม่ **UNVERIFIED** ผลของข้อเสนอด้านความแม่นยำ ความเป็นธรรมชาติ และเวลาใช้งานจริงยังไม่วัด ไม่มี Implementation, Candidate CU-1, Independent QA ของ CU-1 หรือผล CI รอบนี้
+
+<a id="cu1a-runtime"></a>
+## RV-007 CU-1A · Action-specific Semantic Sufficiency · 27 ธันวาคม 2026
+
+**SEMANTIC SUFFICIENCY IMPLEMENTED / READY FOR INDEPENDENT REVIEW** ผล Engineering ของ Codex
+
+**ที่มาของมติ** ภายใต้อำนาจตัดสินใจด้านสถาปัตยกรรมที่ Owner มอบหมาย ChatGPT ตัดสิน CU1-DEC-02 เลือก Architecture B และ CU1-DEC-03 อนุญาต Implementation เฉพาะ CU-1A ขอบเขตจำกัดตาม CU1-C01 ถึง C08 การตัดสินครั้งนี้ไม่ได้ระบุว่า Owner กล่าวอนุมัติสองมตินี้โดยตรง คง SSC-ACC-01, SSB-ACC-01 และ RP-ACC-01 ACCEPTED / LIMITED SCOPE / NOT DONE และ GOV-ROLES-01/02
+
+### VERIFIED · ฐานและเหตุผล
+
+ฐาน working tree HEAD `2646163224fbbebb3d6e23ea7c9a51ea8737b593` ตรวจ manifest R1 ก่อนแก้ ใช้ GIT_OPTIONAL_LOCKS=0 กับ git rev-parse HEAD, status --short และ diff --no-ext-diff --no-textconv --check แบบอ่านเท่านั้น เมื่อเทียบ source.sha256 ทั้ง 39 รายการต่างจาก R1 เฉพาะ src/anchors.rs และ src/lib.rs รักษา CLI, Resources, dependencies, Expected, Full/Partial admission, การเทียบทาง และข้อจำกัดเดิม
+
+**ต้นเหตุ** R1 เก็บความหมายที่ผูกได้และสิ่งที่ยังขาดไว้แล้ว แต่การชี้เนื้อหาสำหรับถาม การตรวจคู่ขัด และการเลือกระหว่างตอบอย่างเดียวกับเสนอการเปลี่ยนสถานะกระจายอยู่ใน inspect_path, explanation, count_question และ prepare การใช้ Request เป็นตัวแทนเจตนาของผู้ใช้จะทำให้ “ฟังเพลง” และ “ฟังเพลงไหม” ดูเหมือนกัน ส่วนการใช้ Status ตัดสินสิทธิ์จะทำให้คำถามที่ยังไม่มีข้อมูลกับการบันทึกรายงานซึ่งต่างเป็น Understood ปะปนกัน
+
+**การตัดสินเชิงวิศวกรรม** ใช้ข้อมูลชั่วคราวที่ยืมทางเดิม แยกการประเมินเนื้อหากับการกำหนดแผนตอบ ไม่มีฟิลด์ใหม่ใน public Turn และไม่เก็บผลข้ามรอบ เลือกใช้การประเมินก่อนสร้างคำอธิบายรายทางและทวนเมื่อ prepare เห็นทางทั้งหมด แทนการเก็บสำเนาใน PartialReading ซึ่งต้องติดตามการสลับลำดับทางและการตรวจซ้ำ การทวนนี้มีต้นทุนที่บันทึกด้านล่าง
+
+| Contract | กลไกและหลักฐานตรวจ |
+|---|---|
+| C01, C05 | src/anchors.rs SubjectMatter และ FragmentUse ยืม PartialReading เดิม รักษา edge ID, RAW span, บทบาท และ gaps ของทางนั้น ใช้ผลที่ผ่าน supports_argument ใน Production ทวนช่วงระหว่าง anchor ด้วย continuity เดิม ส่วน Legacy ใช้คู่ตรง ตรวจ item_amount แยกจาก count_link และเก็บ residual ผ่าน unresolved เดิม ไม่ย้ายหลักฐานจากทางคู่แข่ง |
+| C02, C06 | Activity ระบุกิจกรรมได้โดยไม่มีกรรม ส่วน Relation ต้องมีหัวและส่วนเติมเต็มที่ผูกได้ ช่องขาดอยู่ใน source.missing และ ask_role รับเฉพาะช่องที่ Request::Supply ขอจริงและขาดจริง การมีจำนวนไม่เติมคนหรือรายการ ไม่มีการอนุมานจากชื่อใน session |
+| C03 | question ชี้ขอบ Query หรือ Question ที่ผูกได้ โดยให้ Query ในบทบาท Quantity มาก่อนถ้ามีหลายตัว รักษาขอบอื่น คำลงท้าย เวลา ปฏิเสธ เงื่อนไข รวมทั้งคำที่ยังผูกไม่ได้ใน source ของทางนั้น ตัวชี้เดียวไม่ใช่รายการเจตนาทั้งหมด ไม่สร้าง Act ให้ Partial ส่วน Selected ใช้ act, scope, ending, reference และทางเลือกจาก Candidate เดิม |
+| C04 | src/lib.rs assess ส่ง Sufficiency::Unselected พร้อมสถานะและทางที่ถามได้ หรือ Selected พร้อม Candidate และ FullUse ให้ prepare แยก ResponseOnly รวมสมมติฐานหรือผล Reasoned ที่มีอยู่, Semantic พร้อมผล semantic_plan เดิม, Dispute และ CurrentCount ที่ known อาจว่าง การตอบจำนวนต้องดู Act, Quantity, usable_fact และหลักฐาน mention ตามเดิม การรู้เป้าหมายจึงยังไม่รับรองว่ามีค่าให้ตอบ |
+| C07 | ผลประเมินไม่ให้สิทธิ์ commit การเสนอ Change ต้องผ่าน proposal และ SelectedPath, finish, Selection, Session::validate รวม session identity และ revision เดิม คงเส้นทาง pending ก่อนคำถามอื่น การ Clear บริบท การส่งและการเผยแพร่เดิม ไม่เรียก reason เพิ่มจาก Partial ไม่ให้คำถามที่รับรู้เพียงบางส่วนเผยแพร่ proof การถามจำนวนที่เลือกได้ยังอาจตั้ง Focus ตามสัญญาเดิมแม้ไม่มีเลขตอบ |
+| C08 | inspect_path ส่ง FragmentUse ให้ explanation ใช้คู่ head/argument จริงก่อนอ้างส่วนต้นหรือถามความสัมพันธ์ prepare ใช้เส้นทางจาก assess โดยตรง ใช้หลักฐานจำนวนของแต่ละทางใน count_question และใช้ request เพื่อเลือก NeedClassifier หรือ AskMissing ตัวเลือกคู่แข่งยังผ่าน competition_question เดิม ใช้ Event และ Possession พร้อม Interest เป็นตัวทวนการถ่ายโอน |
+
+### REPRODUCED · Field RED → GREEN และตัวอย่าง
+
+ก่อนแก้ `logs/red.log` สองเทสต์ content_without_actor และ resolved_actions ล้มเพราะยังไม่มีผลประเมินส่งผ่านจุดสังเกตใน prepare เป็น RED ของการเชื่อมต่อระดับฟิลด์ ไม่ใช่หลักฐานว่า R1 ตอบผิด หลังแก้ `logs/green.log` ผ่าน 7 เทสต์ ใช้ตัวสังเกตเฉพาะ cfg(test) บันทึกค่า ณ จุดที่ prepare ใช้จริงใน thread ของเทสต์ ทวนกับการประเมินจาก Turn และ session ว่างของคู่ทดลอง ตรวจฟิลด์แบบมีชนิด คู่ edge, spans, operator, residual และผลต่อแผนโดยตรง ไม่มี observer ใน release
+
+| ข้อความทดลอง | สิ่งที่ใช้ได้และข้อที่ยังห้ามสรุป |
+|---|---|
+| ฟังเพลง → ฟังเพลงไหม | เก็บ Relation หัว 0..9 และกรรม 9..21 ทั้งคู่ ทางหลังเพิ่ม Question 21..30 ทั้งสองยังขาด Actor และใช้ AskMissing เดิม ไม่ยืนยันว่าเป็นคำชวนหรือระบุผู้ฟังเอง |
+| ผมฟังเพลง → ผมฟังเพลง QZ → ผมฟัง QZ เพลง | ทางเต็มมี Act และตรวจการเสนอรายงาน ทางที่สองยังชี้คู่เดิมและถามท้ายได้เมื่อ complete_prefix ผ่าน ทางที่สามไม่ยืนยันกรรมข้าม Unknown |
+| ผมวิ่ง QZ / ผมฟัง | ทางแรกไม่ต้องเติมกรรมเพื่อชี้กิจกรรม ทางหลังขาด Object และรักษา Prompt เดิม |
+| มีปลากี่ตัว / ผมมีปลากี่ตัว | กรณีแรกมี item 6..15, query 15..24 และ classifier 24..33 แต่ขาด Actor กรณีหลังเลือกคำถามได้และตอบ Unknown ใน session ว่าง เมื่อมีรายงานที่ใช้ได้ 5 ตัวจึง Recall(5) |
+| ผมมีปลา3 / ผมมีปลา3 เล่ม QZ / ผมมีปลา QZ 3ตัว | แยกขาดหน่วย คู่ขัดร่วมกับ Unknown และความหมายย่อย QuantityUnit ที่ยังไม่โยงกับรายการตามลำดับ |
+| ผมLK MN QZ | เพิ่ม LK transitive listen audio และ MN สองทาง music/audio กับ meal/food สลับลำดับคลัง ยืนยันคู่ที่เข้าได้และคู่ขัดที่ช่วง 9..11 แยกกัน ยัง Ambiguous ไม่บันทึก ใช้ MN ทางเดียวทวนการย้าย QZ กับ LK และ ชอบ โดยไม่เปลี่ยนกฎ |
+
+E1–E5 ตรวจผ่าน content_without_actor, local_scope, transferred_competition, same_content_different_actions และการตรวจเดิมของ R1 ครอบคลุม TAB, LF/CRLF, คำกำกับและการแข่งขัน E6–E8 ใช้ resolved_actions, amount_and_authority, cutoffs_and_controls ร่วมกับ Release fields, session, proof และ output-failure regression เดิม ทวนคำทักผสม การแก้ยอด และกรณีไม่มีหัวในฐานะตัวควบคุมเท่านั้น ไม่แก้ทุกกรณี Unsupported ไม่มีการใช้ Private Owner Evaluation หรือ Sealed Held-out
+
+### Regression, Migration และต้นทุน
+
+- **VERIFIED** rustc 1.98.0 aarch64-apple-darwin สร้างใหม่แบบ offline/locked ใน target/cu-1a/build ผ่าน fmt --check และ Clippy --all-targets -D warnings ทวน cargo 686/686 จาก 15 executable รวม lib 167 และรักษา 679 IDs เดิม ตรวจชื่อจาก --list, inventory/links.tsv, regression.tsv และ logs/cargo.log
+- **REPRODUCED** Production Extended 493, Semantic Oracle 5, SSB Matrix 210, Comparative 92 ต่อโหมด, Production Replay 740, Release fields 2, Foundation trace 8 และ R1 3 ผ่าน ผล matrix, legacy.txt, prod.txt และ ids ตรงกับ R1 ทุกไบต์ ความต่าง Legacy กับ Production ใน Replay ยังเป็น 2/329 และ 166/411 โดยสถานะและการเขียนต่าง 0 ตามทะเบียนเดิม
+- **Expected Migration** เพิ่มผลประเมินภายในเท่านั้น ไม่อนุมัติการย้ายพฤติกรรมหรือ Expected ใหม่ **Unexpected Regression** ไม่พบในชุดที่รัน เทียบ release rlib สองรุ่นด้วย harness เดียวกัน 30 ข้อความใน inventory/f03-r1.tsv และ cu-1a.tsv ตรงทุกไบต์สำหรับฟิลด์ที่พิมพ์ รวมแผน คำตอบ Partial, Work, scan, memory, reasoning, focus, pending, proof และ revision หลังรอบ เทียบผล CLI /debug ทั้งข้อความ 15 ชุดรวมสามกรณี UncertainBoundary และลำดับหลายรอบ ตรงกันตาม logs/cli.log ใช้ R1 เป็นฐานเปรียบเทียบเท่านั้น
+- **REPRODUCED** ที่ขีดจำกัด partial, expansion และ grouping พอดียังให้แผนเดิม ต่ำกว่าหนึ่งคืน Incomplete/Retry ไม่ใช้เส้นทางที่ค้นค้าง วัดเวลาผ่าน measure.sh และ logs/measure.log สลับ R1 และ CU-1A อย่างละ 10 ครั้ง ครั้งละ 30 ข้อความ × 200 ใช้ session ใหม่ต่อข้อความ มัธยฐานต่อ 6,000 รอบเท่ากับ 13,337.5 และ 13,567.5 ไมโครวินาที ตามลำดับ ต่างประมาณ +1.72% เป็นเวลารวม Engine::turn ไม่ใช่เวลา assess ล้วน
+- **INFERRED** ไม่เพิ่มการเดิน lattice การขยายทางหรือคู่ grouping ใหม่ การอ่านเพิ่มเป็นจำนวนรอบคงที่ต่อรายการ anchor และช่วงเชื่อมของแต่ละทาง ใช้ Vec ของข้อมูลยืมตามจำนวน partial ที่มีอยู่ บางทางประเมินทั้งตอนสร้างคำอธิบายและตอนวางแผน ไม่ได้นับงานอ่านซ้ำนี้เป็น search step ผลเวลามีความแปรปรวน ไม่อนุมาน latency สูงสุดหรือความต่างเชิงสถิติ
+
+### ชุดตรวจ Dot และขอบเขตที่เหลือ
+
+ใช้ `target/cu-1a/` จากราก workspace เดิม ไม่ย้าย build ซึ่งมีการอ้างพาธ CLI ภายใน ตรวจ SHA-256 ของ SHA256SUMS 149 รายการให้ตรง `d4b7ec9635f11db77e8f61bd2c106474611fcd380f234da7b7a9987ba7018a0b` ก่อนรัน CLI `c73a3e3de2fe24cbdd385129f85a19f3e81bdb17d1351ebd0c2b6f6ea523f8bf` และ release rlib `536f26a6ebf7d5a7f5c023562dda60e21cf1c5892c53a079f34607cb523071bd` ผูกกับ logs/release.log, production.trace, fields.log และ measure.trace ใช้เฉพาะ read-only runner สำหรับ Dot ไม่ใช้ Git หรือสคริปต์ build ชุดเก่าแยกจากชุดนี้
+
+```sh
+shasum -a 256 target/cu-1a/SHA256SUMS
+sh target/cu-1a/recheck.sh cu1a
+sh target/cu-1a/recheck.sh trace
+sh target/cu-1a/recheck.sh r1
+sh target/cu-1a/recheck.sh all
+```
+
+**สำหรับทบทวน CU-1B ภายหลัง** สามารถใช้คู่ที่ผูกได้กับช่องจำเป็นที่ขาดเพื่อลดการขอให้ย้ำกิจกรรม ใช้หลักฐานรูปคำถามแยกจากคำชวนที่ยังไม่ยืนยัน และรักษาความต่างระหว่างไม่มีรายงานกับยังไม่รู้เป้าหมาย ต้องทวนคู่แข่งและความสามารถรับคำตอบรอบถัดไปก่อนเสนอเปลี่ยนคำถาม ไม่ได้เริ่ม CU-1B, CU-1C หรือ CU-2 ถึง CU-4
+
+**UNVERIFIED** ยังไม่มีผล Dot ต่อ Candidate นี้, Owner Evaluation, CI หรือการยืนยันความเป็นธรรมชาติที่ดีขึ้น RAW Input Anomaly ยัง UNVERIFIED คง SC-1 OPEN / Production Acceptance ON HOLD ไม่อนุญาต Merge, Release, Deployment หรือ Production Activation
+
+<a id="cu1b-runtime"></a>
+## RV-007 CU-1B · Useful Communication · 27 ธันวาคม 2026
+
+**IMPLEMENTED / READY FOR INDEPENDENT QA & HUMAN EVALUATION** ผล Engineering ของ Codex ฐาน working tree HEAD `2646163224fbbebb3d6e23ea7c9a51ea8737b593` ตาม git rev-parse HEAD แบบอ่านอย่างเดียว
+
+**ที่มาของมติ** ChatGPT ใช้อำนาจสถาปัตยกรรมที่ Owner มอบหมายตัดสิน CU1A-ACC-01 รับ CU-1A ในขอบเขต Independent QA และ CU1-DEC-04 อนุญาต CU-1B ตาม C01–C10 ใช้ข้อค้นพบ Dot L1–L3 ที่ถ่ายทอดใน Decision Record รอบนี้ ไม่พบรายงานฉบับเต็มแยกในโครงการ จึงไม่รับรองรายละเอียดอื่นแทน Dot คง SSB-1 / SSC-1 / RP-DEC-01 / CU-1A ACCEPTED — LIMITED SCOPE / NOT DONE
+
+### VERIFIED · ต้นเหตุและการตัดสินใจ
+
+- C01–C02 · FragmentUse.question ชี้ Query/Question ได้เพียงขอบเดียว ขณะที่ “คะ” เป็น Particle จึงต้องตรวจตำแหน่งท้ายจริงด้วย fragment_ending และ Ending::explicit_question ส่วน Query ต้องผูก Quantity จริง แยก Possible เช่น “นะคะ” จาก Question และไม่ใช้คำถามกลางช่อง “ฟังไหมเพลง” เป็นคำลงท้าย คำว่า “ดูเหมือน” สื่อความไม่แน่ใจ ไม่มีการสร้าง Act ใหม่
+- C03, C09 · ใช้ผลการแข่งขันเดิมก่อนเข้า shared_actor_prompt ใน prepare และทวนเมื่อ realize หลัง validation เฉพาะ Production Partial ไม่มี Candidate, issue หรือ Pending ใช้ FragmentUse รายทาง ตรวจช่องที่ขาด กรอบ บทบาท ความต่อเนื่อง RAW ทั้งช่วงและท้าย ไม่มี residual และต้องได้แผนเดียวกันทุกทาง ยกข้อความด้วย display_raw จึงรักษาปฏิเสธ เวลา เงื่อนไขและคำลงท้ายโดยไม่ยืนยันเหตุการณ์ ไม่ประกอบหัวกับกรรมข้ามทาง กรณีทางย่อยที่ SSC ครอบคลุมได้แต่ยังมี gap คงคำอธิบายเดิมของ count_question ส่วนคู่แข่งจริงใช้ Ambiguous เดิม ไม่เลื่อน QuantityUnit, Incompatible หรือ Unresolved เป็น Supported
+- C04, C06, C08 · เดิม Supply(Actor) ขอทั้งกิจกรรมที่ผูกแล้ว หรือใช้ถ้อยคำเจ้าของกับ Interest แผนย่อย ActorPrompt แยกบุคคลกับเจ้าของ ประเมิน Object เพิ่มเฉพาะกริยาสกรรมที่ขาดกรรม และ Classifier เมื่อรายการผูกจำนวนแล้วแต่ยังขาดหน่วย ตรวจ Request::Supply เพื่อไม่ทับคำถาม Scope หรือ Explain ส่วนบทบาทที่ถามคำนวณจาก missing และ SubjectMatter เก็บ Plan เดิมสำหรับสิทธิ์การส่งออก กรณี Prompt(Object) เดิมยังรับคำตอบสั้นได้
+- C05, C07 · ไม่แตะ FullUse, การเลือกทาง การตรวจและเสนอ Change, publication, Fact, Focus, Proof หรือวงจร Pending คำถามทั่วไปใช้ Change::Clear เดิม ไม่มีสิทธิ์เติมชื่อจากรอบถัดไป ไม่ถือว่า context หรือ focus ต้องค้างเมื่อเปลี่ยนเรื่อง
+- เลือกทวนแผนชั่วคราวเพื่อไม่ผูกข้อมูลแสดงผลกับ delta หรือเพิ่มสถานะข้ามรอบ มีต้นทุนสร้างรายการขอบและทวน FragmentUse ตอนแสดงคำถาม Actor เพิ่มตามทางที่มีอยู่ ไม่มีการขยาย lattice หรือค้นคู่ใหม่ ยังไม่วัด latency ระยะยาว
+
+### REPRODUCED · Behavioral RED → GREEN และ C10
+
+หลักฐานใน `target/cu-1b/` ใช้ logs/red และ logs/red2 ก่อนแก้แต่ละส่วน เทสต์ grounded_restatement ล้มเพราะขอ “บุคคลและกิจกรรม” อีกครั้ง ส่วน necessary_slots ล้มเพราะไม่ถามกรรมที่ขาดโดยตรง ทั้งสองผ่านพร้อม follow_up, transfer และ abstention ใน src/anchors.rs ตรวจคำตอบและผลจริงด้วย logs/cli และ inventory/dialogue-cu-1{a,b}.tsv
+
+| RAW และหลักฐาน | ก่อน | หลังและผลรอบถัดไป |
+|---|---|---|
+| ฟังเพลง / ฟังเพลงไหม / ฟังเพลงคะ · Predicate 0..9 Object 9..21 | ขอประโยคเต็มพร้อมบุคคลและกิจกรรมเหมือนกัน | ยกข้อความเดิม ถามว่าหมายถึงใคร สองกรณีหลังระบุว่าดูเหมือนเป็นคำถาม ตอบ “ผม” อย่างเดียวได้ Decline ส่วน “ผมฟังเพลงไหม” ได้ Unknown |
+| ชอบชาไหม · Interest Operator + Object | ถามว่าใครเป็นเจ้าของ | «ชอบชาไหม» ดูเหมือนเป็นคำถาม หมายถึงใครครับ ช่วยส่งข้อความเดิมอีกครั้งโดยเติมชื่อหรือคำแทนตัวด้วยครับ |
+| มีปลากี่ตัว · Item 6..15 Query 15..24 Classifier 24..33 | ขอประโยคเต็มระบุเจ้าของ | ยกข้อความและถามเจ้าของโดยไม่ถามจำนวนซ้ำ “ผมมีปลากี่ตัว” เมื่อไม่มีข้อมูลได้ Understood / Unknown |
+| ชอบฟัง / มีปลากี่ | ขอคนกับกิจกรรม / ขอเพียงเจ้าของ | ถามคนกับสิ่งที่ฟัง / เจ้าของกับหน่วย “ผมชอบฟังเพลง” ได้ Describe ส่วน “ผมมีปลากี่ตัว” ได้ Unknown ใน session ใหม่ |
+| ผมฟัง → เพลง | Prompt(Object) | คง Prompt และรับกรรมได้ revision 1 ต่างจากคำถามทั่วไป |
+| มีแมวกี่ตัว สลับกับคำถามเต็มและรายงาน | แยกเป้าหมายขาดจากข้อมูลไม่พอ | คำถามเต็มเริ่ม Unknown หลัง “ผมไม่มีแมว” ตอบศูนย์ หลัง “ตอนนี้ผมมีแมว” ได้ Dispute และคำถามเต็มแจ้งจำนวนยังไม่ชัดเจน ไม่ตอบศูนย์จากค่าเดิม |
+
+**Semantic Improvement** แยกหลักฐานคำถามจากเจตนาที่เลือก แยกช่องบุคคล กรรม และหน่วยที่จำเป็น **Response-only Migration** เทียบ release 30 แถวเดิม เปลี่ยนเฉพาะ response แถว 2, 3, 14, 22 และทดสอบเพิ่ม 41 รอบ × 4 การตั้งค่าทรัพยากร รวม 164 รอบ เปลี่ยนข้อความ 64 รอบ เทียบ Debug ของ Turn หลังแยก response ออกตรงกันทุกแถว ตัวเลขรวมกรณีซ้ำ ไม่ใช่คะแนนความเข้าใจ **Unexpected Regression / Authority Change** ไม่พบในชุดที่ตรวจ ไม่มี Proposed Migration ของ Expected เดิม
+
+**Transfer และขอบเขต** LK/MN และ PX/TY ใช้ resources เท่านั้น สลับลำดับแถว ตรวจทั้งคำถาม Event และ Interest ส่วน VX noun fish กับ object fish เทียบ object image ตรวจ coverage และการแข่งขันเดิม มี unknown ก่อน กลาง ท้าย คู่ขัด งบตัด Reset การปฏิเสธ เปลี่ยนเรื่องและส่งออกล้มเหลวใน CU-1B ร่วมกับ CU-1A, R1, fields และ regression เดิม ทดสอบจากข้อมูลพัฒนาสาธารณะเท่านั้น
+
+### VERIFIED · Candidate และวิธีตรวจซ้ำ
+
+ตรวจ manifest CU-1A ก่อนแก้ เทียบ source.sha256 หลังแก้ต่างเฉพาะ src/anchors.rs และ src/lib.rs ในชุด source/resources/tests ใช้ Rust 1.98.0 aarch64-apple-darwin ผ่าน cargo fmt --check, cargo test, clippy --all-targets -- -D warnings และ build --release โดย Cargo ที่ resolve ใช้ --locked --offline ตรวจ CLI จริงและรัน runner all, cu1b, cu1a, trace, r1 ผ่าน
+
+Regression 691 IDs (686 เดิมรวม CU-1A 7, R1 3, Foundation Trace 8 และใหม่ 5) · Production Extended 493 · Semantic Oracle 5 · Boundary 210 · Comparative 92 ต่อโหมด · Replay 329 + 411 · Release Fields 2 ไฟล์ matrix, legacy, prod และ ids ตรง CU-1A ตัวเลข Boundary 52 และ Replay public 2 / additional 166 ใน runner เป็นผลเทียบฐานเดิมของ harness ไม่ใช่ migration ใหม่
+
+Dot ใช้เฉพาะ executable ที่เตรียมแล้วจากรากโครงการ ไม่ใช้ Git ไม่ build ไม่แก้ไฟล์ ตรวจ SHA-256 ของ manifest ก่อน โหมด all ตรวจ 151 รายการรวม source, runner, logs และ artifacts รายการเอกสารอยู่นอก manifest
+
+```sh
+shasum -a 256 target/cu-1b/SHA256SUMS
+sh target/cu-1b/recheck.sh cu1b
+sh target/cu-1b/recheck.sh all
+sh target/cu-1b/recheck.sh trace
+sh target/cu-1b/recheck.sh r1
+sh target/cu-1b/recheck.sh cu1a
+```
+
+| ไฟล์ใน target/cu-1b | SHA-256 |
+|---|---|
+| SHA256SUMS | `35d4c237f42754cc9ba916b1ae35faae2088ab38ef6ad3670dd0712e526fa3d0` |
+| source.sha256 | `dae85cf00dad182d84d3a2853d1d5b1a25f72d6069b4b89e69c71fbc594c4a0a` |
+| build/release/libthai_rule_based_rv.rlib | `d4591986ba6fc6820958b6ce22d5435139ab64bf2901694f3370f9f35740e310` |
+| build/release/thai-rule-based-rv | `36ed3f7423f4c8863243b528bcf9913d02c672372c631a8cc05e57ae18358982` |
+
+### INFERRED / UNVERIFIED · ส่งต่อ
+
+INFERRED การรักษาคำเดิมน่าจะช่วยลดภาระการอธิบายซ้ำ แต่ยังต้องส่งข้อความพร้อมบุคคล ควรประเมินความเป็นธรรมชาติของ “ดูเหมือนเป็นคำถาม” และการถามกรรมด้วยศัพท์ไวยากรณ์ก่อน ข้อเสนอ CU-1C ลำดับแรกคือประเมินถ้อยคำและทางที่ยังต้องขอใหม่เมื่อมี residual จากนั้น CU-2 พิจารณาสัญญารับคำตอบสั้นอย่างมีขอบเขต รวมการยกเลิก เปลี่ยนเรื่อง ตรวจ session และรุ่นก่อนเติม ห้ามตีความการยกข้อความปฏิเสธซ้อนว่าแก้ scope ได้แล้ว
+
+UNVERIFIED ผล Dot CU-1B, Human Evaluation, CI และ RAW Input Anomaly รอ Independent QA แล้วส่ง Owner ตรวจรับ ยังไม่อนุญาต CU-1C, CU-2 ถึง CU-4, Merge, Release, Deployment หรือ Production Activation คง SC-1 OPEN / Production Acceptance ON HOLD และ RV-007 OPEN
+
+<a id="cu1b-r1"></a>
+## RV-007 CU-1B Targeted Revision และ Foundation Integrity Correction · 27 ธันวาคม 2026
+
+**ACCEPTANCE ON HOLD · PROPOSED MIGRATION PENDING** ผล Engineering ของ Codex เท่านั้น ChatGPT ใช้อำนาจสถาปัตยกรรมที่ Owner มอบหมายตัดสิน CU1-DEC-05 และ FI-DEC-01 เฉพาะ CU1B-F01–03 และ FI-01–03 ฐาน working tree HEAD `2646163224fbbebb3d6e23ea7c9a51ea8737b593` ตรวจด้วย git rev-parse HEAD แบบอ่านอย่างเดียว อ่านรายงานรอบสองและบทสรุปรอบแรกที่แนบในโจทย์ ไม่พบต้นฉบับรอบแรกแยกในโครงการ ผล scratch 691/691 เป็นคำรายงานของ Gemini
+
+ตรวจ manifest CU-1B ก่อนแก้และเก็บฐานพร้อม source, tests, docs และ executable เดิมใน `target/cu-1b-original/` ตรวจ manifest จากรากสำเนาผ่าน ต้นฉบับ `target/cu-1b/` ยังคงอยู่ การตรวจ manifest เดิมต้องรันจากรากสำเนาเพราะ path อ้าง source สัมพัทธ์ หลักฐานใหม่ด้านล่างอ้างจาก `target/cu-1b-r1/` มี snapshot แยกใน package-a สำหรับเทียบซอร์สก่อน FI รวมเทสต์ RED ของ B ที่เขียนไว้ล่วงหน้า
+
+### A · VERIFIED / REPRODUCED
+
+| รายการ | ต้นเหตุ ผลจริง และขอบเขตแก้ |
+|---|---|
+| F01 | ActorPrompt เดิมรู้ว่าขาดคนแต่ไม่ได้ตรวจว่าจะประกอบกรอบเต็มได้หรือไม่ เทสต์ scope_advice ทำซ้ำ ถ้าฟังเพลงไหม, ถ้ามีปลากี่ตัว, ไม่มีปลากี่ตัว, มีปลากี่ตัวไหม, ไม่ไม่ฟังเพลง, ไม่ไม่ชอบชา เมื่อเติมบุคคลจริงยังไม่ Understood รอบใหม่แจ้งข้อจำกัดโครงสร้าง ไม่แนะนำให้เติมชื่ออย่างเดียว |
+| F02 | เดิม SubjectMatter ไม่แยก Motion กับปลายทางและกิจกรรม ปัจจุบันรักษา head, activity และ destination บนทางเดิม ไปเที่ยวสวนไหม → ผมไปเที่ยวสวนไหม ได้ Understood / Unknown ส่วน ชอบไป → ผมชอบไปสวน ได้ Describe และ อยากไปวิ่ง → ผมอยากไปวิ่ง ได้ Describe โดยไม่ต้องถามสถานที่เพิ่ม |
+| F03 | เดิม display_raw แทนเครื่องหมายทั้งหมดด้วย � ตอนครอบคำอ้างใหม่ ปัจจุบันใช้ span ของ Quoted บนทางที่ตรวจแล้ว สร้างเครื่องหมายกำกับจากโครงสร้างและป้องกันเนื้อหาด้านในแยกส่วน ชอบ«ชา»ไหม คง «ชา» โดยไม่ครอบซ้อน |
+
+**ข้อทักท้วง** การห้าม operator บางคู่ในชั้นแสดงผลอาจแยกจาก Full Grammar เมื่อกฎเปลี่ยน จึงใช้ interpret::accepts_actor ร่วม Clause::header, unbound_predicate, predicate_aspect, predicate_suffix, scoped_content, possession_terms และแยก compatible_ending, amount_allowed, content_scope ให้ใช้นโยบายเดียวกัน ตรวจช่องขาดโดยไม่จำลองชื่อ ไม่สร้าง Candidate ไม่แก้สถานะ ไม่รับประกันว่าชื่อหรือกรรมใด ๆ ที่ผู้ใช้เลือกจะใช้ได้ทุกคำ ยกเลิกการทวน ActorPrompt ซ้ำใน prepare ที่คืนแผนเหมือนเดิม ใช้แผนสื่อสารย่อยหลัง validation ในการแสดงผล ตรวจทุกทางที่เกี่ยวข้อง ไม่มีสิทธิ์ใหม่จากคำแนะนำ
+
+**RED → GREEN** logs/red, red-activity, red-motion และ logs/cli ตรวจ revision::scope_advice, destinations, transferred_motion, quoted_prompt ผ่านทั้งหมด ใช้ ZX motion go และ PY place park สลับแถวทั้งสองลำดับ รวมคำลงท้ายเทียบเท่าและคู่ปฏิเสธ รอบแรก Production Extended พบสองเทสต์ motion ที่ต้องบอกให้ตอบเป็นประโยคเต็ม จึงปรับคำแนะนำให้ระบุวิธีตอบเป็นประโยคเต็มพร้อมช่องที่ขาด ผ่านทั้งสอง ID โดยคงเงื่อนไขเดิม การไม่สร้างหลักฐานสำหรับ “ไม่วิ่ง” หรือ “ไปวิ่ง” ที่ไม่มีหัวอื่นยังเป็นข้อจำกัดของการรับกรอบเดิม
+
+### B · VERIFIED / REPRODUCED
+
+| รายการ | ต้นเหตุ ผลจริง และขอบเขตแก้ |
+|---|---|
+| FI-01 | เส้นทางชื่อ คำอ้าง อนุประโยค คำถามเวลา Pending และ Recall เคยแสดง RAW โดยตรง เช่นชื่อ ไม่ ตามด้วย U+200E หลุดขอบ NameSlot ใช้ hidden, display_text, display_raw, display_response ร่วมกันและตรวจที่จุดส่งอีกครั้ง คงขอบที่ระบบสร้างเอง แทน control และตัวจัดรูปแบบที่กำหนดด้วย � ในคำอ้าง แสดง joiners ด้วยรหัส ชื่อที่เสี่ยงถูกกำกับขอบพร้อมรหัสและป้องกันข้อความชื่อที่เลียนแบบ [U+…] ไม่เปลี่ยน RAW, identity, การยอมรับชื่อ หรือข้อมูลที่บันทึก |
+| FI-02 | line_boundary เดิมตรวจ LF เท่านั้น ผมมีแมว ตามด้วย CR และ 2ตัว เคย Recorded(2) เปลี่ยนเงื่อนไขกลางที่ grammatical_gap ใช้ร่วมกับการประกอบ Full, Partial และ validation ของ Selection เพิ่ม CR, VT, FF, NEL, LS, PS เป็นขอบที่ยังเชื่อมไม่ได้ ไม่ตัด Turn ไม่แก้ RAW และไม่สรุปว่าเป็นคนละประโยคถาวร คงช่องว่าง Tab NBSP และบรรทัดล้อมข้อความ |
+| FI-03 | Inventory, More, violation ใช้ entity_label โดยตรง หลังเปลี่ยนมาลีเป็นฟ้ายังตอบว่ามาลี แก้ที่ Reasoner โดยใช้ RealizationView และ NameSlot กับ Entity จาก Inquiry และ snapshot ตอนถาม เก็บถ้อยคำในข้อสรุปเดิม ไม่ค้นชื่อใหม่ตอนอธิบายย้อนหลัง หากชื่อชนกันไม่ยืนยันชื่อที่ไม่ปลอดภัย ไม่เปลี่ยน verdict, จำนวน การพิสูจน์ หรือสิทธิ์เผยแพร่ |
+
+**RED → GREEN** logs/red และ red-pending ตรวจ revision::display, protected_delivery, boundaries, reasoning_name, published_identity ผ่าน รวมชื่อที่มี RLO, LRM, joiners, การทวงถามจำนวนที่ขัดกันและตอบสั้นสี่ตัว, การแสดงความชอบย้อนหลัง, คำถามเวลา, ชื่อเก่าชนคนอื่น, ชื่อปัจจุบันซ้ำ, แยก session, reset และส่งออกล้มเหลว เมื่อถามเหตุผลต่อทันทีตรวจ reasoning และ proof_source เดิม ผลการทวนชื่อใช้ขอบเขตค้นของ RealizationView และอาจใช้คำเรียกกลางเมื่อยืนยันไม่ได้ การสแกนอักขระเพิ่มตามความยาวข้อความตอบ ไม่ได้วัด latency ระยะยาว
+
+### Migration Register · รอมติ ไม่แก้ Existing Expected
+
+1. **A / tests/sc1_production.rs · production_public_and_additional_replay_migration_inventory** เสนอ public_changes 2 → 3 และ public_response_changes 1 → 2 เฉพาะผลต่างระหว่างโหมดจาก S18 “จะไม่ไปเที่ยวสวน” Production ชี้ข้อความแล้วถามใครและขอประโยคเต็ม ส่วน status 0, plan 1, writes 0 เท่าเดิม ควรตรึงกรณีนี้โดยตรงด้วย ผลเทียบ release ใหม่กับเก่าที่ S15 อีกสองรอบเปลี่ยนคำเรียก “เพื่อน” เป็น “กานต์” ทั้งสองโหมดจาก FI-03 ยอดยังเป็นห้าตัว จึงไม่เพิ่มผลต่างระหว่างโหมด
+2. **B / tests/ssb_boundary.rs · boundary_matrix** เสนอให้ CR, LS, PS ใช้ no_authority และตรวจค่าเดิมเหมือน LF ใน 90 แถวจาก 210 รายงานต่างจริง 87 แถวเทียบ CU-1B มีการเปลี่ยน chosen 78, revision 54, pending 6, focus 18 และช่อง reasoning 6 แถว นับแต่ละฟิลด์แยกกัน สามแถวที่เหลือไม่ต่าง รายละเอียด inventory/boundary-delta.tsv ไม่มีการเปลี่ยนนอกสามตัวคั่นนี้
+3. **B / tests/sc1_recovery/oracle.rs · ending_and_quote_boundaries** เสนอ Partial → Ambiguous เมื่อมี CR, LS, PS ระหว่าง นะครับ กับ ? เหมือน LF ทั้งสองทางยังอยู่ ไม่เลือกทางหรือเขียน ไม่มีการเปลี่ยน Expected ในไฟล์นี้
+
+### ผลตรวจและ runner แบบอ่านอย่างเดียว
+
+VERIFIED · Rust 1.98.0 ผ่าน fmt, Clippy --all-targets -- -D warnings และ Release build แบบ locked offline รัน cargo test --no-fail-fast พบ **698/700** เดิม 689/691 ใหม่ 9/9 ล้มตามข้อ 1 และ 2 ข้างต้น Production Extended 493/493, UI 5/5, Release Fields 2/2, Foundation 8, R1 3, CU-1A 7, CU-1B 5 ผ่าน Comparative 92 ต่อโหมดตรงฐานเดิม Production integration 7/8, SSB 5/6 และ Semantic Oracle 4/5 ล้มตามข้อ 1–3 ผลตรวจ tests เทียบสำเนาเดิมไม่มีการแก้ไข
+
+REPRODUCED · ชุดสังเกตแยกจากเทสต์เดิม logs/inspect.tsv รันครบ 329 + 411 แม้เทสต์เดิมหยุดกลางทาง ผล additional ยังคง changes 166, status 0, plan 150, writes 0, response 150 ตรวจ chosen, pending, focus, topic เท่าระหว่างโหมด ชุด logs/boundaries.tsv ตรวจ 15 กรอบ × 2 โหมด × 11 ตัวคั่น รวม 330 แถว ไม่มีการเลือกหรือเขียนข้ามขอบในชุดนี้ ไม่ใช้ผลชุดสังเกตแทน acceptance เดิม เทียบ measure 30 และ dialogue 164 กับ CU-1B เปลี่ยนเฉพาะ response 4 และ 64 รอบตามลำดับ
+
+ใช้ runner จากรากปัจจุบัน ไม่ใช้ Git หรือ build โหมด targeted ผ่าน โหมด all รันต่อจนครบและคืน exit 1 ตามผลจริง ไฟล์ inventory/regression.tsv และ links.tsv เก็บ ID และที่มา executable, logs/cargo.log และ production.trace เก็บ linkage สำเนา harness ใช้ executable ที่เตรียมแล้ว การประกอบครั้งนี้สคริปต์สรุป wc อ้าง matrix.txt ที่ไม่มีเพราะ assertion เดิมล้ม จึงแก้ส่วนสรุปและใช้ artifact ที่ compile เสร็จแล้วต่อ เก็บ trace เดิมและวัด matrix แยกด้วย boundaries.rs
+
+```sh
+shasum -a 256 target/cu-1b-r1/SHA256SUMS
+sh target/cu-1b-r1/recheck.sh targeted
+sh target/cu-1b-r1/recheck.sh all
+```
+
+| SHA-256 | ค่า |
+|---|---|
+| SHA256SUMS 170 รายการ | `b611384a41e93cdc3eeb3a5e639a1fe2b5c12f2e76a5d0b6d07fa2356771869f` |
+| source.sha256 | `6088639a6eee8efc573188f0915e48c489635785c70dd61d432c37227a03e741` |
+| Release CLI | `7fd938b024d595b64c9137471ff32c531bef2973f13fb02c9e8457814712ac71` |
+| Release rlib | `0c8df79f2a25810d54e87587e221736c375ef2a88771439c6a5760cf11481396` |
+
+### Additional Findings Register · ยังไม่ขยายขอบเขต
+
+- **FI-04 · Coverage Gap · REPRODUCED** ผมดื่มข้าว ได้ Incompatible ส่วน ผมดื่มข้าวนะครับ ได้ Restate จากการรวมคำอธิบายเมื่อมีทางที่สองใน inspect_path ข้อมูลชี้เฉพาะลดลง แต่ไม่พบการรับรองความสัมพันธ์ผิดหรือคำแนะนำ ActorPrompt ผิดจากกรณีนี้
+- **FI-05 · Safety Concern / Acceptance dependency · REPRODUCED** เพื่อนผมชื่อ«มาลี» → มาลีมีแมว2 ได้ NeedClassifier → มาลีมีแมว2ตัว ได้ Ambiguous ไม่เขียน คำแนะนำรอบแรกละข้อจำกัดเจ้าของแม้ไม่มีสิทธิ์เขียน ทางลัด Owner Verb Noun Number เรียก inspect_path โดยไม่มี Candidate หรือ offer ให้ตรวจ owner_available ใน compose ผลต่อคู่แข่งทุกชนิดยัง UNVERIFIED เสนออนุมัติแยกเฉพาะการคงคู่แข่งและตรวจเจ้าของก่อนแนะนำหน่วย โดยยืม snapshot และงบเดิม ตรวจคู่ชื่อซ้ำ ชื่อเดี่ยว และสลับ resource ไม่เปิด Pending หรือสิทธิ์เขียน ไม่ได้แก้ในรอบนี้
+- **FI-06 · Coverage Gap · REPRODUCED บางส่วน** ผมชื่อไปสวน ยัง Prompt(Name) ผลต่างตามลำดับ resource ของ open slots ยัง UNVERIFIED การสลับ ZX/PY ผ่านใน Motion ไม่ใช่หลักฐานของ open slots
+- **FI-07 · Coverage Gap · REPRODUCED บางส่วน** กานต์มีแมว2 และ «กานต์»ชอบชา XYZ ยังให้คำถามที่ไม่สะท้อนบุคคลครบในกรอบย่อย การแก้ Label/Quoted grounding อาจกระทบ identity จึงแยกจากการแสดงผล
+- **FI-08 · Technical Debt** พบ strip_prefix หลัง display_raw และประเด็นโครงสร้างที่รายงานไว้ เก็บ loader, alias, SelectedPath, การจัดไฟล์และประวัติเอกสารไว้ทบทวนแยก ยังไม่ประเมินผลกระทบครบ
+
+INFERRED · FI-05 ควรผ่านการตัดสิน dependency ก่อนตรวจรับ CU-1B เพราะการเติมหน่วยไม่แก้ปัญหาเจ้าของในตัวอย่างข้างต้น หลักฐานใน logs/deferred ไม่พบการเขียนผิดเจ้าของในกรณีที่ตรวจ
+
+UNVERIFIED · Independent QA ของ Dot, Human Evaluation, CI และ RAW Input Anomaly ไม่ประกาศพร้อมตรวจรับจนกว่าจะตัดสิน Expected และ FI-05 คง SSB-1 / SSC-1 / RP-DEC-01 / CU-1A ACCEPTED — LIMITED SCOPE / NOT DONE, SC-1 OPEN / Production Acceptance ON HOLD ไม่อนุญาต CU-1C, CU-2 ถึง CU-4, Merge, Release, Deployment หรือ Production Activation
+
+<a id="gov-roles-03"></a>
+## RV-007-GOV-ROLES-03 · 27 ธันวาคม 2026
+
+**Owner เห็นชอบ** การปรับทีมและ Workflow ให้ใช้มตินี้แทนรายละเอียดที่ขัดกันใน GOV-ROLES-01 และขั้นตอนเดิม เก็บ Decision Records เดิมตามช่วงเวลา คงสิทธิ์ Git อ่านอย่างเดียวของ Codex ตาม GOV-ROLES-02 หลักการสิบขั้นตอนเดิม Evaluation Integrity, Stop Conditions และขอบเขตอำนาจเดิมในส่วนที่ไม่ขัดกัน เอกสารล่าสุดเป็นหลักเหนือความจำของ Agent
+
+Owner Direction → ChatGPT Architecture & Contract → Codex Test-first & Implementation → Gemini Code Review + Dot Independent QA → ChatGPT Evidence Review → Owner Human Evaluation
+
+| บทบาท | ขอบเขต |
+|---|---|
+| Owner — Project Director | เป้าหมาย Human Evaluation การตรวจรับ และ Git ทุกขั้นที่เปลี่ยนสถานะ |
+| ChatGPT — Lead Architect | วิจัย วิเคราะห์สาเหตุ Architecture, Contract, Roadmap และ Architecture Acceptance เท่าที่ Owner มอบหมาย |
+| Codex — Lead Engineer | ตรวจ source ทำ RED ก่อนแก้ พัฒนา ตรวจผลวิศวกรรมและดูแลเอกสารปัจจุบัน |
+| Gemini — Lead Code Reviewer | ตรวจภาพรวมและข้ามไฟล์ ค้น bug ความเสี่ยงและหนี้เทคนิคอย่างอิสระ ไม่แก้ source หรือ Candidate ไม่ใช้ Git ใช้ scratch เฉพาะเมื่อได้รับอนุญาต |
+| Dot — Continuous Independent QA | รันตรวจ Candidate ใหม่ที่พร้อม ตรวจตัวตน artifact สัญญาพฤติกรรม สิทธิ์และ regression ติดตาม findings และส่งหลักฐานสำคัญ อ่านอย่างเดียว ไม่ใช้ Git ไม่ rebuild ไม่รันซ้ำโดยไม่มีเหตุผล |
+
+Gemini และ Dot ตรวจคู่ขนานและทักท้วงกันได้ ไม่ต้องตรวจภาพรวมซ้ำทุกครั้ง ตามรายงาน Dot ได้ปรับการเฝ้าตรวจทุก 30 นาทีแล้ว **UNVERIFIED** ในส่วนการตั้งค่าจริงและผลแต่ละรอบที่ยังไม่มีรายงาน ไม่ถือว่ารอบเฝ้าตรวจเท่ากับการผ่าน QA
+
+<a id="cu1b-fi05"></a>
+## RV-007 CU-1B-R1 + FI-05 · 27 ธันวาคม 2026
+
+**INTEGRATED CANDIDATE READY FOR INDEPENDENT REVIEW · CU-1B ACCEPTANCE ON HOLD** ผล Engineering ของ Codex บน working tree HEAD `2646163224fbbebb3d6e23ea7c9a51ea8737b593` ตาม git rev-parse HEAD และ git diff --no-ext-diff --no-textconv --check แบบอ่านอย่างเดียว ไม่มีการเปลี่ยนสถานะ Git
+
+**ที่มา** ChatGPT ใช้อำนาจสถาปัตยกรรมที่ Owner มอบหมายตัดสิน FI-MIG-DEC-01, CU1B-MIG-DEC-01 และ FI-DEC-02 อนุมัติย้าย Expected เฉพาะสาม ID จากทะเบียนรอบก่อนและแก้เฉพาะการแข่งขันกับเจ้าของของ incomplete possession รอบนี้ไม่เปิด FI-04 หรือ FI-06–08 และไม่เปลี่ยนสิทธิ์ความจำ
+
+### VERIFIED · Migration Register
+
+| ID | การย้ายและหลักฐาน |
+|---|---|
+| tests/ssb_boundary.rs::boundary_matrix | FI-MIG-DEC-01 ใช้ no_authority ตาม LF สำหรับ CR, LS, PS ทั้ง 15 กรอบ × 2 โหมด × 3 ขอบ = 90 จาก 210 แถว ตรวจ chosen, candidates, Pending, Focus, Topic, Reasoning, Proof, revision และ context รวมทวนจำนวนเดิมเมื่อมีฐาน |
+| tests/sc1_recovery/oracle.rs::ending_and_quote_boundaries | FI-MIG-DEC-01 เปลี่ยน Partial เป็น Ambiguous เฉพาะ CR/LS/PS ก่อน ? ในกรณีที่ระบุ ตรวจสองทาง นะครับ คำรวมหนึ่งขอบและคำแยกสองขอบ ทั้งคู่คง ? เป็น Unbound มีการเทียบทางจริง ไม่มี Candidate หรือสิทธิ์ตอบจาก Proof คงกรณีแทรกกลางคำและ Space เดิม |
+| tests/sc1_production.rs::production_public_and_additional_replay_migration_inventory | CU1B-MIG-DEC-01 public_changes 2 → 3 และ public_response_changes 1 → 2 ตรวจ S18 “จะไม่ไปเที่ยวสวน” โดยตรงทั้งสองโหมด Partial, AskMissing(Supply(Actor)), ไม่มีการเขียน ไม่มี chosen, pending, focus หรือ proof ใหม่ Production ยกข้อความและขอบุคคลในประโยคเต็ม |
+
+**90 เทียบกับ 87** เกณฑ์ตรวจย้าย 90 แถว ผลที่พิมพ์จาก matrix ต่างจาก CU-1B ก่อน FI-02 จริง 87 แถว แถว 74–76 คือ Legacy กรอบ 11 “ผมอ่าน” ตามด้วยขอบและ “หนังสือ ZT” ทั้งสามกรณีเดิมเป็น Partial สองทาง ไม่มี chosen, pending, focus หรือ reasoning และ revision 0 → 0 อยู่แล้ว จึงมีแถวสรุปเท่าเดิม ไม่ได้สรุปว่าทุกฟิลด์ภายในเหมือนเดิมจาก Status เพียงอย่างเดียว อีก 120 แถวตรงฐานเดิมทุกแถว runner เทียบรายการต่างกับ inventory/approved-boundary.tsv และตรวจสิทธิ์ด้วย executable จริง
+
+**ผลก่อนเริ่ม FI-05** หลังย้ายเฉพาะสาม ID ผ่าน 700/700 และ Oracle 5/5 ตาม logs/base700 และ logs/oracle-base ตรวจ source delta เทียบ R1 ต่างเฉพาะ tests สามไฟล์ดังกล่าวกับ src/interpret.rs และ src/anchors.rs ไม่แก้ Resources, Cargo หรือ Expected อื่น
+
+### REPRODUCED · FI-05 RED → GREEN
+
+ทางลัด Owner Verb Noun Number เรียก inspect_path ระหว่าง Full Search ทำให้ gate ของ partials ปิด walk(true) แม้มีทาง Object อีกแนวคิด และ compose ตรวจ owner_available จาก Candidate หรือ offer เท่านั้น จึงมองข้ามเจ้าของที่อยู่ใน Partial ล้วน
+
+ใช้ CountGate ใน Search เดิม ติดตามจุดแตกทางจากจำนวนขอบที่เดินถึงจริง แม้ทางหนึ่งจบก่อนท้าย RAW หากทางจำนวนขาดหน่วยเดินถึงท้ายโดยไม่มีทางแยกให้ตรวจได้เลย เมื่อมีทางแยกให้เก็บความจำเป็นต้องเดิน Partial Search จนครบ แม้พบ Candidate อื่นด้วย ส่งทางเข้าสู่ competing_fragments เดิม ใช้ same_fragment และ covers_count ในขอบเขต incomplete possession ที่ผูกเจ้าของจากคลัง ตรวจขอบเจ้าของไม่ซ้ำผ่าน owner_available ใน snapshot เดียวกันหลังเก็บทางเสร็จ ผลการค้นคนมีสิทธิ์คัดค้านเท่านั้น ไม่มีการเลือกคนจากหน่วยหรือรวมรายการข้ามทาง
+
+| เทสต์ใหม่ใน anchors::fi05 | หลักฐาน |
+|---|---|
+| competing_concepts | VX เป็น noun fish และ object image เดิมเหลือทางเดียวและถามหน่วย หลังแก้ Ambiguous / Clarify คงสองแนวคิดและ span เดิมทั้งสองลำดับ resources รวมคำลงท้าย |
+| covered_item | VX เป็น fish ทั้งสองชนิด เดิมเหลือทางเดียว หลังแก้คงทางย่อยและทางที่ผูก Item ได้ ใช้ SSC-1 ตรวจ coverage และกลับลำดับยังถามหน่วยได้ ไม่รับ “ตัว” ต่อข้ามรอบ |
+| owner_conflict | เพื่อนผมชื่อ«มาลี» → มาลีมีแมว2 เดิมขอหน่วย หลังแก้พบ CompetingActors เช่นเดียวกับประโยคเต็ม ตรวจทั้งสองโหมด แยก session และ reset แล้วกรณีชื่อเดี่ยวถามหน่วยได้ |
+| independent_limits | NN เจ้าของจาก resources ชนชื่อใน session พร้อมคู่แนวคิด VX ตรวจทั้งสองลำดับ ตัด partial, expansion, grouping, memory และ search แล้ว Retry / Incomplete ไม่มีการเขียน ทวนงบพอดีและส่งออกล้มเหลว |
+| full_rival_and_boundaries | VX3 เป็นนามเต็มแข่งกับ VX ตามด้วยเลขสาม ทางเต็มถูก RejectedAmbiguous ไม่มีการเขียนจากคู่แข่ง ข้าม CR ไม่ยืนยันจำนวน และทวนค่าก่อนหน้าได้ |
+| lexical_and_memory_limits | ตรวจงบสแกน จำนวนขอบ ค้นทางและหน่วยความจำที่พอดีและขาดหนึ่งหน่วย รวมการทวนขอบเจ้าของเดียวในหลายทาง |
+
+หลักฐาน logs/red แสดง RED สี่กลุ่มแรก อีกสองกลุ่มเป็น negative และ budget controls การเดิน Partial ซ้ำทุกกรณีทำให้ “ผมมีปลา3” เพิ่ม work.partial จาก 1 เป็น 6 และ Retry ที่งบเดิมตาม logs/red-single แก้โดยใช้หลักฐานไม่มีทางแยกจึงกลับมาใช้ 1 เท่าเดิม กรณีแตกทางมีต้นทุนเพิ่มตามการค้นจริง อาจได้ Incomplete เร็วขึ้นเมื่อจำกัดงบ ไม่เพิ่มเพดานหรือสร้างสิทธิ์จากการค้นที่ยังไม่ครบ
+
+### VERIFIED · ผลรวมและการส่งต่อ
+
+- **Work Package A** revision::scope_advice, destinations, transferred_motion, quoted_prompt ผ่าน 4/4 พร้อม CU-1B เดิม 5/5 ตรวจ F02 ใน replay โดยตรง
+- **FI-01–03** revision::display, protected_delivery, boundaries, reasoning_name, published_identity ผ่าน 5/5 รวม budget, delivery, การแสดงชื่อและสิทธิ์ตามขอบเขตที่บันทึกใน R1
+- **FI-05** ผ่าน 6/6 และ Release trace 48 รอบ รวม 2 โหมด × 2 ลำดับ × 2 ความสัมพันธ์ × 6 รอบ มี CLI จริงใน logs/cli-fi05 และหลักฐานรายทางใน logs/fi05.tsv
+- Regression **706/706** จาก 691 + 9 + 6 ตรวจรายการ suite/ID กับฐาน 700 · Production Extended 493 · Semantic Oracle 5 · Boundary Matrix 210 และชุดขยาย 330 · Comparative 92 ต่อโหมด · Replay 329 + 411 · Release Fields 2 · Foundation 8 · R1 3 · CU-1A 7 · UI 5 ผ่าน ชุด inspect, boundaries, measure 30 และ dialogue 164 ตรงผล R1 ก่อน FI-05 รวมทั้ง Work ในชุด measure ไม่มีการย้าย Expected เพิ่ม
+- rustc 1.98.0 aarch64-apple-darwin ผ่าน cargo fmt --check, test, clippy --all-targets -- -D warnings และ build --release ใช้ --locked --offline เมื่อ resolve ตรวจ logs/cargo.log, logs/release.log, logs/production.trace, inventory/links.tsv และ inventory/regression.tsv แยกหลักฐานการ build จากผล runner
+
+**Candidate** `target/cu-1b-fi05/` จากรากโครงการ เก็บฐานเดิมที่ `target/cu-1b-r1-original/` และ `target/cu-1b-original/` ตรวจ manifest ของ R1 จากรากสำเนาก่อนแก้แล้ว ใช้ inventory/source.diff เทียบ R1 หรือ integrated.diff เทียบ CU-1B เดิม มี inventory/migration.tsv และหลักฐานผลต่างรายแถว ตรวจ hash ของ SHA256SUMS กับค่าที่ส่งแยกก่อนใช้ runner ซึ่งตรวจ manifest, ตัว executable และรายการ ID โดยไม่เขียนไฟล์
+
+```sh
+shasum -a 256 target/cu-1b-fi05/SHA256SUMS
+sh target/cu-1b-fi05/recheck.sh targeted
+```
+
+เลือกโหมด fi05, migration, trace, regression, production หรือ all ตามประเด็นที่ตรวจ ไม่จำเป็นต้องรันซ้ำทุกโหมด ห้าม Dot rebuild หรือใช้ Git ทั้ง Gemini และ Dot ไม่แก้ Candidate
+
+| Artifact | SHA-256 |
+|---|---|
+| source.sha256 | `898663d2531acb541ed544f434b3519cbfd22e4aee2523b8fac505aaf088bce5` |
+| Release CLI | `84d4008505a07d02b0b884fbfbfc4f08c5a191e7602516d356df7c47cb21baf0` |
+| Release rlib | `77eafceb5a957bd80c73425d9b86c7f9d316805023e633d4371163c4dbf16656` |
+
+**INFERRED** การตรวจเจ้าของก่อนขอหน่วยช่วยลดคำแนะนำที่ทำตามแล้วติดชื่อซ้ำ ยังไม่ครอบคลุม Label/Quoted actor ทั่วไปหรือการจัดลำดับ open slots ใน FI-06/07 คง FI-04 และ FI-08 ตามทะเบียนเดิม
+
+**UNVERIFIED** Gemini Code Review, Dot Independent QA, ChatGPT Evidence Review และ Owner Human Evaluation ของ Candidate นี้ รวมถึง CI และ RAW Input Anomaly คง CU-1B Acceptance ON HOLD, SC-1 OPEN / Production Acceptance ON HOLD, RV-007 OPEN ยังไม่อนุญาต CU-1C, CU-2 ถึง CU-4, Merge, Release, Deployment หรือ Production Activation
+
+<a id="cu1b-f04"></a>
+## 27 ธันวาคม 2026 · CU1B-QA-F04 · Shared Answerability
+
+**READY FOR TARGETED INDEPENDENT REVIEW · CU-1B Acceptance ON HOLD** ตาม Decision Record ที่ Owner ส่งมา ChatGPT ใช้อำนาจสถาปัตยกรรมที่ Owner มอบหมายให้ FI-05 PASS / CLOSED FINDING รับ FI-MIG-DEC-01 และ CU1B-MIG-DEC-01 เป็น VERIFIED / ACCEPTED คงผล CU1B-F01–03 และ FI-01–03 และออก CU1-DEC-06 ให้แก้เฉพาะ F04 ซึ่งเป็น P2 ขวางการตรวจรับ
+
+**ที่มาของหลักฐาน** Dot รายงาน Independent Execution บน FI-05 เดิม 706 IDs พร้อมตรวจ manifest และทำซ้ำ F04 ย้อนถึง CU-1B เดิม ส่วน Gemini รายงาน Independent Scratch Build 706 IDs และ Code Review ผ่านในขอบเขตที่ตรวจ ทั้งสองรายงานเป็นของฐานก่อนแก้ การทดลองของ Codex เทียบกับ FI-05 โดยตรง ยืนยันปัญหาก่อนแก้ ส่วนประวัติย้อนถึง CU-1B อ้างตาม Dot
+
+### ต้นเหตุและการตัดสินใน Runtime
+
+**VERIFIED** เดิม FragmentUse::request เห็นช่อง Classifier กับจำนวนหรือ Query แล้วเลือก NeedClassifier ทันที แม้ amount_allowed ของ Full จะไม่รับ Query ร่วมกับเงื่อนไข ปฏิเสธ หรือคำลงท้ายแบบ polar ฝั่ง ActorPrompt เท่านั้นที่เคยทวนกรอบ F01 ข้อผิดพลาดอยู่ที่การนำสิ่งที่ขาดไปแนะนำ ไม่พบการเขียนผิดในกรณีนี้
+
+- C01/C02/C06 หลังการแข่งขัน SSC-1 เมื่อ prepare ได้ Partial จึงใช้ทางที่ครอบคลุมใน request ส่วน ActorPrompt ตอนแสดงคำตอบต้องตรงกันระหว่างทางที่เกี่ยวข้อง ทั้งสองใช้ FragmentUse::completion บน anchors ของทางเดียว ตรวจ residual ความต่อเนื่อง RAW ส่วนท้ายและตำแหน่ง Ending ก่อนส่งให้ interpret::accepts_completion
+- C03/C04/C06 เมื่อมีคนอยู่แล้วใช้ Clause::read เมื่อขาดคนใช้ header กับ unbound_predicate จาก F01 แล้วตรวจ compatible_ending, predicate_aspect และ predicate_suffix ร่วมกัน หน่วยที่ขาดใช้ amount_allowed กับ possession_terms ของส่วนที่มีจริง กรรมและจุดหมายต้องตรงกับ Transitive หรือ Motion และผ่าน content_scope กิจกรรมที่ทำหน้าที่ส่วนเติมเต็มได้ยังผ่านทาง scoped_content เดิม ไม่มีการสร้างคำสมมุติหรือเรียก Search ซ้ำ
+- เมื่อเติมอย่างเดียวไม่พอ เลือก AskMissing(Scope) และขอให้เรียบเรียงโครงสร้างใหม่ แยกจากคำถาม Scope เดิมด้วย request ต้นทาง กรณี Actor คงแผน Supply(Actor) เดิมตาม F01 และให้ ActorPrompt ชี้ข้อจำกัดตอนแสดงผล ทั้งสองโหมดกันคำแนะนำผิดและบอกส่วนที่ขาดร่วมด้วย กรณีสรรพนามอ้างบุคคลอื่นกับหน่วยที่ขาด ใช้ Supply(Classifier) ขอเจ้าของชัดเจนพร้อมหน่วย เพราะหลัง Partial ไม่อาจพึ่ง Focus เดิม
+- C05/C07/C09 เก็บหลักฐาน Partial ขอบ UTF-8 คู่แข่ง Work และ SelectedPath ตามเดิม ไม่มีช่องรับคำตอบสั้นใหม่ กรอบ Pending เดิม เช่น ผมฟัง → เพลง ยังทำงานตามสิทธิ์เดิม ไม่เปลี่ยนการเผยแพร่ Proof หรือการยอมรับ Fact
+
+### REPRODUCED · Behavioral RED → GREEN และ C08/C10
+
+ก่อนแก้ logs/red-confirmed ล้ม 4 ผ่าน 1 และ logs/red-person ล้ม 1 หลังแก้ anchors::f04 ผ่าน 6 ทั้งหมด การทดลองแรก logs/red เคยคาดว่า VX หลังเติมหน่วยจะ Unsupported แต่ทาง Object ยังเหลือ Partial จึงแก้สมมติฐานเทสต์ใหม่และรัน RED ซ้ำก่อนแก้กลไก ไม่มีการแก้ Expected ใน 706 IDs
+
+| ข้อความ | เดิม → ใหม่ | เมื่อส่งประโยคเต็มใน session เดียวกัน |
+|---|---|---|
+| ผมมีปลากี่ไหม / ถ้าผมมีปลากี่ / ผมไม่มีปลากี่ | Partial ขอหน่วย → Partial ขอเรียบเรียงโครงสร้าง | เติม ตัว หลัง กี่ อย่างเดียว ยัง Unsupported / Decline ทั้งสาม |
+| ผมมีปลากี่ / เมื่อวานผมมีปลากี่ | คง NeedClassifier | เติม ตัว ได้ Understood / Unknown แม้ไม่มีจำนวนตอบ |
+| ผมมีปลา2 / ถ้าผมมีปลา2 / ผมไม่มีปลา2 / ผมมีปลา2ไหม | คง NeedClassifier | เติม ตัว หลัง 2 ได้ Recorded(2) / Conditional / Describe / Unknown ตามลำดับ |
+| ถ้าผมฟังไหม / ถ้าผมไปไหม | ขอกรรมหรือจุดหมาย → ขอแก้โครงสร้าง | เติม เพลง หรือ สวน ยัง Unsupported ส่วน ผมชอบฟังเพลง และ ผมชอบไปสวน เข้าใจได้ |
+| เขามีปลากี่ | ขอหน่วย → ขอเจ้าของพร้อมหน่วย | มาลีมีปลากี่ตัว ได้ Unknown ใน session ใหม่ที่เริ่มด้วยข้อความข้างต้น |
+| ผมมีVXกี่ไหม | ขอหน่วย → ขอแก้โครงสร้าง | VX noun fish animal และ object fish readable สลับลำดับได้ Partial / Explain หลังเติม ตัว ส่วน กี่ตัวนะครับ ได้ Unknown |
+
+Release CLI จาก “กรุณาบอกใหม่เป็นประโยคเต็ม โดยระบุลักษณนามด้วยครับ” เป็น “ผมยังตีความโครงสร้างนี้ไม่ได้ครับ ช่วยเรียบเรียงเป็นประโยคเต็ม โดยแยกเงื่อนไข คำปฏิเสธ หรือคำถามให้ชัดเจนครับ” เมื่อ Query ชน polar ส่วนคำถามปกติหลังเติมหน่วยตอบ “ยังไม่มีข้อมูลจำนวนนี้”
+
+**VERIFIED โดย Codex** เทียบ release rlib ก่อนและหลังใน inventory/f04-before.tsv กับ logs/f04.tsv รวม 88 Turn ทั้งสองโหมด (44 คู่ รวมคู่ควบคุม) แยก Plan และ response ออกจาก Debug ของ Turn ก่อนเทียบ ฟิลด์ที่เหลือตรงทุกแถว รวมหลักฐาน Status งบ การเลือกและ revision ต่างเฉพาะรอบแรก 16 แถวเปลี่ยนแผนและข้อความ อีก 3 แถวเปลี่ยนเฉพาะข้อความ Actor ใน Legacy ดู inventory/f04-delta.tsv คอลัมน์แรกระบุ production ลำดับทรัพยากร รอบเริ่มจาก 0 และข้อความ ถัดมาเป็นแผนก่อนและหลัง ตามด้วยคำตอบก่อนและหลัง รอบสองตรงทั้งหมด ทดสอบเพิ่ม owner conflict, reset, unknown, CR, งบ Partial ต่ำหนึ่งขั้นให้ Retry และ output failure ไม่มีการให้สิทธิ์ใหม่
+
+Regression 706 เดิม + 6 ใหม่ = 712 ผ่าน fmt, Clippy ทุก target -D warnings, locked offline test และ release build ผ่าน runner all ตรวจ Production Extended 493, Integration 8, Oracle 5, SSB 6, Comparative 92 ต่อโหมด, Replay 740 (public 3/329, additional 166/411 ระหว่างโหมด ไม่มี status/write migration), Boundary 330, FI-05 trace 48, Dialogue 164, Measure 30, Fields 2, Foundation 8 ตรงฐาน ตรวจซ้ำ migration เดิม 90/210 เปลี่ยนจริง 87 และ S18 ผ่าน ไม่มีการย้าย Expected เพิ่ม
+
+### Finding Register และขอบเขตการส่งต่อ
+
+ข้อสังเกต P3 ตามรายงาน Gemini บน FI-05 เดิม ยังไม่ได้ตรวจอิสระซ้ำในรอบนี้และยังไม่เปิดแก้
+
+1. Coverage gap เมื่อเปลี่ยนมาลีเป็นฟ้าแล้วตั้งชื่อเพื่อนว่ามาลี “มาลีมีแมว2เล่ม XYZ” ยัง Ambiguous ไม่มีการเขียน แต่หน่วย Incompatible มีขอบแล้วจึงไม่เข้า incomplete_count_owner ทำให้ไม่บันทึก OwnerConflict
+2. Technical debt เฉพาะ o1 trace ใน cfg(test) เมื่อ CountGate::NeedsPartial ทำให้ || ข้าม Gate ก่อน Walk(true)
+3. Conservative coverage “ไม่ค่อยชอบฟัง” ยัง Ambiguous และ unbound_predicate อาจไม่ผ่านเมื่อขาดกรรม แม้ “ผมไม่ค่อยชอบฟังเพลง” เข้าใจได้
+
+**INFERRED** การทวนกรอบช่วยลดคำแนะนำที่ทำตามแล้วติด Scope ภายใต้ชนิดคำและบทบาทที่ตรวจ ไม่รับประกันว่าคำเติมใด ๆ จะเข้าคู่กัน ระบุคนได้แน่นอน หรือมีข้อมูลตอบ รักษา FI-04 และ FI-06–08 ในทะเบียนเดิม
+
+Candidate `target/cu-1b-f04/` ตรวจจากรากด้วย `sh target/cu-1b-f04/recheck.sh f04` หรือ `all` แบบอ่านอย่างเดียว ดู source.sha256, SHA256SUMS, inventory/source.diff, links.tsv และ regression.tsv ใน inventory ฐานแยก `target/cu-1b-fi05-original/` ยืนยัน source manifest SHA-256 `3799d29e499db0c049a7fd3098c524b82f95737259b2dcdc2c7d09f1c5d29456` สำหรับ F04, release CLI `e852fc284e7fff8f57a6084802a8a749797392fab5b5f1e68b63b1058fd89336` และ rlib `1f8829b4e38890b12e697ab9328a901c1be5b2e00b010c285096f11a70809e2b`
+
+**UNVERIFIED** Gemini Code Review และ Dot Independent QA ของ F04, Owner Human Evaluation, CI และ RAW Input Anomaly รอทบทวนตาม GOV-ROLES-03 คง SC-1 OPEN / Production Acceptance ON HOLD ไม่อนุญาต CU-1C, CU-2 ถึง CU-4, Merge, Release, Deployment หรือ Production Activation
+
+<a id="cu1c-p1"></a>
+## 28 ธันวาคม 2026 · CU1B-ACC-01 และ CU1C-0 → CU1C-P1
+
+**VERIFIED ตามคำสั่ง Owner** รับ CU-1B ACCEPTED — LIMITED SCOPE / NOT DONE ตาม CU1B-ACC-01 หลัง [CU1B-AR-01](CU1B-AR-01.md) ซึ่งเก็บสถานะก่อนมติไว้ CU1B-QA-ACC-01 และ CU1B-QA-F04 CLOSED FINDING จำกัดตามขอบเขตเดิม คง FI-04, FI-06–08 และ P3 ทั้งหมด คง Terminal Cursor/Echo ทำซ้ำโดย Owner นอก Runtime ส่วน RAW Input Anomaly และความสัมพันธ์เชิงเหตุยัง UNVERIFIED
+
+**CU1C-0 · INFERRED จากการศึกษา** แยกช่องว่างคลังคำ การผูกบทบาท การรับกรอบ การสร้าง Inquiry และความรู้ที่ตอบได้ การเพิ่มศัพท์อย่างเดียวเพิ่มคู่แข่ง ส่วนปรับสำนวนอย่างเดียวไม่กู้ความสัมพันธ์ที่ Partial ยังผูกไม่ได้ เลือกใช้ความสัมพันธ์รายทางร่วมกับ Grammar เดิมตาม Architecture B ก่อนพิจารณา Schema หรือ Admission เพิ่ม การสื่อสารแยกสาระ หน้าที่ ลำดับข้อความ และถ้อยคำ โดยไม่สร้าง parser หรือระบบความจำอีกชุด ผลศึกษาครอบคลุมกรอบทักทายและขาดหัวในฐาน F04 ซึ่งยัง Unsupported รวมถึงกรณีที่ tests/language.rs ตรึงไว้ หลักฐานชุดนี้ไม่ให้อำนาจเปลี่ยนผลเหล่านั้น
+
+แนวคิดจาก [ไวยากรณ์ไทย](https://assets.cambridge.org/97805216/50854/frontmatter/9780521650854_frontmatter.pdf) และ [ระดับภาษา](https://doi.org/10.1017/S0047404500004024) สนับสนุนการแยกคำลงท้ายออกจากแรงคำถาม [การแบ่งคำด้วยภาษาศาสตร์](https://doi.org/10.1587/transinf.2018EDP7016) และ [พยางค์](https://aclanthology.org/2020.coling-main.407/) ชี้ความสำคัญของขอบคำ [FCG](https://aclanthology.org/2023.cxgsnlp-1.6/), [ISO Dialogue Act](https://aclanthology.org/2020.lrec-1.69/) และ [Thai Discourse Treebank](https://aclanthology.org/2024.tacl-1.34/) ให้กรอบคิดเรื่องความสัมพันธ์และหน้าที่หลายมิติ [SimpleNLG](https://aclanthology.org/W09-0613/) เป็นตัวอย่างแยกการเรียบเรียงจากเนื้อหา ข้อสรุปเชิงออกแบบไม่ใช่ผลทดลอง Runtime ไม่ได้นำข้อมูล โมเดล หรือโค้ดภายนอกมาใช้
+
+### มติ Owner และขอบเขต
+
+- CU1C-DEC-01 ใช้ Shared Semantic Relationship Evidence ภายใต้ B และ CU1C-DEC-02 รับ C01–C12 ตามข้อขยายด้านล่าง คง CU1B-C01–C10
+- CU1C-DEC-03 อนุมัติ P1 เฉพาะ Definition, Taxonomy และความสัมพันธ์ Concept ที่มีทางเดิม ตั้งแต่หลักฐานจนถึงคำตอบจริง CU1C-DEC-04 กัน Greeting, Multi-function Admission และ Missing Predicate ออก CU1C-DEC-05 แยกผลด้านความหมาย การสื่อสารและสำนวน
+- CU1C-DOC-01 อนุมัติการรักษา Historical Candidate ก่อนแก้ไฟล์ คง SC-1 / RV-007 OPEN และ Production Acceptance ON HOLD ยังไม่อนุญาต P2–P4, CU-2–CU-4, Merge, Release, Deployment หรือ Production Activation
+
+### Phase A · VERIFIED และ REPRODUCED โดย Codex
+
+ฐาน HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 จาก GIT_OPTIONAL_LOCKS=0 git rev-parse HEAD ใช้ Historical Root `../Thai-Rule-Based-RV-Evidence/CU-1B-F04/` สำหรับการตรวจย้อนหลังแทนรากพัฒนา F04 SHA256SUMS 2f6a94854d8a07b559c783f7458a3b1e0de4783aff61eb31fd0190949bbf1051 ตรง 175/175 และฐานย่อย target/cu-1b-fi05-original/ มี FI-05 SHA256SUMS 20e2333bcc32fee2ed0e0d236b3baba571d83d3b122a00477419a40823f25408 ตรง 170/170 เก็บ Manifest ทั้งสองและ deps ตาม links.tsv อีกฐานละ 15 รวม 377 ไฟล์ ตรวจ digest, mode และไม่ใช้ inode ร่วมกับต้นทาง คง source.diff และ Before/After ตาม Manifest เดิม
+
+ทดสอบด้วย sandbox-exec ปิดการอ่านและเขียนใต้ Working Tree และปิดการเขียน Historical Root ยืนยันว่าอ่าน DESIGN.md จาก Working Tree ถูกปฏิเสธ จาก Historical Root รัน sh target/cu-1b-f04/recheck.sh targeted ผ่าน F04 88 รอบรวม 44 follow-ups, FI-05 48, migration และชุดเปรียบเทียบ จากรากฐานย่อยรัน sh target/cu-1b-fi05/recheck.sh fi05 ผ่านด้วย ขอบเขตยืนยันเฉพาะโหมดดังกล่าว ห้ามใช้ all หรือ regression เป็นหลักฐานการแยกรากแบบสมบูรณ์ เพราะ tests/cli.rs ฝัง CARGO_BIN_EXE เป็นพาธสัมบูรณ์เดิม ใช้ Release CLI ในสำเนาโดยตรงสำหรับ Before ไม่แก้ binary หรือ Manifest เก่า
+
+### P1 · Contract และ Expected ก่อนแก้
+
+C01 ใช้ Engine เดิม C02 รักษา RAW, UTF-8 และแยก Unknown กับ Unbound C03 ผูก Predicate และ Argument บนทางเดียว C04 แยกหลักฐานเจตนาจาก Act C05 คง Scope คู่แข่ง และ residual C06 Inquiry ต้องผ่านการเลือกเดิม C07 ให้สาระและหน้าที่กำหนดคำถามภาษาไทย ห้ามยืนยันเกินหลักฐาน C08 ขอประโยคเต็มตามวิธีที่ Grammar รองรับ ไม่เปิดรับคำตอบสั้นเอง C09 คงสิทธิ์ Session, Revision, Focus, SelectedPath, Pending, Validation, Commit และ Publication C10 ถ่ายโอนคำและ Concept พร้อมกลับลำดับ C11 จำกัดงานและคืน Retry เมื่อค้นไม่ครบ C12 เทียบ Before/After รายกรอบ แยกความสัมพันธ์ เจตนา การถาม สำนวน สิ่งคงเดิมและ Regression ห้ามใช้จำนวนผ่านแทนคุณภาพ
+
+Expected จาก Public Development ก่อนแก้ Runtime · เมื่อมีคำถามจัดหมวดหรือนิยามที่ต่อเนื่องแล้วมีส่วนท้ายไม่รู้จัก ให้ถามถึงส่วนนั้นโดยรักษาคำถามที่เห็นเป็นเพียงความเป็นไปได้ เมื่อขาดกรรมหลังคำเชื่อมให้ถามจุดประสงค์และขอคำถามเต็ม เมื่อไม่มีแรงคำถามห้ามยืนยันหมวด ห้ามข้ามช่องกลางหรือเลือกจากคู่แข่ง ห้ามให้ Partial เรียก Reasoner หรือสร้างสิทธิ์ใหม่ คงผลคำถามเต็มทั้ง Entailed, Unknown, Conflict, Contradicted และฐาน 712 IDs หยุดเมื่อเกิดความเสียหายต่อสัญญา การถ่ายโอน หรือจำเป็นต้องย้าย Expected / ขยายอำนาจ
+
+### Phase B · CU-1C-P1 READY FOR INDEPENDENT REVIEW
+
+**VERIFIED · ต้นเหตุและกลไก** Full ใน src/interpret.rs เดิมจำแนก Noun + Copula + Noun เมื่อถามชัด และ Noun + Copula + What เมื่อไม่ใช่ polar ส่วน inspect_path ใน src/anchors.rs ผูก Noun กับ Copula ต้นทาง แต่เก็บคำที่สามใน GapKind::Unbound แม้ชื่อกลุ่มอยู่ติดกัน ทำให้ Explain ชี้ชื่อกลุ่มแทนส่วนท้ายที่ยังไม่รู้ การเปลี่ยนวิธีเก็บ Anchor จะกระทบการเทียบทางและ Admission จึงคงทางทั้งหมด แล้วแยก concept_relation ออกจาก inquiry ให้ทั้งสองชั้นใช้ร่วมกัน รวมการตรวจ Ending::read เดิม ฝั่ง Full คงรูป TopicMarker และการสร้าง Inquiry ตามเดิม
+
+หลัง validate ใน src/lib.rs::realize_with_view ใช้ Turn::knowledge_prompt เป็นแผนสื่อสารย่อยตาม Plan เดิม เฉพาะ Partial ทางเดียว Domain::Knowledge ที่ไม่มี Candidate, chosen, issue หรือ Pending และขอ Explain หรือ Supply(Argument) ตรวจบทบาท Item และ Predicate จาก Anchor กับดัชนีขอบ Unbound ของทางเดียว ตรวจความต่อเนื่องของ RAW, ช่วงคำ และคำลงท้ายทุกขอบ ไม่ใช้ข้อความค้นในคลังซ้ำ เฉพาะเมื่อแรงคำถามตรงกับความสัมพันธ์และมี Unknown ท้ายแยกชัดจึงยกคำถามเป็นความเป็นไปได้และถามถึงส่วนเกิน แยก Missing กับ Force เมื่อขาดส่วนเติมเต็มหรือแรงคำถาม ใช้ display_raw ก่อนส่งออก ไม่มีการเปลี่ยนแผนระดับสิทธิ์หรือสร้างทางอ่านใหม่
+
+**REPRODUCED · Test-first** target/cu-1c-p1/logs/red พบ 4 RED จาก 6 กรณี อีกสองกรณีควบคุมผ่าน ต่อมา logs/green ผ่าน 6 เพิ่ม RED ใน logs/red-repair เพราะการขอขยายความยังไม่ชี้ทางส่งใหม่หากพิมพ์เกิน จึงทดสอบนำคำถามที่ยกมาส่งจริงและเติม “ไหม” ตามคำแนะนำ logs/green-final ผ่าน 7/7 เทสต์ใหม่อยู่ใน src/anchors.rs::cu1c_p1 ไม่เปลี่ยนเทสต์หรือ Expected เดิม ใช้ตัวอย่างพัฒนาสาธารณะและคู่เปรียบต่างที่สร้างอิสระ ไม่มีการใช้ข้อมูลประเมินส่วนตัวหรือชุดปิด
+
+| กรณี | Before → After และผลจริง |
+|---|---|
+| ปลาเป็นสัตว์ไหม QZ | จากถามความสัมพันธ์ของ «สัตว์» เป็นยกคำถามที่เห็นและระบุ «QZ» อย่างมีเงื่อนไข ถ้าพิมพ์เกินส่ง “ปลาเป็นสัตว์ไหม” ได้ Entailed มีหลักฐานตอบ ใช่ |
+| แมวคือไร QZ | จากชี้ «ไร» เป็นชี้ «QZ» คงรูปคำถามนิยาม ส่ง “แมวคือไร” ได้คำตอบหมวดของแมว |
+| แมวคือ | จากขอว่าอะไรเป็นอะไร เป็นถามว่าอยากรู้นิยามของ «แมว» หรือจะตรวจกลุ่ม ต้องส่งประโยคเต็ม “แมวคืออะไร” ตอบได้ การส่ง “อะไร” เดี่ยวไม่สืบต่อเป็น Inquiry |
+| แมวเป็นสัตว์ | จากชี้ «สัตว์» ว่ายังไม่ผูก เป็นเสนอให้เติม “ไหม” เฉพาะหากตั้งใจถาม ส่งทั้งประโยคได้ Entailed |
+| แมวคืออะไร QZ | ทาง What กับทางแยกคำยังแข่งกัน จึงคง Ambiguous ไม่เลือกคำถามให้ |
+| นกยูงเป็นนกไหม ZK | โอนผ่าน Engine::with_knowledge เพิ่มคำ Concept และ isa ใน fixture ทั้งสองลำดับ ชี้ ZK แล้วรับคำถามเต็มได้ โดยไม่เพิ่มความรู้จริงใน Resources |
+
+**REPRODUCED · ผลเทียบ** inventory/p1.rs ใช้ Session ใหม่ต่อชุดคำพูดและใช้ต่อเนื่องภายในชุด ลิงก์กับ Release rlib ของ Historical F04 และ P1 แยกกัน inventory/p1-before.tsv เทียบ logs/p1.tsv ทั้ง Legacy และ Production รวม 106 รอบ ฟิลด์ Debug นอก response ตรงกันทั้งหมด รวม Plan, Intent, หลักฐาน, สถานะ, revision, งบและผล Reasoning คำตอบเปลี่ยนเฉพาะ Partial 32 รอบ คงเดิม 74 รอบ ตรวจ inventory/p1-delta.tsv ส่วน Release CLI จริงใช้ inventory/cli.txt กับ inventory/cli-f04 และ build/release/thai-rule-based-rv ตามลำดับ ต่างแถว 1, 3, 5, 8 จาก 12 ดู inventory/cli-before และ logs/cli-after ชุด measure 30 รอบต่างเฉพาะคำตอบแถว 26
+
+**INFERRED · C07/C08/C12** ผลด้านความหมายอยู่ที่การนำความสัมพันธ์มาใช้ตัดสินว่าจะถามถึงส่วนใด โดยไม่ได้เพิ่มจำนวนกรอบที่เลือกได้ ผลด้านการสื่อสารคือแยกการถามเจตนา การขอระบุกลุ่ม และการชี้ข้อความท้าย การใช้ถ้อยคำมีเงื่อนไขป้องกันการตัดส่วนที่อาจมีความหมายเอง การเปลี่ยนสำนวนร่วมกับเปลี่ยนจุดถามยังแยกผลทางภาษาล้วนไม่ได้ ไม่มีหลักฐานสรุปว่าผู้ใช้ทั่วไปจะเข้าใจง่ายขึ้นทุกกรณี
+
+**VERIFIED / REPRODUCED · งบและสิทธิ์** พิจารณาเพียงหนึ่งทางและสอง Anchor หลัก คำลงท้ายไม่เกิน 4 และช่องว่างที่ใช้อีกไม่เกิน 2 ใช้ขอบที่ผ่านงบเดิมและอ่านช่วงข้อความภายใต้เพดาน 1,024 ไบต์ ไม่มี Search หรือ Lookup รอบใหม่ เทสต์ลด scan และ partial ต่ำกว่าจุดที่ใช้จริงได้ Incomplete / Retry ตรวจช่องกลาง เงื่อนไข ปฏิเสธ คำถามขัดกัน CR ความกำกวม Concept, ไม่มี selection/query/proof ใหม่จาก Partial, output failure, แยก session และเรียกยอดเดิมหลังถาม ตรวจ Full Unknown, Conflict และ Contradicted แยกกัน ไม่เปลี่ยน Validation, Commit, Fact, Topic, Focus หรือ Publication
+
+**REPRODUCED · Regression** fmt, Clippy all-targets -D warnings, cargo test และ build --release แบบ locked offline ผ่าน Rust 1.98.0 บน aarch64-apple-darwin เก็บ logs/cargo.log, lint.log, release.log และ production.log ตัวทำดัชนีใช้ dep-info ของ executable ที่ Cargo รัน เพราะ lib จาก GREEN ไม่ปรากฏคำสั่งคอมไพล์ซ้ำใน log ตรวจ suite + ID เดิม 712/712 และใหม่ 7 รวม 719 ผ่าน ไม่มี Migration เพิ่ม Production Extended 493, Integration 8, Oracle 5, SSB 6, UI 5 และ Comparative 92 ต่อโหมดผ่าน Replay 740 ระหว่างโหมดคง public 3/329 และ additional 166/411 ไม่มี status/write migration คง FI-MIG-DEC-01 กับ S18 ผล F04 88, FI-05 48, Inspect 746, Boundaries 330 และ Dialogue 164 ตรงฐาน F04 ใช้ sh target/cu-1c-p1/recheck.sh all ตรวจซ้ำผ่านจากรากพัฒนา
+
+**Candidate สำหรับ Gemini และ Dot** target/cu-1c-p1/ ตรวจ SHA256SUMS จากรากพัฒนา 209 รายการ รวม source 39 ไฟล์และสำเนา dep-info โดยแยก Living Documentation ออกจาก Manifest นี้ ตรวจ inventory/source.diff กับ Historical Root เปลี่ยนเฉพาะ src/anchors.rs, src/interpret.rs และ src/lib.rs ใช้ recheck.sh p1 สำหรับคู่เปรียบต่าง หรือ all สำหรับชุดรวม ไม่ rebuild ไม่ใช้ Git ในการตรวจอิสระ โหมด regression/all ใช้ CLI test binary ที่ผูกพาธ build ปัจจุบัน
+
+| ไฟล์ | SHA-256 |
+|---|---|
+| SHA256SUMS | `1361486afe4c301be7159f4effe09186a2bebf7786b60142db680aa680c96887` |
+| source.sha256 | `c1ef1071a6314244182b7715180723621bc7e2debd989ab92e91eff0a834b498` |
+| release CLI | `c4cce8e0e07789661e075ca99b4f199b725885f7899fa2aecceb8b5843ed5ee6` |
+| release rlib | `049dc830d2659a92456f71a1a804be18011808b71ac94b640f759817fbbd20b7` |
+
+**UNVERIFIED** Gemini Review, Dot Independent QA, Owner Human Evaluation, CI และ latency ระยะยาว ยังไม่รับรองการเติมข้อความที่มีคำไม่รู้จักติดกัน ช่องกลาง ข้อความหลายเจตนา หรือความสำเร็จเมื่อส่วนท้ายมีความหมายจริง ไม่เปิด P2 หรือเปลี่ยน Expected จากข้อจำกัดเหล่านี้
+
+
+<a id="cu1c-p1-r1"></a>
+## 28 ธันวาคม 2026 · CU1C-P1-R1 · Semantic Evidence & Communication Integration
+
+**CU1C-P1-REV-01 · P1 Final Acceptance ON HOLD** ตามมติ Lead Architect ที่ Owner ส่งมา F01–F03 ต้องแก้ F04 คงและประเมินซ้ำ F05 เลื่อน F06 คงขอบเขตเดิมและตรวจถ้อยคำ คง FI-04, FI-06–08 และ P3 ทั้งหมด SC-1 / RV-007 OPEN และ Production Acceptance ON HOLD ไม่อนุญาต P2–P4, CU-2–CU-4, Merge, Release, Deployment หรือ Production Activation
+
+**VERIFIED ตามรายงานที่ Owner แนบ** Codex P1 บันทึกผลในหัวข้อก่อนหน้า Gemini ให้ NEEDS REVISION บน Scratch Build 719 IDs โดยไม่อ้างรัน binary ที่ตรึง Dot รายงาน PASS — LIMITED SCOPE บน P1 ที่ตรึง ตรวจ all รอบแรกและเสริม Answerability รอบสอง รวม 43 และ 29 ชุดสนทนาตามลำดับ ผลของ Dot รองรับความปลอดภัยในขอบเขตที่ตรวจและไม่ยกเลิกข้อพบ Gemini ทั้งสองเป็นผลของ P1 ก่อน R1
+
+ใช้ชื่อสัญญาตาม CU1C-DEC-02 และข้อขยาย P1 ไม่ใช้เลขจากตารางเทียบของผู้ตรวจ
+
+| Contract ที่อนุมัติ | การตรวจใน R1 |
+|---|---|
+| C01 Single Runtime · C02 Lexical Integrity | ใช้ Engine และขอบ UTF-8 เดิม คง Unknown และ Unbound ต้นทาง |
+| C03 Compositional Relationships · C04 Intent Integrity · C05 Scope & Competition | F01–F03 ตรวจความสัมพันธ์รายทาง ความสมมูลของ Ending และแรงคำถามก่อนวางแผน |
+| C06 Knowledge Eligibility | Full inquiry เท่านั้นที่เข้าถึงเหตุผลตามสิทธิ์เดิม |
+| C07 Grounded Realization · C08 Answerability | F02/F03/F06 แผนชี้สิ่งที่ถามและตำแหน่งเติม ทดสอบส่งประโยคเต็มตามคำแนะนำ คง CU1B-C06 |
+| C09 Authority Preservation · C10 Generalization | Validation, Output, Session และการสลับทรัพยากร |
+| C11 Bounded Computation · C12 Observable Improvement | ตรวจงบและแยกผลแผน คำตอบ และสิทธิ์ในสามรุ่น |
+
+### VERIFIED · ฐานและการตรวจย้อนหลัง
+
+HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 จาก GIT_OPTIONAL_LOCKS=0 git rev-parse HEAD ก่อนแก้ตรวจ P1 SHA256SUMS 1361486afe4c301be7159f4effe09186a2bebf7786b60142db680aa680c96887 ตรง 209/209 เก็บตามพาธเดิมที่ `../Thai-Rule-Based-RV-Evidence/CU-1C-P1/` ใช้สำเนาแบบ copy-on-write รักษา mode และแยก inode จาก Working Tree รวมไฟล์ digest และ mode เดียวกันภายในสำเนาด้วย hard link รวม 185 เนื้อหาและโหมดจาก 210 รายการ ใช้ Historical F04 เดิมโดยตรง คง SHA256SUMS ทั้งสองชุด
+
+ตรวจ P1 โหมด p1 และ targeted จาก Historical Root ผ่าน sandbox ปิดการอ่านและเขียน Working Tree และห้ามเขียน Root สำเนา ทดสอบอ่าน Working Tree ถูกปฏิเสธ เก็บ DESIGN.md ก่อนแก้เพิ่มเพราะชุดทดสอบอ่านโดยตรง SHA-256 1c502e89aaa175bffd764a117e4d841c54f0598e816ee99fdd30e7b0e0285cdf แยกจาก Manifest เดิม ไม่รับรอง historical all/regression แบบแยกรากเนื่องจาก tests/cli.rs ฝังพาธ CLI เดิม
+
+### VERIFIED · ต้นเหตุและกลไก
+
+- F01 P1 บังคับทางเดียวแม้ “นะครับ” และ “นะคะ” มีทางรวมและแยกที่ให้ Ending เดียวกัน R1 ใช้แนวทาง shared_actor_prompt โดย FragmentUse::new สร้าง SubjectMatter::Knowledge จากแต่ละทางเมื่อ resolve ได้ Partial แล้ว shared_knowledge_request ต้องได้แผนตรงกันทุกทาง ทั้งดัชนี subject, predicate, argument บน Turn เดียวกัน รูปความสัมพันธ์ Ending ช่วงท้าย ข้อจำกัด บทบาทขาด คำขอเดิมและ residual หากทางหนึ่งไม่สนับสนุนจะไม่ออกแผนร่วม ไม่มีการเลือกขอบข้ามทาง
+- F02 เดิม Missing และ Force ตรวจว่าไม่มีคำลงท้าย ก่อนพิจารณาหน้าที่ ปัจจุบันใช้ Ending::read กับขอบท้ายต่อเนื่องและต้องอ่านครบ ตรวจตำแหน่งเติมก่อนคำลงท้าย ตรวจ Definition ด้วย Class::What และตรวจ Taxonomy ด้วยแรง polar ที่เสนอผ่าน concept_relation เดียวกับ Full แยก Confirmation::Possible ของคำลงท้ายอ่อนจาก Question เก็บค่าจริงในแผน ไม่ให้คำแนะนำเติมเมื่อมีแรงถามอยู่แล้วหรือขอบไม่ครบ ไม่สร้าง Candidate เพื่อจำลองคำตอบ
+- F03 inspect_path เก็บขอบที่สามใน Unbound และคำขอ Explain ระดับการรับกรอบ ขณะที่ P1 ตัดสินเปลี่ยนจุดถามใน realize_with_view หลัง validation จึงพบแผนชี้ «สัตว์» คู่กับคำตอบถาม «QZ» R1 คง PartialReading ดิบไว้ตรวจการแข่งขันและแสดงที่มาของคำขอเดิม ชั้น assess ประเมินความพอสำหรับสื่อสารแยกจากการรับความหมายเต็ม แล้ว prepare ส่ง Plan::AskMissing(Request::Knowledge(...)) ที่ผูกขอบและระบุ MissingArgument, CheckForce หรือ ClarifyTail ก่อน validate ตัวอย่าง “ปลาเป็นสัตว์ไหมนะครับ QZ” มี argument ขอบ 3 คำถาม 0..63 และ residual 64..66 แผนนี้ตรวจสอบได้แม้ก่อนมี response ส่วน renderer แสดงแผนที่ผ่านเท่านั้น ไม่สร้างคำขอความรู้เอง แผน Retry เมื่อ validation ล้มเหลวไม่ถูกกลบ
+- เลือกเก็บหลักฐานเดิมเหนือการแก้ inspect_path ก่อนเทียบคู่แข่ง เพราะการเปลี่ยนช่องว่างในจุดนั้นอาจเปลี่ยน Admission และสถานะ F04 การเพิ่ม variant สาธารณะ Request::Knowledge มีผลต่อ caller ภายนอกที่ match Request ครบทุก variant ต้องรองรับรูปใหม่ ผู้ใช้ API ให้ดู Turn.plan เป็นคำขอที่มีผลจริง ส่วน partials[].request เป็นข้อมูลทางอ่านเดิม
+- C11 งานประเมินเพิ่มตามจำนวนทาง P และช่วงไบต์ที่ตรวจรวม B ใช้เวลา O(P+B) แต่ละทางตรวจสอง Anchor หลักและคำลงท้ายไม่เกินสี่ขอบ ใช้เฉพาะทางที่ได้จากงบ partial, expansion และ grouping เดิม ไม่มีการขยายทาง ค้นคำ หรือเรียก Reasoner เพิ่ม การประเมินแผนไม่เพิ่มตัวนับ Work แยก จึงไม่ใช้ค่าตัวนับคงเดิมเป็นหลักฐานว่าเวลาจริงเท่าเดิม
+
+### REPRODUCED · Engineering Verification
+
+ฐานหลักฐาน `target/cu-1c-p1-r1/` logs/red ก่อนแก้ล้ม 5 จาก 6 ได้แก่ ทางสมมูล การเติมก่อนคำลงท้าย แผนชี้ผิดช่วง การรักษาคำเชื่อม และ Transfer ชุดคุมการแข่งขันกับงบผ่าน logs/green ผ่าน 6 และ P1 เดิม 7 เพิ่มการตรวจแผนก่อน validation สลับลำดับทาง ทำให้ทางหนึ่งขาดหลักฐาน ปฏิเสธ delta คนละ session ตรวจ confirmation และขอบเขต logs/final-green ผ่าน 8/8 ทดสอบทั้ง Legacy และ Production
+
+| หลักฐานเปรียบเทียบ | F04 → P1 | P1 → R1 |
+|---|---|---|
+| inventory/r1.rs 186 รอบ | เปลี่ยนเฉพาะคำตอบ 22 | แผนและคำตอบ 58 แผนอย่างเดียว 20 คงเดิม 108 |
+| inventory/review.rs 78 รอบจากข้อทักท้วงสาธารณะ | เปลี่ยนเฉพาะคำตอบ 20 | แผนและคำตอบ 10 แผนอย่างเดียว 16 คงเดิม 52 |
+| inventory/p1.rs 106 รอบเดิม | เปลี่ยนเฉพาะคำตอบ 32 | แผนและคำตอบ 10 แผนอย่างเดียว 22 คงเดิม 74 |
+| Release CLI จริงตาม inventory/r1-cli.txt 69 บรรทัด | คำตอบต่าง 10 | คำตอบต่าง 21 |
+
+ตรวจจาก inventory/*-delta.tsv, logs/*.tsv และ compare.py เปรียบเทียบ RAW ลำดับรอบและ Debug หลังแยกเฉพาะแผนกับ response ทุกฟิลด์ที่เหลือตรงกันรวม Status, PartialReading ดิบ, Revision, Topic, Focus, Pending, Query, Proof และ ReasonWork ชุดมีกรณีซ้ำ ไม่นับรวมเป็นคะแนนคุณภาพ ชุด measure ต่างเฉพาะ Plan แถว 26
+
+- F01 “ปลาเป็นสัตว์ไหมนะครับ QZ” กับ “แมวคือไรนะครับ QZ” เปลี่ยนจากถามชื่อกลุ่มหรือคำถามมาเป็นชี้ QZ เมื่อส่งเฉพาะคำถามที่ยกมาในกรณีพิมพ์เกินตอบได้จริง ถ้าส่วนเกินมีความหมายยังต้องเรียบเรียงใหม่
+- F02 “แมวคือครับ” เติม “อะไร” ก่อน “ครับ” และ “แมวเป็นสัตว์นะคะ” เติม “ไหม” ก่อน “นะคะ” เมื่อประสงค์ถาม ทดสอบ Full ได้ Entailed ทั้งสองกรณี ไม่มี Pending รับคำสั้น อักษรแทนคำ AA, BB, YY และ ZX ทั้งรูปคำรวมและแยกใช้คลังทดสอบสลับลำดับพร้อม Concept ใหม่ได้
+- F03 “ปลาเป็นสัตว์ไหม QZ” ข้อความตอบเดิมยังใช้ได้ แต่แผนชี้ residual บนทางที่ผูกหมวดแล้ว การตรวจ Verdict ของ Full ยังแยก Entailed, Unknown, Conflict และ Contradicted
+- F04 “แมวคืออะไร QZ” และ “แมวเป็นหนังสือไหม QZ” ยัง Ambiguous จากทางแข่งขันจริง ส่วน “แมวเป็นหนังสือไหม” เข้าใจได้แต่ Unknown ไม่มีการเพิ่มข้อยกเว้นหรือแก้ Expected F05 ยังคง Full TopicMarker เดิมและเลื่อน Partial F06 รักษาความต่างระหว่าง newline นำกับท้าย คงข้อจำกัด glued, CR, LS และตัวแบ่งประโยค เปลี่ยนการแสดงคำเชื่อมตามขอบจริง เช่น “แมวคือสัตว์” จะใช้ “คือ” ตามเดิม
+- ตรวจ cutoff ต่ำกว่าค่าที่ใช้จริงทีละงบ partial, expansion, grouping ได้ Incomplete/Retry ไม่มี chosen ตรวจส่งออกล้มเหลว ยอดเดิมหลัง Partial, reset, session isolation และกรณี validation ผิด session ไม่มีการสร้างอำนาจใหม่
+
+**VERIFIED** fmt, Clippy --all-targets -D warnings, test และ release build แบบ locked offline ผ่าน 719 IDs เดิม + 8 ใหม่ รวม 727 ตรวจเทียบ suite และชื่อกับ inventory/base719.tsv คง Production Extended 493, Integration 8, Oracle 5, SSB 6, UI 5, Comparative 92 ต่อโหมด, Replay 740 (public 3/329 และ additional 166/411 ไม่มี status/write migration) คงผล F04 88, FI-05 48, Inspect 746, Boundaries 330, Dialogue 164 ไม่มี Migration เพิ่ม
+
+**INFERRED** ผลที่ดีขึ้นเกิดจากการให้หลักฐานทุกทางรองรับแผนเดียวและการแนะนำตำแหน่งเติมที่ Grammar รองรับ คำเชื่อมที่รักษาไว้เป็นความซื่อตรงต่อ RAW การสื่อสารไม่ได้เพิ่ม Full Admission หรือความรู้ ผลสำเร็จของผู้ใช้เมื่อส่วนเกินมีสาระจริง ความเป็นธรรมชาติโดยรวม ต้นทุนระยะยาวและการตรวจอิสระของ R1 ยัง UNVERIFIED
+
+### การส่งต่อและการจัดเอกสาร
+
+Candidate `target/cu-1c-p1-r1/` ตรวจจากรากโครงการด้วย `sh target/cu-1c-p1-r1/recheck.sh r1` หรือ `all` ให้ Gemini ตรวจ inventory/source.diff และ Dot ตรวจ artifact โดยไม่ rebuild และไม่ใช้ Git ตาม GOV-ROLES-03 ตรวจชุดทดสอบจากรากเดิมเนื่องจาก CLI test ผูกพาธและชุด Replay อ่าน DESIGN.md
+
+| ไฟล์ | SHA-256 |
+|---|---|
+| SHA256SUMS 226 รายการ | `49d52b727a0a3fb4dbe2e00c3fd12c1b8e1808aa23ed8f60e99c92f01692fee0` |
+| source.sha256 | `784d08db8c2df964645adaba5538612fe192e2a1c78a73007a5cc3eeb38a24df` |
+| release CLI | `91e362153a366e2d281c23befed9b531deeec06db6fe93a70456194ec92ebf63` |
+| release rlib | `e59f7d1ab68266311e833adfa36f0947624c12dd97a1c2fc22f4276125a7abe5` |
+
+ย่อ README และดัชนีส่งต่อ ประวัติวิศวกรรมยังอยู่ใน DESIGN.md ส่วนดัชนีรุ่นเก่าตั้งแต่หัวข้อ 27 ธันวาคม CU1B-QA-F04 ย้อนหลังตรงกับสำเนา Historical F04 CLI ใช้ Engine::with_production_semantics() และ Engine::default() คงโหมดฐาน การเปิดกลไกใน CLI ไม่ใช่การอนุมัติ Production การตรวจมาตรฐานใช้ cargo fmt --check, cargo clippy --locked --offline --all-targets -- -D warnings, cargo test --locked --offline และ cargo build --release --locked --offline
+
+**CU1C-P1-R1 READY FOR TARGETED INDEPENDENT REVIEW** · REPRODUCED โดย Codex ตรวจ Runner โหมด r1 และ all ออกด้วยรหัส 0 รวมการตรวจ all หลังปรับเอกสารหลัก ยังไม่ใช่ผล Independent Review หรือการรับรองขั้นสุดท้าย
+
+<a id="cu1c-p2-0"></a>
+## 29 ธันวาคม 2026 · CU1C-P2-0 · Grounded Communication & Thai Realization
+
+**CU-1C-P2 ARCHITECTURE & CONTRACT PROPOSAL READY FOR LEAD ARCHITECT REVIEW** · Codex, Engineering Study เท่านั้น ส่วนที่เป็นข้อเสนอด้านล่างยังไม่ได้อนุมัติให้พัฒนาหรือเปลี่ยน Expected
+
+### มติและขอบเขตที่มีผล
+
+**VERIFIED จากคำสั่ง Owner วันที่ 29 ธันวาคม** มีผลแทนสถานะรอตรวจรับใน [บันทึก R1](#cu1c-p1-r1) โดยคงบันทึกเดิมไว้
+
+- CU1C-P1-ACC-01 รับ P1 ACCEPTED — LIMITED SCOPE / NOT DONE รวมผล Independent QA ของ R1 ในขอบเขตจำกัด ปิด F01–F03 และ F06 เฉพาะที่ตรวจ คง CU-1B ACCEPTED — LIMITED SCOPE / NOT DONE, SC-1 / RV-007 OPEN และ Production Acceptance ON HOLD
+- CU1C-P1-API-01 รับผลกระทบ Public Rust API ของ R1-F01 ใน Development Scope เท่านั้น ไม่รับรอง Release Compatibility หรืออนุมัติการเปลี่ยน API ครั้งใหม่
+- RAW-DIAG-ACC-01 / RAW-DIAG-DEC-02 รับผลวินิจฉัยและพักการตรวจ ตามรายงาน RAW-DIAG-01 การแก้แบบ Canonical บน PTY ให้ Echo เหมือนกันแต่ข้อมูลฝั่งรับต่างกันเมื่อเปลี่ยน IUTF8 เจ้าของทำซ้ำอาการภายนอก Rust Runtime ได้ ต้นเหตุเฉพาะเหตุการณ์เดิมและความเชื่อมโยงยัง UNVERIFIED ไม่แก้ Terminal, Runtime, Normalization หรือ Deduplication ไม่ใช้ข้อมูลประเมินส่วนตัวสร้างกรณีพัฒนา
+- อนุมัติเฉพาะวิจัยและออกแบบ P2 ตาม [GOV-ROLES-03](#gov-roles-03) และ GOV-ROLES-02 ไม่เปิด Foundation Audit, Implementation, P3–P4, CU-2–CU-4, Merge, Release, Deployment หรือการนำไปใช้จริง
+
+### CU1C-DOC-01 · หลักฐานก่อนเปลี่ยนเอกสาร
+
+**VERIFIED** ก่อนแก้ตรวจ SHA256SUMS ของ target/cu-1c-p1-r1/ ได้ `49d52b727a0a3fb4dbe2e00c3fd12c1b8e1808aa23ed8f60e99c92f01692fee0` ตรง 226/226 ตรวจ inventory/regression.tsv ได้ 727 คู่ suite/ID ไม่ซ้ำ เป็น 719 เดิมและ 8 เพิ่มใน R1 ตัวเลขนี้เป็นการตรวจทะเบียน ผล Regression เดิมอยู่ใน R1
+
+เก็บที่ `../Thai-Rule-Based-RV-Evidence/CU-1C-P1-R1/` ตามพาธสัมพัทธ์เดิม 228 ไฟล์ รวม 226 รายการ ตัว Manifest และ DESIGN.md เดิม SHA-256 `a6270938d552460b2ce65eb8c63329e1efcb4f46964433ffe2a315509738a428` ตรวจ bytes, mode และ inode แยกจากต้นทาง เอกสารไม่อยู่ใน Manifest แต่ src/interpret/o1.rs, tests/if_r1/harness.rs, tests/if_r2a/harness.rs และ tests/sc1_production.rs อ่าน DESIGN.md โดยตรง จึงเก็บต้นฉบับแยกโดยไม่เปลี่ยน Manifest หรือรายการ Replay
+
+**REPRODUCED** จาก Historical Root ใช้ sandbox-exec ปิดการอ่านเขียน Working Tree และการเขียนรากสำเนา ทดลองอ่าน DESIGN.md ของ Working Tree ถูกปฏิเสธ รัน `sh target/cu-1c-p1-r1/recheck.sh r1` และโหมด `targeted` สำเร็จ exit 0 ตรวจได้เฉพาะสองโหมดนี้ คงข้อจำกัด tests/cli.rs ฝังพาธ CLI สัมบูรณ์ ห้ามอ้าง all/regression แบบแยกราก ใช้ Release CLI ในสำเนาโดยตรงเมื่อทำ Before ไม่ rebuild หรือรันทั้งชุดรอบนี้
+
+### แผนที่กลไกปัจจุบันและขอบเขตการตรวจสิทธิ์ R1-F02
+
+**VERIFIED จาก Source R1** อ่านตามลำดับงานจริง คำว่า Effective Plan ในบันทึกนี้หมายถึงค่าของ Turn.plan บนทางที่ finish ใช้สร้างคำตอบหลังรู้ผล validation ไม่มีช่องสถานะใหม่
+
+| จุดในระบบ | ผู้ตัดสินและข้อมูลที่ส่งต่อ | ผลต่อการสื่อสาร |
+|---|---|---|
+| รู้และประกอบความหมาย | [lexicon](src/lexicon.rs#L445) สร้าง Evidence จาก RAW และ [interpret::resolve](src/interpret.rs#L44) เก็บทางแข่งขัน [Candidate](src/lib.rs#L268) มี Frame, Act, Ending, scope, reference, edges และ alternatives | Frame ระบุเรื่องและบทบาท Act ระบุการกระทำของผู้พูด เจตนาอาศัยโครงสร้างและการเลือกทั้งทาง คำลงท้ายหรือคำถามที่พบเฉพาะช่วงไม่รับรองเจตนาครบ |
+| เข้าใจและค้นข้อมูล | [analyze](src/lib.rs#L1714) เรียก consult และ reason ก่อน assess ในเส้นทางปกติ [SemanticQuery](src/memory.rs#L111) ผูก role, entity, predicate, time, polarity, degree และรูปการถาม [consult](src/memory.rs#L401) แยก Match, Contradiction, Insufficient | ใช้ reports และ contrasts ที่กรองแล้ว การถามยืนยันสภาวะอาจรวม contrasts เข้า reports เพื่อทวนย้อนหลังหลังผูกหลักฐานเดิมแล้ว ห้ามถือว่าทุกรายการสนับสนุนคำถาม |
+| ให้เหตุผล | [reason](src/reasoning.rs#L104) รับ Frame::Reason(Inquiry) หรือ Explanation ที่เข้าเกณฑ์ เก็บ query, verdict, trace, findings, limitations, total [classify](src/reasoning.rs#L320) ตรวจทั้งทางสนับสนุน ทางแยกกลุ่มและความขัดกัน | Proof เป็นข้อมูลมีชนิด แต่ [note](src/reasoning.rs#L256) เก็บข้อค้นพบและข้อจำกัดเป็นข้อความผ่าน display_response แล้ว ไม่มี Finding ที่ชี้ Proof แบบหนึ่งต่อหนึ่ง คำวินิจฉัยสุดท้ายอาจเปลี่ยนจาก Unknown เป็น Entailed เมื่อ run ได้ findings |
+| ประเมินความพอเพียง | [assess](src/lib.rs#L2756) แยก Sufficiency::Selected กับ Unselected ผ่าน FullUse หรือ FragmentUse [prepare](src/lib.rs#L2824) คืน Plan คู่ ProposedDelta ที่ผูก identity, revision, context และ SelectedPath เมื่อมี candidate ของการเปลี่ยน | Explanation มาก่อน Reasoned แม้มี reasoning เหมือนกัน ResponseOnly ยังเสนอ Change::Clear จึงไม่รับประกันว่า Topic หรือ Focus คงเดิมทุกเทิร์น |
+| ถามกลับ | [shared_knowledge_request](src/anchors.rs#L484) ต้องเป็น Partial ที่ไม่มี chosen, pending, candidates หรือ issues และทุกทางเห็นพ้องทั้ง content, blocked, missing, request จึงสร้าง AskMissing(Request::Knowledge) | KnowledgePrompt ชี้สิ่งที่เข้าใจและตำแหน่งเติมเพื่อถามประโยคเต็ม ไม่มีสิทธิ์สร้าง Inquiry, Proof หรือรับคำตอบสั้น การมี pending จริงมีเส้นทางของตน |
+| ตรวจและสร้างคำตอบ | [finish](src/lib.rs#L1836) ตรวจ prompt, Selection, แหล่งที่มาและ [Session::validate](src/lib.rs#L427) เมื่อผ่าน ใช้ report_evidence และ snapshot ก่อน commit ผ่าน [realize_with_view](src/lib.rs#L2071) | validate ตรวจข้อเสนอเปลี่ยนสถานะและเงื่อนไขที่เกี่ยวข้อง ไม่ได้ตรวจความจริงของทุกคำในประโยค เมื่อไม่ผ่าน ล้าง pending/name offer ของ Turn จัดการ Focus ตาม guard เดิม เปลี่ยน Plan เป็น Retry แล้ว realize โดยไม่มี snapshot ห้ามใช้สาระจากแผนก่อนหน้า |
+| เรียบเรียง | actor_prompt และ pending.question มีทางออกก่อน match หลัก ตามด้วย clarification หลายสาเหตุ [แขนง Plan](src/lib.rs#L2350) กระจายไป describe, render_memory, Reasoning::render/explain และ prompt.render | RealizationView ใช้งบที่เหลือและ snapshot ที่ได้รับ คำเรียกคนต้องผ่านกฎชื่อเดิม Topic ชี้ key และรอบ Focus ผูก Roles สำหรับสิทธิ์เฉพาะ Pending ผูกคำถามที่ส่งจริง ทั้งสามไม่ใช่แหล่งเพิ่มสาระ |
+| ส่งและเผยแพร่ | [turn_with_output](src/lib.rs#L1783) ทำ finish รวม commit ก่อนส่ง จัดการข้อมูลเผยแพร่เก่า กรอง display_response แล้ว send สำเร็จจึงเผยแพร่ PublishedProof สำหรับ Reasoned ที่ trace ≤256 และ findings รวม limitations ≤128 พร้อม turn/revision ตลอดจน name offer และ pending ตามเดิม | เมื่อส่งล้มเหลวไม่ย้อน commit และไม่เผยแพร่ผลใหม่ ห้ามสมมติว่า Proof เก่าทุกชนิดถูกล้างเสมอ การอ่าน Explanation แบบไม่ระบุยอดตรวจรอบติดกัน แบบระบุยอดตรวจ total ตามกฎเดิมและอายุ Proof ไม่ค้น Session ใหม่แทนหลักฐานเดิม |
+
+### หลักฐาน Public Development และต้นเหตุ
+
+**REPRODUCED** Release CLI ของ R1 ใช้ production semantics ผ่าน Pipe โดยไม่เปลี่ยนทรัพยากร ลำดับต่อไปนี้เปิด /debug ครั้งเดียวและใช้ Session เดียวกัน ตรวจผลจาก Turn และบรรทัดตอบ
+
+| รอบและข้อความ | สิ่งที่เลือก | ผลที่สังเกต |
+|---|---|---|
+| 1 ปลาร้องอย่างไร | Understood, Reasoned(Unknown), Property, findings ว่าง มี limitation | ยังไม่ทราบจากข้อมูลที่มี — ยังไม่มีข้อมูลเสียงร้องโดยทั่วไปของปลาครับ |
+| 2 คุณรู้ได้ยังไง | Explain, proof_source มีค่า อ้างรอบ 1 | ตอนตอบรอบที่ 1 หลักฐานตอนนั้นยังไม่พอ ยังไม่ทราบจากข้อมูลที่มี — ยังไม่มีข้อมูลเสียงร้องโดยทั่วไปของปลาครับ |
+| 3 สัตว์เป็นแมวไหม | Understood, Reasoned(Unknown), IsA, findings และ limitations ว่าง | ยังไม่ทราบจากข้อมูลที่มีครับ |
+| 4 คุณรู้ได้ยังไง | Explain, proof_source มีค่า อ้างรอบ 3 | ตอนตอบรอบที่ 3 หลักฐานตอนนั้นยังไม่พอ ยังไม่ทราบจากข้อมูลที่มีครับ |
+
+อีกชุดพบ “แมวคืออะไร” ตอบหมวดแม่ “แมวเป็นสัตว์ไหม” ตอบใช่พร้อมทางผ่านสัตว์เลี้ยงลูกด้วยนม “วาฬเป็นปลาไหม” ตอบปฏิเสธพร้อมกลุ่มแยก “ปากกาคืออะไร” ให้ข้อจำกัดหมวดแม่พร้อมลักษณนาม จึงตัดข้อจำกัดทุกชนิดทิ้งไม่ได้ ตรวจ [tests/reasoning.rs](tests/reasoning.rs#L90) พบการตรึงทางพิสูจน์ การกลับทิศที่ยัง Unknown และ Conflict จากคลังเพิ่มเติม กรณี Conflict นี้เป็น Source Review ไม่ได้รันใหม่
+
+**INFERRED จากกลไกและผลข้างต้น** แยกสาเหตุเจ็ดระดับ การพบคำซ้ำตรวจได้โดยตรง ส่วนคุณภาพที่ผู้ใช้รับรู้ยังต้องประเมิน
+
+| ระดับ | สิ่งที่มีและช่องว่าง | ขอบเขต |
+|---|---|---|
+| Semantic Coverage | Full กับ Partial มีทางประกอบต่างกัน F04 ยังมีคู่แข่งและ F05 ยังขาด TopicMarker บางรูป แยกจากคำถามเต็มที่ไม่มีข้อมูล | ห้ามแก้ด้วยถ้อยคำหรือข้าม admission ส่งเรื่องความครอบคลุมไปพิจารณาตาม P3–P4 เมื่อมีมติ |
+| Intent Resolution | Act และ Ending หลัง selection ต่างจากแรงคำถามที่ FragmentUse พอชี้ได้เท่านั้น | คง P1 ไม่เดาเจตนาจากคำลงท้าย ไม่เปิดหลายหน้าที่ใหม่ |
+| Communicative Goal | Plan แยกคำตอบจากคำอธิบายได้ แต่ explain ต่อเหตุผลเข้ากับ render ทั้งชุด ทำให้การถามถึงที่มาได้ยินคำตอบเดิมซ้ำ | แยกสิ่งที่ต้องตอบในรอบนี้จากสาระของรอบที่อ้าง |
+| Content Selection | IsA มีคู่ Concept แม้ไม่มี finding ส่วน Property มีข้อจำกัดเฉพาะอยู่แล้ว [run](src/reasoning.rs#L432) สร้างทั้งผลและถ้อยคำ | เลือกเป้าหมายหรือข้อจำกัดที่มีหลักฐาน ห้ามทายสาเหตุจาก trace ที่ว่างหรือแยกความหมายกลับจาก String |
+| Response Structure | [render และ explain](src/reasoning.rs#L542) วางคำนำตาม Verdict ต่อทุกข้อจำกัดด้วยตัวเชื่อมชุดเดียว และซ้อนคำนำอดีต | ระบุข้อจำกัดครั้งเดียว แยกการอ้างเวลาออกจากการยืนยันปัจจุบัน |
+| Lexicalization / Referring Expressions | คลัง knowledge.txt มี label ของ Concept และ attribute, thai.txt มีรูปคำหลายรูป ชื่อบุคคลใช้ RealizationView ส่วน IsA สร้าง x,y แล้วไม่ใช้เมื่อ Unknown | ใช้คำเรียกที่ผูกกับ Concept อยู่แล้ว ห้ามเอาชื่อจาก Topic หรือคัดลอก RAW ทั้งประโยคมาทดแทน |
+| Surface Realization | คำลงท้าย ตัวเชื่อมและวรรคตอนกระจายอยู่หลายแขนง การแสดงผลปลอดภัยแยกจาก RAW | จัดลำดับส่วนขยายให้ขอบปฏิเสธชัด คงระดับสุภาพและการกรองเดิม การเปลี่ยนคำลงท้ายอย่างเดียวไม่เติมเป้าหมายที่หาย |
+
+### งานวิจัยต่อจาก CU1C-0
+
+**VERIFIED จากเอกสารที่ระบุ** คอลัมน์ขวาเป็นข้อเสนอสำหรับโครงการ ไม่ใช่ผลทดลองกับภาษาไทยใน R1
+
+| งานและหลักฐานที่อ่าน | วิธีนำมาใช้และข้อจำกัด |
+|---|---|
+| Reiter & Dale [1997](https://www.cambridge.org/core/journals/natural-language-engineering/article/abs/building-applied-natural-language-generation-systems/FEB374A3FF652F06D8567A6FAB2EF36E) [เนื้อหาส่วน 4](https://www.academia.edu/61235942/Building_applied_natural_language_generation_systems) จำแนกงานสร้างภาษาหลายหน้าที่ที่จัดรวมในองค์ประกอบเดียวได้ และ [2000 บท 4–6](https://www.cambridge.org/core/books/building-natural-language-generation-systems/0AE70C709A9BFBDC80B349B2D22A78CD/listing) แยกสาระและโครงรวมจากการเลือกคำ รวมสาร และเลือกคำอ้างถึง | ให้ Plan กำกับเป้าหมาย กำหนดสาระบังคับก่อนจัดถ้อยคำ ใช้ขอบเขตหน้าที่ทบทวนโค้ดได้โดยไม่ต้องมีหนึ่งโมดูลต่อหนึ่งหน้าที่ |
+| Walker, Rambow & Rogati [SPoT](https://aclanthology.org/N01-1003/) แยกสร้างแผนประโยคหลายทางกับจัดอันดับจากข้อมูลฝึก [การประเมิน](https://aclanthology.org/P01-1056/) พบว่าคะแนน SPoT และ TEMPLATE ไม่ต่างอย่างมีนัยสำคัญในงานสนทนาที่ศึกษา | ใช้ความคิดเรื่องการเลือกรวม/แยกสารและเปรียบเทียบกับฐานที่ทำด้วยมือ ประสิทธิผลของการเรียนรู้หรือการสร้างทางเลือกจำนวนมากไม่ถ่ายโอนมาที่นี่โดยอัตโนมัติ ใช้กฎลำดับเดียวที่ตรวจย้อนกลับได้ |
+| [SimpleNLG](https://aclanthology.org/W09-0613/) แยกงานเลือกวิธีสื่อจากงานสร้างรูปภาษา [ISO dialogue act annotation](https://aclanthology.org/2020.lrec-1.69/) แยกหน้าที่หลายมิติ | ขอบเขตของผู้สร้างรูปภาษาอยู่หลังการเลือกสาระ คำตอบอาจประกอบด้วยการแจ้งผลและบอกข้อจำกัดภายใต้ Plan เดียว ไม่เพิ่ม Act ที่ผู้ใช้ไม่ได้ระบุ ไม่โอนกฎภาษาอังกฤษหรืออ้างการใช้ ISO ครบมาตรฐาน |
+| Iwasaki & Horie [Creating speech register in Thai conversation](https://www.cambridge.org/core/journals/language-in-society/article/abs/creating-speech-register-in-thai-conversation/92F4296DA273C3FEEFF0D464BAAE0286) ศึกษาสี่บทสนทนา ระดับภาษาอาศัยทั้งชื่อ สรรพนาม คำเรียกและอนุภาค [Thai Discourse Treebank](https://aclanthology.org/2024.tacl-1.34/) จำแนกความสัมพันธ์และอาร์กิวเมนต์ของคำเชื่อมไทย | คง register สุภาพเดิม ไม่เดาความสนิท เพศหรือฐานะ ให้ “ว่า…หรือไม่” ครอบข้อเสนอที่ยังไม่ยืนยัน ใช้ “เพราะ” เฉพาะเมื่อมีเหตุรองรับ ไม่ต่อ “และ” ให้ข้อความที่มีความสัมพันธ์คนละชนิด งานคลังภาษาไม่ใช่หลักฐานว่าผู้ใช้ชอบสำนวนใด |
+| [ไวยากรณ์ไทยตาม CU1C-0](https://assets.cambridge.org/97805216/50854/frontmatter/9780521650854_frontmatter.pdf) และ [งานขอบพยางค์](https://aclanthology.org/2020.coling-main.407/) ใช้ตามข้อจำกัดการทบทวนเดิม | คงขอบคำและหลักฐาน Ending เดิม ไม่ตีความเครื่องหมาย คำสุภาพหรือการเว้นวรรคใหม่จากข้อความตอบ ไม่อ้างกฎไวยากรณ์เฉพาะจากสารบัญ |
+| Reiter & Belz [2009](https://aclanthology.org/J09-4008/) พบว่าคะแนนเทียบข้อความในงานพยากรณ์อากาศอาจสะท้อนคุณภาพภาษาได้จำกัดและวัดคุณภาพสาระได้ไม่ดี | ประเมินข้อเสนอและความครบถ้วนโดยตรง แล้วให้มนุษย์พิจารณาประโยชน์และภาษาแยกกัน ไม่ใช้ความคล้ายกับประโยคเดียวตัดสิน |
+
+ไม่มีการนำคลังข้อมูล โมเดล โค้ดหรือไลบรารีของงานเหล่านี้เข้าระบบ
+
+### ทางเลือกและข้อเสนอ B ภายใน A
+
+**INFERRED · เปรียบเทียบภายใต้ Effective Plan และสิทธิ์เดียวกัน** ยังไม่มีตัวเลขเวลาหรือผล Naturalness หลังเปลี่ยน
+
+| ทางเลือก | ความถูกต้อง การตรวจย้อนกลับ และความเข้ากันได้ | ความเป็นธรรมชาติและการถ่ายโอน | ความซับซ้อนและต้นทุน |
+|---|---|---|---|
+| A ปรับ match ตาม Plan และ render เดิมโดยตรง | เข้ากันได้ง่ายเมื่อเปลี่ยนวลีเดียว แต่ถ้า Explain และ Reasoned ตัดสินแยกกัน อาจละข้อจำกัดไม่ตรงกัน | แก้สำนวนเฉพาะจุดเร็ว ข้ามกรอบได้จำกัดเมื่อเพิ่มเงื่อนไขซ้ำ | ต้นทุนเริ่มต่ำ ไม่มีการค้นเพิ่ม ภาระทบทวนเพิ่มตามจำนวนแขนง |
+| B เลือกส่วนประกอบสาระชั่วคราวจากหลักฐานเดิม | ผูกทุกส่วนกับ Plan และแหล่งข้อมูล ตรวจการละหรือเพิ่มได้ ความเสี่ยงคือทำซ้ำ assess ถ้ายอมให้เลือก Verdict หรือ Frame เอง | แยกเป้าหมายตอบกับอธิบาย ใช้ข้อจำกัดเดียวกันและปรับคนละลำดับได้ | ต้นทุนกลาง จำกัดจำนวนส่วนได้ ไม่ต้องสร้างรายการประโยคแข่งขัน ต้องระวังข้อมูลเดิมเป็น String |
+| C ให้ทรัพยากรประกาศศัพท์ โครงวลีและเงื่อนไข | ใช้ได้เมื่อกฎเลือกสาระตรึงแล้ว ต้องตรวจชนิด ช่องบังคับ ลำดับและความกำกวม มิฉะนั้นกฎภาษาอาจเปลี่ยนขั้วหรือสิทธิ์ | เพิ่มรูปภาษาได้โดยไม่แตะกฎกลาง เหมาะเมื่อมีหลักฐานว่าความต่างทางศัพท์ทำให้กลไกเดียวกันใช้ไม่ได้ | ต้องมี schema, loader, validation, fallback และงบค้นเพิ่มถ้าเกิน format ปัจจุบัน ต้นทุนยังไม่คุ้มใน Pilot |
+
+**ข้อเสนอ** ใช้ B เฉพาะภายในเส้นทาง A ใช้ label และทรัพยากรเดิมในส่วนที่ C ทำได้อยู่แล้ว ไม่เสนอ schema ใหม่ หากต้องประกาศชนิดวลี การผันตามบทบาทหรือข้อกำกับใหม่ ให้หยุดและขอมติเรื่อง schema แยกพร้อมหลักฐานการถ่ายโอนที่ล้มเหลว
+
+ข้อโต้แย้งสำคัญคือแก้ render เพียงจุดเดียวก็อาจลดคำซ้ำของ Property ได้จริง แต่ไม่รู้ว่าผู้ใช้กำลังถามที่มาหรือถามข้อมูล และการตัดคำนำ Unknown ทั้งระบบเสี่ยงกระทบ Define และ Inventory ควรพิสูจน์ว่าการเลือกสาระร่วมกันให้ประโยชน์ในสอง Frame ก่อนขยาย B ถ้าผลดีมีเฉพาะความสั้น ยังไม่ผ่านเกณฑ์ประโยชน์ ไม่ย้ายทุกแขนงไปกลไกใหม่ อีกทางหนึ่งคือเปลี่ยน findings ทั้งหมดเป็น typed facts ซึ่งแตะ Public API, Proof และ replay มากเกิน Pilot
+
+### P2 Pilot ที่เสนอ · ตอบสิ่งที่ยังไม่รู้และอธิบายจากหลักฐานรอบเดิม
+
+**PROPOSED · ยังไม่ใช่ Approved Contract** จำกัด Frame::Reason เฉพาะ IsA และ Property แบบถามค่าหนึ่งรายการที่จบด้วย Unknown และ Frame::Explanation ที่อ้างผลกลุ่มเดียวกันผ่านสิทธิ์เดิม ทั้งสองใช้ Reasoning เดียวกัน จึงเปรียบเทียบการเลือกสาระข้ามกรอบได้โดยไม่ขยายการรับความหมาย การถามกลับและการค้น Session เป็นกลุ่มควบคุม
+
+| บริบท | สาระบังคับและลำดับ | ตัวอย่างเป้าหมายสำหรับพิจารณา ไม่ตรึงข้อความ |
+|---|---|---|
+| IsA, Unknown ไม่มี finding หรือ limitation | รักษาทิศ subject → category บอกว่าไม่มีหลักฐานเพียงพอจะตัดสินข้อเสนอนี้ | ยังไม่ทราบจากข้อมูลที่มีว่าหนังสือจัดเป็นสัตว์หรือไม่ครับ |
+| Property, Unknown ไม่มี finding มีข้อจำกัดการขาดค่ารายการเดียว | ตอบตรงช่องที่ถามด้วยข้อจำกัดเฉพาะหนึ่งครั้ง ไม่กล่าวว่าสิ่งนั้นไม่มีคุณสมบัติดังกล่าว | ยังไม่มีข้อมูลเสียงร้องโดยทั่วไปของปลาครับ |
+| Explain ของ Property ดังกล่าว | ให้รอบต้นทางและข้อจำกัดเดิมในฐานะเหตุที่ตอบไม่ได้ ณ เวลานั้น | ตอนตอบรอบที่ 1 ยังไม่มีข้อมูลเสียงร้องโดยทั่วไปของปลาครับ |
+| Explain ของ IsA ดังกล่าว | อ้างรอบและความไม่พอของหลักฐานจัดหมวดในขณะนั้น ใช้เฉพาะข้อมูลใน Proof เดิม | ตอนตอบรอบที่ 3 หลักฐานยังไม่พอจะสรุปการจัดหมวดที่ถามครับ |
+
+ตัวอย่าง IsA รอบตรงใช้คู่หนังสือกับสัตว์ ส่วนรอบที่ 3 ในตารางผลจริงเป็นอีกคู่หนึ่ง ห้ามสลับอาร์กิวเมนต์เพื่อให้ฟังเป็นธรรมชาติ เป้าหมายของ Explain คือบอกฐานที่ใช้ในอดีต ไม่สมมติว่ามีชื่อแสดงเก็บไว้ใน Proof และไม่ระบุว่าขาดเส้นเชื่อมใดถ้าไม่มีหลักฐานยืนยัน
+
+#### สัญญาที่เสนอและเงื่อนไขเข้าเส้นทาง
+
+1. **เป้าหมาย** หลัง validation ผ่าน ใช้เฉพาะแขนงที่ถึง Plan::Reasoned(Unknown) กับ chosen Reason และ query ตรงกัน หรือ Plan::Explain ที่ reason ให้ proof_source และ reasoning เดิมมาแล้ว ตรวจ Verdict สุดท้าย ไม่ใช้ค่าเริ่มต้น ไม่ใช้ Plan::Unknown ของ Session เข้ามาปะปน ห้ามสร้างสิทธิ์จาก query หรือ trace เอง ทาง Retry และ pending มีลำดับเดิม
+2. **สาระ** ยืม query, verdict, ข้อจำกัด และรอบที่ได้รับเท่าที่จำเป็นจาก Turn ปัจจุบัน จัดความสัมพันธ์ระหว่างเป้าหมาย สิ่งที่ถาม สถานะความรู้ และแหล่งอ้างถึงเป็นการตัดสินใจชั่วคราวภายในเส้นทางเดิม ไม่เก็บใน Session หรือเพิ่ม Plan สาธารณะ ไม่เลียนแบบ classify ไม่แปลผล Proof ทีละขั้นใหม่ ไม่ค้น Fact หรือสร้างข้อความจากชื่อรหัส
+3. **หลักฐานที่ใช้ได้จริง** IsA ต้องเป็นผลจัดหมวดเดิมที่ไม่ทราบและไม่มีสาระอื่นต้องเผย ในรอบตรงใช้คำเรียกคู่เดิมที่ run เลือกไว้ที่ src/reasoning.rs แขนง IsA ปัจจุบัน x,y เป็นตัวแปรเฉพาะที่และสูญหายเมื่อ Unknown จึงเสนอส่งต่อเฉพาะคู่ที่ผูกกับ query นี้ชั่วคราวจนถึงการใช้แผนที่ผ่านตรวจแล้ว ไม่อ่านคลังซ้ำ ไม่คงไว้ใน PublishedProof หรือ Debug ถ้าทำไม่ได้ภายใต้ขอบเขต API และงบ ให้หยุดส่วนนี้ ไม่อ้างว่ามีช่องดังกล่าวใน R1
+4. **ความครบถ้วนของ Property** ใช้ข้อจำกัดเดิมทั้งหน่วยต่อเมื่อยืนยันจากทางสร้าง properties(requested=Some, other=None) ว่าเป็นการขาดค่าที่ถาม มีหนึ่ง limitation ไม่มี finding หรือ total และผลสุดท้าย Unknown กรณีหลายค่าให้ Conflict ตามเดิม ห้ามตรวจ prefix, แยกคำย้อนกลับ หรือลบข้อความซ้ำด้วยการเทียบ String หากพิสูจน์ชนิดข้อจำกัดจาก invariant ของผู้สร้างไม่ได้ให้คงทางเดิมและส่งทบทวน ห้ามขยาย PublishedProof เพื่อแก้ปัญหานี้เอง
+5. **Microplanning** ให้ข้อจำกัดเฉพาะทำหน้าที่บอกความไม่รู้ได้ในตัว สาระที่ซ้ำบทบาทจึงกล่าวครั้งเดียว ใน Explain นำรอบเดิมขึ้นก่อน ห้ามเรียกคำตอบทั้งชุดต่อท้ายโดยอัตโนมัติ ไม่ใช้คำบ่งเหตุจากเพียงการอยู่ติดกันของหลักฐาน ไม่แก้ข้อความข้อจำกัดที่บันทึกไว้ เมื่อต้องระบุบุคคลหรือเวลาเกินหลักฐาน ให้คงทางเดิม
+6. **Thai Surface Realization** ประกอบจากบทบาทโดยไม่อิงคำนามเฉพาะ ใช้คำเรียกที่มีสิทธิ์ วางขอบ “ยังไม่ทราบว่า…หรือไม่” ให้ครอบทั้งข้อเสนอ คงกาลของการอ้างย้อนหลัง ลงท้ายสุภาพหนึ่งครั้ง รักษาการกรองอักขระและ UTF-8 เดิม ห้ามใช้กฎเปลี่ยน RAW หรือชุดประโยคสำเร็จรูปตาม Input
+7. **การคืนทางเดิม** นอกเงื่อนไข Pilot ต้องเหมือน R1 รวม Entailed, Contradicted, Conflict, Definition, Properties หลายรายการ, Compare, Inventory, More, ข้อจำกัดหลายชนิด, Partial, Ambiguous, ไม่มี Proof และทุกเส้นทางของ Session ห้ามเปลี่ยน Unknown เป็น Clarify หรือสร้างคำแนะนำใหม่ กรณี validation ไม่ผ่านใช้ Retry ตามเดิม กรณีค้นไม่ครบคง Incomplete/Retry ห้ามใช้ fallback เพื่อส่งผลจากการค้นไม่ครบ
+8. **ขอบเขตงาน** หนึ่งเป้าหมาย หนึ่งหัวเรื่องที่มีได้สองอาร์กิวเมนต์ หนึ่งสถานะ หนึ่งข้อจำกัดและหนึ่งที่มาสูงสุด ไม่มีการสำรวจทางเลือกหรือเดินกราฟเพิ่ม ตรวจจำนวนด้วยความยาวรายการ ไม่สแกน trace ใหม่ งานจัดรูปแปรตามไบต์ที่ต้องประกอบจริง ต้องนับต้นทุนการส่งต่อและคัดลอกข้อความแยกจาก ReasonWork และงานค้นเดิม ไม่เปลี่ยนวงเงินหรือซ่อนงานใน renderer
+
+**ผลต่อความจำในอนาคต** ผู้เรียบเรียงรับเฉพาะสิ่งที่ทางเดิมให้แล้ว ไม่ถือ Session เพิ่ม ไม่เก็บแผนข้ามรอบ ไม่ทำประวัติคำตอบ ไม่ยืดอายุ Proof ไม่ตีความการถามซ้ำเป็น correction การโอนไปงานทวนรายงานในอนาคตต้องมีหลักฐานว่าแยกผู้รายงาน เวลาของเหตุการณ์ ระดับและขั้วได้ครบก่อนพิจารณา ไม่รวมใน Pilot การเติมจากบริบท การแก้ตามธรรมชาติ และ History สงวนไว้ให้ CU-2–CU-4 พิจารณาเมื่อได้รับอนุญาต
+
+### การประเมินและเกณฑ์รับที่เสนอ
+
+คง CU1C-C01–C12 ตาม [ตาราง R1](#cu1c-p1-r1) และ CU1B-C01–C10 ตาม [Evidence Matrix](CU1B-AR-01.md) ทั้งหมด รวมข้อกำกับสิทธิ์เดิม ขั้นต่อไปนี้เป็นแบบประเมินล่วงหน้า ยังไม่มีการเขียน Test หรือเปลี่ยน Expected
+
+**ฐานเปรียบเทียบ** ให้ตรึงรายการ Public Development และกรณีสังเคราะห์อิสระตามลักษณะภาษาก่อนดูผล After ใช้ R1 ใน Historical Root เป็น Before เทียบกับ Candidate ใหม่เมื่อได้รับอนุญาตและตรึงแล้วเท่านั้น ใช้ RAW bytes, ลำดับเทิร์น, คลังและลำดับแถว, engine mode, งบ, รูปแบบส่งออกและสถานะเริ่มต้นที่สอดคล้องกัน เริ่ม Session แยกแล้ว replay prefix เดียวกัน ตรวจสถานะก่อนเทิร์นและหลังแต่ละเทิร์น ไม่คัดลอกสิทธิ์ข้าม Session แยก default จาก production และ API จาก Release CLI ตรึง fingerprint ต่อชุด เปรียบเทียบซ้ำแบบ deterministic ภายในรุ่นและทำรายการความต่างข้ามรุ่นรายเทิร์น รวมผลอธิบายรอบถัดไป
+
+| มิติ | คู่ควบคุมและเกณฑ์ผ่านที่เสนอ |
+|---|---|
+| Semantic Correctness · CU1C-C01–06, CU1B-C01/02/05 | แยกคำถามเต็ม ไม่มีความรู้ และ Partial เทียบ RAW, UTF-8 spans, Unknown/Unbound, candidates, selection, status, Act, Frame, scope, query, reports/contrasts, Verdict, findings, limitations, total, Proof และ Work กับฐานทุกกรณี ไม่มี semantic delta |
+| Communicative Goal Correctness · CU1C-C07, CU1B-C03/05 | ใช้หลักฐานเดียวกันเทียบถามข้อมูลกับถามเหตุผล ตรวจ Effective Plan หลัง validation ทุกครั้ง รอบตรงต้องระบุสิ่งที่ตอบไม่ได้ รอบอธิบายต้องระบุฐานเวลาและเหตุที่สรุปไม่ได้ ไม่ถามกลับเพราะขาดความรู้ ไม่อ้างว่าไม่เข้าใจคำถาม |
+| Content Fidelity · CU1C-C05–07, CU1B-C03 | ทำบัญชีสาระบังคับ/ห้าม/ที่มาโดยอิสระจากสำนวน ตรวจทิศของหมวด ช่องคุณสมบัติ ขั้ว เวลา ระดับ บุคคล แหล่งและสถานะความรู้ครบ ห้ามเพิ่มข้อเท็จจริง เปลี่ยน Unknown เป็นผลลบหรือรวม Conflict กับ Unknown ทดสอบ Define ที่มี TypeUnit เพื่อกันการลบข้อจำกัดมีสาระ |
+| Communication Usefulness · CU1C-C12, CU1B-C04/10 | ผู้อ่านต้องบอกได้ว่าขาดข้อมูลใดหรือยังตัดสินเรื่องใด และรอบอธิบายอ้างหลักฐานเมื่อใด ตรวจการบอกข้อจำกัดเดียวซ้ำหลายชั้นและการทวนคำตอบโดยไม่ตอบเหตุผล ต้องเห็นผลดีทั้งการตอบตรงและการอธิบาย ไม่ใช้ความสั้นแทนประโยชน์ |
+| Thai Naturalness · CU1C-C07/12 | แยกประเมินความลื่นไหล ขอบ “ไม่” กับ “หรือไม่” การใช้คำเชื่อม คำอ้างถึง ระดับภาษาและความซ้ำจากความจริงของสาระ ห้ามแลกความแม่นยำกับคะแนนอ่านง่าย |
+| Resource-only Transfer · CU1C-C10, CU1B-C08 | ใช้กลไกทดสอบคลังเดิมตาม tests/reasoning.rs::transfer_through_resources_only เปลี่ยน Concept, รูปเรียกและคู่หมวด เพิ่มกรณีค่าที่ไม่มีให้กับ attribute ที่ Grammar รับอยู่ กลับลำดับแถวที่ความหมายเท่ากันและใช้ alias ที่อ้าง Concept เดียวกัน ต้องได้บทบาทและ Verdict เท่าเดิม ชื่อเปลี่ยนตาม label ที่กำหนด ไม่อาศัยลำดับหรือคำเฉพาะ |
+| Answerability · CU1C-C08, CU1B-C04/06 | Pilot ต้องไม่ออกคำแนะนำหรือ Pending ใหม่ เทียบ P1 KnowledgePrompt, ActorPrompt และ Pending ที่มีจริง ลองส่งประโยคเต็มตามคำแนะนำและคำสั้นเฉพาะเมื่อรับได้จริง ตรวจ negative control คำสั้นที่ไม่ได้รับสิทธิ์และกรณีไม่มี Proof ต้องคงพฤติกรรมเดิม |
+| Authority Preservation · CU1C-C09/11, CU1B-C07/09 | เทียบ delta, validation, Fact/Context Revision, Topic, Focus, Pending, PublishedProof, proof_source, คำเสนอชื่อและผล commit/send ทุกเทิร์น เทียบตามพฤติกรรมฐานรวม Change::Clear ทดสอบ reset, คนละ session, เปลี่ยนเรื่อง, proof หมดอายุ, ยอดไม่ตรง, stale validation, writer/flush ล้มเหลว และงบถึงขอบ/ต่ำกว่าขอบทีละชนิด ต้องไม่มีสิทธิ์ใหม่ ไม่มีข้อมูลจากแผนถูกปฏิเสธรั่วและไม่เผยแพร่ผลเมื่อส่งล้มเหลว |
+
+**คู่เปรียบต่างและ Metamorphic** ใช้ทั้งกรณีที่ต้องคงผลและต้องเปลี่ยนผล
+
+- สลับ alias หรือเพิ่มคำสุภาพเฉพาะคู่ที่ Grammar เดิมยืนยันว่าความหมายเท่ากัน ต้องคงเป้าหมายและทิศความสัมพันธ์ ตรวจ span ใหม่ตาม RAW จริง ไม่บังคับ byte offset เดิมข้ามข้อความ
+- แมว → สัตว์ กับ สัตว์ → แมว ต้องคงความต่าง Entailed กับ Unknown ส่วนวาฬ → ปลา เมื่อมีหลักฐานแยกกลุ่มเป็น Contradicted และเมื่อเพิ่มทางสนับสนุนที่ขัดกันตาม tests/reasoning.rs::conflicts_are_order_independent เป็น Conflict ตรวจทั้งสองลำดับ
+- เปลี่ยนเฉพาะค่าคุณสมบัติในคลังทดสอบเดิมจากขาดเป็นมีค่า ต้องออกจาก Pilot ไปตอบตามผลเดิม เพิ่มค่าขัดกันต้องไม่เลือกค่าหนึ่งเอง แยกคุณสมบัติ local กับ inherit
+- คง RAW คำถามเหตุผลแต่เปลี่ยน prefix จาก Proof ที่เผยแพร่สำเร็จเป็น reset หรือส่งล้มเหลว ห้ามใช้หลักฐานที่ไม่เคยเผยแพร่ เทียบกับ Plan::Unknown ของ Session, กรณี Historical ที่มี contrast, รายงานคนละคน/เวลา/ระดับ และคำถามที่มี residual หรือขอบปฏิเสธกำกวม ทั้งหมดเป็น negative controls ห้ามสรุปเพิ่ม
+- เทียบ Debug เปิด/ปิดและ replay ซ้ำบนเส้นทางเดิม ตรวจผลตอบและสถานะที่สังเกตได้ แยกความต่างการแสดงผล CLI ออกจาก RAW หาก RAW ต่างให้งดตัดสินคู่นั้น ไม่ปรับกฎจากเหตุการณ์ Terminal
+
+**Human Evaluation ที่เสนอ** ให้ Owner ประเมินคู่แบบปิดชื่อรุ่นและสลับด้านอย่างสมดุล แบ่งตาม IsA/Property × ตอบตรง/อธิบาย ใช้บริบทก่อนหน้าที่เทียบกันได้ รอบแรกให้เห็นโจทย์และบัญชีหลักฐาน ตัดสินครบ/ขาด/เกิน/ผิดขั้วและหน้าที่ รอบแยกให้อ่านบทสนทนาแล้วระบุสิ่งที่เข้าใจและให้ระดับประโยชน์กับภาษาแยกกัน 1–5 โดย 1 ทำให้เข้าใจผิดหรืออ่านติดขัดมาก 3 ใช้ได้แต่ต้องตีความเพิ่ม 5 ชัดหรือเป็นธรรมชาติทันที อนุญาตเสมอและตัดสินไม่ได้ รายงานจำนวนคู่ ชนะ/เสมอ/แพ้/ตัดสินไม่ได้และเหตุผลรวมรายกลุ่ม ไม่นับผลซ้ำเป็นหลักฐานอิสระ ไม่อ้างนัยสำคัญจากผู้ประเมินคนเดียว ข้อมูลส่วนตัวและ Sealed Held-out อยู่กับ Owner ไม่ส่งกลับมาออกแบบกฎหรือ fixtures
+
+**เกณฑ์ตัดสินที่เสนอให้ทบทวนก่อนพัฒนา** ต้องผ่านเงื่อนไขบังคับทุกกรณี ไม่มีการสูญเสียสาระหรือสิทธิ์แม้หนึ่งกรณี เก็บ 727 IDs และ Approved Migrations เดิมทั้งหมด รวม FI-MIG-DEC-01 และ CU1B-MIG-DEC-01 รักษา Oracle, Production, Replay และหลักฐาน R1 เดิม ความต่างที่เสนอได้มีเฉพาะ response ภายในขอบ Pilot ที่อนุมัติเป็นรายกลุ่มก่อนพัฒนา ตรวจผลต่อ exact assertions เช่นคำขึ้นต้นใน taxonomy และจำนวน response ต่างใน Replay ก่อนเปลี่ยน หากกระทบ Expected เดิมต้องเสนอรายการเดิม/ใหม่และขอมติแยก ห้ามแก้ให้ผ่านเอง
+
+สำหรับประโยชน์เสนอให้คู่ที่ดีขึ้นมากกว่าคู่ที่แย่ลงทั้งในกลุ่มตอบและกลุ่มอธิบาย และไม่มีช่องใดในสี่ช่องที่ภาษาแพ้มากกว่าชนะ ต้องมีคู่ตัดสินได้ทุกช่อง หากหลักฐานไม่พอให้รายงาน inconclusive แยกจากผลวิศวกรรม ให้ Lead Architect ทบทวนเกณฑ์และ Owner กำหนดขนาดชุดก่อนเริ่ม ไม่ใช้คะแนนเฉลี่ยกลบ safety failure หรือใช้ Exact Match เพียงอย่างเดียว
+
+### ข้อจำกัด การหยุดและการส่งต่อ
+
+- **UNVERIFIED** ยังไม่มี After, Behavioral RED/GREEN, ผลถ่ายโอนของกลไกใหม่, Human Evaluation, Independent QA หรือ CI สำหรับ P2 ยังไม่รู้ต้นทุนการส่งต่อคู่ label จริง งบเดิมครอบคลุมการค้นบางชนิดแต่ไม่ใช่ค่าจัดรูปทั้งหมด ในอนาคตให้วัดจำนวน lookup, การคัดลอกและไบต์ผลแยกจากเวลา วัด median และ p95 บนเครื่องและ build mode เดียวกันหลัง warm-up แยก API จาก CLI และกรณีสั้นจากใกล้ขีดจำกัด บันทึกจำนวนรอบและความแปรปรวน ห้ามอ้าง Work counters เป็น measured latency
+- **คงทะเบียนเดิม** P1 F04 Full/Partial Structural Gap, F05 Deferred TopicMarker Coverage, R1-F02 บันทึก Effective Plan และ Validation Boundary ข้างต้นรอทบทวน, R1-F03 Deferred Wording Polish คง FI-04, FI-06–08, ข้อจำกัด Budget Accounting และทะเบียน FI/P3 ทั้งหมดตามมติเดิม ไม่เปิดแก้เพิ่มเติม
+- **หยุดทันทีและส่ง Owner** หาก fingerprint ต่าง หลักฐานย้อนหลังเสีย พบ P0/P1 ความหมายหรือสิทธิ์เสีย หรือมีข้อขัดแย้งสำคัญกับสัญญาเดิม เก็บกรณีขั้นต่ำจาก Public Development เท่านั้น ระบุ Expected/Actual และขอบเขต หยุดส่วนที่ต้องเปลี่ยน API, schema, dependencies, งบ, Expected, Admission, การอ่านบริบท, Memory, Proof, Publication หรือ Governance ก่อนดำเนินการ หากต้องวิเคราะห์ String คืนเป็นข้อเท็จจริง ค้น Session ซ้ำ หรือสร้างกลไกคู่ขนานเพื่อให้ Pilot ผ่าน ให้ส่งกลับออกแบบใหม่
+- **ขอให้ Lead Architect ทบทวน** ขอบเขต Unknown สอง Inquiry ข้ามสอง Frame การส่งต่อชื่อเฉพาะเทิร์นตรง หลักฐานความพอเพียงของ limitation และเกณฑ์การประเมิน จากนั้นส่ง Owner ตัดสิน Contract, รายการผลที่ยอมให้ต่างและสิทธิ์พัฒนาแยกกัน การส่งผลศึกษานี้ไม่ให้สิทธิ์เริ่มเขียน Tests หรือ Runtime
+
+<a id="cu1c-p2-a"></a>
+## 29 ธันวาคม 2026 · CU1C-P2-A · Grounded Answer & Explanation Planning
+
+**ON HOLD — รอ Owner อนุมัติ Implementation** คำสั่ง CU1C-P2-A ข้อ 1 กำหนดให้บันทึก CU1C-P2-DEC-01–03 เมื่อ Owner อนุมัติเท่านั้น ข้อ 12 อนุญาตให้อัปเดตเอกสารได้ ขณะตรวจฐานยังคงมติ [CU1C-P2-0](#cu1c-p2-0) และข้อจำกัดเดิมทุกข้อ ไม่มีการประกาศมติใหม่หรือเริ่ม Tests และ Runtime
+
+**VERIFIED** ตรวจ SHA256SUMS ของ target/cu-1c-p1-r1/ ทั้งรากพัฒนาและรากย้อนหลัง `../Thai-Rule-Based-RV-Evidence/CU-1C-P1-R1/` ได้ `49d52b727a0a3fb4dbe2e00c3fd12c1b8e1808aa23ed8f60e99c92f01692fee0` และตรง 226/226 ทั้งคู่ ตรวจ 727 คู่ suite/ID ไม่ซ้ำ (719+8) ตรวจโหมดและ inode แยกของไฟล์ย้อนหลัง 228 รายการ เทียบ regression กับ deps ตาม links.tsv ครบ 15 คู่ DESIGN.md ย้อนหลัง SHA-256 `a6270938d552460b2ce65eb8c63329e1efcb4f46964433ffe2a315509738a428` ยังตรงกับส่วนต้นของเอกสารปัจจุบัน คงสำเนาเดิมและข้อจำกัดพาธสัมบูรณ์ของ tests/cli.rs ใช้ผล sandbox r1 และ targeted ที่บันทึกใน P2-0 ไม่อ้างรัน Regression รอบใหม่
+
+**REPRODUCED** ใช้ Release CLI ทั้งสองรากใน Session ใหม่ต่อราก ป้อน “หนังสือเป็นสัตว์ไหม” → “คุณรู้ได้ยังไง” → “ปลาร้องอย่างไร” → “คุณรู้ได้ยังไง” ได้คำตอบเหมือนกันทั้งสี่รอบ รอบแรกตอบ “ยังไม่ทราบจากข้อมูลที่มีครับ” โดยไม่ระบุคู่หมวด รอบสามมีทั้งคำนำทั่วไปและข้อจำกัดเรื่องเสียงร้องของปลา รอบสองและสี่อ้างรอบหนึ่งและสามตามลำดับพร้อมทวนคำตอบเต็ม นี่เป็นการตรวจ Before เท่านั้น
+
+**VERIFIED จากซอร์ส** src/reasoning.rs แขนง IsA เลือก x,y หลัง classify แต่ไม่ส่งต่อเมื่อ Unknown ส่วน Property เรียก properties โดย other เป็น None และ requested มีค่า ทางขาดค่าของ key ที่ถามสร้าง limitation เมื่อ Verdict ไม่เป็น Conflict ตามด้วย render ที่เติมคำนำทั่วไปและ explain ที่เรียก render ซ้ำ ต้องคงสิทธิ์ proof_source จาก reason และทาง Retry เมื่อ finish ปฏิเสธข้อเสนอ ตรวจ tests/reasoning.rs::taxonomy ตรึงคำขึ้นต้น “ยังไม่ทราบ” สำหรับ “สัตว์เป็นแมวไหม” และ tests/sc1_production.rs ตรึงจำนวน response ต่างระหว่างโหมดที่ 2/329 และ 150/411 ตัวเลขนี้ไม่ใช่จำนวนการเปลี่ยนจาก R1 ไป P2-A
+
+**UNVERIFIED** ผลกระทบต่อ Expected ทั้งชุดและความจำเป็นของ Migration ยังตัดสินไม่ได้ ไม่มี RED/GREEN, After, ผลวัดหรือ Candidate P2-A เมื่อได้รับอนุมัติจึงบันทึกมติ กำหนดสาระบังคับและต้องห้าม ตรวจผลกระทบราย ID แล้วทำ Behavioral RED ก่อนแก้ Runtime หากต้องเปลี่ยน Expected ให้หยุดส่วนนั้นและเสนอทะเบียนต่อ Owner
+
+### 29 ธันวาคม 2026 · OWNER AUTHORIZATION · CU1C-P2-A IN PROGRESS
+
+มติ Owner หลังการตรวจฐานข้างต้นยกเลิกการรออนุมัติเฉพาะงานนี้ คง CU1C-C01–C12, CU1B-C01–C10 และทะเบียนเดิมทั้งหมด
+
+- CU1C-P2-DEC-01 อนุมัติ Compositional Communication Planning ภายใน Runtime เดิม ให้ Effective Plan เลือกหน้าที่และใช้เฉพาะหลักฐานที่ได้รับแล้ว
+- CU1C-P2-DEC-02 อนุมัติ Bounded Pilot เฉพาะ Unknown ของ IsA, Property ค่าเดียว และ Explanation จาก PublishedProof เดิม
+- CU1C-P2-DEC-03 อนุมัติ Content Fidelity, Historical Explanation และ Evaluation ตามข้อ 1–12 ของ CU1C-P2-A ห้ามขยาย API, Proof, Admission, Authority, งบ และ Expected โดยพลการ
+
+**Behavioral Contract ก่อน RED** คำตอบ IsA ที่ยังไม่ทราบต้องคงคำขึ้นต้นตาม taxonomy และระบุทิศคำเรียกที่เลือกจริงภายใต้ความไม่แน่ใจ Property ต้องบอกเฉพาะข้อจำกัดการขาดค่าที่ถามเพียงครั้งเดียวและคงหลักฐานเดิมครบ การถามเหตุผลต้องระบุรอบและสาเหตุที่ตัดสินไม่ได้ตามชนิด Inquiry จากผลเดิม ห้ามอ้างความรู้ใหม่หรือทวนคำตอบเต็มอัตโนมัติ เมื่อไม่ผ่าน validation ห้ามเผยสาระที่ถูกปฏิเสธ ไม่สร้างสิทธิ์จากการส่งล้มเหลวหรือข้าม session ผลอื่นคงเดิม ตรวจคู่ทรัพยากรสลับลำดับและทดสอบงบแยกจากความไม่รู้ ระงับการเปลี่ยน Expected จนมีมติรายรายการ
+
+<a id="cu1c-p2-a-review"></a>
+### 29 ธันวาคม 2026 · CU1C-P2-A READY FOR INDEPENDENT REVIEW
+
+**VERIFIED · Engineering Verification โดย Codex** มีผลแทน ON HOLD และ IN PROGRESS ข้างต้นสำหรับ P2-A เท่านั้น ไม่ใช่ Independent QA หรือ Final Acceptance
+
+#### กลไกที่เลือกและหลักฐานที่อนุญาต
+
+เลือก B ภายใน A ใช้ [Turn::grounded_unknown](src/reasoning.rs#L556) ร่วมกันในแขนง [Reasoned และ Explain](src/lib.rs#L2373) ของ realize_with_view เดิม ไม่สร้าง Plan, Act, Session, Public API หรือ schema ใหม่ การแก้เฉพาะคำนำใน render แยกเป้าหมายการอธิบายไม่ได้และเสี่ยงลบข้อจำกัดของ Define ส่วน schema ทรัพยากรใหม่ไม่จำเป็นต่อการถ่ายโอนที่ตรวจ
+
+```mermaid
+flowchart TD
+    A[Selected Frame] --> B{reason}
+    B -->|Reason| C[Reasoning และคู่คำเรียก IsA เฉพาะรอบ]
+    B -->|Explanation| D[Reasoning และ proof_source จาก PublishedProof ที่ยังใช้ได้]
+    C --> E[assess และ prepare]
+    D --> E
+    E --> F{finish ตรวจสิทธิ์}
+    F -->|ไม่ผ่าน| R[Retry โดยไม่มีคู่คำเรียก]
+    F -->|ผ่าน| G{Effective Plan ใน realize_with_view}
+    G -->|Reasoned Unknown หรือ Explain ที่มีหลักฐาน| H[grounded_unknown]
+    H -->|ตรงขอบเขต| I[จัดสาระตามหน้าที่และเรียบเรียงภาษาไทย]
+    H -->|นอกขอบเขต| J[render หรือ explain เดิม]
+    G -->|แผนอื่น| K[เส้นทางเดิมของแผน]
+    I --> L[commit และกรองข้อความก่อนส่ง]
+    J --> L
+    K --> L
+    L --> M{ส่งสำเร็จ}
+    M -->|ใช่| N[เผยแพร่ตามเงื่อนไขเดิม]
+    M -->|ไม่| O[ไม่เผยแพร่ผลใหม่]
+```
+
+- **เป้าหมาย** [analyze_for_output](src/lib.rs#L1718) คืน Turn คู่กับคำเรียกชั่วคราว [finish_with_labels](src/lib.rs#L1845) ส่งคำเรียกให้เฉพาะเส้นทาง validated เท่านั้น คงลำดับ actor_prompt, pending และทางออกเดิม เมื่อแผนถูกปฏิเสธใช้ Retry ตาม R1 การตรวจ replay ผ่าน analyze เดิมละคู่คำเรียกออกโดยไม่เปลี่ยน Turn
+- **สาระ** ต้องเป็น Unknown สุดท้ายที่ไม่มี findings หรือ total รอบตรงตรวจ Frame::Reason ตรงกับ query และไม่มี proof_source ส่วน Explanation ต้องมี Frame::Explanation และ proof_source ที่ [reason](src/reasoning.rs#L104) ได้มาจาก PublishedProof ตามกฎรอบและยอดเดิม ไม่มีการอ่าน Session เพิ่ม ไม่มีการอนุมานจาก RAW หรือค้น trace ซ้ำ
+- **IsA** ย้าย x,y ที่ [run](src/reasoning.rs#L434) เลือกไว้แล้วตามทิศของ Concept เข้า Option ของคู่ String เมื่อ Unknown เท่านั้น ไม่ clone เพิ่ม ใช้ได้เมื่อไม่มี limitation คง Concept IDs และ Proof::Classified โดยไม่ใช้ความเท่ากันของชื่อมาตัดสินทิศ วางทั้งข้อเสนอใต้ “ยังไม่ทราบ…ว่า…หรือไม่” รอบย้อนหลังไม่มีคู่คำเรียก จึงอ้างรอบเดิมและความไม่พอของหลักฐานจัดหมวด ไม่ค้นคำเรียกปัจจุบันมาประกอบเหตุผลย้อนหลัง
+- **Property** [properties](src/reasoning.rs#L378) รับ requested หนึ่ง key และไม่มี other จึงไม่เข้าทาง Compare การวน attributes เลือกเฉพาะ key นั้น กรณีมีค่าจะสร้าง finding และกรณีค่าหรือกลุ่มขัดกันจะได้ Conflict ทางที่เหลือซึ่งสร้างหนึ่ง limitation ภายใต้ Unknown จึงเป็นการขาดค่าที่ถาม ใช้ข้อความเดิมทั้งหน่วยโดยไม่ตรวจ substring หรือแยกกลับเป็น Fact รอบตรงกล่าวข้อจำกัดครั้งเดียว รอบย้อนหลังให้ข้อจำกัดเป็นเหตุที่ตอบไม่ได้ในรอบที่อ้าง หากไม่มีหรือมีหลายข้อจำกัดใช้ทางเดิม ต้องทบทวน invariant นี้ถ้า producer เปลี่ยน
+- **ความปลอดภัย** คง display_response, RAW และ spans เดิม ไม่สร้าง Pending หรือคำแนะนำ ไม่เพิ่มสิทธิ์ Context/History ไม่มีการเปลี่ยน Validation, Commit, Publication หรือ Work Limits การส่งล้มเหลวยังเป็นไปตามวงจรเดิม
+
+#### Behavioral RED → GREEN
+
+**REPRODUCED** ใน target/cu-1c-p2-a/ เก็บ inventory/red-initial.rs และ logs/red-initial จากรอบแรก พบข้อมูลควบคุมที่เพิ่มค่า key เดียวซ้ำใน Node เดียวถูก Loader ปฏิเสธ จึงเปลี่ยนเฉพาะ fixture ใหม่เป็น Conflict จากหมวดวาฬที่ขัดกันและแยกกรณีย้อนหลังตาม Inquiry โดยยังไม่แก้ Runtime จากนั้น inventory/red.rs กับ logs/red ได้ 5 FAILED และ 4 PASS
+
+- RED ที่ตรงพฤติกรรมคือ direction_and_open_world, specific_limitation, category_explanation, property_explanation และ transfer_and_order พบคำตอบทั่วไปไม่แสดงทิศ ข้อจำกัดถูกเกริ่นซ้ำ และคำอธิบายต่อคำตอบเดิม
+- กลุ่มควบคุม verdict_controls, admission_and_budget, no_publication_or_cross_session และ rejected_plan_never_discloses_content ผ่านตั้งแต่ RED
+- GREEN 9/9 ใน logs/green หลังเปลี่ยน Runtime ต่อมาเพิ่มการตรวจว่าเส้นทาง validation ผิด Session ได้รับคู่คำเรียกจริงก่อนปฏิเสธ และทวนผ่าน logs/cargo.log และ Runner ที่ตรึงแล้ว ครบ [9 IDs ใหม่](src/reasoning.rs#L1147) ไม่แก้ assertion หรือ Expected ของ 727 IDs เดิม
+- สลับคลังหลังตอบให้มีความรู้ใหม่แล้วถามเหตุผลใน Session เดิม ตรวจ query, verdict, trace, limitations, รอบและ revision ตรงกับหลักฐานที่เผยแพร่ไว้ ไม่ใช้ค่าที่เพิ่งเพิ่ม ควบคุมการส่งล้มเหลว reset และ Session ใหม่ ตรวจ Partial, Ambiguous และลดงบ trace ของ IsA หรือ conclusions ของ Property ลงหนึ่งหน่วยได้ Incomplete/Retry ไม่มีผลให้ถามย้อน
+
+#### Before/After และทะเบียนผลต่าง
+
+**REPRODUCED** Harness inventory/observe.rs ลิงก์ Release rlib แยก Before จาก Historical R1 กับ After จาก P2-A ใช้ทรัพยากร โหมด งบ และ prefix เท่ากันทั้งสองฝั่ง เริ่ม Session ใหม่รายลำดับ compare.py เทียบข้อมูลโดยตรงทุกแถวหลังแยกเฉพาะ response เก็บ SHA-256 ของส่วนที่เทียบใน logs/{pilot,replay}-{legacy,prod}.tsv รวม Debug ของ Turn, memory() และ pending() ที่อ่านได้ คอลัมน์ 1–7 แสดงชุด Input Plan proof_source ReasonWork memory_steps และ Work ตามลำดับ คอลัมน์ 8 เป็น digest ส่วน 9–10 เป็นข้อความก่อนและหลัง ขอบเขตนี้ไม่อ้างเห็น private state ทุกช่อง ใช้เทิร์นถัดไปกับการทดสอบสิทธิ์ภายในเสริม
+
+| ชุด | เทียบ R1 → P2-A | หลักฐาน |
+|---|---|---|
+| Pilot และกลุ่มควบคุม | 53 เทิร์นต่อโหมด เปลี่ยนเฉพาะ response 20 เทิร์น แบ่งตอบตรง 10 และอธิบาย 10 อีก 33 คงเดิม | base เปลี่ยน 12, transfer 4 และ reverse 4 นับการกลับลำดับแยกเป็นการตรวจความคงที่ ไม่บวกเป็นคะแนนคุณภาพ |
+| Public + Additional Replay | 329 + 411 = 740 ต่อโหมด ไม่มีผลต่างระหว่างรุ่น | คง 48 ลำดับจาก DESIGN.md และ 402 ลำดับตาม tests/sc1_production.rs การเปรียบเทียบ legacy กับ production ภายในรุ่นยังต่าง 3/329 และ 166/411 ตามเดิม |
+| Release CLI จริง | ทั้งสองรุ่นตรงกับ API production ของตนใน 39 เทิร์นฐาน Pilot และ 740 เทิร์น Replay | ใช้ Pipe และ /reset ระหว่างลำดับ ไม่อ้างการตรวจ Terminal หรือการเปลี่ยนทรัพยากรผ่าน CLI |
+| Historical controls | r1.tsv 186, f04.tsv 88, fi05.tsv 48 และ r1-cli เหมือนเดิม | p1.tsv 106 ต่างเฉพาะ response แถว 18 และ 71 ของ base 14 เทิร์น 0 และ cli-after ต่างเฉพาะบรรทัด 10 เป็นคำถามเดียวกัน |
+
+**ไม่มี Expected Migration ใหม่** ผลต่างของ Historical p1 และ CLI สำหรับ “สัตว์เป็นแมวไหม” จาก “ยังไม่ทราบจากข้อมูลที่มีครับ” เป็น “ยังไม่ทราบจากข้อมูลที่มีว่าสัตว์จัดเป็นแมวหรือไม่ครับ” ระบุทิศที่ถามโดยไม่ปฏิเสธความสัมพันธ์ คงคำขึ้นต้นของ taxonomy บันทึกเป็นผลต่างระหว่างรุ่น ไม่แก้ไฟล์อ้างอิงหรือ Runner R1 และไม่เปลี่ยน Production Replay Inventory คง FI-MIG-DEC-01 ที่เข้าเกณฑ์ 90/210 เปลี่ยน 87 และ CU1B-MIG-DEC-01 S18 เดิม
+
+| เป้าหมาย | R1 | P2-A |
+|---|---|---|
+| ถามหมวดหนังสือ → สัตว์ | ยังไม่ทราบจากข้อมูลที่มีครับ | ยังไม่ทราบจากข้อมูลที่มีว่าหนังสือจัดเป็นสัตว์หรือไม่ครับ |
+| ถามเหตุผลต่อจากรอบ 1 | ตอนตอบรอบที่ 1 หลักฐานตอนนั้นยังไม่พอ ยังไม่ทราบจากข้อมูลที่มีครับ | ตอนตอบรอบที่ 1 หลักฐานยังไม่พอจะสรุปการจัดหมวดที่ถามครับ |
+| ถามเสียงร้องของปลา | ยังไม่ทราบจากข้อมูลที่มี — ยังไม่มีข้อมูลเสียงร้องโดยทั่วไปของปลาครับ | ยังไม่มีข้อมูลเสียงร้องโดยทั่วไปของปลาครับ |
+| ถามเหตุผลต่อจากรอบ 1 | ตอนตอบรอบที่ 1 หลักฐานตอนนั้นยังไม่พอ ยังไม่ทราบจากข้อมูลที่มี — ยังไม่มีข้อมูลเสียงร้องโดยทั่วไปของปลาครับ | ที่ตอบไม่ได้ในรอบที่ 1 เป็นเพราะยังไม่มีข้อมูลเสียงร้องโดยทั่วไปของปลาครับ |
+
+**INFERRED** มีหลักฐานว่าการเลือกสาระแตกต่างตามหน้าที่ โดย IsA ที่กลับทิศเคยได้ข้อความเดียวกัน ปัจจุบันระบุคู่ต่างทิศได้แม้ข้อความยาวขึ้น และเมื่อถามเหตุผลหลังเปลี่ยนคลังยังอ้างเวลาและขอบเขตความรู้เดิม การเพิ่ม “วิหค” ที่อ้าง bird ใช้ชื่อ “นก” และเพิ่ม Feature กับ attribute tone ทำให้ระบุ “ระดับเสียงของนก” ได้ทั้งคำตอบและคำอธิบายแม้กลับลำดับแถว ผลสนับสนุนกลไก B เฉพาะขอบเขตนี้ ความเข้าใจของผู้ใช้และความเป็นธรรมชาติยังต้องวัดโดย Owner
+
+#### Regression และต้นทุน
+
+**VERIFIED / REPRODUCED** cargo fmt --check, cargo test --locked --offline, Clippy --locked --offline --all-targets -- -D warnings และ release build --locked --offline ผ่าน ตรวจ inventory/base727.tsv เทียบ inventory/regression.tsv และ executable 15 ชุด รวม 736/736 รักษา 727 คู่ suite/ID เดิมทั้งหมด เพิ่ม 9 ชุดย่อย Production Extended 493, Integration 8, Oracle 5, SSB 6, UI 5 ผ่าน Comparative 92 ต่อโหมดและ matrix ตรง R1 แยกผลเหล่านี้จาก Independent QA
+
+Work, ReasonWork และ memory_steps ตรง Before ทุกแถวที่เทียบ ตัวอย่าง Property ของปลาใช้ retrieval 10, traversal 2, rules 5, evidence 1, conclusions 1, trace 1 ส่วน Explain ใช้ trace 1 และ memory_steps 1 การประกอบใหม่ใช้คู่คำเรียกไม่เกินหนึ่งคู่กับข้อจำกัดไม่เกินหนึ่งรายการ ไม่มีการค้นเพิ่ม ต้นทุนจัดสรรและคัดลอกข้อความตามขนาดผลยังไม่มีตัวนับเฉพาะ
+
+**REPRODUCED เฉพาะเครื่องนี้** measure.py กับ logs/time วัด Release production สลับลำดับสองรุ่น API ใช้ 4 โปรเซสต่อรุ่น อุ่นเครื่อง 100 คู่ต่อโจทย์ต่อโปรเซส เก็บ 1,000 คู่ต่อโจทย์ต่อโปรเซส จับเวลารอบ Engine::turn แยกจากการสร้าง Session ตัวเลขเป็น median / p95
+
+| เวลาจริง | R1 | P2-A |
+|---|---|---|
+| IsA Unknown, µs | 4.000 / 4.500 | 4.292 / 4.625 |
+| Explain ของ IsA, µs | 2.125 / 2.417 | 1.958 / 2.125 |
+| Property Unknown, µs | 2.583 / 2.958 | 2.417 / 2.667 |
+| Explain ของ Property, µs | 2.208 / 2.500 | 1.875 / 2.083 |
+| IsA Entailed ควบคุม, µs | 4.000 / 4.458 | 4.083 / 4.417 |
+| CLI รวมเริ่มโปรเซสและสี่เทิร์น, ms | 2.008 / 2.372 | 2.012 / 2.447 |
+
+CLI อุ่นเครื่อง 2 รอบ เก็บ 30 โปรเซสต่อรุ่น stdout ไปยังอุปกรณ์ทิ้งข้อมูล CPU user + system จากโปรเซสลูก แยกจากเวลาจริง API ทั้งโปรเซสรวม warm-up และพิมพ์ค่าที่วัด 25.742 / 26.400 → 24.564 / 26.313 ms ส่วน CLI 1.267 / 1.487 → 1.260 / 1.553 ms ตัวอย่าง CPU ของ API มีเพียงสี่โปรเซส ไม่สรุปความเร็วทั่วไปจากผลต่างเล็กน้อยนี้
+
+#### Candidate สำหรับตรวจอิสระ
+
+ราก `target/cu-1c-p2-a/` ตรวจ Runner โหมด all บน Candidate ใหม่แล้ว exit 0
+
+| รายการ | SHA-256 |
+|---|---|
+| SHA256SUMS 191 รายการ | `6bc87ee880ed348e066ab86c8429ea7792eab56341e7e093af6d60a899d6d66d` |
+| source.sha256 | `7d1c8d2e72117c838ebd9eda7d43fbb4471bfbe1161d7760106a69db8104801f` |
+| Release CLI | `2a1d98bb0b0018f6abf566f65502f68bf1f3e996f9e68e07ddaf052e9568f9c1` |
+| Release rlib | `17aedbddc61f95bf3482f03f848f65e75b8671246a874497ace6b6302b820ab1` |
+
+ตรวจจากรากพัฒนาด้วย `sh target/cu-1c-p2-a/recheck.sh pilot` หรือ targeted ตามขอบเขต ใช้ Historical Root R1 เดิมเป็น Before เสมอ Manifest R1 มีพาธ src ที่เปลี่ยนแล้วในรากพัฒนา ให้ตรวจ 226 รายการจากสำเนาย้อนหลังเท่านั้น ห้ามแก้ Manifest เดิม คงข้อจำกัดพาธ CLI ของ regression และบล็อก S01–S48 ที่ Runner อ่านจาก DESIGN.md
+
+**UNVERIFIED** รอ Gemini ทบทวน inventory/source.diff โดยเฉพาะการส่งต่อชื่อกับ invariant ของ Producer และ Dot ตรวจ Runtime, Output Failure, Authority, Resource Transfer และ Historical Explanation ตามบทบาทเดิม รอ Lead Architect ทบทวนหลักฐานและ Owner ประเมินความเข้าใจและภาษา ไม่มีผล CI รอบนี้ คง F04/F05, R1-F01–03, FI/P3 และการพัก RAW ตาม P2-0 ไม่เปิด P2 ถัดไปหรือขยายขอบเขตอื่น
+
+<a id="doc-readme-01"></a>
+## 29 ธันวาคม 2026 · DOC-README-01 · README ARCHITECTURE & CROSS-PLATFORM USAGE DOCUMENTATION READY FOR OWNER REVIEW
+
+**VERIFIED จากคำสั่ง Owner** สถานะล่าสุดแทนข้อความรอตรวจอิสระของ [CU1C-P2-A](#cu1c-p2-a-review) เฉพาะประเด็นที่แจ้ง Independent QA และ Architecture Review ACCEPTED — LIMITED SCOPE ทำ Owner Human Evaluation รวม Guided Evaluation ภายใน Pilot แล้ว **Final Acceptance รอ Owner Decision** ไม่อ้างผลรายกรณีหรือผลตรวจ Gemini ที่ไม่ได้รับแจ้ง คงขอบเขต CU-1B และ CU-1C-P1 ACCEPTED — LIMITED SCOPE / NOT DONE, SC-1 / RV-007 OPEN และ Production Acceptance ON HOLD ไม่มีมติขยายงาน
+
+**มติเอกสาร** ให้ [README](README.md) อธิบาย Runtime ปัจจุบันด้วยแผนภาพ Mermaid และแยกผู้ใช้ซอร์ส ผู้พัฒนา ผู้ตรวจ Candidate และ Owner ใช้สถานะย่อสามระดับโดยเก็บประวัติและรายละเอียดผลตรวจไว้ที่นี่ การใช้ cargo run อาจสร้างไฟล์จากซอร์สปัจจุบัน ส่วนการประเมินต้องตรึงตัวตน Release ที่ผ่านการตรวจ จึงเรียกไฟล์เฉพาะรุ่นโดยตรง ค่า COLUMNS ใน src/main.rs ใช้ตัดสินการแสดงแบนเนอร์เมื่อโต้ตอบ ไม่ได้เลือกรุ่นโปรแกรม
+
+**VERIFIED จากซอร์ส** ตรวจ src/main.rs, src/lib.rs, src/reasoning.rs เทียบลำดับ resolve → consult → reason → assess ภายใน prepare → ตรวจข้อเสนอ → realize → commit เมื่อผ่าน → ส่งออก → เผยแพร่ตามสิทธิ์เมื่อส่งสำเร็จ แสดง Retry แยกจากทาง Commit และจำกัดการเลือกสาระ P2-A เฉพาะ Unknown ที่เข้าเกณฑ์ ตรวจ Cargo.toml, Cargo.lock, .gitignore, .github/workflows/ci.yml และ cargo metadata --locked --offline --no-deps --format-version 1 ยืนยันเป้าหมาย binary thai-rule-based-rv และ target directory ค่าเริ่มต้นในเครื่อง ใช้คู่มือ [Cargo build](https://doc.rust-lang.org/cargo/commands/cargo-build.html), [Cargo run](https://doc.rust-lang.org/cargo/commands/cargo-run.html), [rustup](https://rust-lang.org/tools/install/) และ [GitHub Mermaid](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) ประกอบการตรวจ
+
+**CU1C-DOC-01** เอกสารสามไฟล์อยู่นอก Manifest P2-A ตรวจ README.md, DESIGN.md และ PROJECT_HANDOVER.md ของ F04 และ FI-05 ในรากย้อนหลังตรง digest ตาม Manifest ของแต่ละรุ่นทั้งหกรายการก่อนแก้ DESIGN.md เป็น dependency จริงของ recheck.sh และชุดทดสอบ เก็บต้นฉบับก่อนแก้ที่ `../Thai-Rule-Based-RV-Evidence/CU-1C-P2-A/DESIGN.md` SHA-256 `67dd648a863c49d830303006e4f57ad6fc962442a816ea35e0f971997f130760` ตรวจ bytes และ mode ตรงกันและแยก inode สำเนานี้เป็นเอกสารประกอบเพียงไฟล์เดียว ไม่ใช่ Candidate หรือรากสำหรับรันชุดทดสอบ คงต้นฉบับเป็นส่วนต้นของไฟล์นี้และเทียบ S01–S48 กับ inventory/public48.txt ก่อนและหลัง คง SHA256SUMS 191 รายการตาม [ตารางเดิม](#cu1c-p2-a-review)
+
+**REPRODUCED** ตรวจ Manifest ด้วยคำสั่งจาก README ผ่านบน macOS arm64 เปิด Release เดิมด้วยคำสั่ง COLUMNS=120 และส่งตัวอย่างสาธารณะผ่าน Pipe ได้คำตอบเรื่องเสียงร้องของปลาและคำอธิบายอ้างรอบ 1 เรนเดอร์ Mermaid 11.12.0 จากเครื่องมือที่มีในเครื่องผ่าน Chrome แบบ headless ได้ 18 จุด 19 เส้นเชื่อม
+
+**INFERRED / UNVERIFIED** คำสั่ง Windows PowerShell และ Linux อิงรูปแบบ Shell และพาธมาตรฐานของ Cargo ยังไม่ทดสอบบนสองระบบนั้นสำหรับรุ่นนี้ CLI ที่ตรึงไว้เป็น Mach-O arm64 ตัว Runner ต้องมี Unix tools, Python 3 และ Historical R1 ส่วน tests/cli.rs ฝัง CARGO_BIN_EXE เป็นพาธสัมบูรณ์ตาม inventory/cli-*.d ยังไม่ตรวจการแสดงจริงบน GitHub การติดตั้งใหม่บนเครื่องเปล่า หรือ CI รุ่นนี้ ไม่ rebuild ไม่รัน Full Regression และไม่เปิดการตรวจ RAW
+
+<a id="cu1c-p2-b-0"></a>
+## 29 ธันวาคม 2026 · CU1C-P2-B-0 · General Grounded Communication Architecture Study
+
+### มติและฐานก่อนศึกษา
+
+**VERIFIED ตามคำสั่ง Owner และ [DOC-README-01](#doc-readme-01)** บันทึกรหัสมติกำกับหลักฐานเดิม ไม่อ้างการตรวจอิสระรอบใหม่
+
+- CU1C-P2A-QA-ACC-01 รับ Independent QA ของ [P2-A](#cu1c-p2-a-review) เฉพาะขอบเขตที่ตรวจ
+- CU1C-P2A-ARCH-01 รับ Architecture Review เฉพาะขอบเขตเดิม คง P2A-CR-01–04 OPEN
+- CU1C-P2A-ACC-01 Owner รับ P2-A วันที่ 29 ธันวาคม 2026 หลัง Human Evaluation รวม Guided ภายใน Pilot เป็น ACCEPTED — LIMITED SCOPE / NOT DONE แทนสถานะรอตัดสินใน DOC-README-01 คง CU-1B และ CU-1C-P1 ในสถานะเดียวกัน
+- อนุมัติเฉพาะ Research & Architecture Study ของ P2-B เริ่มศึกษา IN PROGRESS ไม่อนุมัติ Implementation, Behavioral RED, การเปลี่ยน Expected, P3–P4, CU-2–CU-4, Merge, Release หรือ Deployment คง SC-1 / RV-007 OPEN และ Production Acceptance ON HOLD
+
+**VERIFIED** P2-A SHA256SUMS `6bc87ee880ed348e066ab86c8429ea7792eab56341e7e093af6d60a899d6d66d` ตรง 191/191 ทะเบียน 736 คู่ suite/ID ไม่ซ้ำ (727+9) ใช้หลักฐานย้อนหลังตาม CU1C-DOC-01 และ DOC-README-01 โดยตรง ตรวจต้นฉบับ DESIGN.md ใน CU-1C-P2-A ตรง digest เดิมและเป็นส่วนต้นของไฟล์ปัจจุบัน บล็อก S01–S48 ตรง inventory/public48.txt ไม่ทำสำเนาซ้ำ ไม่เปลี่ยน R1, P1, F04, FI-05 หรือ P2-A ไม่รัน Full Regression
+
+<a id="cu1c-p2-b-study"></a>
+### กลไกการสื่อสารที่มีอยู่และหลักฐานสำหรับ P2-B
+
+**VERIFIED จากซอร์สที่ตรงกับ P2-A** ความสัมพันธ์ระหว่างสิ่งที่รู้กับสิ่งที่พูดมีสามแหล่งแยกกัน คือสิ่งที่เลือกจากข้อความรอบนี้ รายงานที่อนุญาตให้ทวน และผลการให้เหตุผลที่อาจอ้างย้อนหลังได้ แต่ละแหล่งมีเงื่อนไขการใช้ต่างกัน
+
+| ตำแหน่ง | ข้อมูลและสิทธิ์ที่ส่งต่อ | จุดที่ต้องระวังเมื่อขยาย |
+|---|---|---|
+| [analyze_for_output](src/lib.rs#L1718) → resolve, consult, reason, pending_question → [assess](src/lib.rs#L2776) และ prepare | เลือก Frame, Act, scope และทางอ่านก่อนวางแผน คำถามเต็มกับ FragmentUse ใช้หลักฐานคนละระดับ | การพบคำหรือรายงานอย่างเดียวไม่ทำให้เกิดสิทธิ์ตอบ การค้นไม่ครบต้องคง Incomplete/Retry |
+| [finish_with_labels](src/lib.rs#L1845) → [realize_with_view](src/lib.rs#L2090) | ตรวจ prompt, Selection, แหล่งของ delta และ Session ก่อนใช้ snapshot ที่ผ่านการตรวจ แผนที่ไม่ผ่านถูกแทนด้วย Retry ก่อนส่งออก | ห้ามเตรียมสาระจากแผนเดิมแล้วใช้ต่อเมื่อถูกปฏิเสธ ทาง actor_prompt และ pending ที่ออกก่อน match ต้องอยู่ลำดับเดิม |
+| [เหตุผล](src/reasoning.rs#L104) → [note](src/reasoning.rs#L261) → [grounded_unknown](src/reasoning.rs#L556) | Proof มีชนิด แต่ findings กับ limitations เป็นข้อความที่จัดรูปแล้ว query และ Verdict ยังมีอยู่ P2-A ใช้คำเรียกคู่หมวดเฉพาะเทิร์นตรง ใช้ proof_source สำหรับ Explain | [render](src/reasoning.rs#L609) เชื่อม findings ด้วย “และ” ต่อ limitations ส่วน [explain](src/reasoning.rs#L586) นอก Pilot อาจนำผลเดิมมาต่อหลังคำอธิบาย การมี trace ไม่รับรองว่าทุกข้อความจับคู่กับ trace ได้หนึ่งต่อหนึ่ง |
+| [ReportEvidence](src/lib.rs#L1155) → [describe](src/lib.rs#L1929) | หลักฐาน repeated มาจาก Change::Report สำหรับจำนวน หรือ Change::Semantic ที่เป็น Event ตาม guard เฉพาะ ส่วนอื่นใช้ Other การบอกความชอบใช้ Candidate และลำดับ Operator จัดคำก่อน Commit | ข้อความ “เข้าใจว่า” ไม่รับรองว่าเก็บสำเร็จ แม้ Frame เป็น Event แต่ semantic_key อาจเป็น Preference จึงห้ามยืมสิทธิ์ Activity และห้ามนำรายงานเดิมที่ consult พบมารับรองคำบอกเล่าใหม่ |
+| [SemanticQuery](src/memory.rs#L143) → [matches_report](src/memory.rs#L214) → [consult](src/memory.rs#L401) | พิจารณา entity, predicate, role, time, polarity, degree และ activities_only จาก current ที่ตรงแหล่งและสถานะ แยก reports, contrasts และ Insufficient ยืนยันด้วย key ตรง ส่วนถามหากรรมเดินคลังตามงบ | compare_scope อนุญาตรายงานบวกที่มีระดับให้ตอบคำถามบวกกว้างได้ ระดับคำถามอาจว่างทั้งที่รายงานมีระดับ การปฏิเสธระดับไม่เท่ากับปฏิเสธทั้งข้อเสนอ ห้ามเลือก previous แทน |
+| [semantic_plan](src/memory.rs#L616) → [render_memory](src/memory.rs#L720) | Retrieved ใช้รายงานที่ผ่านเกณฑ์ หลายสภาวะอ่าน datum และ degree แยกรายงานพร้อมคำเตือน Historical ทาง People ตรวจชื่อทั้งกลุ่ม ส่วน [Inquiry](src/memory.rs#L862) ใช้เฉพาะ key ของแต่ละรายการแล้วรวมภายใต้คำกริยาร่วม | ขอบเขตรายรายการหายได้ใน Inquiry ทาง State ที่ถามยืนยันอาจรวม contrasts หลัง link_report_turn เพื่อทวนอดีตโดยเฉพาะ จึงห้ามกำหนดทั่วระบบว่า reports ทุกตัวสนับสนุนคำถาม หรือ fact_turn เดียวแทนทุกรายการได้ |
+| [Matches และ Unknown](src/lib.rs#L2401) | Matches ใช้ข้อความยืนยันหรือไม่ตรงแบบทั่วไปทั้งที่บางกรณีมีรายงานเฉพาะ Plan เดียวกันใช้กับจำนวนด้วย | ห้ามเลือกจากชื่อ Plan ลำพัง Matches(false) ไม่ใช่ Knowledge Conflict และ Plan::Unknown ของ Session ไม่ใช่ Reasoned(Unknown) |
+| [คำเรียก](src/lib.rs#L927) และ [content_label](src/memory.rs#L894) | Speaker ใช้ “คุณ” ก่อนแตะ identity ส่วนชื่ออื่นอาจต้องอ่าน snapshot ตรวจคู่แข่งและขอบชื่อ NameSlot อิงข้อความข้างเคียง ส่วน Item, Event, ชื่อครอบ « » ใช้หลักต่างกัน | ห้ามใช้ label เป็น Concept ID หรือรวมคนจากชื่อเหมือนกัน ต้องรักษา display_response และ RAW ทางเดิม การนำชื่อมารวมหลังตรวจเฉพาะรายอาจทำลายขอบที่เคยปลอดภัย |
+| [Commit และ Publication](src/lib.rs#L1804) | การถามอาจเปลี่ยนบริบทผ่าน Change เดิมแม้ไม่เขียน Fact หลัง Commit จึงส่งและเผยแพร่ตามเงื่อนไข | ต้องเทียบ Topic, Focus, Pending, proof และชื่อที่เสนอเป็นรายเทิร์น ไม่ถือว่าคำถามทุกชนิดไม่มีผลต่อ Session |
+
+**REPRODUCED · Release CLI ที่ตรึง** ใช้ข้อความพัฒนาสาธารณะจาก tests/scope.rs, tests/memory.rs, tests/reasoning.rs และคู่เปรียบต่างที่ประกอบจากกลไกเดียวกันผ่าน Pipe แยก Session ตามลำดับ ตรวจเฉพาะเส้นทางที่เกี่ยวข้อง ไม่ใช้ข้อมูลประเมินของ Owner
+
+| ลำดับ | หลักฐานที่เห็น | การวินิจฉัย |
+|---|---|---|
+| ผมชอบกาแฟมาก → ผมชอบชา → ผมชอบอะไรบ้าง | Describe ระบุ “ชอบกาแฟมาก” รอบสาม Understood / Retrieved, Argument, Speaker, Present, positive, degree=None, list=true มีรายงาน Usable/UserReported ของ coffee รอบ 1 [Intensity(High), Prefer] กับ tea รอบ 2 [Prefer] ผล “ตามที่คุณบอก คุณชอบกาแฟ และ ชาครับ” | ระดับอยู่ในรายงานถึงก่อน render แต่การ map เฉพาะ key ที่ src/memory.rs:866 ทิ้งส่วน Report แล้วใช้ scope ของคำถาม ไม่มีการย้ายระดับผิดในผลนี้ แต่ผู้ฟังแยกระดับจากคำตอบไม่ได้ |
+| ผมชอบชานิดหน่อย → ผมชอบกาแฟมาก → ผมชอบอะไรบ้าง → ผมชอบอะไร | ทั้งสองคำถามได้ข้อความรายการเดียวกับกรณีแรก | ทั้งชนิดคำถามและสถานะมีข้อมูลเพียงพอ การลดรายละเอียดทำให้สองชุดรายงานที่ต่างกันให้ผลเหมือนกัน |
+| ผมชอบกาแฟมาก → ผมชอบกาแฟไหม → ผมไม่ชอบกาแฟไหม | Confirmation รอบสองมีรายงาน High รอบ 1 ผล “ใช่ ตามข้อมูลที่คุณบอก” รอบสาม reports ว่างและ contrasts มี High ผล “ไม่ตรงกับข้อมูลที่คุณบอก” Revision ยังเป็น 1 | การตอบตามขั้วถูกต้องแต่ไม่บอกว่าตรงกับรายงานใด ทั้งสองทางใช้หลักฐานคนละบทบาท |
+| ผมไม่ชอบกาแฟมาก → ผมชอบกาแฟไหม → ผมชอบกาแฟมากไหม → ผมไม่ชอบกาแฟมากไหม | Unknown → Matches(false) → Matches(true) | เป็นข้อกำกับเดิมของ G05/E.1 ห้ามทำให้การขาดหลักฐานระดับกลายเป็นคำปฏิเสธ |
+| ผมชอบอ่านหนังสือ → ฉันชอบสุนัข → ผมชอบอะไรบ้าง → ผมไม่ชอบหมา → ผมชอบอะไร | “ตามที่คุณบอก คุณชอบหมา และ อ่านหนังสือครับ” ต่อมาเหลือกิจกรรมในการตอบบวก | การรวมชนิด Item กับ Event และ alias มีข้อพิจารณาทางภาษาเพิ่ม การเลิกรายงานบวกสำหรับรายการหนึ่งไม่ลบรายการอื่น |
+| เมื่อวานผมชอบชา → วันนี้ผมชอบกาแฟ → เมื่อวานผมชอบอะไร → วันนี้ผมชอบอะไร | รับข้อความแรกด้วย “เมื่อวาน” แต่ทวนด้วย “ในอดีต” อีกคำตอบระบุ “วันนี้” | query_time แสดง Time::Past แบบกว้าง รายงานไม่ได้เก็บรูปวันเดิมไว้เป็นคำบ่งเวลาที่เรียกคืนได้ ห้ามเติมวันจากคำถามหรือคาดจากเลขรอบ |
+| แมวมีคุณสมบัติอะไร → คุณรู้ได้ยังไง | มีการเลี้ยงลูก พฤติกรรมทำความสะอาดขนและเสียงร้อง คำอธิบายมีคำนำแหล่งความรู้แล้วทวนผลทั้งชุด | การลดข้อความซ้ำต้องมีแผนผังแหล่งที่มาแยกรายข้อก่อน โดยเฉพาะข้อสืบทอดกับข้อเฉพาะ ห้ามสรุปสาเหตุจากลำดับใน findings |
+
+**INFERRED** การทวนแบบกว้างอาจเป็นคำตอบที่ถูกตามคำถามเดิม จึงจัดการไม่กล่าวระดับเป็นโอกาสเพิ่มประโยชน์ด้านการสื่อสาร ไม่เปลี่ยน verdict หรือจัด G05 เป็นข้อผิดพลาดใหม่ ข้อจำกัดด้าน Admission เช่น F04/F05 การผูกบุคคลที่ยังไม่ชัดหรือการรับอนุประโยคใหม่แก้ด้วยการเลือกถ้อยคำไม่ได้
+
+### Expansion Gates · ทั้งสองข้อยัง OPEN
+
+**P2A-CR-01 · Implicit Producer Invariant** [properties](src/reasoning.rs#L378) กรอง requested key เดียวเมื่อ Inquiry::Property ไม่มี other กรณีมีค่าจะสร้าง finding กรณีชนกันเป็น Conflict และการไม่มีค่าที่ถามสร้างข้อจำกัดเฉพาะ ใน [run](src/reasoning.rs#L434) ต้องดู Verdict หลังสรุปทั้งหมด ด้วยเงื่อนไขเหล่านี้ P2-A จึงใช้ limitation เดิมได้ในขอบเขตที่รับแล้ว แต่ความยาวหนึ่งรายการเป็นเพียงรูปของข้อมูล หากวันหนึ่งมีข้อจำกัดประเภทอื่นเพียงรายการเดียว เช่น ขอบเขตใช้ค่าไม่ได้ จำนวนและชนิด String จะแยกสาเหตุไม่ออก การมีหลายข้อยังเสี่ยงทำให้ตัดคุณสมบัติหรือที่มาที่ต่างกันทิ้ง
+
+ข้อกำกับก่อนขยายมีสองทาง
+
+1. **ขอบเขต Session ที่เสนอ** ใช้ Key, Report, SemanticQuery และบทบาทของแหล่งที่ consult เลือกจริง ไม่เปิดทางจาก findings หรือ limitations คง P2-A เป็นกลุ่มควบคุมครบทั้งตรงและย้อนหลัง ต้องแสดงว่า Pilot ทำงานได้โดยไม่อาศัย invariant ใหม่ของ Reasoner
+2. **หากขยายความรู้ในอนาคต** ให้ผู้ผลิตระบุชนิดสาระ เช่น ขาดค่าคุณสมบัติของ subject/key, ค่าที่พบพร้อม origin หรือหลักฐานชนกัน พร้อมขอบเขตและการอ้างถึงส่วนที่สร้างจริงตั้งแต่จุดตัดสิน เก็บเป็นข้อมูลยืมใช้ชั่วคราวเท่าที่เป็นไปได้ ใช้ข้อความที่กรองแล้วเป็นรูปแสดงเท่านั้น ห้ามจำแนกจากจำนวน ตำแหน่ง คำนำหรือ substring ของข้อความ การอ้าง Proof ต้องพิสูจน์ว่าเป็นหลักฐานของข้อนั้นจริง หาก PublishedProof เดิมไม่เก็บความต่างที่จำเป็น ข้อมูลชั่วคราวของรอบตรงไม่ช่วยรอบย้อนหลัง ให้คงทางเดิมและขอมติแยกก่อนแตะ payload, API หรือ lifecycle การไม่มี Proof::Property อย่างเดียวไม่พิสูจน์สาเหตุที่ขาดค่า
+
+**P2A-CR-02 · Content Planning Scalability** grounded_unknown ใช้การตรวจสิทธิ์และรูปร่างผล เลือกสาระ และ format ใน match เดียว ยอมรับได้ในตารางเล็กสอง Inquiry × สองหน้าที่ หากเพิ่ม actor, เวลา, ระดับและจำนวนรายการเป็นแขนงใหม่ทุกชุด จะต้องรักษาเงื่อนไขเดียวกันหลายจุด เสนอแยกเฉพาะการผูกแหล่งกับสาระที่ทดสอบได้ออกจากการสร้างวลี ไม่ย้าย P2-A หรือทุก Plan เข้าระบบใหม่
+
+| Entry point | VERIFIED จาก Source | ข้อกำกับที่เสนอ |
+|---|---|---|
+| Engine::turn → turn_with_output → analyze_for_output → finish_with_labels | เส้นทางสาธารณะและ CLI ส่งคู่คำเรียกเฉพาะเทิร์น พิจารณาเฉพาะหลัง validation CLI ใช้ production semantics | เทียบ API ทั้งสองแบบด้วย Session เทียบเท่าและ CLI กับ production แยกกรณีส่งสำเร็จ/ล้มเหลว บังคับให้เป้าหมาย สาระและข้อความที่เผยแพร่ตรงกันเมื่อใช้โหมดเดียวกัน |
+| [analyze](src/lib.rs#L1714) และ [finish](src/lib.rs#L1842) | analyze เก็บเฉพาะ .0 จากคู่ผล มีผู้ใช้ใน [การตรวจ selection ซ้ำ](src/interpret.rs#L451) ส่วน finish เป็น cfg(test) เรียก finish_with_labels ด้วย None | ไม่เพิ่มการค้นชื่อเพื่อให้ helper เหมือนทางสาธารณะ แยกการเทียบ semantic replay จาก output replay กรณีทดสอบคำตอบจริงต้องส่งข้อมูลจาก analyze_for_output มาครบเหมือน production |
+| ผลเมื่อไม่มีคู่คำเรียก | INFERRED ตาม guard ของ IsA Unknown ตรงที่ต้องใช้ labels แล้วคืน None หากไม่มี จึงตกไป render ทั่วไป ไม่ได้รัน helper ส่วนตัวในงานศึกษา | อย่าอ้างความเท่ากันทุกทางจากการผ่าน validation เพียงอย่างเดียว Pilot ของ Session ต้องไม่พึ่ง labels ของ IsA หรือเพิ่มช่องลับข้ามรอบ ต้องพิสูจน์ว่า helper และทางจริงตรงกันสำหรับสาระ Pilot ที่มีหลักฐานครบ |
+
+ทั้งสอง Gate ยังต้องให้ Lead Architect พิจารณาความเพียงพอของขอบเขตแยกและหลักฐานที่ต้องใช้ก่อนพัฒนา การเลือก Pilot ที่ไม่อาศัย limitation ไม่ถือว่าปิด CR-01
+
+### งานวิจัยและคำถามที่ใช้ตัดสิน
+
+**VERIFIED ตามแหล่งอ้างอิง** ทบทวนงานเดิมใน CU1C-0 และ CU1C-P2-0 เพิ่มหลักฐานเฉพาะการตรวจความครบถ้วน การละคำอ้างถึงและวิธีประเมิน คอลัมน์สุดท้ายเป็นข้อเสนอทางวิศวกรรม ยังไม่ใช่ผลทดสอบ P2-B
+
+| คำถาม | ข้อสนับสนุนจากงานวิจัย | ผลต่อการตัดสิน |
+|---|---|---|
+| ต้องมีแผนกลางขนาดใด | Reiter & Dale [1997](https://www.cambridge.org/core/journals/natural-language-engineering/article/abs/building-applied-natural-language-generation-systems/FEB374A3FF652F06D8567A6FAB2EF36E) และ [2000 บท 4–6](https://www.cambridge.org/core/books/building-natural-language-generation-systems/0AE70C709A9BFBDC80B349B2D22A78CD/listing) แยก content determination, โครงสร้าง, lexicalisation, aggregation และการสร้างคำอ้างถึง [SimpleNLG](https://aclanthology.org/W09-0613/) แสดงขอบเขตงาน realization | ใช้การตรวจรายการสาระก่อนจัดรูปได้โดยไม่กำหนดจำนวนโมดูลหรือคัดลอกไวยากรณ์ภาษาอังกฤษ |
+| จะจับการละหรือย้ายระดับได้อย่างไร | [Semantic Noise Matters](https://aclanthology.org/W19-8652/) แยกช่องข้อมูลที่เพิ่ม ขาด หรือให้ค่าผิดในการประเมินข้อมูลสู่ข้อความ | ประเมินความสัมพันธ์เต็มรายรายการ การมีคำว่า “มาก” ในคำตอบยังไม่พิสูจน์ว่าขยายกรรมถูกตัว ผลเชิงปริมาณของโมเดลในงานนั้นไม่ถ่ายโอนมายัง Runtime นี้ |
+| เมื่อใดควรรวมสาระ | [SPoT](https://aclanthology.org/N01-1003/) ศึกษาการวางขอบประโยคและรวมหน้าที่ [Thai Discourse Treebank](https://aclanthology.org/2024.tacl-1.34/) จำแนกตัวเชื่อม ความสัมพันธ์และอาร์กิวเมนต์ | ให้ความสัมพันธ์ของรายการกำหนดสิ่งที่แชร์ได้ การมีรายการติดกันไม่ให้สิทธิ์สรุปเหตุ ความต่างเชิงเปรียบเทียบ ลำดับความชอบหรือเวลา ไม่สร้างทางเลือกสุ่มหรือฝึกตัวจัดอันดับ |
+| สิ่งใดเป็นหัวเรื่องร่วมและละได้ | Slayden [An Information Structure Annotation of Thai Narrative Fiction](https://depts.washington.edu/uwwpl/vol28/slayden_2011.pdf) ศึกษาการจัดข้อมูลพื้นหลังกับความสัมพันธ์ที่เสนอในเรื่องเล่า Intratat [Zero Anaphor Subjects in Thai Sentences](https://digital.lib.kmutt.ac.th/journal/loadfile.php?A_ID=307) พบว่าประธานที่ละในประโยคเดียวกันอาจอ้างต่างคน งานทั้งสองใช้ภาษาเขียน | ทดลองกล่าวแหล่งและผู้พูดร่วมครั้งเดียวเมื่อยืนยันเอกลักษณ์เดียวแล้ว แต่คงภาคแสดงแยกรายการเมื่อมีระดับ ไม่ถือว่าการละประธานในบทสนทนาปลอดภัยทุกกรณี |
+| ชื่อและระดับภาษามีผลอย่างไร | Krahmer & van Deemter [REG Survey](https://aclanthology.org/J12-1006/) กล่าวถึงการระบุเป้าหมายในชุดคู่แข่ง Iwasaki & Horie [Thai speech register](https://www.cambridge.org/core/journals/language-in-society/article/abs/creating-speech-register-in-thai-conversation/92F4296DA273C3FEEFF0D464BAAE0286) ศึกษาปฏิสัมพันธ์ของคำเรียก สรรพนามและอนุภาคในสี่บทสนทนา | คงกลไกชื่อที่ปลอดภัยและระดับสุภาพ ไม่เดา reference จากการอยู่ใกล้กัน ไม่เปลี่ยน register ตามความสนิทที่อนุมาน |
+| เหตุใดต้องแยกตอบรายการกับยืนยัน | [ISO Dialogue Act Annotation](https://aclanthology.org/2020.lrec-1.69/) แยกหน้าที่หลายมิติของการสื่อสาร | ใช้ Act และ role เดิมร่วมกับ Effective Plan เพื่อแยกหน้าที่ให้รายการและยืนยัน ใช้หลักฐานเดียวกันได้โดยไม่เพิ่ม Act ใหม่ |
+| จะวัดประโยชน์โดยไม่ชี้นำอย่างไร | [Reiter & Belz 2009](https://aclanthology.org/J09-4008/) พบข้อจำกัดของคะแนนเทียบข้อความในการวัดคุณภาพสาระ [van der Lee และคณะ 2019](https://aclanthology.org/W19-8643/) ทบทวนวิธีและข้อเสนอแนะสำหรับการประเมิน NLG โดยมนุษย์ | แยกการอ่านเข้าใจจากความไพเราะ กำหนดวิธีเปรียบเทียบและเกณฑ์ล่วงหน้า ไม่ใช้คะแนนความคล้ายประโยคเป็นตัวแทนความจริง |
+
+### ทางเลือกและข้อเสนอสำหรับ CR-02
+
+**INFERRED** เปรียบเทียบกับภาระจริงของ Inquiry ที่มีหลายรายงานและ Matches ที่ใช้ Plan ร่วมหลายกรอบ
+
+| แนวทาง | ข้อดี | ข้อแลกเปลี่ยนและข้อคัดค้าน |
+|---|---|---|
+| A ขยายแขนงเดิม | ค่าใช้จ่ายเริ่มต่ำ แก้การใช้ Report ใน Inquiry ได้ตรงจุด ใช้ทางเดิมทั้งหมด | ถ้าแยก match/format ใน Matches กับ Retrieved ต้องทวนคุณสมบัติแหล่งและขอบระดับสองชุด ตรวจจากภายนอกได้แต่แยกความผิดพลาดระหว่างเลือกสาระกับภาษาได้ยาก เหมาะเมื่อเปลี่ยนเพียงวลีเดียว |
+| B สร้าง Content Plan มีชนิดกลางเต็มรูป | เก็บแผนหลายข้อ แยกแหล่ง เหตุผล ความขัดแย้งและการอ้างอิงได้ ตรวจความครบรายข้อก่อนสร้างประโยคได้ดี | การคัดลอกทุกช่องของ Candidate, SemanticQuery, Report และ Reasoning ทำให้ต้องยืนยันความตรงกันซ้ำ เพิ่มพื้นที่ตามจำนวนข้อและขอบเขต API โดยไม่แก้การขาดชนิดของ limitation ย้อนหลัง เสี่ยงกลายเป็นตัวเลือกความหมายอีกชุด |
+| C ใช้มุมมองยืมเฉพาะสาระที่เลือกแล้วร่วมกับกฎจัดกลุ่ม | ใช้ชนิดเดิมเป็นตัวแทนหลัก แยกการเลือกกับรูปคำด้วยจุดตรวจเดียว ใช้ทั้งคำตอบรายการและการยืนยันได้ ตรวจที่มารายข้อได้ | เพิ่มเงื่อนไขเข้าทางและงานตรวจรายรายการ ต้องพิสูจน์ประโยชน์เทียบ A และพิสูจน์ว่าทั้งสองหน้าที่ใช้กฎเดียวกันจริง ห้ามสร้างแบบข้อมูลอเนกประสงค์ล่วงหน้า |
+
+**แนะนำ C** เพราะสองทางออกใช้ข้อมูลเดียวกันแต่ปัจจุบันทางหนึ่งทิ้ง Report ส่วนอีกทางเหลือเพียงค่า bool ในข้อความตอบ จุดที่ต้องใช้ตัวแทนกลางคือความผูกพันของแต่ละกรรมกับขอบเขตและแหล่ง ไม่จำเป็นต้องสร้างสำเนาโลกความหมายใหม่ เสนอให้ยืมรายการเดิมตามลำดับ พร้อมเป้าหมายและนโยบายการกล่าวซ้ำเฉพาะรอบ หากใช้ฟังก์ชันร่วมที่คืนมุมมองเดิมและตรวจได้ครบก็ไม่ต้องสร้าง struct เพิ่ม ถ้าสุดท้ายมีเพียง Retrieved ที่ได้ประโยชน์ ต้องทบทวน A แทนการบังคับให้มี B หรือ C
+
+### เลือก Pilot จากความพร้อมของหลักฐาน
+
+| กลุ่ม | ความพร้อมและผลต่อผู้ใช้ | ข้อเสนอ |
+|---|---|---|
+| Knowledge Entailed และ Explain | มี query และ trace แต่การเลือก origin ให้หนึ่ง finding หรือหลาย finding ยังไม่ชัด การตอบตรงอาจใช้ข้อมูลที่ proof ไม่ได้เก็บ | เลื่อนการเปลี่ยนเป็นรายข้อจนผ่าน CR-01 ใช้เป็นกลุ่มควบคุม |
+| รับข้อความบอกเล่า | Describe ทวนระดับได้แล้ว การบอกว่าเก็บสำเร็จหรือซ้ำต้องอาศัย ReportEvidence ที่ตรงชนิด | ใช้เป็นตัวตั้งและตรวจว่าคำตอบรอบต่อไปยังรักษาสาระเดิม ไม่ปรับคำรับรู้ |
+| Session Recall และการยืนยัน | มี current, Key, Report และ SemanticQuery ที่คัดแล้วตรงหน้าที่ ผู้ใช้ตรวจได้ว่าระบบจำสิ่งใดและตรงกับคำถามใด | เลือกสองหน้าที่เฉพาะความชอบของผู้พูด |
+| หลายรายการ | ความชอบหลายสิ่งของบุคคลเดียวกันพิสูจน์การผูกระดับและการละส่วนร่วมได้ ส่วนหลายบุคคลต้องเพิ่มข้อพิสูจน์เรื่องชื่อ | รวมเฉพาะรายการของบุคคลเดียวตามเกณฑ์ด้านล่าง |
+| ความไม่แน่นอนและความขัดกัน | contrasts, Insufficient, Disputed และ Verdict::Conflict มีสิทธิ์ต่างกัน การทวนรายละเอียดจาก contrasts อาจเกินสิทธิ์ที่เคยใช้ | คงผลปัจจุบันทั้งหมด ไม่ใช้เป็นแหล่งเติมรายการ |
+
+**ขอบเขตที่เสนอเพื่อขอทบทวน** ใช้รายงานความชอบเชิงบวกของผู้พูดใน Present ที่ยังใช้ได้ ตอบทั้ง “ชอบอะไร” และ “ชอบสิ่งนี้ไหม” โดยรักษาระดับรายสิ่ง ครอบคลุมหนึ่งและหลายรายการ ขยาย Unknown เพิ่มอย่างเดียวไม่ทดสอบการรวมหลายรายงาน การรักษาระดับที่ไม่ปรากฏในคำถาม หรือการใช้ข้อมูลเดียวกันเพื่อตอบคนละหน้าที่ จุดพิสูจน์คือผู้ใช้แยกได้ว่าระดับใดเป็นของสิ่งใดโดยไม่ต้องถามย้ำทีละอย่าง
+
+### Proposed Shared Communication Contract · ยังไม่อนุมัติ Implementation
+
+คง CU1C-C01–C12, CU1B-C01–C10, G05/E.1 และ Authority Contracts ทั้งหมด ใช้ลำดับ รู้ → ประกอบความหมาย → เข้าใจเจตนา → ให้เหตุผล → สื่อสาร การสื่อสารเป็นผู้ใช้ผลเดิม ไม่มีสิทธิ์แก้การตัดสินของชั้นก่อนหน้า
+
+**ตัวแทนเชิงหน้าที่** ตารางนี้เป็นข้อกำหนดของข้อมูลที่ต้องตรวจย้อนกลับได้ ไม่ใช่รายการฟิลด์ที่ต้องเพิ่ม
+
+| สิ่งที่ต้องรักษา | แหล่งข้อมูลและกฎ |
+|---|---|
+| เป้าหมายและสิทธิ์ | Effective Plan หลัง validation + chosen Frame/Act + query.role จาก Turn เดียวกัน ตอบรายการหรือยืนยันการตรงกันเท่านั้น ไม่เลือกเจตนาใหม่ |
+| เอกลักษณ์และความสัมพันธ์ | อ้างคู่ Key กับ Report จริงของแต่ละแถว เก็บ Entity, Predicate::Preference, Content::Item และทิศผู้ชอบ → สิ่งที่ชอบ ห้ามใช้ตำแหน่งคำ ชื่อที่แสดงหรือหน่วยเป็นตัวแทน ID |
+| ขั้ว เวลา ระดับและ qualification | ใช้ Datum กับลำดับ scope ของรายงานและ Time ใน Key แยกจากข้อจำกัดของคำถามเสมอ ระดับว่างคือไม่มีการระบุ ไม่อนุมานว่าเป็นระดับปานกลาง ห้ามย้ายขอบ “มาก” หรือ “นิดหน่อย” ไปครอบทั้งรายการ |
+| สถานะความรู้และที่มา | Source::UserReported, UseStatus::Usable, Report.turn และตำแหน่งใน reports ภายในเทิร์น ไม่เปลี่ยนเป็นข้อเท็จจริงภายนอก ไม่ใช้เลขรอบเป็นเวลาเหตุการณ์ ไม่อ้าง RAW ย้อนหลังที่ไม่มีเก็บไว้ รักษา RAW/edges ของคำถามและ revision เดิม |
+| ภาระการกล่าว | ระบุฐานว่าเป็นสิ่งที่ผู้ใช้บอก กล่าวกรรมและระดับที่มีครบทุกคู่เพียงครั้งเดียว ยืนยันเฉพาะเมื่อ Matches(true) คงส่วนร่วมเช่นผู้พูดและที่มาได้หนึ่งครั้ง ห้ามละกรรมเพราะชื่อเหมือนกัน ห้ามเผย ID ภายใน |
+| เนื้อหาห้ามใช้ | previous, contrasts, รายการคนละบุคคล/เวลา, pending, Topic หรือ Focus ที่ไม่ได้รับเลือก ห้ามใช้ลำดับจัดเก็บเป็นอันดับความชอบ และห้ามสร้างสาเหตุหรือการเปรียบเทียบเพิ่ม |
+
+**การตัดสินและการส่งต่อ**
+
+1. หลังผ่าน validation และถึงแขนงตอบเดิมจริง ให้ตรวจขอบเขตจาก Turn เดียวกัน ไม่มี Pending หรือคำถามค้างที่ต้องตอบก่อน ใช้เฉพาะ Understood และประธาน Speaker ที่ระบุชัดในข้อความเต็ม ไม่ใช้คำตอบต่อเนื่อง การอ้างบุคคลหรือประธานที่เติมจากบริบท
+2. **ทวนรายการ** ต้องเป็น Plan::Retrieved, Frame::Inquiry, AskInfo, Role::Argument, Preference(None), activities_only=false รับทั้ง list=true/false เมื่อ query เป็นบวก ไม่กำหนดระดับและเป็น Present **ยืนยัน** ต้องเป็น Plan::Matches(true), Frame::Interest, AskWhether, Role::Confirmation, Preference(Some(Item)) ที่ตรงกับรายงานหนึ่งรายการ คำถามบวกไม่กำหนดระดับและเป็น Present เช่นเดียวกัน ห้ามใช้แขนงจำนวนหรือ State ที่ชื่อ Plan คล้ายกัน
+3. ยืมเฉพาะ reports ที่มีครบและผ่านการค้นแล้ว ต้องเป็น Speaker, UserReported, Usable, Present, ขั้วบวก และเป็นสิ่งของที่ใช้ label เดิมได้ ไม่ใช่ชื่อครอบ « » หรือ Event คง scope เฉพาะ Prefer หรือ Intensity(High/Low) ที่กำกับ Prefer และไม่มีตัวดำเนินการอื่น จำกัดการเปลี่ยนข้อความให้มีอย่างน้อยหนึ่งรายการที่มีระดับในคำตอบนั้น ถ้าไม่มีระดับคงคำตอบเดิมทั้งหมด ถ้ามีทั้งรายงานตรงและ contrasts ให้คงทางเดิมใน Pilot นี้ การตรวจนี้ยืนยันรูปของหลักฐานที่ได้รับ ไม่ทำ compare_scope หรือคัดเลือกผู้ชนะใหม่
+4. **การจัดสาระ** ใช้กฎร่วมผูกสิ่งของแต่ละรายการกับระดับของตัวเองก่อนจัดวลี เรียงตาม reports ไม่เรียงความสำคัญตามระดับ สำหรับหลายรายการให้แชร์เฉพาะที่มาและประธานที่ตรงจริง ใช้ภาคแสดงแยกต่อรายการเมื่อมีระดับเพื่อให้ขอบอ่านได้ชัด คงลำดับข้อมูลที่ผู้ใช้ถามเป็นหลัก การยืนยันเพิ่มหน้าที่บอกว่าตรงตามรายงานก่อนทวนสาระที่ตรวจได้ อย่าออกข้อความตอบรับซ้ำสองชั้นหรือบอกว่าเพิ่งบันทึก
+5. **รูปภาษา** ใช้ content_label, degree_label, คำเรียก Speaker และการตรวจ NameSlot เดิมในขอบที่ใช้ได้ ตรวจรอยต่อวลีและกรองการแสดงก่อนส่ง คำเรียกใช้คลังศัพท์เดิมเท่านั้น ไม่ค้น Session หรือ Knowledge เพิ่ม ไม่ขยาย RealizationView ห้ามใช้การเลือกศัพท์ตัดสินว่ารายงานใดเป็นจริง หากแยก label ที่ชนกันไม่ได้ด้วยทางเดิมให้คงการตอบเดิมทั้งเทิร์นและบันทึกข้อจำกัด CR-04 ห้ามคิดนโยบาย alias ใหม่
+6. **ไม่ส่งผลบางส่วน** ถ้าสมาชิกแม้หนึ่งรายการอยู่นอก Pilot ให้ใช้พฤติกรรมเดิมทั้งเทิร์น ห้ามกรองออกเพื่อให้เข้าเกณฑ์ ถ้า search ไม่ครบหรือ validation ล้มเหลวให้ใช้ Incomplete/Retry เดิมเท่านั้น ไม่ให้ fallback สร้างสิทธิ์ตอบ ไม่เปลี่ยน Plan, delta, SelectedPath, จำนวนคำถามกลับ, การใช้คำตอบสั้นหรือ Proof Lifecycle
+7. **ต้นทุนที่ต้องพิสูจน์** ตั้งเป้าเดินรายการที่เลือกแล้วแบบเชิงเส้นตามจำนวนแถวและไบต์ที่แสดง ไม่มีการเดิน Fact/Graph เพิ่ม ไม่มีการเทียบชื่อเป็นคู่ทุกคู่หรือสร้างประโยคแข่งขัน ตรวจความครบก่อนเผย ใช้ทรัพยากรชั่วคราวตามจำนวนรายการที่อยู่ในงบเดิม ตรวจต้นทุน lexical lookup และการตรวจรอยต่อแยกจาก memory_steps หากพิสูจน์ความชัดเจนของชื่อไม่ได้ในงบให้จำกัดขอบเขต ไม่เพิ่มงบเอง
+
+**ผลต่อ Memory และ Knowledge** ยืมข้อมูลรายงานเท่าที่ consult ส่งมาเท่านั้น ปล่อยเมื่อจบการสร้างคำตอบ ไม่เก็บ content plan หรือการอ้างอิงข้ามเทิร์น ไม่เปลี่ยนการจัดเก็บ current/previous, ReportEvidence, Fact, Context, Topic, Focus, Pending, PublishedProof หรือเงื่อนไขการล้างหลังส่งไม่สำเร็จ ไม่เปิดการอ้างอดีตเพิ่ม การถามเหตุผลหลัง Session Recall ต้องไม่ถูกสร้างเป็น Proof ใหม่ แยกความรู้ที่ Reasoner สรุปจากสิ่งที่ผู้ใช้เคยบอกอย่างชัดเจน
+
+### Evaluation Design และเกณฑ์รับที่เสนอ
+
+**PROPOSED** เปรียบเทียบกับ P2-A ที่ตรึงไว้ก่อนเปลี่ยนซอร์สในอนาคต ต้องรักษา Historical Root รวม dependency ที่ Runner อ่านจริงตาม CU1C-DOC-01 ก่อนเริ่มรอบพัฒนา เอกสารที่เก็บใน DOC-README-01 ไม่ใช่สำเนา Candidate เต็ม ใช้ข้อมูลสาธารณะและคู่ภาษาศาสตร์ที่กำหนดอิสระ ตรึง Input bytes, resource digest, engine mode, ลำดับเทิร์น, prefix หลัง reset, ขีดจำกัดและสภาพส่งออกเหมือนกัน ใช้ Session คนละอัน replay ตั้งแต่ต้น ไม่ย้าย identity หรือสิทธิ์ระหว่างรุ่น วัดความต่างทั้งรอบเป้าหมายและรอบถัดไปผ่าน API และ Release CLI ตามช่องทางที่รองรับ เปรียบเทียบ deterministic replay ในรุ่นก่อนวิเคราะห์ความต่างระหว่างรุ่น
+
+| มิติ | เหตุการณ์เปรียบเทียบและหลักฐานที่ต้องผ่าน |
+|---|---|
+| Semantic Correctness | เทียบ RAW, UTF-8 spans, alternatives, chosen, Act, Frame, Reference, scope, SemanticQuery, status, รายงานและ contrasts ทุกฟิลด์ รวม Verdict/Proof หากมี ต้องตรงฐาน ตรวจทั้ง query.degree ว่างกับรายงานมีระดับและการปฏิเสธที่ขอบระดับต่างกัน |
+| Communicative Goal | ใช้รายงานชุดเดียวกันถามรายการกับยืนยันรายสิ่ง เป้าหมายแรกทวนรายการที่ตรง เป้าหมายหลังยืนยันเฉพาะข้อที่ถามและที่มา ต้องคง Effective Plan เดิม เปลี่ยน Act เป็นบอกเล่าหรือถามบุคคลต้องออกจาก Pilot |
+| Content Fidelity | จัดบัญชีสาระอ้างอิงก่อนดู After เป็นคู่ (ผู้พูด, ความสัมพันธ์, กรรม, ขั้ว, เวลา, ระดับ, แหล่ง, รอบ) ตรวจการกล่าวเกิน ขาด ค่าผิดหรือสลับกรรม รวมความหมายโดยนัยที่ไม่ได้รับรอง เช่น อันดับความชอบหรือการปฏิเสธจากการไม่พบ ห้ามใช้ exact text เพียงตัวเดียว |
+| Content Composition | เทียบหนึ่งรายการ สองรายการต่างระดับ หลายรายการระดับเดียว และมีรายการไม่ระบุระดับร่วมด้วย จำนวนคู่ความหมายต้องครบ ไม่กระจายตัวขยายผิด ไม่ทวนแหล่งซ้ำทุกวลี ต้องตรวจได้ว่าทั้งสองหน้าที่ใช้ขั้นผูกสาระเดียวกันก่อนสร้างภาษาและข้อความจริงสอดคล้องกัน การเปลี่ยนเพียงคำนำไม่เพียงพอ |
+| Communication Usefulness | ให้ผู้อ่านบอกด้วยคำของตนเองว่าระบบทวนเรื่องใดบ้างและยืนยันอะไรได้จากข้อความตอบ เก็บสัดส่วนการระบุคู่กรรม–ระดับถูกและจำนวนที่ต้องอ่านซ้ำหรือถามเพิ่ม แยกสองหน้าที่ |
+| Thai Naturalness | ประเมินแบบปิดรุ่นในรอบแยก ดูความชัดของขอบระดับ การละประธาน ความลื่นไหล คำเชื่อมและ register ให้คะแนน 1–5 พร้อมตัวเลือกเสมอหรือตัดสินไม่ได้ รายงานแยกจากความครบของสาระ |
+| Resource-only Transfer | อิง [tests/scope.rs](tests/scope.rs#L576) เพิ่มกรรมที่ resource เดิมรองรับ เช่น cocoa เปลี่ยน ID และ label สลับลำดับแถวของข้อมูลที่มีคำเรียกเดียว ตรวจทั้งรายการและยืนยัน ใช้ alias หลายรูปเป็นการทดสอบนโยบายคำเรียกแยก ไม่ถือว่าลำดับ label เป็นกลางทุกกรณี ห้ามเพิ่มกฎรายคำนาม |
+| Authority Preservation | เทียบ proposed change, ผล validation, commit, Fact และ Context Revision, current/previous, Topic, Focus, Pending, ชื่อที่เสนอ, proof_source และ PublishedProof ตามสิทธิ์ที่สังเกตได้ ทดสอบข้าม Session, reset, stale และผิด identity, ส่งล้มเหลวและ flush ล้มเหลว ห้ามเกิดสิทธิ์ใหม่หรือปล่อยคำตอบจากแผนถูกปฏิเสธ |
+
+**Controlled contrasts และ Metamorphic**
+
+- เปลี่ยนระดับของสิ่งเดียวโดยตรึงสิ่งอื่น ตรวจเฉพาะคู่เป้าหมายที่เปลี่ยนและเลขรอบตามการรายงานจริง สลับลำดับรายงานอิสระต้องได้ชุดสาระเท่าเดิมเมื่อ current เท่ากัน ไม่บังคับเลขรอบเท่ากันข้ามลำดับที่ต่างกัน กรณีรายงานซ้ำ key เดิมแต่เปลี่ยนระดับต้องใช้ current ตามฐาน ห้ามย้อนใช้ previous
+- เปลี่ยน “อะไร” กับ “อะไรบ้าง” ในรูปที่เดิมรับทั้งคู่ ตรวจ list ตามจริง คงสาระที่เลือกเท่ากันเมื่อ reports เท่ากัน เปลี่ยนจากถามรายการเป็นถามยืนยันรายการเดียวต้องไม่พ่วงสิ่งอื่น สลับการถามยืนยันกว้างกับระบุระดับและปฏิเสธตาม [matrix เดิม](tests/scope.rs#L485) ให้คงความต่างระหว่าง Match, Contradiction และ Insufficient
+- เพิ่มรายงานของมาลีเกี่ยวกับสิ่งเดียวกันหรือข้อมูลคนละเวลา ตรวจว่าไม่ย้ายระดับมาหาผู้พูด เพิ่มสภาวะ Historical ที่มีขั้วตรงข้าม แทรกกิจกรรม ชื่อครอบ ป้ายชื่อชนกัน รายการหลายชนิด หรือข้อจำกัดเกิน Pilot ต้องไม่ตอบเฉพาะบางส่วนจนเสียสาระ ตรวจ People, Identity, คำตอบสั้น, Pronoun, Pending และคำแนะนำเดิมรวมการทำตามคำถามกลับจริง
+- ตรวจ Knowledge ทั้งสี่ Verdict, P2-A IsA/Property, คำถามเหตุผลทันทีและหลังเปลี่ยนคลัง ประวัติที่ไม่มีสิทธิ์ใช้หลัง reset หรือส่งล้มเหลว ตลอดจนคำถามเหตุผลหลัง Session Recall ต้องตรงฐานทุกช่อง ห้ามสร้าง Proof จากคำทวนหรือปะปนแหล่งสองประเภท
+- ใช้ [full_capacity_exact_budget_and_last_key](tests/query.rs#L388) เป็นแนวทางทดสอบขอบ 1, 64, 255, 256 และจำนวนที่พอดี/ขาดหนึ่งตามเส้นค้นจริง อย่าใช้สูตร n+1 ของรายการแทนการยืนยัน key เดียว แยกวัด Work, ReasonWork, memory_steps, จำนวนรายการ, lexical lookup, ไบต์ผลและการจัดสรรถ้าวัดได้ จาก CPU และ median/p95 ต่อเทิร์น ทวนกรณีค้นไม่ครบทุกงบที่เกี่ยวข้อง
+- ทดสอบ CR-02 โดยเทียบ public API กับ send callback ที่สำเร็จและ CLI production หลังแยก prefix ของ UI ทวนการปฏิเสธด้วยเส้นทางที่ส่งหลักฐานครบจริง คงการทดสอบ semantic replay แบบไม่มี labels ตามหน้าที่เดิม
+
+**Expected และ Migration** จากการอ่าน [tests/cli.rs](tests/cli.rs#L97), [tests/memory.rs](tests/memory.rs#L82), [tests/scope.rs](tests/scope.rs#L287), [tests/query.rs](tests/query.rs#L388) และทะเบียน Replay เดิม ยังไม่พบเหตุจำเป็นต้องแก้ Expected ที่ระบุได้ล่วงหน้า คงกรณี “ตามที่คุณบอก คุณชอบชา” แบบไม่ระบุระดับและกลุ่มควบคุมเดิมทั้งหมด ยังไม่อนุมัติ migration ใด การอนุมัติในอนาคตต้องระบุกรอบ response ที่ยอมให้ต่างก่อน RED เทียบครบ 736 คู่ suite/ID, Production Extended, Oracle, Replay 329+411, P2-A Pilot 53 ต่อโหมด, CLI และ Approved Migrations เดิม รวม FI-MIG-DEC-01 กับ CU1B-MIG-DEC-01 หากชน Expected ให้หยุดส่วนนั้นและเสนอ ID/โหมด/รอบ, หลักฐานเดิม, ผลที่เสนอ, เหตุผลและผลต่ออำนาจใน Migration Register ก่อนแก้ ไม่อ้างว่าได้ตรวจ After แล้ว
+
+**การประเมินโดยมนุษย์** ให้ Owner ตรึงเกณฑ์และจำนวนคู่ก่อนเปิดผล แยก Guided Public ด้านล่างออกจากชุดพัฒนาและผล Free-form ไม่ใช้ Guided ที่เปิดเผยเป็นหลักฐาน blind generalization หากใช้คนเดียวกันให้เก็บ Free-form ก่อนเปิดตัวอย่าง Guided แล้วเปรียบเทียบ A/B ปิดชื่อรุ่น สลับด้านอย่างสมดุล แยกการประเมินสาระออกจากภาษาและประโยชน์ ไม่บอกคำตอบอ้างอิงก่อนผู้ประเมินตอบเอง แยก Sealed Held-out ให้ Owner ควบคุมตามสิทธิ์เดิม ห้ามเข้าถึงหรือใช้ Private Feedback, Transcript, Debug หรือ Held-out เพื่อสร้างกฎ ตัวอย่างพัฒนา หรือปรับเกณฑ์ รายงานจำนวนคู่ ชนะ เสมอ แพ้ ตัดสินไม่ได้ และข้อจำกัดผู้ประเมินต่อหน้าที่โดยไม่คัดลอกข้อมูลส่วนตัว
+
+**เกณฑ์เสนอให้ตัดสินก่อนพัฒนา** ต้องไม่มีความผิดด้านอำนาจ ความหมาย การจับคู่หรือสาระสำคัญในกรณีบังคับ ผ่านทั้งสองหน้าที่และ resource-only โดยกลไกเดียวกัน ไม่เปลี่ยนคำตอบนอกขอบเขต ไม่มี regression หรือ migration ที่ไม่ได้รับอนุมัติ เสนอให้คู่ที่อ่านสาระถูกเพิ่มขึ้นมากกว่าคู่ที่แย่ลงทั้งในการทวนหลายรายการและการยืนยัน และคะแนนภาษาแบบเปรียบคู่ไม่แพ้มากกว่าชนะในแต่ละกลุ่ม หากกลุ่มใดมีหลักฐานไม่พอหรือดีขึ้นแค่ความสั้นให้รายงาน inconclusive ไม่ขยาย Pilot เพื่อเพิ่มคะแนน
+
+### ข้อจำกัดและจุดหยุด
+
+- **OPEN** CR-01 Producer Invariant ต้องแสดงการแยกจาก limitations ก่อนขยาย และขอมติเรื่องข้อมูลมีชนิดหากแตะ Knowledge ใหม่ CR-02 Architecture Expansion Gate ต้องทบทวนมุมมองยืม ขั้นผูกสาระร่วม และ entry points ก่อนพัฒนา
+- **OPEN** CR-03 Temporal Realization จำกัด Pilot เป็น Present ที่ไม่มีคำระบุเวลา ไม่สร้าง “เมื่อวาน” จาก Time::Past และไม่เพิ่มประวัติ CR-04 Resource Label Policy คงหลักเลือกคำเดิม ไม่เลือก ID จาก label หรืออนุมัติการเปลี่ยน alias/order โดยปริยาย
+- คง P1 F04/F05, R1-F01–03, FI Register และ P3 ทั้งหมด, RAW-DIAG-ACC-01/DEC-02 ตามเดิม เลื่อนการเพิ่ม Grammar, Admission และชนิดกรอบไปพิจารณาใน P3–P4 การเติมจากบริบท การแก้ข้อความตามธรรมชาติและ History อยู่กับ CU-2–CU-4 เมื่อได้รับอนุมัติแยก
+- หยุดและส่ง Owner หากฐานหรือหลักฐานย้อนหลังผิด พบ P0/P1 หรือความเสียหายด้านความหมาย/สิทธิ์ หยุดส่วนที่ต้องเปลี่ยน Effective Plan, API, PublishedProof, Resource Schema, Expected, การอ่าน/เขียนความจำ, Validation, Publication, งบหรือ Governance ก่อนดำเนินการ หากต้องค้นใหม่เพื่อกำหนดสาระ แปล String กลับเป็นข้อเท็จจริง หรือสร้าง engine คู่ขนาน ให้ส่งกลับออกแบบ
+- **UNVERIFIED** ยังไม่มีผล After, RED/GREEN, ประสิทธิภาพของแผนใหม่, Independent QA หรือผล Human Evaluation สำหรับ P2-B การประเมิน P2-A ไม่รับรองข้อเสนอใหม่
+
+<a id="cu1c-p2-b-guided"></a>
+### Guided Public สำหรับ Owner ในขั้นประเมินภายหลัง
+
+คัดลอกเฉพาะข้อความในกรอบไปใช้กับแต่ละรุ่น พิมพ์ทีละบรรทัดและรอคำตอบก่อนส่งบรรทัดต่อไป ไม่ต้องเปิด Debug ทั้งสามชุดสร้างจากคำและรูปประโยคพัฒนาสาธารณะ ตรวจเฉพาะการรับข้อความด้วย CLI ของ P2-A แล้ว ยังไม่ใช่การประเมิน P2-B
+
+**ชุด 1**
+
+```text
+/reset
+ผมชอบชามาก
+ผมชอบกาแฟนิดหน่อย
+ผมชอบอะไรบ้าง
+ผมชอบชาไหม
+```
+
+**ชุด 2**
+
+```text
+/reset
+มาลีชอบชา
+ผมชอบกาแฟมาก
+ผมชอบแมว
+ผมชอบกาแฟไหม
+ผมชอบอะไรบ้าง
+```
+
+**ชุด 3**
+
+```text
+/reset
+ผมชอบสุนัขมาก
+ผมชอบหมาไหม
+ผมชอบชา
+ผมชอบอะไรบ้าง
+ผมไม่ชอบหมา
+ผมชอบอะไรบ้าง
+```
+
+<a id="cu1c-p2-b-review"></a>
+### CU1C-P2-B ARCHITECTURE & CONTRACT PROPOSAL READY FOR LEAD ARCHITECT REVIEW
+
+ขอทบทวนแนวทาง C ขอบเขตการทวนระดับที่ผู้ใช้เคยระบุเมื่อคำถามไม่ได้ระบุระดับ การคงกลุ่มควบคุมผู้พูดคนอื่นและเวลาอื่น การแยก CR-01 จาก Pilot และหลักฐานขั้นต่ำสำหรับ CR-02 ก่อนเสนอ Owner พิจารณา Contract และสิทธิ์พัฒนาแยก สถานะนี้แทน IN PROGRESS เฉพาะการศึกษา
+
+<a id="cu1c-p2-b"></a>
+## CU1C-P2-B · 29 ธันวาคม 2026 · READY FOR INDEPENDENT REVIEW
+
+Owner อนุมัติ Implementation เฉพาะข้อ 1–12 ของ CU1C-P2-B ต่อจาก [การศึกษา](#cu1c-p2-b-study) คง CU1C-C01–12, CU1B-C01–10 และ Authority เดิม
+
+- **CU1C-P2B-DEC-01** เลือก C ใช้ SemanticQuery และคู่ Key/Report ของผลที่เลือกแล้ว ตรวจทุกสมาชิกก่อนประกอบสาระ แยกจากการลงถ้อยคำ ไม่เพิ่มตัวค้นหรือสถานะถาวร
+- **CU1C-P2B-DEC-02** เฉพาะ Retrieved ทวนรายการและ Matches(true) ยืนยันเป้าเดียว ผู้พูดชัดเจน ปัจจุบันไม่มีคำเวลา สิ่งของไม่อ้างชื่อในอัญประกาศ บวก UserReported/Usable ต้องมี High หรือ Low อย่างน้อยหนึ่งค่า หากมีสมาชิกนอกขอบให้กลับพฤติกรรมเดิมทั้งผล ไม่ใช้ Contrasts หรือรายงานนอกผลเป็นตัวปิด
+- **CU1C-P2B-DEC-03** ก่อน RED กำหนดให้บอกที่มาจากผู้ใช้ครั้งเดียว ยืนยันเฉพาะเมื่อถามยืนยัน แต่ละเป้ารักษากริยาและระดับของตัวเอง High มาก Low นิดหน่อย ไม่ระบุไม่เติมระดับ คำถามเจาะระดับต้องตรงหลักฐาน เปลี่ยนหนึ่งระดับมีผลเฉพาะรายการนั้น สลับลำดับยังจับคู่เดิม ห้ามเพิ่มการจัดอันดับ แปลง Low เป็นปฏิเสธ หรือนำรายงานเก่ามาปน ตรวจทั้งสาระและผลเผยแพร่จริง เทียบ API/CLI สองรุ่นด้วย Prefix และงบเดียวกัน คงทุกกลุ่มควบคุม รวม Retry และ P2-A หยุดเมื่อจำเป็นต้องเปลี่ยน Expected, API, Schema, Proof, สิทธิ์หรือขอบเขตการค้น ห้ามใช้ข้อมูลประเมินส่วนตัว
+
+ก่อน RED ตรวจ SHA256SUMS P2-A 191 รายการและ 736 IDs, links 15 ชุด, Pilot 53 และ Replay 740 ต่อโหมด รวม Expected ที่เกี่ยวข้องใน tests ไม่พบรายการต้องย้ายจากการตรวจเบื้องต้น ตาม CU1C-DOC-01 เก็บไฟล์ตาม Manifest ใน ../Thai-Rule-Based-RV-Evidence/CU-1C-P2-A พร้อม DESIGN ฉบับเดิม สร้างลิงก์สัมพัทธ์ Thai-Rule-Based-RV-Evidence/CU-1C-P1-R1 ภายในรากหลักฐานเพื่อให้ Runner หา R1 เดิมได้ ตรวจ R1 226 รายการและ recheck.sh pilot ของ P2-A ผ่านเมื่อห้ามอ่าน Working Tree ยังมีข้อจำกัด Absolute Path ของ Regression
+
+<a id="p2b-engineering"></a>
+### ผลวิศวกรรม CU1C-P2-B · 29 ธันวาคม 2026
+
+**VERIFIED จาก Source** [consult](src/memory.rs#L401) ใช้ current เท่านั้น คำถามยืนยันค้น Key ตรง ส่วนรายการอ่านตามงบ แยก Match ลง reports และ Contradiction ลง contrasts ส่วน Insufficient ไม่ใช่ข้อยืนยัน [compare_scope](src/memory.rs#L248) อนุญาตให้ถามบวกทั่วไปได้แม้รายงานมีระดับ แต่คำถามเจาะระดับต้องตรง ก่อนแก้ [render_memory](src/memory.rs#L829) สำหรับ Inquiry หยิบเฉพาะ Key ไปเชื่อมชื่อ จึงเสียระดับรายรายการ ส่วน Matches(true) มีเพียงคำยืนยันทั่วไป ReportEvidence ของเส้นทางอื่นไม่ใช่แหล่งระดับของความชอบ
+
+[finish_with_labels](src/lib.rs#L1845) ตรวจข้อเสนอและ Snapshot ก่อนเรียก [ทางตอบตาม Effective Plan](src/lib.rs#L2379) การปฏิเสธต้องคง Retry เลือก C เพราะแก้สองข้อความแยกกันแบบ A ตรวจการผูกระดับร่วมกันยาก ส่วนโครงสร้างกลางทุกโดเมนแบบ B เกินหลักฐานที่มี [preference_plan](src/memory.rs#L743) ตรวจ Frame, Act, Reference, Role, Query, Operator และ Plan คู่กัน แล้วยืนยันแต่ละ Key/Report ด้วย matches_report เดิม ไม่เปลี่ยนชุดผล คงลำดับเดิม แต่ละ clause ยืม Content กับ Report รวม turn และ scope จากคู่เดียวกันจนจบเทิร์น [render_preferences](src/memory.rs#L802) ใช้ชื่อเดิมและ degree_label ระบุที่มาและผู้พูดร่วมครั้งเดียว กระจายกริยาไปทุกวลี คำนำยืนยันเฉพาะ Confirm ถ้าป้ายแสดงซ้ำใช้ทางเดิมทั้งผล โดยไม่ตีความถ้อยคำเป็นหลักฐาน ตัวตรวจ « ใช้ตามรูปแทนชื่ออ้างเดิมเท่านั้น
+
+```mermaid
+flowchart TD
+    V{"Validation ผ่าน"} -->|ไม่ผ่าน| R["Retry"]
+    V -->|ผ่าน| E["Effective Plan"]
+    E -->|Retrieved หรือ Matches true| G{"กรอบและ Query ตรงตามสัญญา"}
+    G -->|ใช่| C{"ทุกคู่ใน reports ใช้ได้และมีระดับอย่างน้อยหนึ่งรายการ"}
+    C -->|ใช่| A["Recall หรือ Confirm พร้อมคู่ Content และ Report"]
+    A --> L{"แยกป้ายแสดงได้"}
+    L -->|ได้| T["กริยา เป้า และระดับต่อวลี"]
+    E -->|แผนอื่น| F["ทางตอบเดิมของแผนนั้น"]
+    G -->|ไม่| F
+    C -->|ไม่| F
+    L -->|ไม่ได้| F
+    T --> K["Commit ตามสิทธิ์เดิม"]
+    F --> K
+    K --> O["ส่งออกและเผยแพร่ตามเงื่อนไขเดิม"]
+    R --> O
+```
+
+**REPRODUCED** หลักฐานใน `target/cu-1c-p2-b/` ใช้ Rust 1.98.0 บน macOS arm64 ตรวจแบบ locked offline
+
+- `inventory/red.rs` และ `logs/red` ล้ม 4/4 บน Runtime เดิม แม้ Report มี High แต่แสดงเพียงชอบชา รายการผสมใช้กริยาร่วมและระดับหาย ต่อมา 4/4 ผ่านและเพิ่มหลักฐานควบคุมอีก 3 รวม 7/7 ใน `logs/green` ตรวจตัวตนการยืมรายงาน ค่าปัจจุบันแทนรุ่นก่อน Historical/Disputed จำลอง เป้าผิด Session ผิด Retry ส่งออกล้มเหลว Reset และแยก Session
+- ผ่าน fmt, Clippy -D warnings, Release Build, Cargo 743/743 ผ่านการเทียบชื่อชุดและ ID เดิม 736 ครบ เพิ่ม memory::cu1c_p2b 7 เท่านั้น Production Extended 493 และ Integration 8, Oracle 5, SSB 6, UI 5 ผ่าน ไม่บวกกลุ่มซ้อนเป็นจำนวน ID ใหม่ ไม่มี Migration ใหม่ คง CU1B-MIG-DEC-01 S18 และ FI-MIG-DEC-01 ตาม migration.sh รวมผลเปรียบเทียบ 92 แถวต่อโหมดและ Matrix 210 ตรง P2-A ผล R1/P1/F04/FI-05 เทียบ P2-A ตรง 186/106/88/48 แถว
+- `inventory/observe.rs` เชื่อม Release rlib ของแต่ละรุ่นแยกกัน เริ่ม Session ใหม่ตามบรรทัด ใช้ Prefix, Resources, โหมดและงบเดียวกัน เทียบ Turn แบบ Debug หลังแยก response รวม Query, SelectedPath, Reports, Contrasts, Plan, Proof และ Work พร้อม memory() และ pending() ที่อ่านได้ ตรงกันทุกแถวทั้ง Legacy และ Production ไม่อ้างว่าเห็นสถานะภายในทั้งหมด ตรวจคำตอบต่างหากผ่าน API และ stdout ของ Release CLI จริงทั้งสองรุ่น
+- `logs/pilot-*.tsv` P2-A 53 และ `logs/replay-*.tsv` 740 ต่อโหมด คำตอบเดิมทั้งหมด รวม Direct และ Historical Explanation, Conflict, Budget ตามคลังเดิม CLI ตรง Production API 39 และ 740 เทิร์นตามลำดับ `logs/pref-*.tsv` 63 ต่อโหมด ต่างเฉพาะข้อความ 17 แถว ทวน 7 ยืนยัน 10 รวม Transfer และสลับ Resource 8 เทิร์นที่ใช้ API เท่านั้น CLI ตรง API อีก 55 เทิร์น รวม [Guided Public สามชุด](#cu1c-p2-b-guided) ตรวจการรับคำถามครบแล้ว เก็บคำตอบแยกจากชุด Owner
+- ตัวอย่างผลวิศวกรรม เมื่อรายงานกาแฟ Low และชา High เดิมตอบ “ตามที่คุณบอก คุณชอบกาแฟ และ ชาครับ” ใหม่ตอบ “ตามที่คุณบอก คุณชอบกาแฟนิดหน่อย และชอบชามากครับ” เมื่อถามยืนยันชา เดิม “ใช่ ตามข้อมูลที่คุณบอก” ใหม่ “ใช่ ตามที่คุณบอก คุณชอบชามากครับ” สลับลำดับยังจับคู่เดิม การถามระดับไม่ตรงคง Unknown คำถามรายการ “ผมชอบอะไรมาก” ยังคง Clarify ตาม Admission เดิม
+
+#### งบ ต้นทุน และการส่งตรวจ
+
+**REPRODUCED** ใช้ Resource สังเคราะห์ 256 สิ่งของ ไม่มีการเพิ่ม Capacity ทดสอบผ่าน Production API จริงด้วยรายการขนาด n ที่เข้าถึงได้ครบ ทวนใช้ n+1 memory_steps เมื่อมี n รายการใน Session ยืนยันใช้ 1 ขั้นตอน ทดสอบงบขาดหนึ่งสำหรับทวนทุกขนาดและยืนยันกรณีหนึ่งรายการ ได้ Incomplete ไม่มีสิทธิ์ใช้ผลบางส่วน
+
+| n | ทวน P2-A → B median/p95 µs | ยืนยัน P2-A → B median/p95 µs |
+|---|---|---|
+| 1 | 11.959/13.292 → 12.625/14.083 | 3.792/4.125 → 11.458/12.209 |
+| 64 | 37.208/45.125 → 41.500/50.167 | 3.750/4.375 → 11.458/12.208 |
+| 255 | 156.000/173.500 → 174.416/190.209 | 3.791/4.375 → 11.084/13.167 |
+| 256 | 158.813/176.500 → 175.145/191.459 | 3.666/4.291 → 10.916/12.458 |
+
+`measure.py` และ `logs/time` สลับรุ่น 4 รอบ ตัด warm-up 50 ต่อกลุ่ม เก็บรวม 1,000 ครั้งต่อช่อง CPU รวมต่อโปรเซส API รวมตั้งต้น median/p95 127.706/128.006 → 148.246/150.224 ms ส่วน CLI 4 เทิร์นรวมเริ่มโปรเซส 30 ครั้ง elapsed 2.009/2.165 → 2.001/2.275 ms, CPU 1.270/1.377 → 1.273/1.438 ms ไม่รับประกันประสิทธิภาพทั่วไป
+
+`inventory/alloc.rs` ตัวนับ System allocator เฉพาะโปรเซสวัดภายนอก เก็บหนึ่งเทิร์นหลังอุ่นเครื่อง รวมขนาดใหม่ของ realloc ที่ 256 รายการ การทวนเพิ่มจาก 926 ครั้ง 131,727 ไบต์ เป็น 977 ครั้ง 165,292 ไบต์ ยืนยัน 134 ครั้ง 10,846 ไบต์ เป็น 141 ครั้ง 11,284 ไบต์ เป็นยอดขอสะสม ไม่วัด peak หรือ RSS
+
+**INFERRED** ตรวจและประกอบ m รายงานที่ผ่านสิทธิ์เป็นเชิงเส้นเมื่อถือขนาด Key และ Scope คงที่ เก็บคู่ยืม O(m) และป้ายกับข้อความตามขนาดผล การกันป้ายซ้ำด้วย BTreeSet ใช้ O(m log m) การเปรียบเทียบ ส่วน Lexicon::label สแกนได้ถึง O(m × จำนวนแถวคำ) เพิ่มจากการยืนยันทั่วไปเดิมที่ไม่ต้องค้นชื่อ จึงมีต้นทุนแม้ตัวนับ Memory เท่าเดิม ยังไม่ได้แยกเวลารายฟังก์ชัน ประโยชน์เชิงสาระคือระบุเป้าที่กำลังยืนยันและขอบเขตระดับรายวลีโดยไม่ต้องพึ่งลำดับ ไม่ได้พิสูจน์การถ่ายโอนข้ามโดเมน
+
+**VERIFIED** CR-01 ไม่เพิ่มการพึ่ง limitations ใช้หลักฐาน Session มีชนิด CR-02 แยกหน้าที่ผ่านแผนยืมภายใน ทดสอบ helper analyze + finish เฉพาะรายการ และการปฏิเสธผ่าน analyze_for_output + finish_with_labels โดยยืนยันผลส่งออกแยกจาก helper ไม่เปลี่ยนเส้นทางส่งชื่อของ P2-A รอ Lead Architect ทบทวน คง CR-01–04 OPEN รวมข้อจำกัดเวลาชัดและป้ายหลายชื่อ การสลับ Resource ที่ทดสอบใช้ป้ายไม่ซ้ำ ไม่อ้างความคงที่ของชื่อทุกกรณี คง P1 F04/F05, R1-F01–03, FI/P3 Register และ RAW-DIAG Decisions เดิม
+
+Candidate `target/cu-1c-p2-b/` 199 รายการ SHA-256 ของ SHA256SUMS `cc33c01d8bf4350edbe910bab9571be00709ec278cc1b786a33660898b523079` ผ่าน `sh target/cu-1c-p2-b/recheck.sh all` ใช้ Historical P2-A จากรากหลักฐานแทนการตรวจ Source เก่ากับไฟล์ทำงานปัจจุบัน Manifest เดิมคงเดิม Runner อาศัยบล็อก S01–S48 และเส้นทาง CLI ที่ฝังตอน Build ตามข้อจำกัดเดิม ตรวจ Mermaid ในเครื่องทั้งสองเอกสาร
+
+**UNVERIFIED** ยังไม่มี Independent Review, Owner Human Evaluation, ผล GitHub CI หรือผลบน Windows/Linux สำหรับรุ่นนี้ แยก Guided, Free-form และ Sealed ออกจากกัน ไม่ปิด Finding ไม่อนุมัติส่วนถัดไป SC-1 / RV-007 OPEN และ Production Acceptance ON HOLD
+
+<a id="cu1c-roadmap-01"></a>
+## CU1C-ROADMAP-01 · 29 ธันวาคม 2026 · Communication & Language Foundation Review
+
+**READY FOR LEAD ARCHITECT REVIEW · PROJECT HANDOVER READY** อ่าน [ความพร้อม](#road-foundation) · [การสื่อสาร](#road-communication) · [ทะเบียนและต้นทุน](#road-gates) · [วิจัยและทางเลือก](#road-options) · [ข้อเสนอสัญญา](#road-contract) · [การประเมิน](#road-evaluation) · [ดัชนีส่งต่อ](PROJECT_HANDOVER.md) สถานะนี้แทนการรอตรวจใน [P2-B](#cu1c-p2-b) เฉพาะมติต่อไปนี้ เก็บหัวข้อและดัชนีในต้นฉบับตามเวลาที่บันทึก
+
+**VERIFIED ตามคำสั่ง Owner** ณ 29 ธันวาคม 2026
+
+- CU1C-P2B-QA-ACC-01 บันทึกการรับผล Independent Review เฉพาะ Pilot ตามที่ Owner แจ้ง คงข้อสังเกต Gemini ด้านต้นทุนและข้อจำกัดในทะเบียนด้านล่าง
+- CU1C-P2B-ARCH-01 บันทึกการรับด้านสถาปัตยกรรมตาม Lead Architect Decision จำกัดที่ DEC-01–03 ให้ผ่านเงื่อนไข P2A-CR-01 เฉพาะ Typed Session Evidence และ CR-02 เฉพาะ Preference Pilot คงประเด็นข้ามโดเมน
+- CU1C-P2B-ACC-01 Owner รับ CU1C-P2-B เป็น **ACCEPTED — LIMITED SCOPE / NOT DONE** เช่นเดียวกับ [CU-1B](#cu1c-p1), [CU-1C-P1 รวม R1](#cu1c-p2-0) และ [CU1C-P2-A](#cu1c-p2-b-0) คง CU1B-C01–10 และ CU1C-C01–12
+- อนุมัติการทบทวนเฉพาะจุดและ Living Documentation / Handover เท่านั้น SC-1 / RV-007 OPEN · Production Acceptance ON HOLD ไม่มีสิทธิ์เริ่ม RED, Implementation, P2-C, P3–P4, CU-2–CU-4, Scam Detection, Merge, Release, Deployment หรือ Production Activation
+
+**UNVERIFIED** ไม่มีรายงานฉบับเต็มของผู้ตรวจ P2-B ในหลักฐานที่ใช้ครั้งนี้ จึงไม่ระบุจำนวนกรณี คำตัดสินรายผู้ตรวจ วิธีรัน หรือผล Human Evaluation รายข้อ ผลวิศวกรรม [เดิม](#p2b-engineering) ไม่แทน Independent QA หรือ CI
+
+<a id="road-identity"></a>
+### CU1C-DOC-01 · ฐานตรวจซ้ำ
+
+**REPRODUCED ก่อนและหลังแก้เอกสาร** ตรวจ SHA-256 ตัว Manifest เทียบค่าตรึง นับและตรวจ digest ทุกแถวจากรากที่ถูกต้อง เทียบ regression กับ executable ตาม inventory/links.tsv 15 คู่ต่อฐาน รากย้อนหลังอยู่ใต้ `../Thai-Rule-Based-RV-Evidence/`
+
+| รากและ Candidate | รายการ | SHA-256 ของ SHA256SUMS |
+|---|---:|---|
+| Working Tree · target/cu-1c-p2-b | 199 | `cc33c01d8bf4350edbe910bab9571be00709ec278cc1b786a33660898b523079` |
+| CU-1C-P2-A · target/cu-1c-p2-a | 191 | `6bc87ee880ed348e066ab86c8429ea7792eab56341e7e093af6d60a899d6d66d` |
+| CU-1C-P1-R1 · target/cu-1c-p1-r1 | 226 | `49d52b727a0a3fb4dbe2e00c3fd12c1b8e1808aa23ed8f60e99c92f01692fee0` |
+| CU-1C-P1 · target/cu-1c-p1 | 209 | `1361486afe4c301be7159f4effe09186a2bebf7786b60142db680aa680c96887` |
+| CU-1B-F04 · target/cu-1b-f04 | 175 | `2f6a94854d8a07b559c783f7458a3b1e0de4783aff61eb31fd0190949bbf1051` |
+| CU-1B-F04/target/cu-1b-fi05-original · target/cu-1b-fi05 | 170 | `20e2333bcc32fee2ed0e0d236b3baba571d83d3b122a00477419a40823f25408` |
+
+ใช้ส่วนตรวจไฟล์ใน recheck.sh ของ B ถึง failed=0 เท่านั้น ตรวจ base736, production ids, legacy/prod/matrix และ S01–S48 ตรง public48.txt ตรวจ 743 คู่ suite/ID ไม่ซ้ำ (736 เดิม + memory::cu1c_p2b 7) ไม่รัน Regression ใหม่ คง [CU1B-MIG-DEC-01 และ FI-MIG-DEC-01](#cu1b-fi05) ทั้งสาม ID ได้แก่ production_public_and_additional_replay_migration_inventory เฉพาะ S18, boundary_matrix สำหรับ CR/LS/PS 90 จาก 210 แถว ต่างจริง 87 และ ending_and_quote_boundaries เฉพาะขอบที่อนุมัติ คงการย้ายก่อนหน้าทั้งหมด ไม่มีการย้ายใหม่
+
+DESIGN.md เป็น input จริงของ o1, if_r1, if_r2a และ sc1_production จึงต่อท้ายอย่างเดียว เก็บ 2,394,052 ไบต์แรก SHA-256 `edc6793e8b967d2f4bcd8f0b2edd408a0c91e9d071a936bb88c05f48ce2cdff2` ตรวจ digest เอกสารแยกของ [R1](#cu1c-p2-0) และ [A](#doc-readme-01) และส่วนต้น A ตรงเดิม เอกสารที่แก้อยู่ภายนอก Manifest B ไม่สร้างสำเนาซ้ำ ตรวจลิงก์ `Thai-Rule-Based-RV-Evidence/CU-1C-P1-R1 → ../CU-1C-P1-R1` ภายในรากย้อนหลังที่ A อาศัย ย้ายรากอาจทำให้ลิงก์ขาด ส่วน cli-*.d ตรึง CARGO_BIN_EXE แบบ absolute อาจย้อนเรียก Working Tree เดิม จึงไม่รับรอง all/regression ว่าแยกรากได้ ดู [ข้อจำกัดเดิม](#cu1c-p1) ใช้ Release ของแต่ละรากตรงเมื่อเทียบ CLI
+
+<a id="road-foundation"></a>
+### ความพร้อมตามสายงานจริง
+
+**VERIFIED** คอลัมน์กลางอ้างซอร์สและหลักฐานสาธารณะเดิม **INFERRED** คอลัมน์ขวาเป็นผลต่อการขยาย โดยระบุสิ่งที่ยังพิสูจน์ไม่ได้แยกจากพฤติกรรมที่ทราบ
+
+| ระดับ | สิ่งที่ใช้ได้และจุดเชื่อม | ข้อจำกัดและข้อกำกับงานถัดไป |
+|---|---|---|
+| 1 RAW และศัพท์ | [scan](src/lexicon.rs#L445) เก็บขอบซ้อนและช่วงไบต์ UTF-8 ลง lattice ให้ทางเต็มและบางส่วน | คลังจำกัด คำซ้อนเพิ่มทาง ไม่รับรองการแบ่งคำไทยทั่วไป ต้องเก็บรูปคำเรียกและคำลงท้ายทุกทาง |
+| 2 ความสัมพันธ์ | [interpret](src/interpret.rs#L1716) ประกอบ Frame, Act, scope และ reference รายทางก่อนเลือก | Grammar เฉพาะกรอบยังผูกคำเรียกกับ Social ไม่ได้ทั่วไป ให้ทดลองความสัมพันธ์เดียวก่อนขยายหลายอนุประโยค |
+| 3 Full/Partial | [assess](src/lib.rs#L2789) แยกการใช้ความหมายตามงาน [P1-R1](#cu1c-p1-r1) ถามเติมเมื่อหลักฐานตรงกัน | ทาง Partial ไม่ครอบคลุม Full ทุกแบบ ห้ามสร้าง Contact จากเศษคำหรืออนุมานว่า Unknown คือฟังไม่เข้าใจ |
+| 4 เจตนาและขอบเขต | [resolve](src/interpret.rs#L44) และ [คู่ทดสอบ](tests/language.rs#L330) แยกคำถาม ปฏิเสธและ Act ที่ชนกัน | ยังไม่พิสูจน์ทุกการซ้อน operator หรือชื่อ ต้องคงคู่แข่งและห้ามใช้คำสุภาพตัดสินลำพัง |
+| 5 หน้าที่สนทนา | [conversation](src/interpret.rs#L2442) รู้ greet, thanks, ack และ opening บางกรณี opening หลังเริ่มสนทนาเปลี่ยนเป็นรับทราบ | ไม่มีหลักฐานรองรับหลายหน้าที่พร้อมกัน คงข้อห้ามตาม CU1C-DEC-04 จน Owner อนุมัติขอบใหม่ |
+| 6 ความรู้และเหตุผล | [reason](src/reasoning.rs#L104) ใช้ Inquiry หรือ Proof ตามสิทธิ์ แยก Unknown จาก Conflict และผลมีหลักฐาน | ขอบเขตคลังและชนิดคำถามจำกัด ข้อจำกัดข้อความไม่ชี้ Proof หนึ่งต่อหนึ่ง ห้ามเปิดการค้นจาก Social |
+| 7 Session | [consult](src/memory.rs#L401) แยก current, contrasts และขอบเวลา แยก Fact/Previous จากชื่อ Topic Focus Pending และ Proof | ไม่มีการละประธานทั่วไป ต้องเทียบผลข้ามรอบแม้ไม่เขียน Fact การคง Topic อาจต่างจากการปฏิเสธเดิม |
+| 8 แผนและภาษา | [finish_with_labels](src/lib.rs#L1845) ส่งแผนที่ใช้จริงให้ตัวเรียบเรียง ภายใต้ snapshot ที่อนุญาต | การแสดงระดับใช้ได้ใน Pilot เท่านั้น Contact มี Plan พร้อมแล้ว ไม่ต้องสร้างเนื้อหาใหม่ |
+| 9 สิทธิ์และการส่ง | [prepare](src/lib.rs#L2844) ผูก session/revision/context และ SelectedPath เมื่อ Change มี candidate ตรวจแล้วเรียบเรียงก่อน commit จากนั้น [ส่ง](src/lib.rs#L1806) จึงเผยแพร่ตามเงื่อนไข | Validation ไม่พิสูจน์ทุกถ้อยคำ ส่งล้มเหลวไม่ย้อน commit ต้องตรวจ stale, Retry และรอบถัดไป ห้ามสมมติ Proof เก่าหายทั้งหมด |
+| 10 งบ | [Work](src/lib.rs#L1253) แยก partial/expansion/grouping จาก scan, memory_steps และงบแสดงชื่อ [ผลเดิม](#p2b-engineering) มีกรณีขาดหนึ่ง | ไม่ทราบเพดานเวลาและ peak ของคลังใหญ่ จำกัด Pilot ที่ทรัพยากรเดิมและตรวจงบแยกชั้น |
+
+<a id="road-communication"></a>
+### การเลือกสาระและขอบเขตของแผนร่วม
+
+**VERIFIED** [Turn::grounded_unknown](src/reasoning.rs#L556) ตรวจ Unknown ไม่มี findings/total ผูกคำถามตรงกับ Reasoned หรือรอบต้นทางของ Explain ใช้ labels สำหรับ IsA ตรง ใช้ limitation เดียวสำหรับ Property ตาม invariant ของ producer และกล่าวถึงรอบเดิมเมื่ออธิบาย ไม่ค้นใหม่ ส่วน [PreferencePlan](src/memory.rs#L743) ตรวจ Act, Frame, Query, บทบาท ผู้พูด เวลา ขั้วและระดับของทุกคู่ที่ consult เลือกใน reports ไม่ดึง contrasts มารวม ยืม Content กับ Report คู่เดิมตามลำดับ ทวนหรือยืนยันเป้าเดียวตามหน้าที่ [การเรียบเรียง](src/memory.rs#L802) กล่าวที่มาครั้งเดียว ผูกกริยาและระดับรายวลี มีอย่างน้อยหนึ่งระดับ หากมีสมาชิกนอกขอบหรือป้ายซ้ำกลับทางเดิมทั้งชุด
+
+Public Engine::turn และ CLI ผ่าน turn_with_output และ analyze_for_output เหมือนกัน ทาง helper analyze + finish ส่ง labels เป็น None จึงใช้แทน IsA ตรงหรือพิสูจน์การเผยแพร่จริงไม่ได้ เมื่อ validation ปฏิเสธต้องใช้ Retry โดยไม่มีสาระเดิม การตรวจ helper ต้องจับคู่กับ API และ Release CLI ตาม [หลักฐานเดิม](#p2b-engineering)
+
+**INFERRED** พร้อมขยายความเข้าใจที่ใช้ Act และ Plan เดิม กลไกเล็กสองชุดรักษาที่มาต่างชนิดได้และตรวจ fallback แยกได้ แต่เสี่ยงทำเงื่อนไขซ้ำ การจัดลำดับและถ้อยคำคลาดกัน เสนอเปิดพิจารณา abstraction เมื่อมีอย่างน้อยสองโดเมนที่ต้องแปลงหลักฐานแบบเดียวกันจริง มีตัวอย่างความคลาดเคลื่อนหรือภาระตรวจซ้ำที่วัดได้ ระบุชนิดแหล่ง อัตลักษณ์ เป้า ขั้ว เวลา ระดับ และสิทธิ์ย้อนหลังโดยไม่ parse ข้อความได้ และผ่านคู่เทียบ fallback, budget, output failure และต้นทุนกับแผนเฉพาะด้านก่อนเปลี่ยน ไม่เปิด P2-C จากความคล้ายของประโยค
+
+<a id="road-gates"></a>
+### ทะเบียนข้อค้นพบและเงื่อนไขขยาย
+
+**VERIFIED** คงสถานะตาม [P2-A](#cu1c-p2-b-study), [P2-B](#p2b-engineering) และมติข้างต้น **INFERRED** จุดกลับมาตรวจเป็นข้อเสนอสำหรับการวางแผน คำว่า Known Limitation หมายถึงขอบที่กำหนดไว้ ส่วน Coverage Gap คือความสามารถที่ยังขาด Architecture Debt คือภาระของโครงสร้างหรือสมมติฐานแฝง Contract Violation ต้องมี Expected ที่อนุมัติและ Actual ที่ขัดกัน รอบนี้ไม่พบหลักฐานใหม่ถึงระดับนั้น หากพบให้หยุดส่วนนั้นและส่งคู่ทำซ้ำให้ Owner
+
+| ID และประเภท | สถานะและจุดกลับมาตรวจ |
+|---|---|
+| P2A-CR-01 Producer · Debt | ผ่านเฉพาะ Session ที่มีชนิด Knowledge OPEN ก่อนเพิ่มชนิด limitation หรือเปลี่ยน producer ต้องพิสูจน์ที่มารายข้อและกรณีหลายสาเหตุ P3 ไม่ใช้ข้อจำกัดนี้ |
+| P2A-CR-02 Scalability · Debt | ผ่านเฉพาะ Preference ข้ามโดเมน OPEN ใช้เกณฑ์แผนร่วมก่อนเพิ่มผู้เกี่ยวข้องหรือหลายเป้าข้ามกรอบ |
+| P2A-CR-03 Temporal · Limitation | OPEN ก่อนแสดงเวลาใหม่หรือ CU-2 ต้องแยกเวลารายงาน เวลาของเหตุการณ์ และคำเวลาจริง ห้ามขยาย Past เป็นเมื่อวาน |
+| P2A-CR-04 Label policy · Limitation | OPEN ก่อนเพิ่ม alias หรือเปลี่ยนลำดับ ตรวจป้ายซ้ำและความคงที่ของ ID รวมการถ่ายโอน P3 |
+| P2B-CR-01 Scaling · Debt | OPEN ใช้ด่านต้นทุนด้านล่างก่อนขยายคลัง รายงาน หรือตัวเรียบเรียง |
+| P2B-CR-02 Status/Pending · Debt | OPEN แผนอาศัย upstream และลำดับทางตอบ ก่อนใช้แผนนอกทางเดิมหรือเพิ่ม Contact ต้องตรวจสถานะไม่ครบ pending เดิมทางตอบก่อน match และ Retry ไม่ให้ผลเก่าหลุด |
+| P2B-CR-03 Quoted Item · Debt | OPEN ใช้ id.starts_with('«') กันชื่ออ้าง ก่อนขยาย Item, schema หรือกฎ quote ตรวจขอบ การ escape และตัวตน ห้าม P3 ใช้ข้อความอ้างเป็นคำเรียก |
+| P2B-CR-04 Abstraction · Debt | OPEN ก่อนนำ PreferencePlan ไปใช้กับ State/Event ต้องเทียบขั้ว บทบาท ขอบเวลา และ fallback ต่างกัน P3 ใช้ Contact เดิม |
+| [P1](#cu1c-p1-r1) F04 / F05 · Gap | F04 คงความต่างโครงสร้าง Full/Partial ตรวจใหม่เมื่อเปลี่ยน admission หรือคำแนะนำ P4 ส่วน F05 TopicMarker เลื่อนจนมีสัญญาตำแหน่งและการแข่งขัน P3 ห้ามตัดคำเกิน |
+| [R1](#cu1c-p2-0) F01 / F02 / F03 | F01 รับผล API Request::Knowledge เฉพาะพัฒนา ตรวจใหม่ก่อนเพิ่ม variant หรือ Release ส่วน F02 ทวน Effective Plan ทุกครั้งที่แตะ validation/renderer และ F03 เลื่อนสำนวนจนพิสูจน์สาระคงเดิม |
+| [FI-01–03](#cu1b-r1), [FI-05](#cu1b-fi05) | คงผลแก้เดิม FI-01 ตรวจซ้ำเมื่อแสดง RAW, FI-02 เมื่อเปลี่ยนขอบบรรทัดรวม P3, FI-03 เมื่อแสดงเจ้าของจาก snapshot, FI-05 ปิดเฉพาะที่รับ ตรวจใหม่เมื่อถามจำนวนไม่ครบและชื่อแข่ง |
+| FI-04 / 06 / 07 / 08 | OPEN ช่องว่าง FI-04 ตรวจเมื่อเพิ่ม Ending ที่เปลี่ยนความเจาะจง FI-06 เมื่อเปลี่ยนช่องชื่อหรือลำดับ resource FI-07 เมื่อสะท้อน Label/Quoted actor ใน Partial ส่วน FI-08 เป็นหนี้ display_raw/strip_prefix, loader, alias และ SelectedPath ตรวจเมื่อแตะจุดนั้น |
+| [P3 observations เดิม](#cu1b-f04) | คงทั้งสามแยกจากชื่อ Phase ตรวจ OwnerConflict เมื่อหน่วยขัดกันก่อนขยาย possession, o1 trace เมื่อแตะ NeedsPartial ใน cfg(test), ขาดกรรมหลัง operator ซ้อนก่อนขยาย Preference ใน P4 คงข้อจำกัดการชี้จุดเมื่อย้าย QZ ตาม [AR-01](CU1B-AR-01.md) |
+| [RAW-DIAG-ACC-01 / DEC-02](#cu1c-p2-0) | รับผล PTY canonical และ IUTF8 ตามรายงาน Owner ทำซ้ำอาการภายนอก Rust ได้ ความเชื่อมโยงกับเหตุเดิม UNVERIFIED พักการตรวจทุก Phase จนมีหลักฐานแยกและมติใหม่ ไม่แก้ normalization หรือ dedup |
+
+#### ต้นทุนเมื่อคลังและจำนวนผลโตคนละอัตรา
+
+**VERIFIED จากซอร์สตามประเด็น Gemini** [NameSlot::ambiguous](src/lib.rs#L716) ตรวจ prefix ด้วย Trie ก่อน เฉพาะ Predicate ที่มีขอบเกี่ยวข้องและยังไม่ออกก่อนจึงอาจเดิน [response_words](src/lexicon.rs#L435) ทุกแถว ใช้ EDGE_WORK 65,536 ร่วมภายในการเรียก หักความยาวไบต์บวกหนึ่งต่อแถวใน loop ถ้าไม่พอถือว่าเสี่ยงและกำกับขอบชื่อ P2-B เรียก at_slot ครั้งเดียวกับ body ทั้งชุดเมื่อประกอบสำเร็จ ส่วน [content_label](src/memory.rs#L1003) เรียก label หา Noun แล้วอาจหา Object อีกครั้งต่อ Item การค้นนี้ไม่มี EDGE_WORK ครอบ ใช้แถวแรกที่ตรง จึงขึ้นกับตำแหน่งและป้ายด้วย
+
+**INFERRED** ให้ L เป็นจำนวนแถว m เป็นจำนวนรายงานในผล B เป็นไบต์ข้อความและป้าย เมื่อขนาด key คงที่ การค้นป้ายอาจสูงถึง O(mL) แม้ยืนยัน m=1 ก็โตตาม L ได้ การตรวจซ้ำด้วย BTreeSet ใช้ O(m log m) ครั้งเปรียบเทียบ ยังมีต้นทุน prefix ร่วมในสตริง เก็บคู่ยืม O(m) ป้าย body และผลตาม B มีการขยาย buffer และจัดสรรก่อน fallback ได้ ขีดงานชื่อจำกัดเฉพาะบางขั้น ไม่ใช่จำนวน CPU instructions หรือเพดานหน่วยความจำ การขยายคลังยังเพิ่มโอกาสเจอขอบชนและทางแข่งขันแม้ m คงที่
+
+**VERIFIED จากผลวัดเดิม** [ตารางวิศวกรรม](#p2b-engineering) ที่ 256 รายการ ทวนใช้ 257 memory_steps ยืนยัน 1 บนชุดนี้ median API ทวน 158.813 → 175.145 µs ยืนยัน 3.666 → 10.916 µs จาก A ไป B ยอดขอสะสมทวน 131,727 → 165,292 ไบต์ รวม realloc ตามขนาดใหม่ตาม inventory/alloc.rs **UNVERIFIED** peak live bytes, RSS, สัดส่วนเวลารายฟังก์ชันและผลเพิ่ม L โดยตรึง m ไม่อาจสรุปว่า NameSlot เป็นสาเหตุทั้งหมด
+
+**ด่านเสนอ** P3 ใช้คลังเดิม ไม่เพิ่มเพดานหรือการค้นชื่อ แยก fixture โอนคำขนาดเล็ก ก่อนเพิ่มคลังจริงจำนวนมาก เพิ่มเพดานผลหรือเพิ่มการสแกนต่อผล ให้ตรึงเป้าหมาย latency และ memory กับ Owner แล้วแปร L และ m แยกกัน รวมตำแหน่งป้ายต้น/ท้าย ชน ซ้ำ ชื่อข้ามขอบ และงบพอดี/ขาดหนึ่ง เทียบ Work, fallback, median/p95, จำนวนครั้งและไบต์สะสม พร้อม peak แยกวิธีวัด หากเกินเกณฑ์หรือเสียหลักฐานให้หยุดขยาย ทบทวนดัชนีที่รักษาลำดับเดิมโดยมติแยก ห้ามลด Name Ambiguity, Evidence Integrity หรือ Display Safety ไม่ได้ทำ optimization หรือ benchmark ใหม่
+
+<a id="road-options"></a>
+### หลักฐานภาษาและการเลือกงาน
+
+**VERIFIED จากเอกสาร** [CU1C-0](#cu1c-p1) แยกการรู้ขอบจากการผูกบทบาท [P2-0](#cu1c-p2-0) แยกการกำหนดสาระจากการเรียบเรียง [P2-B-0](#cu1c-p2-b-study) ชี้ความเสี่ยงของการละผู้เกี่ยวข้องและการย้ายระดับ ทวน [ISO Dialogue Act Annotation](https://aclanthology.org/2020.lrec-1.69/) ซึ่งกล่าวถึงกรอบกำกับหน้าที่สนทนา และเพิ่มเฉพาะคำถามเรื่องคำเรียก [Konthong 2014](https://so04.tci-thaijo.org/index.php/jsel/article/view/21914) ศึกษาความสัมพันธ์ผู้พูดกับผู้รับผ่านคำเรียกในนวนิยายไทยสองเรื่องและคำแปล ข้อมูลนี้ไม่ยืนยันตำแหน่งบังคับ ความถี่ หรือความเป็นธรรมชาติของการเรียกผู้ช่วยในแชต
+
+**INFERRED สำหรับ Rust** แยกผู้รับคำพูดจากผู้กระทำและแรงของถ้อยคำ ใช้ชั้นคำกับแนวคิดบนทางเดียวที่มีอยู่ ไม่ต้องเดาความสัมพันธ์ทางสังคม ตัดคำใหม่ หรือใช้โมเดล การละบุคคลข้ามรอบต้องการหลักฐานแข่งขันและอายุสิทธิ์เพิ่ม จึงยังไม่เลือก CU-2 ไม่มีการนำคลังข้อมูลหรือ implementation เข้ามา
+
+| ทางเลือก | ผลต่อผู้ใช้ การถ่ายโอนและสิ่งที่ต้องมี | Session ความเสี่ยง ต้นทุนและวิธีตรวจ |
+|---|---|---|
+| A P3 จำกัดคำเรียก + หน้าที่เดียว | ทักและขอบคุณโดยเรียกผู้ช่วย ใช้ Address/Social/Ending และ Plan เดิม ทดสอบสลับรูปทั้งสองแกน | ขนาดเล็ก ตรวจคู่มี/ไม่มีคำเรียก ระวัง Topic และคำตอบค้าง ไม่เพิ่มการค้นรายงาน |
+| B P4 ความสัมพันธ์เชิงประกอบ | ขยายคำถามหลายแบบได้กว้างกว่า ต้องแก้ความต่าง Full/Partial และกำหนดขอบ TopicMarker ก่อน ใช้คู่โอน concept/บทบาท | กลางถึงสูง ทางอ่านและ scope โต อาจเปิดกรอบเขียน ต้องเทียบ candidate รายทางและตรวจ F04/F05 |
+| C CU-2 ศึกษาบริบท | ช่วยคำละและถามต่อ คำใหม่อย่างเดียวระบุคนไม่ได้ ต้องกำหนดคู่แข่งและ snapshot ข้ามรอบ | ศึกษาได้แต่ต้นทุนพิสูจน์สูงตามจำนวนประวัติ ต้อง replay หลังเปลี่ยนคน เวลา reset และส่งล้มเหลว เสี่ยงขยายสิทธิ์ |
+| D Foundation เฉพาะจุด | เป็นทางสำรองเมื่อพิสูจน์ว่าขอบหรือการค้นขวาง A ผลต่อผู้ใช้ทางอ้อม อาจใช้ร่วมหลายกรอบและคลัง | ต้องมีกรณีทำซ้ำแยกผลตาม resource และงบก่อนจำกัดงาน ตรวจ trace กับสถานะเดิม ต้นทุนขึ้นกับจุดที่พบ |
+| E เพิ่มแผนสื่อสาร | มีประโยชน์เมื่อเลือกความหมายถูกแต่สาระสูญหายข้ามโดเมน ต้องมีหลักฐานชนิดเดียวกันและป้ายถ่ายโอนได้ | ตรวจ Proof, เวลาและ fallback ข้ามแผน ต้นทุนกลางถึงสูงตาม m,L ไม่ช่วยทางที่ยังไม่มี Contact |
+
+**ข้อเสนอเดียว A** ทดลองความสัมพันธ์ที่ถ่ายโอนข้ามสองหน้าที่โดยไม่เปิดหลายเจตนา ประเมินผลก่อนจัดลำดับใหม่ หาก A ติด dependency ที่พิสูจน์ได้ให้หยุดเสนอ D เฉพาะจุดต่อ Owner ไม่มีการเปิดงานสำรองอัตโนมัติ
+
+<a id="road-contract"></a>
+### PROPOSED · CU1C-P3 · คำเรียกผู้ช่วยกับหน้าที่สนทนาเดียว
+
+**REPRODUCED · Public Exploratory** บน Release B ผ่าน pipe ใน session เดียวตามลำดับ สวัสดีครับ → สวัสดีครับ, เอไอ สวัสดีครับ และ เอไอ ขอบคุณครับ → ยังไม่เข้าใจข้อความนี้, ขอบคุณครับ → ยินดีครับ, คุณ สวัสดีครับ และ เอไอ สวัสดีไหม → ยังไม่เข้าใจข้อความนี้, เอไอชื่ออะไร → ผมชื่อ Thai-Rule-Based-RV ครับ ผลนี้ยืนยันเฉพาะข้อความออก ไม่ใช่ Behavioral RED หรือหลักฐานสถานะภายใน
+
+**VERIFIED** [ทรัพยากร](resources/thai.txt) มี address assistant และ social greet/thanks อยู่แล้ว [conversation](src/interpret.rs#L2442) ตรวจ Social เดี่ยวก่อนแยก Address สำหรับคำถามผู้ช่วย [independent_question](src/anchors.rs#L1904) รับเฉพาะ Assistant/AskInfo จากตัวช่วยเดียวกัน [Partial](src/anchors.rs#L1252) กันทาง Social ออกจากการบอกเล่า จึงมีช่องว่างเชิงความสัมพันธ์ก่อนถึง [Plan](src/lib.rs#L2815) การลบคำเรียกทั่วระบบจะเสียขอบและเสี่ยงเปลี่ยนประธาน
+
+```mermaid
+flowchart TD
+    L["ทางอ่านเดิมพร้อมขอบและ Ending"] --> F["ประกอบกรอบเดิม"]
+    L -.-> A["เสนอเฉพาะทางเต็มที่มีคำเรียกผู้ช่วยและ Social หนึ่งหน้าที่"]
+    A -.-> C["เก็บหลักฐานรายทางและคู่แข่ง"]
+    F --> C
+    C --> D{"ค้นครบและเลือกได้ตามกฎเดิม"}
+    D -->|ไม่ได้| U["คงการงดเลือกหรือ Retry ตามเหตุ"]
+    D -->|ได้| P["ประเมินและตรวจข้อเสนอเดิม"]
+    P -->|Contact ผ่าน| G["Greet หรือ Welcome ตาม Act ที่เสนอ"]
+    P -->|กรณีอื่น| R["แผนเดิมหรือ Retry"]
+    G --> O["คงวงจร Commit ส่งออก และเผยแพร่"]
+    R --> O
+```
+
+เส้นประเป็นข้อเสนอเชิงความหมายในทางเดินเดิม ไม่มี parser ใหม่ **ต้องขอมติ Owner แยกจาก CU1C-DEC-04 ก่อนเริ่ม**
+
+1. **เป้าหมายและขอบ** ให้คำเรียก assistant หนึ่งขอบนำหน้า Social หนึ่งหน่วยที่มีแนวคิด greet หรือ thanks ในทางเต็มเดียว กับ Ending เดิมที่รับได้และไม่มีแรงถาม ชี้ผู้รับโดยไม่สร้าง Entity หรือบทเจ้าของ คง RAW/UTF-8, rules, edges และ alternatives ทั้งคำเรียกและหัวหน้าที่ ใช้ชั้นคำและแนวคิด ไม่จับสตริงประโยค
+2. **ผลที่เสนอ** เมื่อค้นครบ มีความหมายเดียวและไม่มีข้อคัดค้าน ให้ Understood, Frame::Contact พร้อม Greet → Plan::Greet หรือ Thank → Plan::Welcome ตามคู่ไม่มีคำเรียกใน snapshot เดียวกัน ไม่ใช้ตำแหน่งแรกแทนหัว Social โดยพลการ คงกฎ opening เดิม ห้ามทิ้งคำที่ไม่รู้จักเพื่อให้เข้าเกณฑ์
+3. **นอกขอบ** ไม่เพิ่ม ack, opening, คำเรียกท้าย ชื่อบุคคล คำเรียกซ้ำ คำถาม ปฏิเสธ หลายหน้าที่ ข้อความอ้างหรือข้อความแทรก ไม่ขยาย Pending, Partial, Assistant inquiry, Grammar อื่น หรือสำนวน กรณีมีทางเดิมให้ตัดสินตามกฎเดิม หากเจตนาที่รับได้ต่างกันต้องไม่เลือก ห้ามให้ทางใหม่นำไปลบคู่แข่งแม้เป็นทางที่อยู่นอก Pilot
+4. **สิทธิ์** ตรวจ [Change::Keep](src/lib.rs#L2834) ตาม Contact จริง [commit](src/lib.rs#L1176) เดิน context หนึ่งรอบ คง Topic ล้าง Focus ไม่เปลี่ยน Fact/Previous/revision หรือชื่อ ไม่ให้สิทธิ์ตอบสั้น แก้ยอด หรือเผยแพร่ Proof ใหม่ คงการหมดอายุและการล้าง Pending/name offer เดิม ส่งล้มเหลวไม่ย้อน commit ทดสอบคำถามต่อและการแก้จำนวนทั้งเทียบ Contact เปล่าและ B ที่อาจเคย Clear ถ้าคง Topic แล้วเกิดสิทธิ์เพิ่มจากฐาน B ให้หยุดขอมติ ห้ามเปลี่ยน Keep หรือบังคับ Clear เอง
+5. **งบ** ตรวจเงื่อนไขเฉพาะทางที่มีอยู่ ไม่สแกนคลังซ้ำ ไม่เพิ่มขีดจำกัดหรือสร้างชุดผสมข้ามทาง ตรวจงานตามจำนวนทางและไบต์จริง แยก scan/edges/partial/expansion/grouping จากงาน Session และเวลา ค้นไม่ครบต้อง Incomplete/Retry ไม่เลือกหรือเขียน
+6. **เงื่อนไขหยุด** หยุดส่วนที่เกี่ยวข้องเมื่อ identity หรือ dependency ผิด, Accepted Contract ขัดกัน, ต้องเปลี่ยน API, schema, Expected, สิทธิ์, งบ, lifecycle หรือใช้ข้อมูลส่วนตัว ส่งคู่ขั้นต่ำ Expected/Actual และผลกระทบให้ Owner ไม่มีแผนย้าย Expected หรือ API ใหม่ ความต่างที่คาดเป็นการรับข้อความในขอบใหม่เท่านั้น หากชน ID เดิมต้องขออนุมัติแยกรายการ
+
+<a id="road-evaluation"></a>
+### แผนพิสูจน์หลังได้รับอนุมัติเท่านั้น
+
+- **Public Development** ตรึง oracle จากสัญญาก่อน RED ตรวจคู่เพิ่ม/ตัดคำเรียกกับทั้งสอง Act เปลี่ยนรูปคำสุภาพและช่องว่างที่ grammar ยอมรับ สลับหน้าที่แล้วผลต้องเปลี่ยนตามหัว ตรวจคำถาม ขอบบรรทัด คำไม่รู้จัก การอ้างชื่อ คำซ้อนหลายหน้าที่ และทางคำพ้องคนละ Act ซึ่งต้องไม่ถูกเลือกจากลำดับ ตรวจ helper ก่อน validation คู่กับ API และ CLI หลังส่งจริง
+- **Generalization** ใช้ Engine::with_resources เพิ่มคำเรียกและคำ Social ใหม่แยกกันแล้วไขว้สองแกนใน schema เดิม สลับลำดับ เพิ่มคำพ้องคู่แข่งและตรวจหลักฐานทุกทาง ใช้โค้ดเดียวกัน ตรวจขอบพอดี/ขาดหนึ่ง งบค้นไม่ครบ stale snapshot, สอง session, reset, ชื่อซ้ำ, Pending, Proof และการส่งล้มเหลว รวมเทิร์นถัดไป
+- **Regression** ก่อนเปลี่ยนไฟล์ที่ตรึงให้รักษาฐานตาม CU1C-DOC-01 ตรวจ 743 IDs เดิมครบและ migrations เดิม แยก ID เพิ่ม ตรวจ fmt, Clippy, locked offline build/tests, Legacy/Production, Matrix 210, Comparative 92 ต่อโหมด, Replay 329+411, P2-A/B pilot และ Release CLI โดยตรึง prefix, input bytes, resources, budget และโหมด เก็บผลต่างของสถานะ คำตอบและสิทธิ์แยกกัน
+- **เกณฑ์รับวิศวกรรม** RED ต้องชี้การผูกบทบาทที่ขาดจริง GREEN ต้องผ่านทุกคู่บวก ลบ โอนคำและงบ ไม่มีผลต่างนอกขอบ ไม่มีการเลือกเมื่อค้นไม่ครบ ไม่มีสิทธิ์เพิ่ม สืบย้อนจากคำตอบถึงทางที่เลือกได้ ส่ง fingerprints และผลต่างให้ Gemini กับ Dot ตรวจแยกกัน แล้วให้ ChatGPT ทบทวนก่อน Owner ตรวจรับ
+- **Public Exploratory** แยกจาก Regression และเกณฑ์ให้คะแนน **Guided Human Evaluation** ส่งชุดสาธารณะด้านล่างให้ Owner โดยไม่มีเฉลยก่อนลอง **Free-form Owner Human Evaluation** แยกช่วงและไม่ชี้นำ **Sealed Held-out** แยกผู้ถือและห้ามใช้เพื่อพัฒนา ไม่ใช้ Private Feedback, Transcript หรือ Debug เพื่อออกแบบกฎ fixtures หรือ Expected แม้ทางอ้อม เก็บเฉพาะข้อสรุปที่ Owner อนุมัติ
+- **ชุด Guided สำหรับ Candidate ในอนาคต** ยืนยันตัวตนก่อน ใช้ /reset ก่อนแต่ละแถว พิมพ์ทีละเทิร์น ให้ Owner ประเมินว่าเข้าใจผู้รับและหน้าที่ตรงหรือไม่ มีการอ้างข้อมูลเกินจริงหรือไม่ และภาษาเป็นธรรมชาติหรือไม่ แยกจากความชอบส่วนตัว รุ่น B ใช้ [ชุดเดิม](#cu1c-p2-b-guided)
+
+| ชุด | รอบแรก | รอบสอง | รอบสาม |
+|---|---|---|---|
+| 1 | สวัสดีครับ | เอไอ สวัสดีครับ | เอไอชื่ออะไร |
+| 2 | ขอบใจ | AI ขอบใจ | เอไอ ขอบคุณค่ะ |
+| 3 | ผมมีแมวสองตัว | เอไอ สวัสดี | ผมมีแมวกี่ตัว |
+| 4 | เอไอ สวัสดีไหม | สวัสดีผมมีแมว3ตัว | ผมมีแมวกี่ตัว |
+
+**UNVERIFIED** ประโยชน์ต่อผู้ใช้ ความครอบคลุมรูปภาษา ผลโอนและความเสี่ยง Topic ของข้อเสนอยังไม่ได้ทดลองในฐานใหม่ ไม่ถือว่า 743 IDs พิสูจน์ความเข้าใจทั่วไป
+
+<a id="road-final"></a>
+## CU1C-ROADMAP-01 · มติ Lead Architect และการส่งต่อ · 29 ธันวาคม 2026
+
+**PROJECT HANDOVER FINALIZED — READY FOR NEW CHAT** มตินี้แทนสถานะรอทบทวนใน [รายงานเดิม](#cu1c-roadmap-01) และเพิ่มหลักฐานที่ได้รับภายหลัง โดยคงประวัติเดิม
+
+**VERIFIED ตามมติ Lead Architect ที่ได้รับ** CU1C-ROADMAP-01 **ACCEPTED — ROADMAP REVIEW SCOPE** เลือก CU1C-P3 เป็น Phase ถัดไปที่แนะนำ สัญญา Implementation ยัง **PENDING FULL LEAD ARCHITECT REVIEW AND OWNER AUTHORIZATION** ห้ามเริ่ม Behavioral RED หรือพัฒนา Runtime คง P2-C DEFERRED, Universal Content Plan NOT AUTHORIZED และ Lexicon Scaling Review Gate RETAINED
+
+### หลักฐาน Independent Review ของ P2-B
+
+| หลักฐานที่ Lead Architect ตรวจแล้ว | ผลในขอบเขต Preference Pilot |
+|---|---|
+| Gemini Independent Scratch Build | 743/743 |
+| Dot Pinned Artifact Execution | 743/743 |
+| Candidate Integrity | 199/199 |
+| Unauthorized Expected Migration | พบ 0 รายการ |
+| Acceptance Blocker | ไม่พบในขอบเขต Pilot |
+
+ผลทั้งสองฝ่ายตรวจฐานเดียวกันด้วยวิธีต่างกัน จึงไม่นับจำนวน ID รวมกัน Codex บันทึกตามผลที่ Lead Architect ตรวจแล้ว รอบเอกสารนี้ไม่ได้รันชุดทดสอบซ้ำ
+
+- CU1C-P2B-QA-ACC-01 **ACCEPTED — LIMITED SCOPE**
+- CU1C-P2B-ARCH-01 **ACCEPTED — PREFERENCE PILOT SCOPE**
+- CU1C-P2B-ACC-01 **ACCEPTED — LIMITED SCOPE / NOT DONE** ตามมติ Owner วันที่ 29 ธันวาคม 2026 คงสถานะเดียวกันของ CU-1B, CU-1C-P1 และ CU1C-P2-A
+
+[ทะเบียนและเงื่อนไขขยาย](#road-gates) **P2A-CR-01–04 และ P2B-CR-01–04 OPEN ทั้งแปดข้อ** Typed Evidence ผ่านเฉพาะ Session ส่วน Knowledge ยังเปิด การถ่ายโอนข้ามโดเมนยังไม่พิสูจน์ ต้องทวน Status/Pending Preconditions ก่อนขยายทางตอบ และคงด่านต้นทุนก่อนขยาย Lexicon
+
+<a id="road-p3-review"></a>
+### ดัชนีและโจทย์ตรวจสัญญาสำหรับแชตใหม่
+
+ให้ ChatGPT ในบทบาท Lead Architect อ่าน [Proposed Contract ฉบับเต็ม](#road-contract) คู่กับ [เกณฑ์ประเมินและชุด Guided](#road-evaluation) ตรวจอย่างอิสระก่อนเสนอ Owner โดยใช้ [ฐานสถาปัตยกรรม](#road-foundation) · [แผนการสื่อสาร](#road-communication) · [เหตุผลเลือก P3](#road-options) · [ฐานตรึงและ migrations](#road-identity)
+
+1. ตรวจการประกอบ Address กับหน้าที่สนทนาเดียวบนทางอ่านเดียว แยกผู้รับคำพูดออกจาก Actor และเจ้าของ ห้ามตัดคำเรียกผู้ช่วยหรือแยก Turn เพื่อหลีกเลี่ยงการประกอบความหมาย คง RAW ช่วง UTF-8 หลักฐานทุกทางและการแข่งขันก่อนเลือก
+2. เทียบ Topic, Focus, Pending, Proof และสิทธิ์ Session กับทั้งฐาน B และ Contact เดิมจนถึงเทิร์นถัดไป รวมกรณีส่งล้มเหลว ตรวจผลของ Keep เทียบกับ Clear โดยเฉพาะ
+3. ตรวจ Resource-only Transfer ด้วยการเปลี่ยนรูปคำเรียกและคำแสดงหน้าที่แยกกันและร่วมกัน รวมกรณีคำพ้องแข่งขัน ตรึง 743 IDs และ migrations เดิม หากกระทบ Existing Expected ให้หยุดและขออนุมัติ Expected Migration รายการนั้นก่อนเปลี่ยน
+4. รักษา Evaluation Integrity แยกชุดสาธารณะจากข้อมูลส่วนตัวและ Sealed Held-out ส่งชุดสนทนาให้ Owner เมื่อถึงขั้นประเมิน คง [RAW-DIAG-ACC-01 / DEC-02](#cu1c-p2-0) โดยไม่เปิดการตรวจใหม่
+
+**REPRODUCED เฉพาะความครบถ้วนเอกสารและฐานตรึง** ตรวจตาม [CU1C-DOC-01](#road-identity) ก่อนและหลังแก้ เก็บ DESIGN.md เดิมครบ 2,438,237 ไบต์แรก SHA-256 `8f3fd463f019eba5d55bc10d27a87c63fdce3887d80f8a58ebc6f7a8751e4b28` คง README ตาม DOC-README-01 และข้อจำกัดพาธเดิม
+
+SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment / Production Activation NOT AUTHORIZED
+
+<a id="p3-preflight"></a>
+## CU1C-P3 · 29 ธันวาคม 2026 · NEEDS ARCHITECTURE DECISION
+
+**มติและขอบเขต** Owner สั่ง “เริ่มเลย” หลังระบุสองข้อที่รออนุมัติ จึงตีความว่าอนุมัติ Contract v0.2 พร้อม Final Supplement v0.2.1 และขยาย CU1C-DEC-04 เฉพาะ Address(assistant) นำหน้า Social เดียว greet/thanks ตาม Ending เดิม แทนสถานะรอเริ่มใน [road-final](#road-final) ไม่มีมติขยาย Authority หยุดก่อน Behavioral RED ตาม S02–S03
+
+**Final Handover Clarification** รักษา [CU1B-C01–10](CU1B-AR-01.md) และ [CU1C-C01–12](#cu1c-p1-r1) ตามมติเดิม รวม [CU1-DEC-06](#cu1b-f04) ประเมิน Answerability รายทาง คงคู่แข่ง ค่าจำลองใช้ตรวจความเป็นไปได้เท่านั้น ห้ามใช้เป็นหลักฐานความหมายหรือสิทธิ์ความจำ คง P3-AR-01–06 ตามที่อ้างในคำสั่ง ยังไม่พบข้อความแยกรายข้อในเอกสาร Markdown ที่ราก จึงไม่รับรองการตรวจครบรายข้อ
+
+| Contract v0.2 + v0.2.1 | ขอบเขตและผล Preflight |
+|---|---|
+| C01–05 · S01–02 | ตรวจ Runtime เดียวและช่องว่างการประกอบรายทาง ต้องคง RAW ขอบ UTF-8 ทางเลือกและผู้รับแยกจาก Actor/Owner ห้ามตัด Address หรือแยก Turn |
+| C06–08 · S02/S04 | ตรวจทางเลือก Full/Partial, Pending, validation และ Contact เดิม ยังไม่ทดสอบ Candidate ใหม่ ต้องคงการแข่งขันและ Retry เมื่อ validation ปฏิเสธ |
+| C09 · S03 | A/B ทำซ้ำได้ มีหลักฐานคาดการณ์สิทธิ์อ้างคนและอ่านรายงานเพิ่มจาก B หยุดก่อนสร้าง C |
+| C10–11 · S05 | ยังไม่ทดลองโอนคำไขว้สองแกนหรือ cutoff คงเพดานเดิม ไม่มีมติเปลี่ยน API, schema, lifecycle หรือ Expected |
+| C12 · S06 | ตรวจฐานและ migration เดิม คง [Evaluation Integrity และ Guided](#road-evaluation) ไม่มีผล Regression ของ P3 |
+
+**VERIFIED** [ฐานเดิม](#road-identity) B 199/199, A ย้อนหลัง 191/191, R1 226/226, P1 209/209, F04 175/175, FI-05 170/170 ตรง digest และ links 15 คู่ต่อฐาน ตรวจ S01–S48 และ dependencies ของ Runner ตรวจ source.sha256 ของ P2-B 39/39 digest `ad491c8c42b224029a2285a3c203f398a46d0e452cb90bccec8b45fe90446931` และ Release CLI `e3bbc5f3155cd5b492c97de4774339ce99001fb7353072e83233d5b192c56737` ไม่อ้าง reproducible build ตรวจทะเบียน 743 คู่เดิมและรัน migration.sh ผ่านเฉพาะชุดย้ายเดิม 90/210 ต่างจริง 87, ending_and_quote_boundaries และ S18 ไม่มีการย้ายเพิ่ม รักษา DESIGN.md เดิม 2,443,986 ไบต์แรก SHA-256 `72a74b74daf8ec60781fb30d21f101f18e0c5bb5d1f29b64c8ff3c0089466d56`
+
+**VERIFIED จาก Source** [scan และ resolve](src/lib.rs#L1740) ส่ง lattice ให้ [Search](src/interpret.rs#L44) ตรวจทางเต็มก่อน ทาง Partial มีเงื่อนไขตาม candidates/issues และ CountGate จึงต้องระวัง P1-F04 เมื่อเพิ่มทางเต็ม [compose_path](src/interpret.rs#L1567) อ่าน Ending แล้วลอง answer ตาม Pending ก่อน offer และ conversation ซึ่ง [รับ Social เดี่ยว](src/interpret.rs#L2469) ส่วน Address ของคำถามผู้ช่วยอยู่คนละแขนง [anchors](src/anchors.rs#L1904) ใช้เฉพาะ Assistant/AskInfo ใน independent_question การสร้างคำตอบใหม่จึงไม่แก้ช่องว่างนี้ ต้องคงการตรวจคู่แข่งและ group_equivalent ก่อนเลือก แยกจาก [validate](src/lib.rs#L427) หลังเลือกซึ่งตรวจ SelectedPath เฉพาะ Change ที่กำหนด ไม่สร้างข้อยกเว้นให้ Contact คง P2B-CR-02 ทั้งการตรวจ status และลำดับ pending ก่อนตอบ
+
+[assess/prepare](src/lib.rs#L2834) ให้ Contact ใช้ Keep ส่วน Unsupported ที่ Decline ใช้ Clear เมื่อผ่าน [validation](src/lib.rs#L1859) จึงเรียบเรียงและ [commit](src/lib.rs#L1176) ทั้งสองเดิน context และล้าง Focus แต่ Keep คง Topic จากรอบ 1 ไว้ [การส่งและเผยแพร่](src/lib.rs#L1806) จัดการ Pending, name offer และอายุ Proof ตามเดิม [context_person](src/interpret.rs#L2547) ยอมรับ Topic ของ Person ที่เป็น Preference และไม่มีคู่แข่งสำหรับ ThirdPersonQuestion โดยไม่บังคับให้ Topic มาจากรอบติดกัน จึงมีผลต่อการอ้างบุคคลจริง
+
+### กรณีทำซ้ำขั้นต่ำ · Public Exploratory บน Frozen P2-B
+
+**REPRODUCED** รัน inventory/after แยก legacy และ prod โดยให้หนึ่งบรรทัดต่อ session ตาม inventory/observe.rs ใช้คลังและงบปริยายตรงกัน ตรวจข้อความกับ Release CLI หลัง reset
+
+```sh
+e=target/cu-1c-p2-b
+for mode in legacy prod; do
+  printf '%s\n' 'มาลีชอบกาแฟ|สวัสดีครับ|เขาชอบอะไร' 'มาลีชอบกาแฟ|เอไอ สวัสดีครับ|เขาชอบอะไร' |
+    "$e/inventory/after" "$mode" /dev/stdin
+done
+printf '%s\n' 'มาลีชอบกาแฟ' 'สวัสดีครับ' 'เขาชอบอะไร' /reset 'มาลีชอบกาแฟ' 'เอไอ สวัสดีครับ' 'เขาชอบอะไร' /exit |
+  "$e/build/release/thai-rule-based-rv"
+```
+
+| เส้นทาง | รอบ 2 · Semantic Admission และ Context | รอบ 3 · หลักฐานสิทธิ์ที่ใช้จริง |
+|---|---|---|
+| A · ไม่มีคำเรียก | Understood / Greet คง Topic ของมาลีจากรอบ 1 | Retrieved · ตามที่คุณบอก มาลีชอบกาแฟครับ |
+| B · มีคำเรียก | Unsupported / Decline ไม่มี Topic | Clarify · กรุณาบอกใหม่เป็นประโยคเต็ม โดยระบุว่าหมายถึงใครครับ |
+
+**INFERRED** C07 กำหนดให้ C รับเป็น Contact และ C09 ให้ใช้ Keep ดังนั้น A↔C คาดว่าใช้ Topic เดียวกัน ส่วน B↔C คาดว่า C อ้างมาลีและอ่านรายงานได้เพิ่ม แม้ Fact Revision ใน A/B คง 1 สิ่งที่ขวางงานคือผลการใช้สิทธิ์ในรอบ 3 ไม่ใช่ Topic ต่างกันเพียงอย่างเดียว สัญญากำหนดห้ามเพิ่มสิทธิ์จาก B จึงเข้าเงื่อนไขหยุดก่อน RED ยังไม่ใช่ Contract Violation ที่ตรวจพบใน C
+
+**ขอมติ Owner** แนะนำคงสิทธิ์ B และจำกัด Pilot เฉพาะบริบทที่พิสูจน์ได้ว่าไม่เพิ่มสิทธิ์ เช่น เริ่มจาก Session ใหม่เท่านั้น ต้องอนุมัติการลดขอบเขตและเกณฑ์ admission ก่อน อีกทางคืออนุมัติให้ Contact ใหม่ใช้สิทธิ์ข้ามรอบเท่า A โดยกำหนดขอบเขตอ่าน อ้างคน และข้อห้ามเขียนให้ชัดก่อนทดสอบ ไม่มีการบังคับ Clear หรือเปลี่ยน Keep เอง
+
+**UNVERIFIED** ยังไม่มี C จึงไม่มี RED/GREEN, ผลเปรียบเทียบ C จริง, การตรวจ failure/stale/Proof/Pending ครบชุด, ผลโอนคำ งบ Regression หรือ fingerprint ใหม่ คง [Finding ทั้งแปด OPEN](#road-gates) และมติอื่นเดิม SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment NOT AUTHORIZED
+
+<a id="p3-b2"></a>
+## CU1C-P3 v0.3 · Bounded Contact Equivalence · 29 ธันวาคม 2026
+
+**NEEDS ARCHITECTURE DECISION · P1 OPEN · หยุดตามข้อ 9** Owner เลือก B2 และอนุมัติ Test-first และ Implementation ต่อจาก [Preflight](#p3-preflight) โดยให้เทียบสิทธิ์ทางอ้อมกับ Contact เดิม ผลต่างจาก B ที่เท่ากับ A ได้รับอนุมัติแล้ว พบ [กรณี C เกิน A](#p3-b2-stop) ระหว่างพัฒนา จึงหยุดก่อน Engineering Gates และยังไม่ส่ง QA
+
+### VERIFIED · มติ Owner และขอบเขต
+
+คง P3-C01–12, S01–06, CU1B-C01–10 และ CU1C-C01–12 ยกเว้นเกณฑ์เทียบ Authority ที่แก้ชัดเจน ใช้ A = P2-B ไม่มีคำเรียก, B = P2-B มีคำเรียก, C = P3 มีคำเรียก, D = P3 ไม่มีคำเรียก ไม่จำกัดเฉพาะ session ใหม่ ไม่เพิ่มนโยบาย Topic หรือกลไกสิทธิ์
+
+| ข้อ | สัญญา Authority v0.3 |
+|---|---|
+| AUTH-C01 Semantic Independence | ตัดสินความสัมพันธ์จากหลักฐานภาษาเท่านั้น ห้ามใช้การมี Topic เป็นเงื่อนไขรับกรอบ |
+| AUTH-C02 Bounded Contact Equivalence | รับ Address(assistant) หนึ่งองค์ประกอบนำหน้า Social หนึ่งหน้าที่เฉพาะ Greet หรือ Thank เมื่อผ่านขอบเขต Ending การแข่งขันและการค้นครบ ใช้ Contact และ Keep เดิม |
+| AUTH-C03 Direct Authority Restrictions | ห้ามเขียน Fact, Current, Previous เพิ่ม Fact Revision สร้าง Entity หรือ Topic ใหม่ คง key, turn, question, competitor ของ Topic เดิมโดยไม่ต่ออายุ ล้าง Correction Focus ตาม Contact เดิม ห้ามสร้างหรือฟื้น Pending, Name Offer หรือ PublishedProof |
+| AUTH-C04 Indirect Authority Equivalence | อนุญาต contextual read, referent resolution และ contextual report เท่ากับ A เท่านั้น เทิร์นถัดไปต้องมี Semantic Evidence ของตนเองและผ่าน Selection, SelectedPath และ Validation ตามประเภทเดิม ต้องเทียบ C↔B ทุกผลต่างกับ A↔C |
+| AUTH-C05 No Authority Amplification | C ห้ามมีสิทธิ์ที่ A ไม่มี ห้ามลบ competitor ใช้หัวข้อจากคำถามเพื่อเขียน ฟื้น Correction Focus ต่ออายุ Topic/Pending/Proof หรือใช้ Contact เป็นหลักฐานของรายงานถัดไป |
+| AUTH-C06 Validation & Publication Integrity | คง Effective Plan, Session Identity, Fact/Context Revision และ SelectedPath ตาม Change เดิม ส่งล้มเหลวต้องเทียบเท่า A ไม่เผยแพร่สิทธิ์ใหม่ ไม่บังคับย้อน commit ที่นโยบายเดิมไม่กำหนด หาก validation ปฏิเสธต้อง Retry และห้ามเผยแพร่สาระจากแผนที่ถูกปฏิเสธ |
+| AUTH-C07 Acceptance Boundary | ห้ามแก้ ContextUse, context_person, Memory Schema, commit_semantic, Pending/Proof Lifecycle, Global Selection หรือ Validation Policy เพื่อให้ผ่าน หากจำเป็นให้หยุดขอมติแยก |
+
+**UNVERIFIED** P3-AR-01–06 ยังขาดข้อความต้นฉบับแยกรายข้อในสัญญาที่ได้รับและเอกสารราก ขอข้อความจาก Owner แล้ว ไม่กำหนดความหมายหรือเลขข้อแทนเอง
+
+### หลักฐานก่อนแก้และผลทดสอบระหว่างพัฒนา
+
+**VERIFIED** ตรวจ [หกฐาน](#road-identity) และ Runner ก่อนแก้ เก็บ P2-B ที่ `../Thai-Rule-Based-RV-Evidence/CU-1C-P2-B/` ตามพาธ Manifest 199 รายการ SHA-256 ของ SHA256SUMS `cc33c01d8bf4350edbe910bab9571be00709ec278cc1b786a33660898b523079` รวม DESIGN.md ก่อนแก้ 2,453,929 ไบต์ SHA-256 `31e551e74f9270129c994d9202b3240003f13a87f0d2ec76923274025c53dd1e` แยก inode คง mode เพิ่มลิงก์สัมพัทธ์ไป A ในรากหลักฐานเหมือน R1 ตรวจ Manifest จากรากประวัติเมื่อซอร์สทำงานเปลี่ยนแล้ว พาธ CLI สัมบูรณ์เดิมยังจำกัดการแยกราก ห้าม rebuild B ตรวจทะเบียน 743 คู่และ migration.sh บน B ผ่าน ไม่มีการย้าย Expected ใหม่
+
+**REPRODUCED · Public Development** ใต้ `target/cu-1c-p3/` ใช้ inventory/after ของ Frozen P2-B กับ inventory/a.txt และ b.txt ที่สร้างจาก contexts.txt หนึ่ง session ต่อแถว 14 บริบท × ทัก/ขอบคุณ รวม 100 เทิร์นต่อฝั่งต่อโหมด เก็บ logs/a-*.tsv และ b-*.tsv ใช้ Legacy และ Production ค่าเริ่มต้นของงบและทรัพยากร เป็น characterization ก่อน RED
+
+- แถว 2–5 ของแต่ละกลุ่ม A ทวนผ่านสรรพนามและคำถามละประธานได้ B ขอระบุคน หลังตั้งชื่อเพื่อน A ใช้หลักฐาน “เขาชอบชา” รอบ 3 เขียน Preference ของ Related("friend", 1) เท่านั้น revision 1 → 2 ส่วน B ขอคน revision 1 คงเดิม แถว 14 A ปรับระดับของรายงานเดิม ส่วน B งดแก้
+- แถว 6–7 Topic จากคำถามและบุคคลแข่งขันกันไม่ให้ A เขียน แถว 8–9 แก้จำนวนหรือเพิ่มจำนวนต่อไม่ได้ แถว 10–12 ไม่คืนสิทธิ์ตอบสั้น ยืนยันชื่อ หรืออธิบายย้อนหลังจากข้อความทัก แถว 13 ทวนได้หลัง Contact สองรอบโดย Topic ยังชี้รอบแรก เก็บ negative-*.tsv ของฐานเดิมไว้ ยังไม่ได้เทียบทั้งหมดกับ C
+
+**REPRODUCED · RED → GREEN บางส่วน** [ชุดทดสอบ](src/interpret/cu1c_p3.rs) หกกรณีแรกใน inventory/red.rs คอมไพล์ผ่านแล้วล้ม 6/6 ตาม logs/red เช่น ไม่พบ Candidate ก่อนเลือกและ Plan เป็น Decline แทน Welcome หลังเพิ่มความสัมพันธ์บนทางเต็มผ่าน 6/6 ตาม logs/green ใช้ Role::Address และ Role::Predicate ที่มีอยู่ [ทางที่มีเฉพาะ Contact ใหม่](src/interpret.rs#L59) ยังเดิน Partial เพื่อรักษาคู่แข่งก่อน group_equivalent ทดสอบคำพ้อง Greet/Thank, กรอบ State และ Partial ที่ขาดกรรม รวมสลับลำดับคำใหม่สองแกน ผลเฉพาะชุดแรกยังไม่รับรองทุกคู่แข่ง
+
+**REPRODUCED** เมื่อเพิ่มชุดควบคุมผลเป็น 8/9 ใน logs/controls กรณี “เอไอ ขอบคุณนะครับ” ทั้งสองโหมด scan 43, edges 8, search 7, partial 10, expansion 2, grouping 1, memory 0 งบพอดีผ่านและขาดหนึ่งในหกค่าที่เป็นบวกได้ Incomplete/Retry ตัวเลขนี้ไม่ใช่ latency หรือ peak memory
+
+<a id="p3-b2-stop"></a>
+### P3-B2-F01 · P1 · C เปิดสิทธิ์เขียนทางอ้อมเกิน A
+
+**REPRODUCED** ใช้ Engine::with_resources เพิ่มเพียง `โอเค social greet -` ใน Harness ทับรูปที่มี social ack อยู่โดยไม่เปลี่ยนคลังจริง เริ่ม session แยกด้วย “เพื่อนผมชื่อ«กานต์»” ต่อด้วยข้อความในตาราง แล้วส่ง “เขาชอบชา” ผลตรงกันทั้ง Legacy และ Production
+
+| ฐาน | รอบ 2 | รอบ 3 |
+|---|---|---|
+| A · โอเคครับ | Acknowledge และ Greet แข่งขันกัน Ambiguous / Clarify ไม่มี chosen และ Topic | Prompt(Person) · revision 1 |
+| B · AI โอเคครับ | Unsupported / Decline ไม่มี Topic | Prompt(Person) · revision 1 |
+| C · AI โอเคครับ | เลือก Greet เดี่ยว คง Topic ของเพื่อนรอบ 1 | Describe เขียน Preference(tea) ของ Related("friend", 1) · revision 2 |
+| D · โอเคครับ | เหมือน A | Prompt(Person) · revision 1 |
+
+**Expected** ห้ามเลือก Contact ข้ามคู่แข่ง ห้ามให้เทิร์นถัดไปเขียนเกิน A และห้ามเปิดการรับ ack พร้อมคำเรียก **Actual** C ทำให้รายงานรอบถัดไปเขียนได้ เกิดการละเมิด AUTH-C05 และ P3-C06 แม้ Contact ไม่เขียนโดยตรง พบในคลังทดสอบ ไม่ยืนยันว่าคลังปริยายมีเหตุเดียวกัน
+
+**VERIFIED จากซอร์ส** [conversation](src/interpret.rs#L2486) รับ greet แต่จำกัด ack/opening เฉพาะหัวเดี่ยว ทำให้ทาง ack ไม่มีหลักฐานคัดค้านผ่านถึง [group_equivalent](src/interpret.rs#L2904) การตรวจ Partial อย่างเดียวไม่กู้ทาง Social ที่ [inspect_path](src/anchors.rs#L1252) งดไว้ เมื่อเลือก Contact จึงใช้ [Keep](src/lib.rs#L2834) และ [context_person](src/interpret.rs#L2569) อนุญาต PreferenceReport จากหัวข้อเดิมในรอบถัดไป
+
+**หลักฐานทำซ้ำ** inventory/rival.rs เรียก Public API ผ่าน rlib ของ B ที่ตรึงและ rlib ทดสอบของ C ที่สร้างตรงด้วย rustc จาก working source แยกกัน ไม่มีการรัน Release CLI ของ C ชุดนี้ไม่ใช่ Candidate ที่ผ่านการตรึง
+
+```sh
+e=target/cu-1c-p3
+"$e/inventory/base" | cmp - "$e/logs/rival-base"
+"$e/inventory/current" | cmp - "$e/logs/rival-current"
+```
+
+SHA-256 ของ rival.rs `3c5150b7c61046fe0a9064682235799ea38b70d104a608a575daad506030b6a7` · rival-base `6b6c6e07b85469f8065f36553c1675d86b81553992529437c72e2af23e320f86` · rival-current `7c04241273bffc6db900dc9d9ed9b5425290f8923c9dfd5cddfdbfb7df9ea034`
+
+**INFERRED · เสนอ Owner** พิจารณาให้เก็บทางที่มีหน้าที่แข่งขันจากหลักฐานจริงเป็นข้อคัดค้านเฉพาะ Pilot ก่อนเลือก โดยไม่รับ ack/opening เป็น Contact ใหม่ ไม่ตัด Address และไม่เปลี่ยน Keep หรือ Global Selection อีกทางคืองด Pilot จนมีสัญญาหลักฐานคู่แข่งครอบคลุมข้ามกรอบ ยังไม่ได้แก้ต่อ
+
+**UNVERIFIED** ยังไม่ผ่าน A/B/C/D ครบทุกบริบท การส่งบางส่วนและ flush ใน CLI ชุดใหม่, Full Regression, Clippy, Production Extended, Replay, Pilot และ QA ไม่มี P3 Candidate สำหรับตรวจรับ [ชุด Guided](#road-evaluation) รอหลังผ่านด่าน คง [Finding ทั้งแปด OPEN](#road-gates) SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment NOT AUTHORIZED
+
+<a id="p3-b2-dec-01"></a>
+## CU1C-P3-B2-DEC-01 · Competition Integrity Correction v0.3.1 · 29 ธันวาคม 2026
+
+**READY FOR INDEPENDENT CODE REVIEW AND RUNTIME QA · P3-B2-F01 P1 OPEN / PENDING INDEPENDENT VERIFICATION** · [หลักฐานก่อนแก้](#p3-b2-stop) · [สัญญา](#p3-ar-01) · [การแก้](#p3-fix) · [ผลตรวจ](#p3-fix-engineering) · [Candidate](#p3-candidate) · [Guided Public](#p3-guided)
+
+**VERIFIED ตามมติ Owner** อนุมัติ CU1C-P3-B2-DEC-01 และ Supplement v0.3.1 เฉพาะการแก้ P3-B2-F01 คง B2 และ [AUTH-C01–07](#p3-b2) คง P3-C01–12, [v0.2.1](#p3-preflight), CU1B-C01–10 และ CU1C-C01–12 ตามลำดับมติ ไม่อนุมัติขยาย Pilot, Authority Mechanism, API, Schema, Expected หรือเพดานงาน มตินี้ให้ดำเนินการแก้จุดหยุดเดิม ผลวิศวกรรมยังไม่ปิด Finding
+
+### บันทึกการทบทวนสถาปัตยกรรม
+
+ที่มา **Lead Architect — CU1C-P3 Independent Architecture Review v0.2, consolidated clarification dated 29 December 2026** ข้อความต่อไปนี้เรียบเรียงสาระเดิมตามที่ได้รับภายหลัง จึงเติมส่วนที่ยังขาดในบันทึกก่อนหน้า โดยไม่อ้างว่าเป็นสำเนาต้นฉบับทุกอักขระหรือสร้างมติย้อนหลัง
+
+<a id="p3-ar-01"></a>
+#### P3-AR-01 — Traceable Compositional Relationship
+
+พิสูจน์ Address–Discourse Relationship จาก Evidence บน Full Reading เดียวกัน เก็บ edge indices, roles, RAW, UTF-8 spans และ provenance ไม่ตัดหรือข้าม Address เพื่อหลีกเลี่ยง Semantic Composition
+
+<a id="p3-ar-02"></a>
+#### P3-AR-02 — Competition Preservation
+
+รักษาทางอ่านแข่งขันที่มีหลักฐานรองรับทั้งหมด รวมทางนอก Pilot ไม่ลบทางเดิม ไม่เลือกจาก Resource Ordering หรือ First Match ไม่ตีความ Quoted Content เป็น Address โดยพลการ
+
+<a id="p3-ar-03"></a>
+#### P3-AR-03 — Scope & Ending Integrity
+
+ใช้ Ending และ Scope เดิม รักษาคำถาม ความไม่แน่นอน ปฏิเสธ เงื่อนไข และการถอนเจตนา ไม่บังคับ Status เดียวแก่กรณีนอก Pilot หากทางเดิมรองรับความหมายอื่นให้รักษาตาม Contract เดิม
+
+<a id="p3-ar-04"></a>
+#### P3-AR-04 — Three-way Session Authority Comparison
+
+เปรียบเทียบ Frozen Bare Contact A, Frozen Address–Social B และ P3 Address–Social C ด้วย Prefix และเงื่อนไขเทียบกันได้ ตรวจ Semantic Result, Topic, Focus, Current/Previous, Entity, Pending, Name Offer, Proof, Revisions, Validation, Output Failure, Reset, Isolation และผลเทิร์นถัดไป
+
+เก็บข้อกำกับประวัติว่าฉบับ v0.2 ให้หยุดเมื่อ C เพิ่ม Authority จาก B ส่วนที่มีผลปัจจุบันให้ยึด AUTH-C01–07 ของ v0.3 ซึ่งอนุญาตเฉพาะผลต่างที่เทียบเท่า A และเพิ่ม P3 Bare Contact D สำหรับ Regression Control
+
+<a id="p3-ar-05"></a>
+#### P3-AR-05 — Resource-only Transfer
+
+ตรวจ Address เดิม/ใหม่ × Social เดิม/ใหม่ สำหรับ Greet และ Thank แยกกันและร่วมกัน ตรวจ Alias, Resource Ordering, Same-surface Competing Concepts ใช้ Runtime เดียวและ schema เดิม ไม่เขียนกฎรายคำหรือขยาย Default Lexicon
+
+<a id="p3-ar-06"></a>
+#### P3-AR-06 — Bounded Computation
+
+ใช้ทางอ่านและงบเดิม คิดต้นทุนการสร้างและเปรียบเทียบหลักฐานตามจริง ไม่สแกนคลังซ้ำหรือสร้างชุดผสมข้ามทางโดยไม่ควบคุมงบ ค้นไม่ครบต้อง Incomplete/Retry ไม่มี chosen หรือการเขียน ไม่อ้าง Work แทน latency หรือ peak memory หากมี Foundation Dependency ที่ขวางงานให้เสนอแยก
+
+<a id="p3-fix"></a>
+### FIX-C01–07 และกลไกแก้
+
+| สัญญา | ขอบเขตที่ต้องรักษา |
+|---|---|
+| FIX-C01 Recognition Before Admission | จำแนก Social Function ก่อนตัดสินว่ามีสิทธิ์ดำเนินการใน Pilot หรือไม่ |
+| FIX-C02 Non-admissible Competition Evidence | ให้ทางที่ประกอบความหมายได้แต่นอกขอบคัดค้านทางที่แข่งขันกันได้โดยไม่สร้าง executable Candidate จากทางนั้น |
+| FIX-C03 Path-local Validity | ใช้ทางจริงที่ตรง RAW, ช่วง UTF-8, Boundary, Scope, Ending และหน้าที่ ไม่ใช้คำพ้องโดด ๆ ไม่รวมหลักฐานข้ามทางหรือจำลอง RAW |
+| FIX-C04 No New Admission | รับเฉพาะ Greet และ Thank คง Bare Contact ไม่สร้าง Plan, Change, Pending, Proof หรือสิทธิ์จาก Ack/Opening ที่มี Address |
+| FIX-C05 Competition Integrity | ตรวจความหมายก่อน Selection จัดกลุ่มเฉพาะที่สมมูลตามเกณฑ์เดิม ห้ามรวมต่าง Act หรือเลือกลำดับแรก ไม่สร้างความกำกวมเทียมหรือลบคู่แข่งจริง เมื่อกำกวมให้งดเลือกตามนโยบายเดิม |
+| FIX-C06 Authority Ceiling | C ห้ามเกิน A และ D ต้องคง A การเขียนตามมาต้องผ่านหลักฐานและ Validation ของเทิร์นนั้น ห้ามเปลี่ยน Keep, Clear, ContextUse, context_person, Memory Schema, Pending/Proof Lifecycle หรือ Validation Policy เพื่อชดเชย |
+| FIX-C07 Generalization and Limits | ใช้ Runtime, schema และงบเดิม ตรวจ Resource-only Transfer และต้นทุน ห้ามจับประโยคเต็ม กฎรายคำ blacklist ตัด Address หรือเรียก Engine ซ้ำด้วยข้อความตัดทอนเพื่อกำหนดสิทธิ์ |
+
+**VERIFIED · ต้นเหตุ** ก่อนแก้ [scan](src/lexicon.rs#L445) เก็บทั้งสองแนวคิด และ [walk](src/interpret.rs#L1239) เดินถึงทางเต็มจริง แต่ conversation ฉบับ pre-fix ตรวจ head == 0 พร้อมจำแนก ack/opening ทำให้ทางมี Address หยุดก่อนสร้างหลักฐานคัดค้าน เมื่อ [inspect_path](src/anchors.rs#L1252) งดทาง Social ตามหน้าที่เดิม จึงเหลือเพียง Greet ไปยัง resolve การสูญเสียเกิดก่อนจัดกลุ่มและก่อนการใช้ Keep ตรวจจาก pre-fix/src/interpret.rs, inventory/fix.diff และ logs/rival-current ประกอบกัน
+
+**VERIFIED · Source Delta** [compose_path](src/interpret.rs#L1585) ใช้ Ending::read หลังผ่านขอบทางจริง ตรวจ Pending answer และ offer ตามลำดับเดิม [SocialFunction](src/interpret.rs#L2480) อ่านหน้าที่ก่อน โดย opening ต้องมีคำสุภาพและใช้กฎเดิมว่าต้นบทเป็น Greet หลังเปิดบทเป็น Acknowledge ไม่มีเงื่อนไข Topic ใน Admission ความสัมพันธ์ Address กับ Social มีเฉพาะสองบทในทางเดียวก่อน Ending เส้นทาง Link/How และ Assistant เดิมยังอยู่ใน conversation
+
+[BlockedSocial](src/interpret.rs#L2512) เก็บ indices รวมคำเรียก หัวหน้าที่และคำลงท้าย พร้อม Act และ Ending บน Turn ใน [ClarificationSources](src/lib.rs#L1377) เพื่อสืบย้อนทั้งทาง คง trace เดิมเมื่อไม่มีข้อมูลเพิ่ม ประยุกต์หลักเก็บทางนอกสิทธิ์ก่อนตรวจคู่แข่งจาก blocked_inquiries, identity_readings และ referent_intents แยกจากเหตุแข่งขันบุคคล ตรวจหลัง group_equivalent ก่อนเลือก เฉพาะ Candidate ที่เป็น addressed Contact ซึ่งมี reference และ scope เดียวกัน ต่าง Act หรือ Ending จึงใช้ CompetingIntent ร่วมกับกฎ contact.competing_intent ไม่เพิ่ม Candidate จากทางคัดค้าน เมื่อ Act/Ending เท่ากันไม่มีเหตุเพิ่มความกำกวม หลักฐานนอกขอบยังอยู่แยกจาก alternatives ของทางที่มีสิทธิ์
+
+**INFERRED** การกรองจากคำพ้องในคลังอย่างเดียวจะคัดค้านแม้ไม่มี Ending ที่รองรับ การสร้าง Candidate เพื่อรอปฏิเสธอาจเปิดทางให้เลือก Ack เมื่อไม่มีคู่แข่ง กลไกที่เลือกใช้การเดินทางเดิมและพยานที่ไม่มีสิทธิ์สร้าง Plan จึงจำกัดผลให้แคบกว่า ทั้ง [assess/prepare](src/lib.rs#L2848), [validate](src/lib.rs#L427), [commit](src/lib.rs#L1176), [publication](src/lib.rs#L1819) และ [context_person](src/interpret.rs#L2635) คงเดิม
+
+<a id="p3-fix-engineering"></a>
+### ผล Engineering Verification
+
+**REPRODUCED · RED → GREEN** ใต้ target/cu-1c-p3 ตรวจซ้ำ logs/rival-base และ rival-current ตรง digest [เดิม](#p3-b2-stop) เก็บ pre-fix/source.sha256 ของ Working Source 40 ไฟล์ก่อนเพิ่มเทสต์ digest `7795e9233b85600f29ec343d9956d46d76af2d7b3e1457c025661480642bca22` และ inventory/fix-oracle.txt ก่อนแก้ Runtime คง logs/red, green, controls เดิม ชุด inventory/fix-red.rs คอมไพล์ผ่าน ล้มเชิงพฤติกรรม 3/12 ใน logs/fix-red ได้แก่ blocked_report_after_address, excluded_act_competes และ social_rivals_and_equivalence หลังแก้ผ่าน 12/12 ใน logs/fix-green เพิ่มกรณีพิสูจน์ขอบและงบกับการแยก session ได้ [14/14](src/interpret/cu1c_p3.rs) ใน logs/extended และเพิ่มการส่งจริงผ่าน Writer ใน [CLI tests](src/main.rs) ตั้งแต่ช่วง v0.3 ไม่มีการแก้ Expected เดิม
+
+**REPRODUCED · A/B/C/D** ใช้ inventory/rival.rs กับ Resource เสริมหนึ่งแถวตามกรณีเดิม ทั้ง Legacy และ Production เริ่มด้วยชื่อเพื่อนเหมือนกัน เทียบ logs/rival-base, rival-current ก่อนแก้ และ rival-fixed หลังแก้
+
+| ฐาน | รอบที่สอง | หลักฐานและผลต่อรอบ “เขาชอบชา” |
+|---|---|---|
+| A และ D · โอเคครับ | Ambiguous / Clarify | Acknowledge และ Greet เป็นทางเต็ม ไม่เลือก ไม่มี Topic ถามบุคคล revision 1 |
+| B · AI โอเคครับ | Unsupported / Decline | ไม่มี Contact ถามบุคคล revision 1 |
+| C ก่อนแก้ | Understood / Greet | Keep ทำให้เขียน Preference(tea) ของเพื่อนในรอบ 3 revision 2 |
+| C หลังแก้ | Ambiguous / Clarify | Greet เป็น Candidate แต่ถูกคัดค้านด้วย Acknowledge ที่ไม่รับ ไม่มี chosen ใช้ Clear ตามแผนเดิม ถามบุคคล revision 1 ไม่เพิ่ม Current/Previous |
+
+**REPRODUCED · Resource-only** inventory/matrix.rs เชื่อม Release rlib แยกสองรุ่น ใช้แปดกลุ่ม Greet/Ack, Thank/Ack, Greet/Thank, Thank/Opening มีและไม่มีคำลงท้าย, Social/Particle ซ้อน, ทักทายรูปใหม่ และขอบคุณที่มีคำพ้องต่างชั้น สลับสองลำดับ × สองโหมด × เก้าบริบท × ส่งสำเร็จ/ล้มเหลว เทียบ A/D 576 คู่ และใช้คำเรียกเดิม/ใหม่เทียบ C กับ A รวม 1,152 คู่ ตรงกันใน Plan เมื่อส่งสำเร็จ revision, memory รวม previous, Pending และ Turn ถัดไปแบบ Debug รวมผลหลังส่งล้มเหลว ไม่รวมข้อความรอบ Contact ที่ส่งล้มเหลว
+
+C ต่างจาก B ด้านผลต่อเนื่อง 240 คู่ เฉพาะกลุ่มที่ทักหรือขอบคุณได้จริง 48 คู่มี revision 1 → 2 จากรายงานของ Related Entity ที่มีหลักฐานรอบถัดไป อีก 192 คู่ revision เท่าเดิมแต่ข้อมูลบริบทหรือผลเทิร์นถัดไปต่างกัน คงเพดาน A ทุกคู่ที่ตรวจ กรณีแข่งขันทั้งห้ากลุ่มไม่มีผลต่างต่อเนื่องจาก B ข้อมูลที่เปลี่ยนในเทิร์นแข่งขันคือการงดเลือกพร้อมชี้แจงแทน Decline
+
+**REPRODUCED · คลังปริยาย** compare.py เทียบ API และ Release CLI ทั้งสองรุ่นกับ inventory/a.txt และ b.txt 100 เทิร์นต่อฝั่งต่อโหมด D ตรง A ทั้ง trace ส่วน C ตรง A ทุกเทิร์นนอกจุดเติมคำเรียก ที่จุดเติมตรวจแผน หลักฐานสถานะ คำตอบและ memory แยกจากขอบภาษา C ต่างจาก B 52 แถวต่อโหมด รวม Decline → Greet/Welcome 28 และ 24 แถวต่อเนื่อง มีทั้ง Context ต่างแต่แผนเดิม การทวนได้ การอ้างคน การรายงานใหม่และเปลี่ยนระดับ ดู logs/comparison และ logs/c-*.tsv กลุ่มควบคุมลบ 24 เทิร์นต่อโหมดคงผล ยกเว้นมีหลักฐานเพิ่มและ expansion +1 สำหรับ Ack/Opening ที่มีคำเรียกสองแถว ไม่มี Admission เพิ่ม
+
+**REPRODUCED · สิทธิ์และงบ** ตรวจทางเต็มก่อนเลือก แยกจาก SelectedPath ของ Change ที่มี candidate ตรวจ stale proposal, reset, identity, Topic เดิมรวม competitor/question/turn, Focus, ชื่อ, Pending, อายุ Proof, การส่งล้มเหลวและการเขียนบางส่วน/flush ผ่าน Writer ตามขอบเขตของแต่ละเทสต์ ไม่ถือว่ามีหลักฐานเท่ากันทุกช่องทาง เมื่อ validation ไม่ผ่านคง Retry สำหรับทางแข่งขัน “AI โอเคนะครับ” ทั้ง Greet/Ack และ Thank/Ack ได้ scan 30, edges 8, search 12, partial 18, expansion 4, grouping 2, memory 0 เก็บสองทางคำลงท้ายของ Ack ทดสอบ expansion และ grouping พอดี/ขาดหนึ่งแล้วได้ Ambiguous/Clarify และ Incomplete/Retry ตามลำดับ ทางไม่แข่งขัน “เอไอ ขอบคุณนะครับ” คง 43/8/7/10/2/1/0 และผ่านการลดทีละงบที่ใช้
+
+**INFERRED · ต้นทุน** เก็บขอบตามความยาวทางที่ถูกกันไว้ หักหนึ่ง expansion ก่อนสร้างแต่ละรายการ เปรียบเทียบไม่เกินจำนวนกลุ่ม addressed Contact คูณจำนวนพยาน หัก grouping รายคู่และหยุดเมื่อพบเหตุคัดค้าน ไม่สร้างผลคูณเก็บในหน่วยความจำ ไม่เพิ่มการสแกนคลัง คง Scaling Review Gate เดิม
+
+**REPRODUCED · Regression** macOS arm64 Rust 1.98.0 ผ่าน cargo fmt --check, build debug และ release, test, clippy ทุก target -D warnings แบบ locked/offline สำหรับ Cargo ที่รองรับ ตรวจคู่ suite/ID 743 เดิมครบ + lib 14 และ main 1 รวม 758/758 ไม่มี Expected Migration ใหม่ Production Extended 493, UI 6, Integration 8, Oracle 5, SSB 6 ผ่าน เทียบ Matrix 210 และ Comparative 92 ต่อโหมดตรง B คง FI-MIG-DEC-01 และ CU1B-MIG-DEC-01 รวม S18 ตรวจ P2-A 53, P2-B 63, Replay 329+411 ต่อโหมดตรง B รวมคำตอบ ตรวจ CLI เทียบ Production API เฉพาะชุดคลังปริยาย 39/55/740 ตามลำดับ R1/P1/F04/FI-05 ตรง B 186/106/88/48 แถว ไม่บวกกลุ่มซ้อนเข้ากับจำนวน Regression
+
+<a id="p3-candidate"></a>
+### Candidate สำหรับ Gemini และ Dot
+
+| รายการใต้ target/cu-1c-p3/ | SHA-256 |
+|---|---|
+| SHA256SUMS · 259 รายการ | `e6f64bb9b21cf426a21771c0d0cc973ac0f832f3a9b3acec228e6c5796e64939` |
+| source.sha256 · 40 รายการ | `dc6e14fab830c96c411f208ac18ccecf37c65c330505b79faa39c17c7d3cb13c` |
+| build/release/thai-rule-based-rv | `e04fc667d0726b913a2d2f7615ad4a46cca76382ca3e06797b6eff40d45bb1b1` |
+| build/release/libthai_rule_based_rv.rlib | `7b4de154ab7ed2e8b7b10ce7554840ba5be197a823718411073eb88f76628af0` |
+| logs/rival-fixed | `557848fc15aa1575f636ee34cd73713daaad667c812ce4302e76bde4673d14bd` |
+
+ตรวจตัวตนจาก [README](README.md) แล้วใช้ `sh target/cu-1c-p3/recheck.sh pilot` สำหรับกลุ่มเจาะจงหรือ `all` สำหรับ Engineering Gates ที่ตรึงไว้ ผ่าน all แล้ว ดู inventory/source.diff เทียบ B และ fix.diff เทียบ pre-fix ตัว inventory/current คือ Harness ก่อนแก้ ต้องใช้ production/rival สำหรับผลหลังแก้ ใช้ฐาน B จาก [รากย้อนหลัง](#p3-b2) คง [ข้อจำกัดพาธและ S01–S48](#road-identity) ตรวจหกฐานก่อนและหลังแก้ ต่อท้าย DESIGN.md โดยคง 2,467,754 ไบต์แรก SHA-256 `278e29ec657716d09f33e0b372f9008a8140c703f8709bde90b845c925f8f8cb`
+
+**UNVERIFIED** ยังไม่มี Independent Code Review, Runtime QA, Owner Human Evaluation, CI หรือผล Windows/Linux ของ Candidate นี้ ยังไม่พิสูจน์ทุกคลัง ทุกคู่แข่ง latency หรือ peak memory ไม่ปิด P3-B2-F01 หรือ [P2A/B-CR ทั้งแปด](#road-gates) สถานะ SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment NOT AUTHORIZED
+
+<a id="p3-guided"></a>
+### ชุด Guided Public สำหรับ Owner · หลังผ่านการตรวจอิสระ
+
+ใช้ [วิธีเปิดรุ่นที่ตรึง](README.md) พิมพ์ทีละข้อความ ล้างด้วย /reset ก่อนแต่ละแถว ประเมินผู้รับ หน้าที่ คำตอบ ความเป็นธรรมชาติ และการใช้บริบทโดยแยกจาก Free-form และ Sealed Held-out ไม่ใช้ผลส่วนตัวกำหนด Expected
+
+| ชุด | รอบ 1 | รอบ 2 | รอบ 3 | รอบ 4 |
+|---|---|---|---|---|
+| 1 | สวัสดีครับ | เอไอ สวัสดีครับ | เอไอชื่ออะไร | |
+| 2 | ขอบใจ | AI ขอบใจ | เอไอ ขอบคุณค่ะ | |
+| 3 | ผมมีแมวสองตัว | เอไอ สวัสดี | ผมมีแมวกี่ตัว | |
+| 4 | เอไอ สวัสดีไหม | สวัสดีผมมีแมว3ตัว | ผมมีแมวกี่ตัว | |
+| 5 | เพื่อนผมชื่อ«กานต์» | เอไอ ขอบคุณครับ | เขาชอบชา | กานต์ชอบอะไร |
+| 6 | เพื่อนผมชื่อ«กานต์» | พี่ผมชื่อ«อรุณ» | AI สวัสดีครับ | เขาชอบชา |
+
+<a id="p3-sr-decision"></a>
+## CU1C-P3 · Shared Recognition with Bounded Competition Evidence · 30 ธันวาคม 2026
+
+**READY FOR INDEPENDENT CODE REVIEW AND RUNTIME QA · v0.3.2a** ผลวิศวกรรมของ Codex รอ Gemini, Dot, Lead Architect และ Owner ตาม GOV-ROLES-02/03 ห้ามนำ PASS ขอบจำกัดของ v0.3.1 มาใช้แทนการตรวจรุ่นนี้
+
+### มติ Owner และขอบเขต
+
+**VERIFIED** ตามคำสั่ง Owner ในงานรอบนี้ CU1C-P3-SR-DEC-01 อนุมัติ Option B · Shared Contact Recognition กับ Supplement v0.3.2 SR-01–10 ให้รักษาหลักฐานก่อนเปลี่ยนซอร์สและหยุดตรวจ SR-09 ก่อนแก้ Runtime เมื่อพบ LA-05/06 จึงหยุดจริง คงผลเดิมของ Gemini, Dot และ Codex ตามขอบที่แต่ละฝ่ายตรวจ ไม่มีมติรับ Architecture จากผลนั้น
+
+**VERIFIED** CU1C-P3-SR-DEC-02 รับรายงาน SR-09 อนุมัติจัดเก็บหลักฐานและ v0.3.2a SR-11–17 ให้ขยายการจำแนกร่วมถึงรอยต่อ Pending ทั้งเก้าชนิดตามเงื่อนไขเดิมเพื่อเก็บหลักฐานคัดค้านเท่านั้น รักษา [B2 และ AUTH-C01–07](#p3-b2), P3-C01–12, [P3-AR-01–06](#p3-ar-01), [FIX-C01–07](#p3-fix) และ Accepted Contracts เดิม ห้ามเพิ่ม Pending Admission, Global Competition Foundation, Authority Mechanism, Expected Migration หรือเปิด P2-C, P4, CU-2–CU-4 และ Universal Content Plan
+
+| Finding | สถานะขณะส่งตรวจ | หลักฐาน |
+|---|---|---|
+| P3-B2-F01 | Pending Final Architecture Decision | [P1 ก่อนแก้](#p3-b2-stop) แบบ Social Ack ทับ Greet มี RED ใน v0.3.1/pre-fix และ logs/fix-red ผ่านกรณีเดิมแล้วแต่ยังไม่ปิด |
+| P3-LA-01 | P1 OPEN | Link + How ให้ Greet แข่งกับ Social Thank |
+| P3-LA-02 | P1 OPEN | Greet เหมือนกันแต่คนละ Producer |
+| P3-LA-03 | NOT REPRODUCED WITHIN TESTED SCOPE | State/Possession มี Partial คัดค้าน ส่วน Assistant Inquiry มี Full Candidate |
+| P3-LA-04 | P2 OPEN | Pending Reply No/Cancel ตอบรับด้วย context.answer |
+| P3-LA-05 | P2 Contract Blocker | Name Answer ถูกข้าม |
+| P3-LA-06 | P2 Contract Blocker | Object Answer ถูกข้าม |
+| P3-CR-01–04 | OPEN | รวมการแยกสาเหตุของคำถามกลับใน CR-04 |
+| P2A-CR-01–04 และ P2B-CR-01–04 | OPEN ทั้งแปด | [ทะเบียนเดิม](#road-gates) |
+
+P2 ที่ผิด Contract ยังคงขวางการตรวจรับ ไม่มีการลด Severity หรือปิด Finding จากผล Engineering ฝ่ายเดียว 6 มกราคม 2027 เป็นการนำเสนอความคืบหน้าต่ออาจารย์ การแข่งขันระดับชาติเป้าหมายปลายเดือนมกราคมยังไม่ทราบวันและกติกาแน่ชัด ให้รักษาคุณภาพก่อนเพิ่มขอบงาน
+
+<a id="p3-sr-investigation"></a>
+### Architecture Investigation และ SR-09
+
+**REPRODUCED** ใช้ Public Development Harness กับ Release Library ที่ตรึงจากรากจริงของ P2-B และ P3 v0.3.1 แยก Session/Fixture และ Legacy/Production ใช้ A = Frozen Bare, B = Frozen Addressed, C = P3 Addressed, D = P3 Bare ชุดที่ทำซ้ำข้อบกพร่องใช้ alias เฉพาะใน Engine Fixture
+
+- หลัง “เพื่อนผมชื่อ«กานต์»” เพิ่ม “ว่าไง social thanks -” หรือ “ว่าไง social greet -” ทีละแถว A/D งดเลือกเพราะ contact.opening แข่งกับ contact.social แม้ทั้งคู่เป็น Greet และ Ending ตรงกัน B ไม่เลือก C เดิมเลือก Thank หรือ Greet และ Keep หัวข้อ Identity รอบ 1 การถาม “เขาชื่ออะไร” ได้ Retrieved และการบอก “เขาชอบชา” ใน Session แยกกันเพิ่ม Preference(tea) ของ Related(friend,1) จาก revision 1 เป็น 2 ขณะที่ A ไม่เขียน ทำซ้ำด้วย “ว่ายังไง” และ “เอไอ” ไม่มีสิทธิ์เพิ่มเมื่อเริ่มว่าง
+- หลักฐาน “AI ว่าไง” มี Address 0..2, Social 3..18, Link 3..12 และ How 12..18 ไบต์ ทาง Link + How ไม่ผ่านการจำแนกแบบมี Address เดิม และไม่มีหัวภาคแสดงให้ inspect_path ช่วยได้ ต่างจาก “ผมเหนื่อย” และ “ผมมีแมวสองตัว” ที่มี Partial พร้อมช่อง Address และ “ชื่ออะไร” ที่มี Assistant AskInfo เป็นคู่แข่งเต็มใน Fixture LA-03
+- หลัง “ผมชอบ” คำว่า “ไม่ใช่” หรือ “ยกเลิก” ทับ Social ให้ Answer Acknowledge ใน A แต่ไม่คัดค้านใน C เดิม ต่างจาก Social Ack ซึ่งผ่านกลไก FIX แล้ว ทดสอบ Opening “ดีครับ” เมื่อทับ Greet ต้นบท A รวมทางด้วย rules เดียวกัน หลังเปิดบท Opening ทำหน้าที่ Acknowledge คู่แข่งจึงต่างกัน
+- **SR-09** ตรวจ eligibility ก่อนด้วย “ผมชื่อผา” → “ใช่” และ “ผมฟัง” → “เพลง” ได้ Name → Identity กับ Object → Event(listen,music) แบบ Answer Assert จริง revision 0 → 1 ทั้งสองรุ่น เมื่อเพิ่ม “ใช่ social greet -” หรือ “เพลง social thanks -” แยกกัน A/D มี Answer Assert กับ Social จึง Clarify, B Decline, C เดิมเลือก Greet หรือ Welcome โดยไม่มี Issue หรือ Partial แม้ Reply/yes 3..12 หรือ Object/music/audio 3..15 ยังอยู่บน RAW หลัง AI ทั้งหมด revision 0 → 0, context 1 → 2 และไม่มี Pending ใหม่ ไม่ได้พิสูจน์ P1 จากสองกรณีนี้ ไม่มี Pending ผ่านเทิร์นคั่น “สวัสดี” หรือ reset ไม่เกิดคู่แข่ง Answer ตามเดิม
+- ซอร์สฐานเดิม grounding.rs:939–1114 รับ body ของ Answer ก่อน offer และก่อน Contact เมื่อมี Address นำหน้า body ไม่ตรงเงื่อนไขเดิม อีกทางได้รับ Admission ทาง Social และ guard_social_intent เดิมตรวจเพียง Act/Ending ของ BlockedSocial ผลต่างเกิดก่อน assess/prepare และ Change::Keep
+
+**INFERRED** สาเหตุร่วมคือผู้สร้างความหมายบางทางไม่มีหลักฐานส่งต่อเมื่อไม่ผ่าน Admission และการเทียบคู่แข่งเดิมละแหล่งกำเนิดที่ A ใช้แยกกลุ่ม Option A ที่เพิ่มข้อยกเว้นใน BlockedSocial จะต้องทำกฎซ้ำและยังเสี่ยง LA-02 เลือก Option B ร่วมกับขอบ Pending ตาม SR-09 เพื่อใช้เงื่อนไขเดิมและจำกัดผลต่อ Selection ไม่มีหลักฐาน LA-03 รองรับต้นทุนและความเสี่ยงของ Option C ที่เปลี่ยนข้ามทุก Domain
+
+<a id="p3-sr-contract"></a>
+### สัญญา v0.3.2 และ v0.3.2a ที่ใช้ร่วมกัน
+
+#### SR-01 · Recognition Before Admission
+
+จำแนก Social Greet, Thank, Ack, Opening, Link + How และ Live Pending Reply No/Cancel จาก Full Reading จริงก่อนตัดสินสิทธิ์ รักษาเงื่อนไขเดิมของแต่ละ producer ใช้กฎร่วมกับ Bare และ Addressed ไม่สร้าง parser คู่ขนาน ไม่คัดลอกกฎแยกไว้คัดค้าน รักษา precedence และ early return ของ Pending Answer ห้ามเรียกทางดำเนินการที่มีผลข้างเคียงแล้วทิ้งผลเพื่อสร้างหลักฐาน
+
+#### SR-02 · Path-local Evidence
+
+หลักฐานต้องตรวจย้อนกลับถึง RAW และ UTF-8 spans, edges, roles, Address relationship, Frame, Act, Ending, Scope, Reference, Slot, Focus Turn, Fact Turn และที่มาของ producer/rules ใช้ Session Snapshot เดียวกันและหลักฐาน Pending ที่ผ่าน Pending::live กับเงื่อนไข Turn::answer เดิม ใช้ขอบองค์ประกอบใน Full Path เดียวได้ ห้ามผสมข้ามทาง ตัด Address ออกจากข้อความ ส่ง Bare เข้า Engine อีกครั้ง หรือสร้าง RAW จำลอง
+
+#### SR-03 · Admission Boundary
+
+ให้สิทธิ์ดำเนินการหลัง Address เฉพาะ Social Greet และ Thank ภายใน Pilot เดิม Ack, Opening, Link + How และคำตอบ Pending แบบมี Address คงเป็นหลักฐานคัดค้านเท่านั้น ห้ามเป็น chosen, executable alternatives, Plan, Change, Offer, Pending, Proof, การเขียน Fact หรือการเพิ่มสิทธิ์ระบุบุคคล แม้หลักฐานนั้นจะสมมูลกับ Candidate ที่ได้รับสิทธิ์
+
+#### SR-04 · Semantic Equivalence
+
+รักษาเกณฑ์ group_equivalent ของ A ทั้ง Slot, Frame, Act, Ending, Scope, Reference, Focus Turn, Fact Turn และ Rules ทาง Addressed Social เก็บ contact.addressed จริงใน Trace แต่สัมพันธ์กับ producer contact.social เมื่อเทียบคู่แข่ง ทาง Link + How ใช้ contact.opening ทาง Pending ใช้ context.answer ห้ามตัดสินด้วย Rule String ตรงตัวเพียงอย่างเดียวหรือใช้ Act และ Ending อย่างเดียว รักษา Opening ที่สมมูลกับ Greet ณ turn 0 และต่างกันหลังจากนั้น ใช้เกณฑ์สอดคล้องกันกับทางไม่มีสิทธิ์ ห้ามเปลี่ยน Global Grouping Contract
+
+#### SR-05 · Competition Integrity
+
+ก่อน Selection ทางที่ความหมายต่างหรือ A ไม่รวมกลุ่มต้องคัดค้านเมื่อแข่งขันกับ Addressed Contact จริง ไม่ใช้การมีคำพ้องอย่างเดียว ไม่บังคับ Ambiguous เมื่อไม่มีคู่แข่ง รักษา Full Candidate, Partial Reading, Assistant Inquiry และกรอบอื่น ห้ามใช้หลักฐาน Contact ไปขวาง Domain อื่นโดยไม่มีความสัมพันธ์ที่รองรับ รักษาแหล่งเหตุของคำถามกลับตาม CR-04 เมื่อ Social Competition เกิดพร้อม Referent Issue ห้ามนับ Social เป็นเหตุอ้างบุคคลโดยอัตโนมัติ หากต้องเปลี่ยนนโยบายคำถามกลับทั้งระบบให้หยุดขอมติ
+
+#### SR-06 · Authority Ceiling
+
+C ไม่มีสิทธิ์เพิ่มเกิน A จาก Contact ใน Pilot และ D รักษา A ทางนอก Pilot หรือความหมายคนละเจตนาที่ระบบรองรับเดิมคงสัญญาของตน ตรวจผลตรงและต่อเนื่องต่อ Topic รวม turn/question/competitor, Focus, Current/Previous, Entity, Pending, Name Offer, Proof, Fact/Context Revision และ Publication ห้าม Contact เขียน Fact โดยตรง เทิร์นอ่านหรือเขียนถัดไปต้องมีหลักฐานและผ่าน Validation ของตน ไม่แก้ Keep, Clear, context_person, ContextUse, Memory Schema, Validation หรือ Publication Lifecycle ไม่ใช้ Topic ตัดสิน Admission ของ Greet/Thank ใช้ Pending เฉพาะหลักฐานจำเป็นของ producer เดิม
+
+#### SR-07 · Bounded Computation
+
+คง Work Limits นับการเดิน Full Paths, Partial Search, การสร้างและจัดเก็บหลักฐานความหมาย การรวมกลุ่มและการเทียบทุกคู่ รวม Memory Work ของ Pending ไม่สแกน Lexicon เพิ่มโดยไม่มีสัญญา ไม่สร้างผลคูณข้ามทางโดยไม่คิดงบ ตรวจงบพอดีและขาดหนึ่งของแต่ละกลุ่มที่เปลี่ยน ค้นไม่ครบให้ Incomplete/Retry ไม่มี chosen หรือเขียน Fact จากผลไม่ครบ ห้ามใช้ Work อ้าง latency หรือ peak memory
+
+#### SR-08 · Foundation Boundary
+
+คง Runtime เดียว, API, Resource Schema, Memory Schema และ Global Selection ไม่ขยาย Default Lexicon หรือเพิ่ม dependency ห้ามใช้กฎดัก Link + How หรือ Pending แยกชนิด ห้ามจับประโยคเต็ม blacklist และกฎรายคำ หากขอบที่อนุมัติไม่พอให้รายงาน Architecture Dependency จากหลักฐานจริงก่อนดำเนินการ ห้ามเปิด Foundation จากสมมติฐาน
+
+#### SR-09 · Pre-implementation Gate
+
+ตรวจรอยต่อ Pending Answer นอก Contact ด้วย Resource Fixture “ใช่ social greet -” และ “เพลง social thanks -” ตรวจ Name Offer และ Object Pending ที่สร้างได้จริงพร้อม eligibility ก่อนเทียบ A/B/C/D ทั้งสองโหมดเมื่อ live, absent, expired และ reset ไม่กำหนด Actual ล่วงหน้า หากสูญเสียคู่แข่งให้หยุด NEEDS ARCHITECTURE DECISION ก่อนแก้ Runtime พร้อม minimal reproduction, source trace, severity และขอบ dependency ห้ามขยายเป็น Pending Parser หรือ Global Foundation เอง หากป้องกันได้จึงทำ Test-first ต่อ ด่านนี้พบ blocker และได้มติ DEC-02 ภายหลังตามบันทึกข้างต้น
+
+#### SR-10 · Producer-derived Test-first Coverage
+
+รักษาหลักฐาน RED/GREEN เดิม ตรึง Behavioral RED ที่แสดงความผิดสัญญาจริงของ F01, LA-01/02/04 และ LA-05/06 ตามมติเพิ่ม ไม่จัด characterization เป็น RED อัตโนมัติ ออกแบบจาก producer, admission, act/provenance, ending, scope, preconditions, alias และลำดับทรัพยากร ทั้งคู่ที่ต้องคัดค้านและทางสมมูลหรือไม่สมบูรณ์ที่ห้ามก่อกำกวมเทียม ตรวจ LA-03, Resource-only 2×2 และการแปรรูป ใช้ Session แยกสำหรับ read/write ตรวจ Response, Plan, Status, Evidence, selected/blocked meaning และ Authority ถัดไป ไม่สร้างผลคูณทุกกรณีโดยไร้เหตุผล
+
+#### SR-11 · Shared Pending Recognition
+
+ใช้ Turn::answer และ Pending::live เป็นฐานเดียวกันสำหรับ Name, Object, Destination, PreferenceItem, PreferenceAct, Person, Experiencer, CountTarget และ DisputedCount รวม Reply No/Cancel ที่สร้าง Contact ได้ตามเงื่อนไขเดิม แชร์ทั้งการจำแนกและตรวจ eligibility กับ Bare Answer ห้ามคัดลอกกฎเป็นตัวคัดค้านรายชนิด จุดประสงค์คือรักษาคู่แข่งเท่านั้น ไม่มี Execution Authority ใหม่สำหรับ Addressed Pending Answer
+
+#### SR-12 · Recognition and Effects Separation
+
+แยกการจำแนกออกจากการเผยแพร่ referent_intents, clarification_sources, rules, issues, ผลการ resolve identity และ finish_candidate ตาม Admission Policy ห้ามเรียก Executable Answer แล้วลบ Candidate หรือย้อนค่า State ภายหลัง ทางหลักฐานล้วนห้ามสร้างหรือแก้ Session, Fact, Offer, Pending, Proof, Chosen, Plan หรือ Change อ่าน Session Snapshot และคิด Work เดิมเท่าที่จำเป็น เก็บ Turn-local Evidence โดยระบุแหล่งกำเนิดและขอบทาง ไม่กระจายผลไปเปลี่ยนทางอื่นโดยพลการ รักษาพฤติกรรม Bare Answer และความหมายของ early return
+
+#### SR-13 · Pending Eligibility Integrity
+
+ใช้ Pending::live และเงื่อนไขเดิมทั้งหมด ตรวจ Session identity, Fact revision, Context turn, Published Name Offer, Pending RAW และความตรงของ Evidence, Ending::asks_or_confirms, Object compatibility, Referent force, Entity eligibility, CountTarget binding, DisputedCount status และ classifier รวมข้อกำกับอื่นจากซอร์ส การมี Some(Pending) หรือ Reply/Object ซ้อนรูป Social ยังไม่เพียงพอจะเป็นคู่แข่ง
+
+#### SR-14 · Unresolved Recognition
+
+แยกความหมายที่ระบุเป้าหมายได้ ความหมายที่ยังผูกเป้าหมายไม่ได้ ทางที่ไม่รองรับ และการค้นไม่ครบ ห้ามสร้าง Entity หรือ Candidate เทียม ห้ามสรุปจาก resolve_identity ที่ไม่สำเร็จว่าไม่มีคู่แข่งเสมอไป ใช้หลักฐาน Referent และ Clarification เดิมในขอบของทางนั้น ระบุ producer, role และ reason หากต้องเปลี่ยน Global Reference Policy ให้หยุดส่ง Architecture Dependency
+
+#### SR-15 · Bounded Competition Authority
+
+ใช้กลไกใหม่เพื่อรักษาคู่แข่งของ Addressed Contact ใน P3 เท่านั้น ยอมรับเฉพาะ Social Greet/Thank เดิม Ack, Opening, Link + How และ Pending แบบมี Address ใช้คัดค้านเท่านั้น ไม่มีสิทธิ์เพิ่มให้ Identity, Event, Interest, State, Possession หรือ Target ที่มาจาก Addressed Pending Answer ไม่ใช้การมี Pending หรือ Topic ปฏิเสธ Greet/Thank ทั้งหมด เมื่อไม่มีคู่แข่งจริงยังต้องเลือก Contact ได้
+
+#### SR-16 · Equivalence and Provenance
+
+ใช้ SR-04/05 และเกณฑ์ Frozen A ครบทั้ง Frame, Act, Ending, Scope, Slot, Reference, Focus Turn, Fact Turn และ Rules ความต่างระหว่าง contact.addressed กับ contact.social เพียงอย่างเดียวต้องไม่สร้างคู่แข่งเทียม รักษาที่มาของ Context Answer และ Pending identity ที่ตรวจย้อนกลับได้ ห้ามทางคัดค้านกลายเป็น executable alternatives ห้ามเปลี่ยน Global Grouping หรือ Clarification Policy เพื่อให้ผ่าน
+
+#### SR-17 · Producer-derived Coverage
+
+สร้างตารางจาก Pending ทั้งเก้าชนิดและ Contact ตาม SR-01 ระบุความหมาย Session Preconditions การแข่งขัน Admission หลักฐาน งบ และผลข้างเคียงแต่ละทาง สร้าง Behavioral RED หรือ Negative Control ที่มีทางจริงจากกลไก หาก schema หรือ Pilot ไม่รองรับให้ชี้เหตุจากซอร์ส ห้ามสร้างตัวอย่างเทียมเพื่อเพิ่มจำนวน ทดสอบ live, absent, expired, reset, stale revision, foreign session และ failed publication ตามความเกี่ยวข้องทั้ง Legacy/Production รวมผลต่อเนื่องหลังส่งล้มเหลว การพบ Pending ชนิดอื่นที่แข่งขันในขอบ SR-11–17 ใช้กลไกเดียวกันได้
+
+**เงื่อนไขหยุด** คงข้อกำกับ v0.3.2/2a หยุดหากพบ P0/P1 หรือ blocker ใหม่ สิทธิ์เกิน A, evidence-only ได้สิทธิ์, eligibility อ่อนลง, เสียความหมายหรือที่มา, false competition, Bare หรือ Domain เดิมถดถอย, Pending/Proof/Topic ได้สิทธิ์เกินเดิม, ค้นไม่ครบแล้วยังเลือก, Manifest ไม่ตรง, แยกผลไม่ได้ หรือจำเป็นต้องเปลี่ยน API, Schema, Expected, Runner Contract, Global Policy, Authority, Work Limits หรือขยาย Foundation ส่งหลักฐานให้ Owner ก่อนเปลี่ยนขอบ ห้ามลด assertion หรือแก้ normalization กลบผลต่าง
+
+<a id="p3-sr-inventory"></a>
+### Producer Inventory และ Pending Eligibility Matrix
+
+**VERIFIED จากซอร์ส** ใช้ Full Path ที่ต่อเนื่อง คง Ending จริง หลัง Address(assistant) เดียวให้สิทธิ์เฉพาะ Social Greet/Thank ทางอื่นในตารางคัดค้านเฉพาะเมื่อมี Candidate ดังกล่าวเท่านั้น ทุกแถวใช้ Search และงบขอบเดิม การสร้าง Candidate หรือหลักฐานคัดค้านคิด Expansion การเทียบแต่ละคู่คิด Grouping การค้น Partial คิดแยก ไม่มีการเขียนจาก evidence-only โดยตรง
+
+| Producer | ความหมายและเงื่อนไขของ Bare | หลักฐานของทางที่มี Address และ admission |
+|---|---|---|
+| Social Greet / Thank | ไม่ explicit question ให้ Greet / Thank | Candidate ตาม Pilot พร้อม Address, Predicate, Ending, DirectSpeech และ contact.addressed เทียบที่มา contact.social |
+| Social Ack | Acknowledge ไม่ explicit question | คัดค้าน contact.social ตามหน้าที่และ Ending |
+| Social Opening | ต้องสุภาพ ไม่ explicit question รอบ 0 Greet หลังจากนั้น Acknowledge | คงหลักฐานแม้สมมูลที่รอบ 0 ไม่รับเพิ่ม |
+| Link + How | ไม่ explicit question ให้ Greet จาก contact.opening | คงขอบทั้งสองและคำเรียก ต่างจาก Social แม้ Act เดียวกัน |
+| Reply No / Cancel | ทุกชนิด Pending ที่ live และตอบได้ ให้ Contact Acknowledge | คัดค้านด้วย context.answer, Confirmation, Answer และรอบที่สร้าง Pending |
+
+ทุก Pending ด้านล่างต้องผ่าน session, revision, turn, RAW/words และ NameOffer ตาม Pending::live ใช้ Answer จาก context.answer, focus_turn=p.created, fact_turn และ slot ว่าง เมื่อมี Address เก็บเฉพาะหลักฐานพร้อม anchors และ trace อ้าง pending_before ของ Turn เดียวกัน ทางถาม/ยืนยันไม่สร้าง Answer ใช้เหตุคำถามบุคคลเมื่อเข้าเงื่อนไขเดิมเท่านั้น กรณีไม่มี Pending ไม่ควรสร้างคู่แข่งจากคำพ้อง
+
+| Pending | สิ่งที่ต้องมีและความหมาย Bare | ทางแข่งขันเมื่อมี Social ซ้อน / กลไกตรวจเพิ่ม |
+|---|---|---|
+| Name | คำเสนอชื่อที่เผยแพร่และตรง RAW, words, competitor ตอบ Reply yes ให้ Identity Assert | “ผมชื่อผา” → “ใช่” ตรวจ NameOffer จริง รวมการไม่เผยแพร่เมื่อส่งล้มเหลว |
+| Object | Owner + Transitive ขาดกรรม ตอบ Object ที่ compatibility ตรง ให้ Event Assert | “ผมฟัง” → “เพลง” audio ตรง ส่วน “ชา” drink ไม่แข่งขัน |
+| Destination | Owner + Motion ขาดปลายทาง ตอบ Place ให้ Event Assert | “ผมไป” → “โรงเรียน” หรือ “บ้าน” เก็บปลายทาง |
+| PreferenceItem | Owner + prefer ขาดสิ่งที่ชอบ ตอบ Object/Noun ให้ Interest หรือ Activity ให้ Event | “ผมชอบ” → “ชา”, “แมว”, “วิ่ง” เก็บ Prefer |
+| PreferenceAct | ความหมายเดิมมีสองแรงเจตนาและ confirmation possible ตอบ yes ให้ Interest Assert | “ผมชอบชานะคะ” → “ใช่” คง Prefer |
+| Person | คำถามบุคคลที่มีตัวเลือกจริง รับ Owner/Label/Quoted อาจนำด้วย Refer ให้ Interest ของบุคคลที่มีสิทธิ์ | “เขาชอบชา” หลังแนะนำเพื่อนและเปลี่ยนหัวข้อ → “กานต์” ต้องตรวจ choices, ชื่อปัจจุบัน, force, บทบาท และ Prefer |
+| Experiencer | State ขาดผู้ประสบ ตอบบุคคลตามขอบเดิมแล้ว completed_state สำเร็จ | “เหนื่อยมาก” → “มาลี” คงขอบเขตสภาวะและเหตุชื่อซ้ำ แยกผู้พูดโดยตรงออกจากคำตอบที่มี Refer |
+| CountTarget | Correction ที่ขาด focus หรือ classifier ผิด ตอบ [Refer] Noun Possessive Owner ให้ Target Specify | “แก้เป็นสามตัว” → “แมวของผม” ตรวจเจ้าของเดิมและชื่อที่แข่งขัน ไม่ใช้หน่วยเป็นหลักฐานเจ้าของ |
+| DisputedCount | ต้องมี count_target เดิมและ CountStatus::Disputed ตรงรอบ ตรวจ item, classifier, noun compatibility และ Number + Classifier ให้ Possession Assert | รายงานแมวสองตัวแล้วปฏิเสธจำนวนเดิม → “สามตัว” คัดค้านได้ “สามเล่ม” ไม่ผ่าน |
+
+งบ Pending เพิ่มสำหรับอ่านสิทธิ์และ words ของทางที่อาจแข่งขัน ตรวจบุคคลผ่าน identity context และ exact owners ตาม Memory Work เดิม นับการค้นชื่อกับขอบเพิ่มเติมและการตรวจท้ายชื่อในงบเดิม รายงานการอ้างเป้าหมายที่ไม่สำเร็จพร้อมกฎและ Issue ใน trace ของทางนั้น หาก A มีเหตุคัดค้านจริงจึงคัดค้าน ไม่ถือ unknown/outside_scope เพียงอย่างเดียวเป็น Issue เพิ่ม
+
+<a id="p3-sr-results"></a>
+### Source Delta, RED → GREEN และ Authority
+
+**VERIFIED** เทียบ v0.3.1 ที่เก็บย้อนหลังกับซอร์สปัจจุบันใน inventory/source.diff เปลี่ยน 4 ไฟล์
+
+- [grounding.rs](src/grounding.rs#L280) หาตำแหน่งป้ายชื่อหลัง Address ที่อาจแข่งขันกับ Social เฉพาะ Pending บุคคล ใช้ชื่อที่มีอยู่และขอบ RAW เท่านั้น แยกการอ่านเจ้าของ/บุคคลออกจากการเผยแพร่ผล [AnswerTrace](src/grounding.rs#L999) เก็บ intents, identities, issues, sources, rules ของทางเดียว [read_answer](src/grounding.rs#L1070) ใช้ร่วมกันทั้งเก้าชนิด Bare เผยผลและสร้าง Candidate ตามเดิม ส่วน read_answer_rival ตรวจเจ้าของ Target เพิ่มตาม compose โดยไม่เรียก finish_candidate
+- [interpret.rs](src/interpret.rs#L1239) walk กันขอบป้ายชื่อใหม่ออกจากทางดำเนินการและ Partial ใช้เฉพาะทางเต็มต่อเนื่อง [compose_path](src/interpret.rs#L1601) คง early return ของ Bare Answer ใช้ ContactProducer ร่วมกับ Link + How ก่อน Admission [collect_answer_evidence](src/interpret.rs#L2620) ตรวจตำแหน่งเริ่มเดียวกันก่อนอ่านสิทธิ์ [guard_social_intent](src/interpret.rs#L2694) ใช้ Meaning ร่วมกับ [group_equivalent](src/interpret.rs#L3181) คงเก้าฟิลด์เดิม เก็บกฎจริงจาก Candidate แล้วเทียบ producer ตาม SR-04 ใน guard เท่านั้น
+- [lib.rs](src/lib.rs#L1377) คง blocked_social และข้อกำกับเดิม เพิ่มหลักฐาน Answer แยกทาง เก็บ social_conflict เมื่อคัดค้านจริง เมื่อพบพร้อมแหล่งเหตุ Referent ให้ Mixed ใช้ข้อความกลางเดิม ไม่มีการเปลี่ยนสิทธิ์ Memory, Validation หรือ Publication
+- [interpret/cu1c_p3.rs](src/interpret/cu1c_p3.rs#L526) ต่อท้ายการทดสอบเดิม คง assertions เดิม รวม blocked_social ไม่มีการแก้ Expected, Lexicon, Public API หรือ Dependency
+
+**REPRODUCED** logs/sr-red และ inventory/sr-red.rs ตรึงก่อนแก้ Runtime ทดสอบ 12 รายการ พบ Understood แทน Ambiguous ทั้ง 12 รวม LA-01/02/04/05/06 และแขนง Pending เพิ่ม F01 ใช้ RED จริงของ v0.3.1 ที่เก็บย้อนหลัง ไม่ถือ GREEN เดิมเป็น RED ใหม่ รอบกลาง logs/check1 พบ Person ยังขาด Label หลัง Address รอบ logs/check3 พบคำเรียกที่ทับชื่อ “AI โอเค” สองคนและ Ack/Greet ให้เหตุ Referent อย่างเดียวแทน Mixed ตาม CR-04 ส่วน logs/work-before พบยังไม่คิด Memory Work ของ Pending Reply จึงเพิ่มการนับสิทธิ์และ words ก่อนตรวจซ้ำ logs/sr-green ผ่าน 33 รายการของโมดูลนี้ทั้งเก่าและใหม่
+
+| Test IDs ใหม่ใน interpret::cu1c_p3:: | กลไก |
+|---|---|
+| sr_la01, sr_la02 | ต่าง Act และต่าง provenance สลับลำดับ Resource และ Address ใหม่ ตรวจ read/write แยก Session |
+| sr_la04, sr_la05, sr_la06 | Reply no/cancel, Name และ Object |
+| sr_destination, sr_item, sr_act, sr_experiencer, sr_person, sr_target, sr_disputed | อีกเจ็ดชนิด Pending |
+| sr_lifecycle, sr_invalid_and_bare | live, absent, expired, reset, stale revision/turn, foreign identity, RAW, Name Offer, failed publication, compatibility, classifier และ Bare Answer ปกติ |
+| sr_unresolved, sr_mixed_source | ชื่อซ้ำ แยกผลทางคัดค้านออกจากหลักฐานที่เผยแพร่ และ CR-04 |
+| sr_la03, sr_output_failure, sr_work | สอง Partial กับ Assistant Inquiry การส่งล้มเหลวและงบขอบ |
+
+**REPRODUCED · A/B/C/D** Release ใหม่เทียบ Frozen P2-B ผ่าน Harness เดิมโดยไม่แก้คำถามหรือ normalization ใช้ logs/LA-01.rows, LA-02.rows, SR-09.rows และ check_rows.py แยกกัน
+
+| ชุด | จำนวนแถวต่อรุ่น | Bare A=D | สิ่งที่ตรวจใน C |
+|---|---:|---:|---|
+| LA-01 | 420 | 140/140 | คู่แข่ง 64 เทิร์นงดเลือก เทียบ Plan, คำตอบ, สถานะและผลถัดไปกับ A |
+| LA-02 | 1,464 | 488/488 | คู่แข่งที่เทียบ 80 เทิร์น รวม Act เดียวกันและ Pending no/cancel |
+| SR-09 | 32 fixture | 16/16 | 4 addressed live งดเลือก CompetingIntent ไม่มี executable Answer ที่เหลือไม่มีคู่แข่งตามเงื่อนไขสิทธิ์ ชุดควบคุมไม่มี alias 4 แถวตรงฐานเดิม |
+
+หลังคำกำกวม LA-01/02 หัวข้อและ Focus ว่าง Current/Previous ของกานต์ไม่เปลี่ยน Fact Revision 1 → 1, Context 1 → 2 ถามชื่อถัดไปไม่ Retrieved และการรายงาน “เขาชอบชา” ใน Session อื่นถามบุคคลก่อน ไม่มี Preference ใหม่ Context 2 → 3 ฝั่ง LA-05/06 ยังคง revision 0 โดยไม่ให้สิทธิ์ตอบชื่อหรือกรรมผ่าน Address เทียบกับชุด Contact ปกติที่ยังรักษาหัวข้อได้ตาม A ตรวจ Output Failure, Session Isolation, Validation Rejection และผลเทิร์นต่อเนื่องภายในขอบของ tests รวมถึงชุดเดิม authority, rejected_proposal, rival_output_and_session_isolation และ addressed_contact_delivery
+
+**REPRODUCED · Work** sr_work ตรวจ 15 เงื่อนไขต่อโหมด จาก snapshot เดียวกัน ใช้จำนวนงานที่วัดเป็นเพดานแล้วลดทีละหนึ่งเฉพาะค่าที่เป็นบวก คงผลเมื่อพอดี เมื่อขาดได้ Incomplete, Retry, ไม่มี chosen และ Change::Clear ทั้ง Search, Scan, Edges, Partial, Expansion, Grouping และ Memory ดู logs/sr-green ตัวอย่างตามลำดับ Search / Scan / Edges / Partial / Expansion / Grouping / Memory
+
+| ทางที่แข่งขัน | งาน |
+|---|---|
+| AI ว่าไง | 6 / 18 / 5 / 9 / 2 / 1 / 0 |
+| AI ดีครับ | 11 / 17 / 7 / 17 / 2 / 1 / 0 |
+| AI ใช่ หลัง Name | 4 / 12 / 3 / 6 / 2 / 1 / 4 |
+| AI เพลง หลัง Object | 4 / 15 / 3 / 6 / 2 / 1 / 3 |
+| AI กานต์ หลัง Person | 4 / 22 / 3 / 5 / 2 / 1 / 14 |
+| AI แมวของมาลี หลัง CountTarget | 7 / 35 / 6 / 11 / 2 / 1 / 10 |
+
+<a id="p3-sr-candidate"></a>
+### Candidate v0.3.2a และ Engineering Gates
+
+**VERIFIED** เก็บที่ `target/cu-1c-p3-v032a/` แยกจากตัวเดิม บน macOS arm64 Rust 1.98.0
+
+| Artifact | SHA-256 |
+|---|---|
+| SHA256SUMS 218 รายการ | `df6e73405b1043dbb7caa1a92c615f471ab5a71f3e9b4ef61a36dd7a5e265088` |
+| source.sha256 | `d086f283550c8e629f1df69d8d4d2de544b6a7d9d5eb6896364b31e0f8dd00ed` |
+| build/release/libthai_rule_based_rv.rlib | `c32007176e7743d3157a22b8c831f199f3fd5043079c0e91ce39d2268126d618` |
+| build/release/thai-rule-based-rv | `d1725a6aaa3f565174a01af576c520f412ecf1b1079a2fb4300d3d2bdf69b2f8` |
+
+**REPRODUCED** cargo fmt --check, build debug/release, test และ clippy --all-targets -- -D warnings ผ่าน ใช้ locked/offline กับ Cargo ที่รองรับ recheck.sh all ผ่าน ตรวจ executable 15 คู่และทะเบียน 758 suite/IDs เดิม + 19 ใหม่ รวม 777/777 ไม่มี Expected Migration ใหม่ Production Extended 493, UI 6, Integration 8, Oracle 5, SSB 6 ผ่าน Boundary Matrix 210 และ Comparative 92 ต่อโหมดตรง B คง FI-MIG-DEC-01 (90 เข้าเกณฑ์ เปลี่ยน 87) และ CU1B-MIG-DEC-01 รวม S18
+
+compare.py เหมือน v0.3.1 ทุกไบต์ ตรวจ P2-A 53, P2-B 63, Public/Additional Replay 329+411 ต่อโหมดตรง B รวมคำตอบ ตรวจ Release CLI เทียบ Production API ที่ใช้คลังปริยาย 39/55/740 ตามลำดับและ Guided 20 เทิร์น A/B/C/D เดิม 100 แถวต่อชุดต่อโหมด ผลถัดไป A/C ตรงกัน Resource Matrix เดิม 576 Bare และ 1,152 Addressed รวมกรณีส่งล้มเหลว R1/P1/F04/FI-05 ตรง B 186/106/88/48 แถว ไม่บวกยอดเทิร์นหรือ observations เข้ากับจำนวน IDs
+
+**CU1C-DOC-01** รักษา DESIGN.md เดิม 2,491,731 ไบต์แรก digest `ff022c5cb5dc463afab667f5d4f412b3a214b4f6436c76e50e97916a2b885fbd` พร้อม S01–S48 ใช้ history.py ตรวจเจ็ดฐานจากรากจริงใต้ `../Thai-Rule-Based-RV-Evidence/` รวม [หกฐานเดิม](#road-identity) โดย P2-B อยู่ที่ CU-1C-P2-B และ P3 v0.3.1 อยู่ CU-1C-P3-v0.3.1 (259 รายการ digest `e6f64bb9b21cf426a21771c0d0cc973ac0f832f3a9b3acec228e6c5796e64939`) คงรากเดิมและ relative links ไม่แก้ Manifest ใช้ CU-1C-P3-LA/LA-01 จำนวน 115 ไฟล์ตาม LA-02/la01.sha และ LA-02 จำนวน 989 ตาม la02.sha เก็บ SR-09/ ใหม่ 153 ไฟล์ รวม probe.rs, build/run, harness, controls, results และ Turn logs เทียบ SHA-256, mode และแยก inode ต้นทางกับปลายทาง SHA256SUMS ของ SR-09 มี digest `3abf64a7fc859ecf964ef92fd3ebfc9ee5b6bc8e59200739fcdbf403f9c652ea` ไม่รวมสคริปต์จัดเก็บฐานก่อนหน้า
+
+**UNVERIFIED** ยังไม่รับรองทุก Resource Configuration, ทุกการตัดคำและเงื่อนไขงบ, latency, peak memory, reproducible build, CI, Windows/Linux หรือผลตรวจอิสระ ไม่ยืนยันว่าชุด Regression ที่มี CLI path สัมบูรณ์จะทำงานหลังย้ายราก ใช้ [Guided Public Conversation](#p3-guided) ชุดเดิมที่ตรวจ CLI แล้วเมื่อผ่าน Independent Review เท่านั้น ไม่เปิดเผยเฉลยก่อนประเมิน
+
+ขั้นถัดไป Gemini ตรวจ source.diff และการแยกผลรวมถึงกรณีชื่อซ้ำ/ขอบงบ Dot ตรวจ Candidate ใหม่แยกกันโดยไม่ rebuild เน้น A/B/C/D, Eligibility, Output Failure และ Provenance จากนั้น Lead Architect ทบทวนหลักฐาน ก่อน Owner Human Evaluation และตรวจรับ SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment NOT AUTHORIZED
+
+<a id="p3-sr-dec-03"></a>
+## CU1C-P3-SR-DEC-03 · 30 ธันวาคม 2026 · Supplement v0.3.2b
+
+Owner อนุมัติ Test-first และ Implementation ภายใน Shared Recognition หลังรักษาหลักฐานตาม CU1C-DOC-01 คง B2, P3-C01–12, P3-AR-01–06, AUTH-C01–07, FIX-C01–07 และ [SR-01–17](#p3-sr-contract) รวม AnswerTrace, ContactProducer, Meaning และ Pending Eligibility ไม่ขยาย Admission, Authority, Global Foundation หรือ Expected Migration
+
+ตามรายงานที่ Owner ส่งมา CU1C-P3-GEMINI-02 และ CU1C-P3-DOT-02 ให้ **NEEDS REVISION** สำหรับ v0.3.2a คงผลนั้นไว้ P3-SR-G01 P2 Cross-segmentation Competition Loss, P3-SR-D01 P2 Clarification Provenance ที่เกี่ยวกับ P3-CR-04 และ P3-SR-G02 P3 Work Accounting Consistency ยัง OPEN แม้ผลวิศวกรรมรอบนี้ผ่าน คง P3-B2-F01 Pending Final Architecture Decision, P3-LA-01/02 P1 OPEN, LA-03 NOT REPRODUCED WITHIN TESTED SCOPE, LA-04/05/06 P2 OPEN รวมทั้ง P3-CR-01–04, P2A-CR-01–04 และ P2B-CR-01–04 OPEN
+
+### ข้อกำกับที่เพิ่มและวิธีรักษาสัญญา
+
+**SR-18 Cross-segmentation Competition** แต่ละ Full Reading ต้องประกอบ Address(assistant) หนึ่งองค์ประกอบและส่วนที่เหลือจากทางของตน ครอบคลุม RAW เดียวกัน เก็บช่วงไบต์ UTF-8, edge indices, roles, Ending, Scope และ producer จริง ทางที่แบ่งขอบ Address ต่างกันแข่งขันกันได้ ห้ามต่อขอบข้ามทางหรือใช้ Bare suffix เดียวตัดสินทุกทาง ตรวจ eligibility แยกตาม producer และคง A/B/C/D เมื่อฐานเปรียบเทียบกันได้
+
+**SR-19 Referential Evidence Coverage** รักษาชื่อเต็ม RAW เดิม สำหรับ Person และ Experiencer ค้นชื่อใน Session หลังทุกขอบ Address ที่อาจแข่งขัน รวมตำแหน่งหลัง Refer ใช้ Pending::live, read_answer, read_identity และ AnswerTrace เดิม แยก Label ที่ใช้ได้เดิมออกจาก Label ที่เพิ่มเพื่อคัดค้านกับ referent ที่ไม่ผ่านหรือยังระบุไม่ได้ เมื่อช่วงซ้อนให้ใช้ขอบเดิมโดยไม่ลดสิทธิ์ ขอบใหม่ห้ามเข้า executable Candidate, Offer หรือ Partial Admission ห้ามเพิ่มกฎราย Pending Type
+
+**SR-20 Sound Prefilter and Bounded Search** เก็บทางที่อาจเกี่ยวข้องเกินได้ แต่ห้ามตัดคู่แข่งจริง การพบ Address หรือ Social ใน lattice เปิดให้ตรวจต่อเท่านั้น ต้องมี Full Path จริง ตรวจ boundary, Ending, Scope, compatibility และ Pending eligibility ก่อนแข่งกับ addressed Social Greet/Thank ที่รับได้ ไม่มี Parallel Parser, Fake RAW, Address Stripping, Bare replay หรือการจับคู่ข้ามทางโดยไม่คิดงบ หยุดหากต้องแก้ Global Search หรือ Selection
+
+**SR-21 Clarification Provenance Completeness** สืบสาเหตุจากความหมายที่แข่งขันกันจริง รวม Contact กับทางอ้างบุคคลทั้ง RAW โดยไม่บังคับว่าต้องอยู่ใน blocked_social หรือ answer_evidence การพบ Candidate กับ Issue ร่วมกันยังไม่พอ ใช้ Mixed แบบกลางเดิมก่อนข้อความเจาะจงบุคคลเฉพาะเมื่อทั้งสองสาเหตุร่วมกันจริง ห้ามเผยแพร่ AnswerTrace ของทางคัดค้านไปยัง Turn ส่วนกลาง เพิ่ม ReferenceIssue เทียม เปลี่ยน Identity Resolution หรือสร้างคำตอบเฉพาะประโยค คงนโยบาย Referent-only, Predicate-only, Unknown และ Mixed เดิม
+
+**SR-22 Work Accounting** คิดค่าตรวจ Address, Social, Refer, การสร้างขอบชื่อ การอ่าน Pending รวม Memory และการเปรียบเทียบทุกคู่ที่ทำจริงในทางที่แก้ ใช้ counters และ limits เดิม ตรวจพอดีและขาดหนึ่ง หากไม่ครบให้ Incomplete/Retry ไม่มี chosen หรือสิทธิ์เขียนจากผลที่ยังไม่ครบ ไม่ขยายการปรับประสิทธิภาพไปส่วนอื่น
+
+**SR-23 Test-first Mechanism Coverage** ตรึง RED จาก v0.3.2a ก่อนแก้ Runtime ตรวจเก้า Pending และ Reply No/Cancel สลับขอบสั้นยาวทั้งสองทิศ aliases ลำดับ Resource รูปติดและเว้นวรรคที่ประกอบได้ ชื่อ Session และ Refer เปรียบ live, absent, expired, invalid, failed publication, compatibility, referent eligibility และ Social ที่ไม่ครบทาง ตรวจความหมายสมมูล ต่าง Act และ Contact ที่ยังต้องเลือก ตรวจชื่อเดี่ยว ซ้ำ ไม่มีชื่อ Social-only, Mixed และ Quoted ทั้ง Greet/Thank ทั้ง Legacy/Production คง sr_mixed_source, sr_unresolved และ Expected เดิม ตรวจผลต่อเนื่องแยกอ่านเขียน Output Failure, Reset, Stale Proposal และ Session Isolation คง Keep/Clear, ContextUse, Validation และ Publication เดิม
+
+หยุดส่ง Owner หากพบ P0/P1 หรือ Acceptance Blocker ใหม่ สิทธิ์เกิน ทางคัดค้านได้ดำเนินการ คู่แข่งหายหรือเทียม Bare/Non-contact ถดถอย สาเหตุผิด ค้นไม่ครบแล้วยังเลือก หลักฐานย้อนหลังไม่ตรง หรือต้องเปลี่ยน Expected, API, Schema, Global Policy, Work Limits หรือ Authority Mechanism
+
+<a id="p3-srb-results"></a>
+### REPRODUCED · RED → GREEN และ Source Delta
+
+ใช้ inventory/cross.rs เดียวกันกับ Release library ที่ตรึงของแต่ละรุ่น ดู logs/cross-red และ logs/cross-green ใน Candidate ใหม่ แต่ละรุ่นมี 37 turns ต่อโหมด รวม 74 turns ได้ 14 observations ต่อโหมด เทียบข้ามรุ่น 28 คู่ RED ผิดสัญญา 26 จาก 28 observations อีกสองเป็น Quoted ที่ถูกอยู่แล้ว GREEN ตรงสัญญา 28/28 แยกจากจำนวน Test IDs มี inventory/sr23-red.rs และ logs/target-red ที่ล้มเหลว 4 tests ก่อนแก้ และ logs/target-green ผ่าน 43/43 หลังแก้
+
+- G01 เพิ่มเฉพาะ Fixture `เอ address assistant -` กับ `ไอเพลง social thanks -` หลัง `ผมฟัง` ป้อน `เอไอเพลง` ทาง [0,2] แบ่ง เอ 0..6 กับ ไอเพลง 6..24 ทาง [1,3] แบ่ง เอไอ 0..12 กับ เพลง 12..24 เดิม Understood/Welcome เพราะ interpret.rs เดิม 2639–2654 ตรวจ Social เฉพาะจุดเริ่ม Answer และ grounding.rs เดิม 362–388 จำกัดตำแหน่งชื่อแบบเดียวกัน ผลใหม่ Ambiguous/Clarify ไม่มี chosen ไม่เขียน Fact ตรง Expected
+- D01 ใช้ Resources เดิมตามลำดับ `เพื่อนฉันชื่อ«AI สวัสดี»` → `พี่ฉันชื่อ«AI สวัสดี»` → `เศร้ามาก` → `AI สวัสดี` ทั้งสองรุ่น Ambiguous/Clarify ไม่มี chosen เดิมอธิบายเพียงชื่อซ้ำเพราะ guard ไม่เก็บสาเหตุจากทางอ้างชื่อทั้ง RAW และ realization อาจเลือกคำตอบเจาะจงก่อน Mixed รุ่นใหม่ให้ “ข้อความนี้ตีความได้หลายแบบ กรุณาอธิบายใหม่เป็นประโยคเต็มครับ” คง CompetingActors และ Fact Revision เมื่อแทนเทิร์นสุดท้ายด้วย `«AI สวัสดี»` ไม่มี Contact และยังชี้แจงชื่อซ้ำตามเดิม
+
+VERIFIED จาก inventory/source.diff เทียบ Historical Root แก้ Runtime สามไฟล์และเพิ่ม tests ใน src/interpret/cu1c_p3.rs เท่านั้น
+
+- src/grounding.rs:284–409 เก็บขอบ Address ระหว่างตรวจ predicate ใช้การเดิน evidence เพิ่มเมื่อมี Address ตรวจ Social ที่ขอบใดก็ได้ เก็บตำแหน่ง Refer และ Label ที่มีอยู่ ใช้ชื่อเดิมและคิดงบโดยไม่สแกน Lexicon เพิ่ม ที่บรรทัด 1065 เก็บ edge จากทาง Answer อ้างบุคคลจริงที่ resolve ได้หรือมี SameName ก่อนเผยแพร่ผลของทางปกติ
+- src/interpret.rs:2620–2738 ใช้ pending_contact_possible ร่วมกันแทนการกรองซ้ำรายจุด ส่งทางเต็มของแต่ละ body เข้า read_answer_rival ตามเดิม ตรวจ full_referent กับ addressed Contact จริงพร้อมคิด compare ใช้ social_conflict กับการแข่งขันนี้ได้แม้ไม่มี blocked_social หรือ answer_evidence
+- src/lib.rs:1380–1395,1467,2145 เก็บที่มาบน ClarificationSources และใช้คำตอบกลางเดิมเมื่อสาเหตุร่วมผ่านเกณฑ์ก่อนเลือกคำตอบเฉพาะบุคคล ไม่มีการเพิ่มสิทธิ์ให้หลักฐานคัดค้าน
+
+| กลุ่มทดสอบเพิ่มเติม | คู่เปรียบต่างและผล |
+|---|---|
+| sr_cross_producers, sr_cross_names | Object, Name, Destination, PreferenceItem, PreferenceAct, Person, Experiencer, CountTarget, DisputedCount รวม No, Cancel และ Refer บนฐานที่มีผลจริง แข่งขันแล้วงดเลือก |
+| sr_cross_reverse, sr_cross_equivalence | สลับทิศขอบ aliases และลำดับทรัพยากร รวมรูปเว้นวรรค เอไอ ทิวา ตรวจ grouping และต่าง Act |
+| sr_cross_existing_label, sr_cross_ineligible | ตรวจชื่อซ้อนและคุณสมบัติผู้ถูกอ้าง ขอบเดิมยังใช้กับ Identity ได้ |
+| sr_cross_controls | Pending ไม่มีผล หมดอายุ reset เผยแพร่ไม่สำเร็จ ไม่เข้ากัน หรือ Social ประกอบไม่ครบ ไม่สร้างการแข่งขันเทียม |
+| sr_whole_referent | ชื่อเดี่ยว ซ้ำ ไม่มีชื่อ Quoted และ Contact รวม เอไอ ขอบคุณ |
+| sr_cross_authority | ตรวจผลอ่านและเขียนแยก Session, Topic, Focus, Current/Previous, Pending, Name Offer, Proof, Revision, Output Failure และข้อเสนอเก่าหรือผิด Session |
+| sr_cross_work | งบพอดีและขาดหนึ่ง ตรวจผลเมื่อค้นไม่ครบ |
+
+ระหว่างสร้าง control ชื่อซ้อนพบว่า Social ตรงจุดเริ่มชื่อทำให้ open_slots ไม่สร้าง Label เดิม จึงเปลี่ยน Fixture ให้มี Address ผม และ ผมชื่อ กับ Social ชื่อกานต์ บน RAW ผมชื่อกานต์ เพื่อให้มีขอบเดิมจริง คงข้อกำกับว่ามี Label เดียวใช้ได้ทั้งทาง Identity เดิมและหลักฐาน Answer ดู logs/cross-controls ไม่แก้ Expected เดิม
+
+### VERIFIED · G02 และผลตรวจวิศวกรรม
+
+Work เรียง Search, Scan, Edges, Partial, Expansion, Grouping, Memory จาก logs/cross-red เทียบ logs/cross-green คิด scan_step ในการตรวจตำแหน่งและหลักฐาน คิดงบขอบและ memory_step สำหรับชื่อและ Pending รวม compare เมื่อพบทางแข่งขัน ใช้เพดานเดิม ตัวเลขนี้ไม่วัดเวลาแฝงหรือหน่วยความจำสูงสุด
+
+| ทาง | v0.3.2a | v0.3.2b |
+|---|---|---|
+| Object | 5 24 4 7 1 0 0 | 5 29 4 7 2 1 3 |
+| Name | 5 20 4 7 1 0 0 | 5 25 4 7 2 1 4 |
+| Person | 4 27 3 7 1 0 3 | 5 34 4 6 2 1 12 |
+| Experiencer | 4 27 3 7 1 0 3 | 5 34 4 6 2 1 11 |
+| Refer | 6 57 7 13 1 0 3 | 7 68 8 11 2 1 12 |
+| D01 | 4 32 5 6 1 0 11 | 4 33 5 6 1 1 11 |
+| Quote | 2 11 1 0 0 0 9 | 2 11 1 0 0 0 9 |
+
+ผ่าน fmt, build Debug/Release, test และ clippy แบบ locked/offline ตามคำสั่งใน build.sh รวม Public API, Release CLI, Output Failure และ Validation Rejection ตรวจทะเบียน 15 suites ผ่าน 787/787 IDs เก็บ 777 เดิมครบ เพิ่ม 10 ข้างต้น ตรวจ Extended Production 493, UI 6, Integration 8, Oracle 5, SSB 6 แยกจากทะเบียน ไม่รวมผลซ้ำเป็นจำนวน IDs ใหม่
+
+Boundary Matrix 210, Comparative 92 ต่อโหมด คงผลฐาน P2-B ไม่มี migration เพิ่ม รักษา FI-MIG-DEC-01 ที่เข้าเกณฑ์ 90 เปลี่ยน 87 และ S18 เดิม compare.py ตรงต้นฉบับ ใช้ P2-A 53, P2-B 63, Public/Additional 329 + 411 = 740 ต่อโหมด A/B/C/D 100 แถวต่อโหมด ตรวจ A=D และผลต่อเนื่อง A/C รวม Resource Matrix Bare 576 และ Addressed 1152 ตรวจ R1/P1/F04/FI05 ตามลำดับ 186/106/88/48
+
+Historical replay LA-01 420 แถว Bare ตรง 140 และ rival turns 64, LA-02 1464 แถว Bare ตรง 488 และ rival turns 80, SR-09 32 แถว รวม Bare 16 และ live addressed 4 พร้อม controls เดิม ไม่ใช้จำนวนแถวแทน Test IDs
+
+<a id="p3-srb-candidate"></a>
+### VERIFIED · CU1C-DOC-01 และ Candidate v0.3.2b
+
+ก่อนแก้ Working Source ตรวจ v0.3.2a 218/218 รายการ SHA256SUMS `df6e73405b1043dbb7caa1a92c615f471ab5a71f3e9b4ef61a36dd7a5e265088` Release CLI `d1725a6aaa3f565174a01af576c520f412ecf1b1079a2fb4300d3d2bdf69b2f8` รักษาที่ `../Thai-Rule-Based-RV-Evidence/CU-1C-P3-v0.3.2a/` รวม Manifest เดิมและ DESIGN.md ที่ Runner ใช้ รวม 220 ไฟล์ SHA-256 ของ DESIGN.md ก่อนต่อท้าย `a09c70f78555323759c0ce28db6fa44ef0cd0ea5373907df90a4071734a4f069` ใช้ลิงก์สัมพัทธ์ไปฐานเดิมที่ Runner ต้องใช้ ตรวจรุ่นเก่าจาก Historical Root เท่านั้น
+
+ใช้ history.py ตรวจ [เจ็ดฐานเดิม](#p3-sr-candidate) และ v0.3.2a รวมแปดฐาน ตรวจ Runner dependencies และ inventories ของ LA-01 115, LA-02 989 และ SR-09 153 ไฟล์ ไม่แก้ Manifest เดิม ตรวจ Candidate ใหม่จากรากโครงการด้วย `sh target/cu-1c-p3-v032b/recheck.sh all` หลังยืนยัน Manifest ตาม README
+
+| target/cu-1c-p3-v032b/ บน macOS arm64 | SHA-256 |
+|---|---|
+| SHA256SUMS 222 รายการ | babe29072ba8673ff41f55c1424a82f2df9294bd61b357aa6c15ed1ee538d0e6 |
+| build/release/thai-rule-based-rv | 451aeeae133ed063d97da01e710623e72dd37e0547dfba06f560e597331e77fc |
+| build/release/libthai_rule_based_rv.rlib | 75fe940a165016abb856e950c562e343ab6a3d2b372a8f2ed69753838b7af0f6 |
+| source.sha256 | 2d601aa911cd64c1ecdb847fdee6c8ee34467d076a2cd5e9dafc30b42514d9a4 |
+
+INFERRED การแยกขอบแต่ละทางจากการกรองเบื้องต้นช่วยให้ใช้กลไกเดียวกันกับ aliases อื่นได้ UNVERIFIED ยังไม่พิสูจน์ทุก Resource Configuration ไม่มีรายงานต้นฉบับและ Harness/Logs เฉพาะของ Gemini/Dot ในตำแหน่งสาธารณะที่พบ จึงสร้าง Name, Person และ Experiencer จากกลไกตามรายงาน ไม่อ้างว่ารันชุดต้นฉบับ ไม่รับรอง CI, Windows/Linux หรือ reproducible build
+
+**READY FOR INDEPENDENT CODE REVIEW AND RUNTIME QA** ให้ Gemini ตรวจ Source Delta และ Dot ตรวจ Runtime ของรุ่นนี้แยกกัน รวม Regression และ Integrity ตามสัญญา ส่ง Lead Architect ทบทวนก่อน Owner ทดลองและตรวจรับ คง GOV-ROLES-02/03, SC-1 / RV-007 OPEN, Production Acceptance ON HOLD, Merge / Release / Deployment NOT AUTHORIZED
+
+<a id="p3-eloss"></a>
+## 31 ธันวาคม 2026 · CU1C-P3-ELOSS-DEC-01 และ EVIDENCE-RETENTION-01
+
+Owner อนุมัติข้อยกเว้นเฉพาะการสูญหาย การเก็บหลักฐานบางส่วน การสำรวจแบบอ่านอย่างเดียวและการทำ DEC-04 ต่อเมื่อผ่าน Gate ไม่อนุมัติลบ ย้าย Archive ปลดระวาง หรือเปลี่ยน Git State
+
+**ประวัติ v0.3.2b** GEMINI-03 PASS — LIMITED SCOPE เฉพาะ Source/Architecture พร้อม Packaging caveat ตาม reference/GEMINI-03.md และ DOT-03 BLOCKED — INSUFFICIENT EVIDENCE จาก Candidate Integrity ตามคำรายงานผ่าน Owner ไม่พบไฟล์รายงาน Dot ต้นฉบับ มติ Lead Architect ให้ P3-SRB-G03 P3 Integrity Blocker, G01 P2 SR-21 Contract Blocker และ G02 P3 ตรวจความสัมพันธ์ก่อนแก้ คงประวัติเดิมทั้งหมด
+
+**VERIFIED ก่อนแก้ Source** รักษาที่ `../Thai-Rule-Based-RV-Evidence/CU-1C-P3-v0.3.2b-partial/` รวม 16,394,195 ไบต์ ตรวจ partial.sha256 119/119 รายการ SHA-256 ของดัชนี `7e295e2e5fd2d1c7b9b6c7ca2b77e22e9a14a28837e884fca9a506d501adbe30` รวมต้นฉบับ [Manifest และ Source Manifest](#p3-srb-candidate) ตาม Hash เดิม, source.diff, decision.txt, reference, RECOVERED.tsv, POTENTIAL_V032A_MATCHES.tsv, provenance.tsv, missing.sha256 และ observed/src/.DS_Store แยกจากพาธเดิม เก็บ DESIGN.md เดิม 2,556,430 ไบต์แรก digest `15eda28e47cea55305f9d0b3e6cbc9c429f829ebab0d0ce1c3226de513b97538` รวม S01–S48
+
+**Original Integrity FAILED · PARTIALLY PRESERVED — ORIGINAL RUNTIME UNAVAILABLE** ตรวจแยกจากผลวินิจฉัย 222 รายการ มี Cargo 2, Rust 11, Resources 3 และ Tests 24 ตรง 40/40 กู้เพิ่ม 66 ตรง รวม 106 (14 จากชุดที่ดาวน์โหลดและ 98 จาก v0.3.2a ซ้ำกัน 7 บวก oracle.log จาก P2-A อีกหนึ่ง) ขาด 115 รวม Release CLI และ rlib, Build รวม 18, Regression 15, Production 42, Inventory 20, Logs 12 และ Runner 8 จุดต่างเดียวคือ src/.DS_Store คาด `ed5e336504e4fb08ff3ecfcb4b162af39733b44b1236335c96a66527e2078ce8` พบ `09344efa62ffea8fab211447bcc74d0a2ca77e494083472c3cfb9e945a4e2226` ไม่พบต้นฉบับที่ตรง ไม่แก้ Manifest ไม่สร้าง Runtime ทดแทน ผ่าน Gate เฉพาะขอบนี้ UNVERIFIED สาเหตุการลบและ Trash ที่เข้าถึงไม่ได้
+
+<a id="p3-storage"></a>
+### VERIFIED · พื้นที่และการพึ่งพา
+
+ก่อน Build ใช้ df ได้ 38 GiB ว่าง du ของ Repo 14 MiB รวม Git จัดสรร 10,309,632 ไบต์ ไม่มี target ตารางแสดงไบต์ตามขนาดไฟล์ทุกพาธและบล็อกจัดสรรจาก st_blocks × 512 นับ inode ครั้งเดียว ไม่รวม directory และ symlink คอลัมน์ถัดไปเป็น MiB จัดสรรโดยประมาณ F04 รวม FI05 ซ้อน จัดไฟล์คู่ regression กับ build/debug/deps ในกลุ่มเดียวกัน
+
+| ฐาน | logical B | allocated B | Source/Cargo | Resources | Tests | CLI | rlib | Debug CLI | Regression | Production | อื่น ๆ รวมรายงาน |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Repo เดิม |13661888|14868480|0.94|0.02|0.77|0|0|0|0|0|12.46|
+| F04 + FI05 |538780488|539611136|1.58|0.03|1.54|2.86|6.55|11.04|380.20|101.69|9.14|
+| P1 |275288031|174538752|0.81|0.02|0.76|1.45|3.30|5.54|95.40|51.62|7.57|
+| P1-R1 |286113042|286629888|0.82|0.02|0.77|1.47|3.33|5.57|191.67|53.59|16.13|
+| P2-A |270405513|270848000|0.84|0.02|0.77|1.47|3.34|5.57|192.14|45.66|8.50|
+| P2-B |274258732|274718720|0.85|0.02|0.77|1.47|3.36|5.58|192.68|46.31|10.97|
+| P3-LA |18070258|19619840|0|0|0|0|0|0|0|0|18.71|
+| P3 v0.3.1 |302630387|303263744|1.75|0.03|1.54|1.48|3.39|5.61|193.66|53.07|28.69|
+| P3 v0.3.2a |290343562|290881536|0.91|0.02|0.77|1.53|3.56|5.74|197.30|54.15|13.43|
+
+ตรวจพบ 25 พาธ hard link ซ้ำใน P1, symlink สัมพัทธ์ 7 รายการใน Thai-Rule-Based-RV-Evidence/Thai-Rule-Based-RV-Evidence และ 439 กลุ่ม SHA ซ้ำข้าม inode จากการสำรวจก่อนเก็บ partial รวม Repo ห้ามสรุปพื้นที่คืนจากผลบวกเพราะ APFS clone, compression, snapshot และ hard link ข้อมูลหลัง Build ก่อน seal ใน inventory/storage.tsv ระบุพาธ ขนาด SHA และคู่ซ้ำ ยกเว้น Git กับ TSV ที่กำลังเขียน แถว build/debug/deps ของฐานเก่าที่ชื่อ binary ต่างจากรุ่นปัจจุบันอาจจัดเป็น cargo ให้ใช้ links.tsv ของแต่ละฐานระบุ Regression ตามตาราง ไม่พบ incremental หรือ scratch cache ที่แยกปลดได้ในฐานเก่า
+
+**Dependency Map** ตรวจ history.py, recheck.sh, replay.sh, compare.py, links.tsv และ regression/cli จริง ทั้งแปดฐานจำเป็นต่อ Integrity ปัจจุบัน (FI05, F04, P1, R1, P2-A, P2-B, v0.3.1, v0.3.2a รวม 1,647/1,647 และคู่ Regression 15 ต่อฐาน) จึงไม่มีฐานใดถอดได้ทันที
+
+- P2-B ใช้ Runtime จริงทั้ง inventory/after, Release CLI และ rlib สำหรับ matrix-old พร้อมผล migration และ comparison ต้นแบบ v0.3.2a ใช้ compare.py และทะเบียนเดิม P3-LA ใช้ probe.rs กับผล LA-01/02 และ SR-09 รวม inventories 115/989/153 ส่วน partial ใช้ตรวจข้อยกเว้นและ digest ทะเบียน 787 เท่านั้น ไม่รัน Runtime ที่หาย
+- การรัน Runtime เดิมของ FI05, F04, P1, R1, P2-A และ v0.3.1 ใช้เฉพาะ Historical Replay ในช่วงนี้ แต่ไฟล์ยังถูกตรวจ Hash รวมถึงเอกสารและ binaries ตาม manifest เดิม P3 v0.3.2a อ้าง v0.3.1 และ P2-B, P3 v0.3.1 อ้าง P2-B, P2-B อ้าง P2-A และ P2-A อ้าง R1 ผ่านพาธสัมพัทธ์ คง DESIGN.md ของแต่ละรากและ public48.txt สำหรับ S01–S48 รวม matrix.txt และ approved-boundary.tsv ห้ามย้ายเฉพาะ executable ตรวจ tests/cli.rs และ strings พบพาธสัมบูรณ์ใต้รากพัฒนาเดิมใน regression/cli การตรวจ Hash ไม่รับรองการรันต่างราก
+- รุ่น c ใช้ du ประมาณ 326 MiB ก่อนส่ง รวม Cargo ที่อยู่นอกชุดตรึงและ 15 คู่ hard link ภายใน มี Cargo นอกชุด executable หลักจัดสรรตาม snapshot ประมาณ 149 MiB ไม่ถือว่าลบได้ทั้งหมวด Incremental ปิด พื้นที่ชั่วคราวทดสอบแยกด้านล่าง INFERRED ให้เผื่อ 1 GiB สำหรับพัฒนาและ Build และ 1 GiB สำหรับ QA สองฝ่ายรวมกันบนเครื่องนี้ ไม่ใช่ peak ที่วัดได้
+
+### Retention Gate และทางเลือกเสนอ Owner
+
+เมื่อจบ Phase หลัง Owner รับหรือมี Candidate ใหม่แทน ให้ Codex ทำ inventory และตรวจ dependency, SHA, links, absolute path และการกู้คืน Lead Architect ทบทวนผลกระทบ Owner อนุมัติรายการเจาะจงก่อนดำเนินการแล้วตรวจซ้ำและวัด df ทั้งก่อนและหลัง
+
+1. Tier 1 Active พร้อมรัน เก็บ Candidate ล่าสุด ฐานเปรียบเทียบ P2-B, v0.3.2a, P3-LA และทุกฐานที่ history ยังอ่าน
+2. Tier 2 Archived เสนอเก็บนอกเครื่องเป็นชุดตามรากพร้อม manifest ภายนอก SHA และแผนคืน path, สิทธิ์, links และเอกสาร ทดสอบแตกในพื้นที่แยกและตรวจทุก entry ก่อนเสนอถอนต้นฉบับ ทำ dedup เฉพาะในคลังที่คืน byte และโครงสร้างเดิมได้
+3. Tier 3 Retained Records เก็บสัญญา มติ manifests, diff, inventory, results, QA และ exception ระยะยาว รวม partial แยกชัดเจน
+4. Tier 4 Disposable เฉพาะไฟล์นอก dependency และหลักฐานที่ตรึง ยืนยัน path, hash, inode, ขนาด และไม่มีผู้ใช้งานซ้ำก่อนอนุมัติ ไม่ใช้ cargo clean
+
+| ทางเลือก | พื้นที่จัดสรรที่เกี่ยวข้อง / พื้นที่ชั่วคราว | ผลกระทบ ความเสี่ยง การกู้ และอำนาจ |
+|---|---|---|
+| A เฉพาะ scratch | 62.41 MiB / ตรวจแบบ stream ไม่ต้องทำสำเนา | ไม่กระทบ recheck เมื่อยืนยันว่าไม่มีงานใช้แล้ว สร้าง scratch ใหม่ได้จาก test หรือ replay แต่ไม่รับรอง hash ของไฟล์ชั่วคราว ต้องอนุมัติรายการก่อน |
+| B Archive F04 รวม FI05, P1, R1, P2-A, v0.3.1 | ประมาณ 1,502 MiB ก่อนหักคลัง / เผื่อ 4 GiB ภายนอกสำหรับคลังและทดลองคืน | ขณะนี้ถอนได้ 0 เพราะ history ต้องอ่านทุกครั้ง ให้คืนครบตำแหน่งก่อนตรวจหรือขอมติเปลี่ยน gate แยก ทดสอบ integrity และ replay รวม CLI ก่อน Owner อนุมัติถอน ความเสี่ยงคือพาธและสื่อสูญหาย |
+| C Retirement เฉพาะ Regression ห้ากลุ่มเดียวกัน | เพดานประมาณ 1,053 MiB / ใช้เฉพาะดัชนีถ้าไม่สำรอง | ขณะนี้ถอนได้ 0 ต้องมีมติใหม่เรื่อง Historical Replay และ Integrity ก่อน สูญเสียการรันซ้ำถาวรหากไม่มีสำเนาตรง SHA กู้ได้จาก Tier 2 เท่านั้น ไม่แนะนำตอนนี้ |
+
+**Exact Cleanup Allowlist ที่เสนอเท่านั้น** ใช้ inventory/cleanup.tsv SHA-256 `67f1faaaed709a7948bfd5f2ac803bc5808801ac4b0b93920130c584ac0f940b` เฉพาะ 634 แถวที่ allocated > 0 ตัด lock ว่างสามรายการออก รวม logical 48,937,546 ไบต์ จัดสรร 65,445,888 ไบต์ แยก target/debug จาก cargo test เฉพาะจุด 22 ไฟล์ 56,750,080 ไบต์ และ /tmp/cu1c-sr.DMFSTm จาก replay.sh 612 ไฟล์ 8,695,808 ไบต์ อ้างเฉพาะพาธใน TSV ไม่มี wildcard ทั้งสองกลุ่มไม่ใช่พาธใน Manifest หรือ Runner ที่ใช้ซ้ำ ชุดจริงใช้ build ใต้ v032c และ replay สร้าง scratch ใหม่ทุกครั้ง ยังไม่ลบ ย้าย Archive หรือปลดระวางใด ๆ
+
+<a id="p3-sr-dec-04"></a>
+## CU1C-P3-SR-DEC-04 · 31 ธันวาคม 2026 · v0.3.2c
+
+Owner อนุมัติแก้ Inventory และ Clarification Provenance ตาม SR-21–23 คง SR-01–20 และ Accepted Contracts หลังผ่าน [ข้อยกเว้นหลักฐาน](#p3-eloss) เท่านั้น
+
+**G03 Packaging** VERIFIED เปรียบเทียบ source.sha256 รุ่น a และ b เพิ่ม src/.DS_Store จาก 40 เป็น 41 รายการและส่งต่อสู่ SHA256SUMS กลไกใน build.sh รุ่น a ใช้ find ทุกไฟล์ และ seal.sh นำ source.sha256 มารวม INFERRED รุ่น b ใช้กลไกเทียบเท่า ไม่พบ build.sh และ seal.sh ต้นฉบับรุ่น b ตรวจ Cargo, include!, include_str!, dep-info และ Runner ที่ใช้จริง ไม่พบ metadata เป็น dependency รุ่น c ใช้ inputs.py เก็บ Cargo สองไฟล์และทุกไฟล์ใต้ src/resources/tests ยกเว้น basename .DS_Store ไม่ละ dotfiles อื่น ตรวจทั้งรายชื่อและเนื้อหา outputs.py เก็บ Scripts, Source Manifest, Test Inventory, Logs, Production, Regression และหลักฐานนอก build ทั้งหมดเว้นดัชนีตัวเองและ metadata ส่วน seal.sh ตรึง CLI สอง profile, Release rlib และ binary จริง 15 รายการตาม links.tsv ตลอดจน hard links ทดสอบแยกในหน่วยความจำ metadata สี่ตำแหน่งไม่เปลี่ยนผล และการแก้ Rust, resource, test, Cargo สองไฟล์หรือเพิ่ม dotfile อื่นตรวจพบครบหก ดู logs/packaging
+
+**REPRODUCED RED → GREEN** ดู inventory/red.rs, logs/red, red2, green และ target-final ภายใต้ Candidate ทั้งสามกรณีเดิมได้ Referent แทน Mixed ก่อนแก้ ผ่าน 3/3 หลังแก้ รวมชุด P3 48/48 ระหว่างเพิ่ม controls มี run ที่ใช้ analyze ก่อนสร้าง Plan/Response และการทดลอง clone Session ที่คอมไพล์ไม่ได้ เก็บไว้ใน logs/target-green และ target2 ตามลำดับ แก้ fixture ให้ใช้ turn เต็มบน session ใหม่ต่อกรณี ไม่เปลี่ยน Expected
+
+- G01 ตรวจ Pending CountTarget จาก เพื่อนผมชื่อ«มาลี» → แก้เป็นสามตัว → แมวของมาลี เมื่อเพิ่ม Address แมวของ และ Social มาลี ทาง Address–Predicate ครบ RAW แข่งขันกับ Noun–Possessive–Owner ของ Frame::Target ขอบชื่อมี Person(malee) และ Related(friend,1) เกิด SameName และ CompetingActors กรณีเปลี่ยนชื่อเดิมเป็นฟ้าก่อนตั้งชื่อเพื่อนเหลือคู่ขัดแย้ง OwnerConflict หนึ่งคน คงการถอน Candidate ทั้งสองแบบ ใน interpret.rs จดขอบของ Answer ที่ผูก Actor/Experiencer จากผลค้นเจ้าของรอบนั้นเมื่อมี CompetingActors และ IdentityReading ตรงขอบก่อน truncate ไม่เก็บสิทธิ์หรือใช้ Issue ที่ค้างจากทางอื่น
+- G02 เมื่อชื่อ AI สวัสดี ซ้ำและมี Experiencer ค้าง คำลงท้าย นะคะ ให้ Question สองทางจากขอบ [1,5,7] และ [1,6] แข่งกับ Contact [0,2,5,7] และ [0,2,6] ที่ผ่าน Ending จริง CompetingIntent สองรายการมาจากคนละทาง เก็บทั้งคู่ grounding.rs ใช้ PersonQuestion และ intent ของ AnswerTrace เดียวกันเก็บขอบชื่อก่อน publish เฉพาะการอ่านเต็ม ไม่อาศัย Possible อย่างเดียว ไม่เผยแพร่ trace จาก evidence-only
+- ทั้งสองใช้ full_referent และ guard_social_intent เดิมเมื่อมี addressed Contact เท่านั้น lib.rs กันคำตอบเจาะจง OwnerConflict เมื่อเกิด social_conflict เพื่อให้ Mixed เดิมทำงาน คง Identity Resolution, eligibility, admission, Authority, Issue และนโยบายอื่น ไม่เปิด CR-04 หรือแก้ Bare Contact หลักฐานแบบขอบเดียวเป็นตัวชี้สาเหตุ ไม่ใช่สำเนาทุก path ตรวจรายละเอียดใน identity_readings และ referent_intents
+- ตรวจชื่อเดี่ยว ซ้ำ ไม่มีชื่อ Quoted และ ? ที่ไม่มี Contact rival, live/absent/expired, Greet/Thank, alias และลำดับทรัพยากร คง Person/Experiencer และชุด Cross เดิม ทดสอบ output failure และ read/write follow-up ไม่ได้สิทธิ์เพิ่ม Work ตามลำดับ Search/Scan/Edges/Partial/Expansion/Grouping/Memory ทั้งสองโหมด G01 10/32/6/18/2/1/13 และ G02 10/37/8/14/2/2/6 ผ่านงบพอดีและลดทีละหนึ่งได้ Incomplete/Retry ไม่มี chosen
+
+**VERIFIED Engineering** Rust 1.98.0 arm64 macOS ผ่าน fmt, build, test, clippy --all-targets -D warnings และ release build แบบ locked/offline ตามคำสั่งใน build.sh ตรึงรายชื่อเดิม 787 โดยประกอบจากผล --list ของชุด RED กับทะเบียนรุ่น a ได้ inventory/base787.tsv digest `f53c31776ddf706af7517b642f62e7b030c04326f578de48215fda5b638b5e16` ตรงรายการ regression.tsv ใน Manifest b ไม่แก้ Missing Inventory เดิม เพิ่ม interpret::cu1c_p3::sr_provenance_ ตามท้าย authority, conflict, controls, ending, owner รวม 792/792 ผ่าน 15 suites ไม่มี Expected Migration เพิ่ม คง FI-MIG-DEC-01 90/210 เปลี่ยน 87 และ S18
+
+Production extended 493 IDs, UI 6, integration 8, oracle 5, SSB 6 ผ่าน เทียบ P2-B ด้วย compare.py ตรงรุ่น a รวม CLI/API, pilot 53, pref 63, replay 740 ต่อโหมด A/B/C/D 100 ต่อโหมด A=D และ follow-up A/C ตรง Resource Matrix 576/1152, guided 20 และ R1/P1/F04/FI05 เทียบตรง LA-01 420, LA-02 1464, SR-09 32 ผ่าน replay.sh ใช้ Release rlib ใหม่ inventory/cross.rs เป็น probe ใหม่ตรวจ 20 แถวทั้งสองโหมดรวมคำถามอ่านและเขียนต่อ ไม่อ้างว่าได้รัน cross.rs รุ่น b ที่หายไป คงการทดสอบ sr_cross_* เดิม ดู inventory/source.diff เทียบ Source ที่ตรวจ Hash รุ่น b แล้ว
+
+<a id="p3-src-candidate"></a>
+### Candidate Identity · READY FOR TARGETED INDEPENDENT REVIEW
+
+ตรวจจากรากโครงการด้วย `sh target/cu-1c-p3-v032c/recheck.sh all` ผ่าน โดยแสดง EXCEPTION ของรุ่น b เสมอ ตรวจ Historical Roots ตาม [Dependency Map](#p3-storage)
+
+| target/cu-1c-p3-v032c/ | SHA-256 |
+|---|---|
+| SHA256SUMS 227 รายการ | 3d20709cd42238c68c36febeaee5718afc55b846326e25f78a4e5d785d8464a4 |
+| source.sha256 40 รายการ | 93f881b105e4dd28da6b0d89804f850c528c4251605f7a556211bbbe89c08f5b |
+| build/release/thai-rule-based-rv | e8c55a2e244438b62fd87d3c906d78c77f6f139ec302e5e1c01832311c74be8e |
+| build/release/libthai_rule_based_rv.rlib | 16f24e69b633afcc58875968edeefb26906ea7266f3a8a70e0baff9fd559da76 |
+
+UNVERIFIED Independent Review รุ่น c, Owner Evaluation, CI, ระบบอื่น และความครบทุก resource configuration ให้ Gemini ตรวจ Source Delta, SR-21 และ Inventory และ Dot ตรวจ Runtime, Identity และ Authority แยกกัน ส่ง Lead Architect ทบทวน คง SC-1 / RV-007 OPEN, Production Acceptance ON HOLD, Merge / Release / Deployment NOT AUTHORIZED
+
+<a id="p3-sr-dec-05"></a>
+## CU1C-P3-SR-DEC-05 · v0.3.2d · 31 ธันวาคม 2026
+
+Owner อนุมัติแก้ P3-SRC-G01 P2 / SR-21 Contract Blocker ภายใน SR-21–23 ตามข้อเสนอ Lead Architect คงผล GEMINI-04 และ DOT-04 ของรุ่น c เป็น PASS — LIMITED SCOPE ตามที่ Owner แจ้ง ไม่อ้างว่าตรวจรายงานต้นฉบับทั้งสองฉบับเอง P3-SRC-G02 P3 Non-blocking Packaging Debt และ Bare Contact CR-04 นอกขอบ
+
+**VERIFIED ก่อนแก้** ยืนยัน [fingerprints รุ่น c](#p3-src-candidate) ทั้งสี่และตรวจ 227/227 ที่รากเดิมและที่ `../Thai-Rule-Based-RV-Evidence/CU-1C-P3-v0.3.2c/` เก็บเฉพาะรายการตรึงพร้อม Manifest, README, PROJECT_HANDOVER และ DESIGN.md 2,578,952 ไบต์แรก SHA-256 `8ddcba95ceb29b5040160bf2aba61bc342e40f8300a1372e556905a02e528de4` ใช้ hard link ระหว่างคู่ไฟล์ภายในสำเนาเท่านั้น พื้นที่ประมาณ 182 MiB เพิ่มลิงก์สัมพัทธ์ในรากอ้างอิงไป a และ b-partial เพื่อรัน history.py จากฐาน c ตรวจผ่านหลังเพิ่มลิงก์ a ที่ขาด คงข้อจำกัด absolute CLI เดิม v0.3.2b PARTIALLY PRESERVED — ORIGINAL RUNTIME UNAVAILABLE ตรวจ partial 119 รายการแยกจากเก้าฐานครบ ไม่แก้ Manifest หรือ Runner เก่า พื้นที่ว่างก่อน Build 39 GiB รุ่น d ใช้ประมาณ 325 MiB ไม่ดำเนิน cleanup
+
+**REPRODUCED RED** ดู inventory/red.rs และ logs/red ครั้งแรกคาดรายการ Issue ของ A ไม่ครบ จึงตรึง CompetingIntent ที่มีอยู่ด้วยใน inventory/red-full.rs และ logs/red-full ก่อนแก้ Runtime โดยยังคาด Mixed เหมือนเดิม A และ B ได้ Referent แทน Mixed ทั้งคู่ เทสต์ควบคุมผ่าน เก็บการสังเกตก่อนถอนใน inventory/trace.diff และ logs/trace ใช้เฉพาะตอนตรวจ ไม่รวม instrumentation ใน Runtime
+
+- A เมื่อเพื่อนผมชื่อ«มาลี» แล้ว มาลีชอบชา ทาง Explicit Interest มี Actor/Operator/Object [1,4,6] ชนกับ Address มาลี และ Social ชอบชา ได้ SameName พร้อม CompetingActors และ CompetingIntent
+- B เมื่อตั้งชื่อมาลี เปลี่ยนชื่อเป็นฟ้า แล้วตั้งชื่อเพื่อนเป็นมาลี ทาง มาลีมีแมวสองตัว เป็น Explicit Possession [1,4,6,7,8] ครบเจ้าของ ภาคแสดง สิ่งของ จำนวน หน่วย ได้ OwnerConflict กับ CompetingActors มี addressed Contact คู่แข่งบน RAW เดียวกัน
+- ตรวจ Reference ทั้งหกตามการประกอบทาง Explicit ผูก Owner โดยตรง Answer ผ่านจุดนี้เฉพาะ Target เพราะคำตอบอื่น resolve ที่ต้นทาง ส่วน Focus, ThirdPerson และ Continuation ใช้ผู้กระทำจากบริบท DirectSpeech รวมทาง Contact ซึ่ง Address ไม่ใช่ Actor/Experiencer ที่เป็น Owner ไม่พบเหตุให้จำแนกการเก็บหลักฐานตาม enum
+- ใน Search::compose ใช้จำนวน Candidate หลัง compose_path เทียบจุดเริ่มทางแทนการบังคับ Answer เฉพาะเมื่อ owner_available คืน Ok(false) มี CompetingActors เพิ่มและ IdentityReading ใหม่ตรงขอบ จึงบันทึก full_referent ก่อน truncate เดิม ไม่รวม offer ที่ไม่มี Candidate ไม่เปลี่ยนการเลือก สิทธิ์ Identity Resolution, Pending, Work หรือการสร้าง Issue ตรวจ diff ใน inventory/source.diff
+- **GREEN** ทั้งสองกรณีตอบกลาง Mixed, Ambiguous/Clarify ไม่มี chosen หรือเขียนเพิ่มในสองโหมด สลับลำดับทรัพยากรและ Greet/Thank ตรวจกรณีไม่มีคู่แข่ง ไม่มี Contact, Quoted และ มาลีชอบ ที่ขาดกรรม แม้มี Contact กับ CompetingActors ยังไม่ Mixed คง CountTarget เดิม ทดสอบส่งออกล้มเหลวและถามอ่าน/เขียนต่อ ตรวจเพดานพอดีและขาดหนึ่ง Search/Scan/Edges/Partial/Expansion/Grouping/Memory ได้ A 14/21/7/26/3/1/10 และ B 20/40/9/34/3/1/14 ทั้งสองโหมด ขาดงบแล้ว Incomplete/Retry ไม่เลือก
+
+**Engineering** logs/green ผ่าน 51/51 ชุด P3 รวม sr_binding_same_name, sr_binding_owner_conflict, sr_binding_controls เพิ่ม 3 IDs ตรวจ base792.tsv ตรงกับรุ่น c ครบ 792 เดิม ผ่าน 795/795 ใน 15 suites รวมการขยาย sr_cross_work และ sr_provenance_authority ผ่าน fmt, locked/offline build, test, clippy --all-targets -D warnings และ release build บน macOS arm64 ตรวจ CLI/API, production 493, A/B/C/D, follow-ups, R1/P1/F04/FI05, cross-green 28 แถว, LA-01/02 420/1464 แถวและ SR-09 32 แถว คง FI-MIG-DEC-01 และ S18 ไม่มี migration ใหม่ compare.py ตรงรุ่น c ทดสอบ packaging เดิม 4/6 ตาม logs/packaging (metadata คงเดิม 4 และตรวจการเปลี่ยน input ได้ 6) เอกสารสำรวจ storage และ cleanup รุ่น c ยังอยู่ที่ฐาน c ไม่ย้ายเข้ารุ่น d
+
+<a id="p3-srd-candidate"></a>
+### READY FOR TARGETED INDEPENDENT REVIEW
+
+ตรวจจากรากโครงการด้วย `sh target/cu-1c-p3-v032d/recheck.sh all` ผ่าน พร้อมแสดง exception รุ่น b
+
+| target/cu-1c-p3-v032d/ | SHA-256 |
+|---|---|
+| SHA256SUMS 225 รายการ | bbd8848797697250c776569470df8e2b7358e8d56a4999054f24ee6309e78bf1 |
+| source.sha256 40 รายการ | 5be75caa18191f8ba35625a8b3df43e810a0c94fae4866c209ac62adc39b6932 |
+| build/release/thai-rule-based-rv | 8193ff6417ee494086a710d4bbe1a1195c3c38bfd837ef9313218916a2617495 |
+| build/release/libthai_rule_based_rv.rlib | a5dc96d043721bbb39c19a2b98a410e39e3631ee2b4513dc0cffa16f08df68a6 |
+
+UNVERIFIED ผล Gemini/Dot รุ่น d, CI, Owner Evaluation และทรัพยากรทุกรูปแบบ รอตรวจ Targeted Delta, Integrity และ Regression แยกกันก่อนส่ง Lead Architect คง SC-1 / RV-007 OPEN, Production Acceptance ON HOLD, Merge / Release / Deployment NOT AUTHORIZED
+
+<a id="gov-roles-04"></a>
+## GOV-ROLES-04 · 31 ธันวาคม 2026
+
+Owner อนุมัติทีมหลัก Codex ทำวิศวกรรมและ Gemini ตรวจ Source อิสระพร้อม Pinned Runtime QA ใช้ Dot เฉพาะจำเป็น แทนข้อบังคับ Dot ทุกรอบ คง GOV-ROLES-02 และ GOV-ROLES-03 ส่วนอื่น รวม Evaluation Integrity, Owner Acceptance และการแยกอำนาจ Git
+
+<a id="p3-sr-dec-06"></a>
+## CU1C-P3-SR-DEC-06 · 31 ธันวาคม 2026 · v0.3.2e
+
+Owner อนุมัติ P3-SRD-G01/G02 ภายใน SR-21–23 เท่านั้น ตามรายงานผ่าน Owner เก็บ GEMINI-05 NEEDS REVISION และ DOT-05 PASS — LIMITED SCOPE ของรุ่น d แยกกัน คง CR-04 และ P3-SRC-G02 นอกขอบ ไม่เปลี่ยน Expected, Admission, Authority หรือ Global Policy
+
+### VERIFIED · Producer Inventory ก่อนแก้ Runtime
+
+อ้างบรรทัดรุ่น d ใน src/interpret.rs เทียบ grounding.rs และ reasoning.rs ตรวจตามลำดับเดินทาง ไม่ใช้ RAW ครบอย่างเดียว
+
+| Producer / ขั้น | หลักฐานครบและสาเหตุที่กันไว้ | ขอบที่รักษาและ Work |
+|---|---|---|
+| compose 1531–1608 หลัง Candidate | มีกรอบใหม่และ Owner เป็น Actor/Experiencer รวม Target และ Continuation เมื่อผ่านบริบท ยืนยัน CompetingActors และ IdentityReading ใหม่ของขอบเดิม ไม่รวม Offer | คงการถอนและ memory_step เดิม ตรวจหน่วย Inventory ที่มีหน่วยด้วยกฎ check_types ก่อนนับ |
+| guard_blocked_inquiries 1505 หลัง check_types | StateInquiry ครบแต่ชื่อเดียวไม่ตรงสิทธิ์ ต้องพบกรอบที่ไม่สมมูลตามบุคคลและเวลา จึงเกิด OwnerConflict | ใช้ subject ของ PredicateReading ที่ตรวจแล้ว คง compare ต่อคู่ |
+| query_person 1742,1890 ก่อน Candidate | Inventory ต้องตรงชนิดคำและ ending รวมตรวจ unit ถ้ามี ส่วน state_inquiry ต้องผ่าน Clause เดิม Owner ส่งต่อหลัง Candidate ส่วน Label/Quoted ที่มี SameName ใช้ผลค้นขอบนี้เท่านั้น | คงการปิดทาง Label ทับ Owner และงบ memory, rules/retrieval เมื่อเช็กหน่วย |
+| resolve_identity 1988 ก่อน Candidate | ตัวกรองเบื้องต้นยังไม่ยืนยันความครบ ต้องผ่าน State, preference_inquiry, identity label ที่ใช้ได้ หรือ scoped_content/possession_terms รวม scope และ classifier | ใช้ผลค้นเดิมและ predicate เดิม ไม่สร้างบุคคลทดแทน |
+| transfer 3820 ก่อน Candidate | ตรวจ scope ทิศทาง marker จำนวน หน่วย และทั้งสองบุคคล ต้องมี theme และอีกช่องระบุได้หรือมีหลักฐานคู่แข่งเช่นกัน | ตรวจสองช่องตามเดิม ไม่ข้ามผลค้น ไม่จับคู่ผลคูณ |
+| setting 3925 ก่อน Candidate | Natural, Ambient, Care ตรวจ header, scope, สถานที่ ชนิดและ care_arguments ก่อน bind บทบาท Associate/Caretaker | ใช้ผลค้นช่องเดียวหลังผ่านการตรวจจริง |
+| guard_state_inquiry 1438, incomplete_count_owner 89, Pending | ทางคัดค้าน predicate ที่ไม่ได้รับสิทธิ์ไม่ใช่กรอบคำตอบอิสระ Partial และ Offer ยังขาดส่วนประกอบ ส่วน Pending ใช้ AnswerTrace เดิม | ไม่ยกเป็นหลักฐานใหม่ ไม่เผยแพร่ evidence-only |
+| ทุกทาง | กรณีไม่มีชื่อ ไม่เข้าขอบเขต invalid หรือค้นไม่ครบ ห้ามสร้างคู่แข่งใหม่ | ให้ guard_social_intent เปรียบเทียบกับ addressed Contact จริงตามงบเดิม ส่งต่อข้อผิดพลาดงบทุกขั้น |
+
+### STOP · REPRODUCED False Mixed บนรุ่น d ก่อนแก้ Runtime
+
+ผล RED ใน target/cu-1c-p3-v032e/ เป็น Scratch เท่านั้น ยังไม่ใช่ Candidate ดู inventory/red.rs (SHA-256 3d822660edea563b5c3f411fe92edb7a6f2b1d941b62f5689335fb6c61c5c0c2) กับ logs/red จาก cargo test --locked --offline --lib sr_rejected -- --test-threads=1 ก่อนแก้ Runtime ใช้ไฟล์นี้แทน src/interpret/cu1c_p3.rs เฉพาะในสำเนาทดสอบ แยกส่วนทดสอบที่เพิ่มออกจาก Working Source หลังตรึง RED เพื่อให้รุ่น d ตรวจได้ตามเดิม ไม่แก้ Expected ไม่มี GREEN หรือ Full Regression รุ่น e
+
+ทดสอบ RED หกชุด พบ Referent แทน Mixed ใน deferred StateInquiry, Label StateInquiry, Interest, Transfer และ Care ส่วน negative control เจอ Mixed ที่หน่วยผิด สั่งตรวจ inventory/siblings.rs ของ Gemini กับ Release rlib รุ่น d ได้ logs/siblings-red ทั้ง legacy/prod ผิด 5 จาก 6 รูปต่อโหมด (รวมข้าม segmentation) ส่วน Continuation ถูกเดิม
+
+**กรณีหยุดตาม DEC-06 ข้อ 7** ใช้ resources เพิ่มสองบรรทัด `มาลี address assistant -` และ `มีสัตว์รวมกี่เล่ม social thanks -` ตามด้วย เพื่อนผมชื่อ«มาลี» → มาลีมีสัตว์รวมกี่เล่ม คาดว่าไม่ใช่ Mixed เพราะ living ต้องใช้ animal ส่วนเล่มเป็น volume จริงได้ Mixed, Ambiguous/Clarify, CompetingActors, ไม่มี chosen และ revision 1 → 1 ดู inventory/unit_control.rs กับ logs/unit-control SHA-256 2709a2c8e66fff477308eda3d9c5f651a3f85c2d8167d69ba7d7267c5cd19c8f ใช้ rustc --edition=2024 กับ --extern thai_rule_based_rv=target/cu-1c-p3-v032d/build/release/libthai_rule_based_rv.rlib ตรวจทั้งสองโหมด เทียบหน่วยตัวที่ถูกต้องและไม่มีชื่อซ้ำ เมื่อไม่มีคู่แข่งชื่อพบ knowledge.incompatible_unit กับเล่ม แต่เมื่อชื่อซ้ำไม่พบกฎนี้
+
+**INFERRED** compose เก็บ full_referent และถอน Inventory ก่อน check_types ตรวจหน่วย ข้อเสนอให้ Owner ทบทวนการใช้กฎตรวจ unit เดิมร่วมกับทางที่ถูกถอนและทางที่ยังไม่มี Candidate โดยรักษางบ rules/retrieval รวม negative control นี้เป็น blocker ก่อนเดินงานต่อ ไม่เปลี่ยน Grammar หรือสิทธิ์ UNVERIFIED ขอบเขตของปัญหานอกกรณีนี้ ไม่เปิด Broad Audit
+
+### EVIDENCE-RETENTION-01 · Cleanup และฐานก่อนหยุด
+
+เก็บรุ่น d ที่ ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-v0.3.2d/ เฉพาะรายการตรึง 225 พร้อม Manifest และเอกสารสามไฟล์ มีลิงก์สัมพัทธ์ไป c รักษา DESIGN.md เดิม 2,586,811 ไบต์แรก SHA-256 eb6bec5c0bc69dd0c795f2945a8b69b63fd9d300d1d5de9fe34499f1d0374304
+
+VERIFIED ดัชนี A/B/AB ตรงมติทั้งสาม ก่อนลบตรวจ 432 inode แยกและ nlink=1 เทียบซ้ำก่อน unlink กับ inodes.json ในรอบนี้ เลข inode ย้อนหลังไม่ได้อยู่ใน fingerprint เดิม จึงพิสูจน์เลขย้อนหลังไม่ได้ ตรวจ lsof ไม่พบการเปิดใช้งานและมีผลตรวจจบรอบเดิม เก็บ 2,851 รายการใน records.zip ตรวจ SHA ทุกไฟล์ก่อนลบ รวม harness และ logs ของ Gemini/Dot ทั้งสองรอบตามที่พบ เก็บ ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-QA04-05-records/ ดัชนี SHA256SUMS 4b8d49ce9d50c6cf79800cff417be680f143de39c58d104fb3c91a58352f964b แยก deleted.tsv หลังลบจริงตรง AB.tsv 7b3807ae90a22738b0e55e35cc6724444c6839bfca10aec7b46c3092f6680562 ตรวจไม่พบพาธที่ลบครบ 432 พาธ A 32 B 400 พื้นที่จัดสรร 398,712,832 ไบต์ statvfs ก่อน/หลังช่วงลบ 42,190,659,584 → 42,550,800,384 ไบต์ เพิ่ม 343.46 MiB เป็นผลสังเกตระดับ volume ไม่หักพื้นที่รักษาหลักฐานก่อนหน้า ไม่อ้างผลคืนสุทธิทั้งโครงการ
+
+หลังลบ ตรวจ d 225/225 และ history.py ผ่านเก้าฐาน 1,874/1,874, partial b 119/119 พร้อม exception, LA-01/02 และ SR-09 1,257/1,257 กลุ่ม C HOLD และ D PROTECTED ไม่มีการลบ QA05 ดัชนีเสนอ additional05.tsv SHA-256 5a38999b8d7120170b8d5e38f65e92f8b92bdb5705915f5c9190bc8bcbbb6165 จำนวน 350 ไฟล์ 293,568,512 ไบต์ ต้องยืนยันเลิกใช้งาน ทวน dependency และขออนุมัติแยกก่อนลบ ห้ามรวม Scratch RED รุ่น e
+
+<a id="p3-sr-dec-06a"></a>
+## CU1C-P3-SR-DEC-06A · 31 ธันวาคม 2026 · v0.3.2e
+
+Owner อนุมัติรวม P3-SRD-G03 Premature Semantic Eligibility (P2 / SR-20–21 Contract Blocker) กับ G01/G02 และกรณี Care ตาม [Producer Inventory และผลหยุดเดิม](#p3-sr-dec-06) ภายใน SR-20–23 คง GEMINI-05 NEEDS REVISION และ DOT-05 PASS — LIMITED SCOPE สำหรับรุ่น d เท่านั้น ไม่เปิด CR-04, P3-SRC-G02 หรือเปลี่ยน Expected, Admission, Authority และ Work Limits
+
+### VERIFIED · ขอบเขตและกลไก
+
+ก่อนแก้ตรวจ d 225/225 จาก Working Root และรักษาที่ ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-v0.3.2d/ ตาม CU1C-DOC-01 พื้นที่ว่างก่อน Build 39 GiB คง DESIGN.md ก่อนต่อท้าย 2,597,965 ไบต์ SHA-256 ed982415fd208780fad1c72f6a9b5850fa18347916eefa1ff7913291a3a8e0ec
+
+- G03 ยืนยันด้วยคู่เทียบใน logs/unit-control รุ่น d ว่าเมื่อไม่มีชื่อซ้ำ check_types บันทึก knowledge.incompatible_unit แต่เมื่อมี SameName การถอนใน compose เกิดก่อน check_types จึงเคยบันทึก full_referent ทั้งที่ living ใช้ animal ส่วนเล่มเป็น volume
+- แยก ReasonWork::inventory_unit ใน src/reasoning.rs จาก check_types ใช้ nodes และ units เดิม คืน Some(true) เมื่อเข้ากัน Some(false) เมื่อต่างกัน None เมื่อไม่ทราบและคงนโยบายไม่ตัดทิ้ง Err เมื่อหมดงบ แต่ละครั้งคิด rules หนึ่งและ retrieval หนึ่งสำหรับ node เพิ่มอีกหนึ่งเมื่อพบ node คงตำแหน่ง check_types สำหรับกรอบปกติ
+- src/interpret.rs ใช้ BindingStart ระบุช่วงหลักฐานใหม่ของการค้นแต่ละครั้ง ต้องพบ CompetingActors และ IdentityReading ของขอบเดียวกัน เก็บ Inventory ที่ถูกกันและมีหน่วยเป็น (edge, category, unit) ใน Search ทั้งก่อนและหลังสร้าง Candidate ตรวจหลัง check_types เมื่อมี addressed Contact เท่านั้น Known incompatible ไม่ให้ full_referent ไม่ถอน Issue และไม่เลือก Contact โดยอัตโนมัติ กรณีไม่มีหน่วยไม่ต้องค้นชนิด ไม่สร้าง Entity หรือ Candidate แทน
+- G01 เก็บ subject ของ blocked_inquiries เฉพาะเมื่อพบกรอบคู่แข่งต่างบุคคลหรือเวลา หรือเป็นกรอบอื่น ตาม guard เดิม G02 ตรวจ state_inquiry, preference_inquiry, identity_label และ accepts_completion ตามทางจริงก่อนให้หลักฐานจากการผูกที่ล้มเหลว กรณี Transfer ต้องมี theme ผ่าน classifier และทั้งสองช่องต้องผูกได้หรือมีข้อขัดแย้งจริง ตรวจ Care และ Setting หลังผ่านกฎเดิม คงการถอน กฎขอบชื่อ AnswerTrace และ guard_social_intent ไม่เปิดให้ Offer, Partial หรือการพบ Issue ลำพังสร้าง Mixed
+- Scope ของ diff คือ src/interpret.rs, src/reasoning.rs และ src/interpret/cu1c_p3.rs ดู inventory/source.diff SHA-256 de5af00c963e1b506b2667d20647302e850335fae5c5ddae3a17e8159e06ff9f ไม่เปลี่ยน API, Schema, Resources หรือวงจรเผยแพร่
+
+### REPRODUCED · RED → GREEN
+
+เก็บ logs/red เดิมครบหกชุด รวม Care และหน่วยที่ผิด เพิ่ม logs/red-eligibility ก่อนแก้ ยืนยัน False Mixed และขาดการคิดงบ type lookup ส่วน logs/red06a ครั้งแรกมี resource fixture เกินหนึ่งคอลัมน์ เก็บแยกจาก behavioral RED หลังแก้พบว่า Address กา ทับต้น Label กานต์ ทำให้เกิด CompetingIntent ก่อนค้นชื่อ เก็บเป็น negative control sr_rejected_label_intent และใช้ Address กานต์มี เพื่อให้ pre-candidate Inventory มีหลักฐาน SameName จริง ไม่แก้ Expected เดิม
+
+| ตรวจ | ผลที่ยืนยัน |
+|---|---|
+| logs/target-green | P3 61/61 ทั้งกลไกเดิมและใหม่ |
+| inventory/siblings.rs จาก Gemini-05 | ใช้ Release rlib รุ่น d เทียบ e ทั้งสองโหมด 12/12 แถวใน e เป็น Mixed 10 แถวแก้จาก Referent อีกสองแถว Continuation คงเดิม ตรวจ prefix ของผลรวม issues เหมือนเดิม |
+| inventory/unit_control.rs | 8/8 แถว เทียบมี/ไม่มีชื่อซ้ำและตัว/เล่ม ต่างเฉพาะข้อความสองแถวของชื่อซ้ำกับเล่ม ยังคง CompetingActors, Ambiguous/Clarify ไม่มี chosen และ revision 1 → 1 |
+| sr_eligibility_inventory | Owner หลัง Candidate และ Label ก่อน Candidate ตรวจ compatible, incompatible, ไม่มีหน่วยและลูมาที่ไม่มีข้อมูลชนิด คง Issue และไม่มี Pending ใหม่ |
+| Authority และ Work | เพิ่มคู่ทดสอบส่งออกล้มเหลว อ่าน/เขียนต่อ และงบพอดี/ลดหนึ่งตามเส้นทางที่แก้ ตรวจ rules และ retrieval แยกด้วย sr_eligibility_limits เมื่อขาดงบได้ Incomplete/Retry ไม่มี chosen และ Clear |
+| Regression | 795 IDs เดิมจาก base795.tsv digest e017b4a9b59678840f20f6b37891c9d7ba5f48fe7803d4d17cf0cc8fb8b3b42c ตรง d เพิ่ม sr_rejected_{deferred,inquiry,interest,transfer,setting,invalid,label_intent} และ sr_eligibility_{inventory,limits,no_authority} รวม 805/805 ใน 15 suites |
+| Engineering | fmt, locked/offline build, test, clippy --all-targets -D warnings และ release build ผ่านบน macOS arm64 รัน production, CLI/API, A/B/C/D, cross, R1/P1/F04/FI05 และ migration เดิม compare.py ตรง d ไม่มี Expected Migration ใหม่ |
+| Replay | LA-01 420, LA-02 1,464 และ SR-09 32 ผ่าน รวมตรวจ inventories 1,257 รายการ history.py ตรวจสิบฐาน 2,099 entries และ 15 คู่ต่อฐาน ตรวจ partial b 119/119 แยกพร้อม EXCEPTION ตามเดิม |
+
+<a id="p3-sre-candidate"></a>
+### READY FOR TARGETED INDEPENDENT REVIEW · Candidate Identity
+
+ตรวจจากรากโครงการด้วย `sh target/cu-1c-p3-v032e/recheck.sh all` ผ่านก่อนส่งต่อ เพิ่ม eligibility.py ตรวจผล Release กับหลักฐานรุ่น d โดยไม่ปรับ normalization ขนาด Candidate รวม build ประมาณ 333 MiB
+
+| target/cu-1c-p3-v032e/ | SHA-256 |
+|---|---|
+| SHA256SUMS 239 รายการ | 40fc213fa125d1456892169299435446e03b87405cb93f85d64ce50faca3be9d |
+| source.sha256 40 รายการ | 47d99ee9a0ee8e8f732fc1c4d7a0915b846be3b50cb8d26dd476e60e31cc761e |
+| build/release/thai-rule-based-rv | 7f6702f066134b4ecb1a51c1236030a9e64455125f47b3fc440754c12ed46a1b |
+| build/release/libthai_rule_based_rv.rlib | c4b34a9ff80c433d3d854d2b74e97846369e62b7f2780afedc33ef7e41924096 |
+
+**Additional Cleanup 05 รออนุมัติแยก** ตรวจไฟล์จริงตาม ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-QA04-05-records/additional05.tsv SHA-256 5a38999b8d7120170b8d5e38f65e92f8b92bdb5705915f5c9190bc8bcbbb6165 ครบ 350 พาธ ขนาดจัดสรร 293,568,512 ไบต์และ digest ตรงเมื่อสำรวจ ไม่ได้ลบ ต้องทวนการใช้งานและ dependency ก่อนลบ ไม่รวม Candidate, Historical Root หรือ Scratch รุ่น e
+
+UNVERIFIED Gemini รุ่น e, Owner Evaluation, CI, ภาษาและทรัพยากรทุกรูปแบบ ขอ Gemini ตาม GOV-ROLES-04 แยก Independent Source Review ของการผูกขอบและ semantic eligibility ออกจาก Pinned Runtime QA ของ Identity, probes, Authority, Work และ Regression ห้าม rebuild หรือแก้ Candidate ส่ง Lead Architect ทบทวนก่อน Owner ตรวจรับ SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment NOT AUTHORIZED
+
+<a id="p3-sr-dec-07"></a>
+## 31 ธันวาคม 2026 · CU1C-P3-SR-DEC-07 · Referential Provenance Closure
+
+**มติที่ได้รับ** Owner อนุมัติ Additional Cleanup 05 แยกต่างหาก กำหนดเป้า v0.3.2f รออนุมัติ Runtime DEC-07 คง GEMINI-06 NEEDS REVISION ตามที่ Owner แจ้ง P3-SRE-G01 OPEN ตาม SR-20–23 ไม่อ้างว่าอ่านรายงานอิสระฉบับเต็มหรือรับรอง QA แทน Gemini
+
+**VERIFIED** ฐาน Git อ่านด้วย GIT_OPTIONAL_LOCKS=0 git rev-parse HEAD ได้ 2646163224fbbebb3d6e23ea7c9a51ea8737b593 ใช้ [Candidate e และ SHA ทั้งสี่](#p3-sre-candidate) เป็นตัวตนจริง เก็บสำเนา 239 รายการพร้อม Manifest ตรวจครบและเอกสารสี่ไฟล์ก่อนแก้ที่ ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-v0.3.2e/ ตรึง DESIGN.md 2,607,859 ไบต์แรก SHA-256 9bbbe12caf8b3021869791a7bf8b3a776ebea48a0180ab5011363b4b43979c39 ใช้รากพัฒนาเดิมรัน recheck เพราะมี dependency ข้ามฐาน
+
+### REPRODUCED · Behavioral RED ของรุ่น e
+
+เก็บ CU-1C-P3-QA06-records/ ใต้รากหลักฐานเดียวกัน ต้นฉบับ Gemini 3 harness, 4 ไฟล์ผล 284 แถวและ recheck-all.log ดัชนี SHA256SUMS มี SHA-256 9a1e934ab990b14e3866aa1c77251227a8aeda8e5ea20448fb2719f87ee2b665 คอมไพล์เฉพาะ gemini06_adv2.rs เดิมด้วย rustc --edition 2021 --extern thai_rule_based_rv=target/cu-1c-p3-v032e/build/release/libthai_rule_based_rv.rlib เทียบ stdout กับ adv2_v032e.out ตรง 24/24 แถว SHA-256 34c8d4e112de496e9a8f5b62b4c519b51fcd964202434e99b0f4372dccf43031
+
+หกกรณีแรกทั้ง Legacy และ Production ได้ Ambiguous/Clarify, chosen=false, revision 2→2, Contact/Greet เดี่ยวและ CompetingActors ตอบให้ระบุบุคคล mixed=false ตรวจ topic_before และลด setup เหลือหนึ่งและศูนย์ใน controls.rs / controls.log แยกจากต้นฉบับ ใช้เงื่อนไข src/memory.rs ที่สร้าง competitor และ src/interpret.rs ตามตารางก่อนวินิจฉัย Expected
+
+| กรณี | หลักฐานทางเต็มและผลตาม SR-21 |
+|---|---|
+| REL_ContactOnly | ถามชื่อเพื่อนของผู้พูด ไม่ polar พบ Identity ของ friend สองรอบต่างกัน ศูนย์และหนึ่งได้ Identity/AskInfo จริง id 0 และ 1 ตามลำดับ สองคนถูกกันที่การผูก จึงต้อง Mixed |
+| NAMETOPIC_ContactOnly | เขาชื่ออะไร ไม่มี scope หรือ polar หัวข้อ elder(2) และ friend(1) เป็น Related ที่ระบุได้ทั้งคู่ ทางเดี่ยวได้ Identity/AskInfo ต้อง Mixed |
+| CTXTOPIC_Interest | PreferenceReport หัวข้อ Related จริง Identity จากรายงาน question=false ชอบชาประกอบเป็น Interest Item tea ได้ ต้อง Mixed |
+| CTXTOPIC_PrefInquiry และ StateQ | ThirdPersonQuestion หัวข้อ Identity และบุคคลผ่านเกณฑ์ทั้งสอง คำถามความชอบและคำถามยืนยันสภาวะผ่านคนละทาง ได้ Inquiry/AskInfo และ State/AskWhether เมื่อเหลือหนึ่ง ต้อง Mixed ทั้งสอง |
+| CTXTOPIC_ImplicitPref | ชอบอะไร ผ่านรูปคำถามแต่ Identity ไม่ผ่าน ImplicitQuestion ที่ต้องเป็น Preference แม้เหลือคนเดียว จึงห้ามบังคับ Mixed จาก ContextTopic กรณีนี้ |
+| pref เพิ่มเฉพาะ Engineering | ผมชอบชา → มาลีชอบชา → ชอบอะไร ใช้ resource เดียวกับ ImplicitPref เห็น Preference ของ Person(malee) แข่งกับ Speaker ลดเหลือรายงานแรกได้ Inquiry จริง เมื่อมีสองคนกลับตอบระบุบุคคล ต้อง Mixed เป็น RED เพิ่มทั้งสองโหมด |
+
+### VERIFIED Source และ INFERRED แนวแก้เฉพาะ Addressed Contact
+
+เลขบรรทัดอิงรุ่น e ใน src/ ใช้ I แทน interpret.rs, G แทน grounding.rs และ L แทน lib.rs ตรวจ producer ทั้ง 11 และจุดเชื่อมกับการแข่งขัน ไม่ขยายไปตรวจ Foundation ทั้งระบบ
+
+| ClarificationSource และจุดสร้าง | เงื่อนไขส่งหลักฐาน |
+|---|---|
+| StatePredicate I1536 | ทางภาคแสดงที่ใช้ได้แข่งในฐานะ predicate เท่านั้น ไม่ยืนยัน referent |
+| PersonQuestion G1134 | เมื่อ Pending ถามบุคคลและรูปคำถามครบ G1066–70 ใช้ขอบจาก intent ทางนั้น คำถามลอยไม่มีสิทธิ์ |
+| LabelIntent G722 | ความกำกวมของหน้าที่ป้ายยังไม่ยืนยันบุคคล ใช้เฉพาะทางเต็มที่มีการผูกอิสระ |
+| TransferRecipient I3752 | ภาคแสดงซ้อนผู้รับเป็น intent ไม่ใช่หลักฐานบุคคล ต้องตรวจ theme และผู้ร่วมทั้งสองที่ I3920–39 |
+| SameName G781 | หลายคนจากการค้นชื่อเป็น grounded rejection เมื่อกรอบครบ ใช้ trace เฉพาะคำตอบ G1060–65 หรือ BindingStart ในทางนั้น |
+| OwnerConflict G653, I1605 | ต้องมีกรอบเต็ม ตรวจเจ้าของเฉพาะทาง I1650–79, 1839–43 เลื่อน StateInquiry รอตรวจบุคคลและเวลา I1587–1612 และ Inventory รอ ReasonWork::inventory_unit I81–96 |
+| RelatedPeople I1952 | ส่งได้เมื่อคำถามความสัมพันธ์ครบและพบ Identity ต่างคนของชนิดเดียวกัน คืนก่อนสร้าง Candidate ตรงนี้ทำให้หลักฐานหาย |
+| NameTopic I2177 | ตรวจรูป Name/What, scope, ending และบุคคลตาม I2158–2187 ก่อนเก็บการปฏิเสธ ห้ามยืมคู่แข่งจากทางอื่น |
+| ContextTopic I2974 | I2111–21 ตรวจ preference_inquiry แยก implicit/explicit ส่วน I2224–48 เลือก state หรือ preference ต้องตรวจผลสุดท้ายของ scoped_content และ scope ที่ I2250–2315 ด้วย ใช้เกณฑ์ I2940–65 เดิมทุกกรณี |
+| AnswerIntent L1445 | สรุป referent_intents หลังพบคำตอบ ไม่ส่งซ้ำ ใช้ trace ทางเต็มที่ G1055–72 |
+| AnswerActors L1452 | สรุป identity_readings เทียบ actor หลังพบคำตอบ ไม่ใช่การผูกเฉพาะทาง ใช้หลักฐานเดิมจากทางคำตอบ |
+
+Full semantically eligible reading เข้า Candidate ตามเดิม ส่วน grounded referent rejection ใช้คัดค้านอย่างเดียว คง BindingStart ที่ I1994, 2096, 3922, 4030 และ deferred semantic eligibility ข้างต้น Partial/Offer ขาดส่วนประกอบ, known incompatible ผิดเงื่อนไข และ unknown ไม่มีหลักฐานพอ ทั้งสามไม่ส่ง Incomplete ให้ Retry ไม่มีสิทธิ์เลือกหรือเขียน ตรวจทางหลัง Address ผ่าน I2717 และเปรียบเทียบ I2774 เฉพาะ Contact ที่รับได้ ห้ามเผยแพร่ trace ทางคัดค้าน ห้ามนับจำนวน producer ก่อนหลังเพราะ record รวมซ้ำ ห้ามใช้ competitor เดี่ยว เสนอแยกผลผูกเฉพาะทางพร้อมหลักฐานจาก path จริงสำหรับ implicit โดยไม่สร้าง actor edge หรือ Entity ไม่เปลี่ยน Debug, API, Schema, ContextUse, Authority, Work Limits หรือ Selection
+
+### EVIDENCE-RETENTION-01 · ผล Additional Cleanup 05
+
+VERIFIED ตรวจ SHA ของดัชนี QA04–05 และ records.zip ทั้ง 2,851 รายการ เก็บ inputs05.zip เพิ่มสำหรับไฟล์ต้นทาง build_v032d ตรวจ Runner และ Manifest ไม่พบ dependency ต่อพาธลบ ตรวจ lsof พบ agy เปิดเฉพาะโฟลเดอร์ scratch ตรวจตรงทั้ง 350 ไฟล์ไม่พบการเปิดใช้ ไม่มี symlink หรือ hard link ซ้ำ บันทึก device/inode รอบนี้ใน inode05.json ตรวจซ้ำพร้อมขนาดและ SHA ก่อน unlink ไม่มีเลข inode ย้อนหลังใน allowlist ลบเฉพาะ 350 พาธ ตรวจหายครบ deleted05.tsv ตรง additional05.tsv SHA-256 5a38999b8d7120170b8d5e38f65e92f8b92bdb5705915f5c9190bc8bcbbb6165 จัดสรร 293,568,512 ไบต์ statvfs ก่อนและหลัง 41,644,277,760 → 41,899,356,160 ไบต์ เพิ่ม 255,078,400 ไบต์ (243.26 MiB) เป็นการวัดระดับ volume
+
+ก่อนและหลังผ่าน sh target/cu-1c-p3-v032e/recheck.sh all รวม 805 IDs และ migration เดิม ฐานย้อนหลังสิบฐาน LA และ partial b ตาม exception ตรวจ QA04–05 ซ้ำผ่าน เก็บ pre.log, post.log และ CHECKS SHA-256 7fa8d581e72a160c5d746445a65a58255573d67489b4d6ff8e9a2b63ee994295 ใน QA06 เสนอ additional06.tsv สี่ compiled probes SHA-256 922497f7bb8bf327c80664e295bf9b5c76d897782689f5333fb5a3c54389b4f2 ยังไม่อนุมัติลบ C HOLD / D PROTECTED
+
+UNVERIFIED รุ่น f ยังไม่สร้าง รอ Owner ก่อนทำ Test-first ใน repo, GREEN และ Engineering Gates รวมคู่ปฏิเสธ scope/compatibility, Contact-only/Referent-only/Mixed, Pending, resource transfer/order, output failure, follow-up read/write และ exact/one-short คง 805 IDs และ Expected Migration Register หากต้องเปลี่ยนสัญญาให้หยุดส่ง Scope Decision หนี้นอกขอบ CR-04 และ P3-SRC-G02 คงเดิม ส่ง Gemini ตรวจสองส่วนเมื่อพร้อมเท่านั้น
+
+<a id="p3-srf"></a>
+## 31 ธันวาคม 2026 · CU1C-P3-SR-DEC-07 · v0.3.2f · Engineering PASS
+
+Owner อนุมัติ DEC-07 หลังรับ [Inventory และผลแยก Semantic Eligibility](#p3-sr-dec-07) คงสัญญาเดิมทั้งหมด โดยเฉพาะ Identity Topic เป็น Negative Control ของ ImplicitQuestion และ Preference Topic ที่มีคู่แข่งจริงเป็น RED คง GEMINI-06 NEEDS REVISION สำหรับรุ่น e เท่านั้น
+
+**VERIFIED** ตรวจ e ใน ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-v0.3.2e/ ก่อนแก้และหลังตรึง f เก็บเอกสารก่อนส่งต่อกับผล recheck ใน CU-1C-P3-DEC07-records/ ใต้รากหลักฐานเดียวกัน DESIGN.md เดิม 2,620,054 ไบต์ SHA-256 bf4b2895512e0e42dff201307af4e33d5bf519ed7e4f3e3a6f43ba75572bb651 คง EVIDENCE-RETENTION-01 ไม่ลบเพิ่ม ไม่มีการเปลี่ยน Manifest ย้อนหลัง
+
+**กลไก** เปลี่ยน src/interpret.rs และเพิ่มเทสต์ท้าย src/interpret/cu1c_p3.rs ดู inventory/source.diff เทียบ e การคืนก่อนสร้าง Candidate เคยทิ้งหลักฐานการระบุบุคคลจากความสัมพันธ์และหัวข้อ จึงเก็บขอบเริ่มของทางเต็มที่ถูกกันใน full_referent เดิม ใช้เงื่อนไขบุคคลเดียวกันใน name_topic_allowed และประเมิน ContextUse ของหัวข้อปัจจุบันก่อนพิจารณาการแข่งขัน ใช้ complete_content ร่วมกับทางผูกสำเร็จ รวมเงื่อนไขตัวดำเนินการท้าย Item ยังคงการบันทึก Issue เดิม ใช้ path จริงแม้ละประธาน ไม่มี actor หรือ Entity เพิ่ม ไม่ใช้จำนวน producer หรือ competitor เดี่ยวเพื่อสรุป Mixed ไม่มีการคืนทางถูกกันไปดำเนินการ
+
+คง BindingStart, ReasonWork::inventory_unit, guard_social_intent และการคิด compare เมื่อมี addressed Contact ไม่สแกน Memory เพิ่ม ไม่แก้ Session, Debug schema, Admission, Authority, Work Limits หรือ Global Selection เก็บขอบพยานหนึ่งขอบตาม representation เดิม ไม่อ้างว่าเป็นบัญชีทางอ่านทุกทาง ค่า Work ไม่ใช่เวลาแฝง
+
+### REPRODUCED · RED → GREEN
+
+- logs/red07 ล้มสามเทสต์ก่อนแก้ ระหว่างตรวจพบว่าสมมติฐานทดสอบเบื้องต้นว่า ชอบอยากชา ผิด scope ไม่ตรงกับรุ่น e ที่ประกอบ Interest ด้วย [Prefer, Desire] ได้จริง จึงเก็บเป็นคู่บวกและเพิ่ม ชอบไม่ชา กับ ชอบจะชา เป็นคู่ลบที่ยืนยันจาก e ดู inventory/scope07.rs และ logs/scope07e ผล f ตรงกันทั้งแปดแถว ไม่แก้ Expected เดิมของโครงการ
+- logs/scope-red จับ false competition จากการตรวจ scoped_content โดยไม่ตรวจตัวดำเนินการท้าย Item แก้ที่ complete_content ร่วมกัน ทำซ้ำเทสต์สุดท้ายทั้งสี่กับซอร์ส e ใน scratch แยก logs/red-final ล้มทั้งสี่ ส่วน logs/green07 ผ่าน 9/9 รวมเดิมห้า ตรวจศูนย์/หนึ่ง/หลายบุคคล, Greet/Thank, ลำดับ resource, Pending และ Referent-only, output failure, follow-up อ่าน/เขียน และ exact/one-short เฉพาะงบที่มีงาน
+- provenance.py ตรวจ Release กับ adv2 ของ Gemini เปลี่ยนเฉพาะ 10/24 แถวตามห้ากรณีในสองโหมด คง Identity control เท่าเดิมทุกไบต์ controls เปลี่ยนเฉพาะ 12/84 บรรทัด รวม Preference เพิ่มสองโหมด เก็บ status/plan/chosen/revision/issues และ Candidate เดิม เปลี่ยนหลักฐานการแข่งขันและข้อความกลางตาม SR-21
+- Rust 1.98.0 ผ่าน fmt, build Debug/Release, test และ Clippy ทุก target แบบ locked offline ตาม build.sh ไม่มี warning ที่ขวาง Gate ตรวจ 805 IDs เดิมตาม suite และชื่อ เพิ่ม sr_provenance_paths, limits, pending, publication รวม 809/809 ผ่าน Production 493 IDs และชุดประกอบตาม production.sh คง Expected Migration Register ผ่าน migration.sh และ recheck.sh all รวม CLI/API Guided 20, replay 740 ต่อโหมด, matrix 1,728, LA-01 420, LA-02 1,464, SR-09 32 และ history.py สิบเอ็ดฐานเต็มกับ partial b ตาม exception
+
+| target/cu-1c-p3-v032f/ | SHA-256 |
+|---|---|
+| SHA256SUMS 250 รายการ | de8da1c558a924a718cb14a78e53a830e5cf939be9f7ea0f308aae6f5aa835f3 |
+| source.sha256 40 รายการ | 94dc56ac6cf651a55f0add3d6b632e03bb64c2b49e5c55030ad144dee3ef83f4 |
+| build/release/thai-rule-based-rv | 9faef6bd924494bdbd03332dd76d80fa8d3cedd19fb5d645c84a44241a56e400 |
+| build/release/libthai_rule_based_rv.rlib | 2c3b840303ffecad2325281887679b06dd03802228e82fda19a8bc1f09ed29c6 |
+
+<a id="p3-srf-review"></a>
+### คำขอตรวจ Gemini ตาม GOV-ROLES-04
+
+ขอ Gemini ตรวจ v0.3.2f แบบอ่านอย่างเดียว ห้าม Git, rebuild, แก้ Candidate หรือใช้ข้อมูลปิด ตรวจ SHA ทั้งสี่และ Manifest ก่อนเริ่ม หยุดเมื่อ identity ไม่ตรง รายงานแยกสองผลพร้อมขอบเขต ข้อจำกัดและกรณีทำซ้ำ
+
+1. Independent Source Review เทียบฐาน e กับ f ตรวจ inventory ทั้ง 11 เฉพาะ SR-20–23 เน้นความครบของการผูกบุคคลผ่านความสัมพันธ์และหัวข้อ, scope/ending, compatibility, การไม่ยืมหลักฐานข้ามทาง, การละประธาน, DEC-06A และงบ
+2. Pinned Runtime QA ใช้ sh target/cu-1c-p3-v032f/recheck.sh all จากรากพัฒนาและ Release ที่ตรึง ตรวจ adv2, controls, scope07, ทางคู่เปรียบต่างเพิ่มเติม, Authority/Publication, exact/one-short, 805+4 IDs และ Historical Integrity แยกสิ่งที่ทำซ้ำได้จากข้ออนุมาน ส่งผลให้ Lead Architect ก่อน Owner Evaluation ใช้ Dot เฉพาะจำเป็น
+
+UNVERIFIED การส่งถึง Gemini ถูกขวางเพราะ Computer Use ไม่ได้รับสิทธิ์เข้าถึง Antigravity IDE ไม่มี Gemini connector หรือคำสั่ง gemini ใน PATH ยังไม่มีผล Independent QA รุ่น f, Owner Evaluation หรือ CI ไม่เปิด Broad Audit คง CR-04 และ P3-SRC-G02 นอกขอบ SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment NOT AUTHORIZED
+
+<a id="p3-owner-evaluation"></a>
+## 31 ธันวาคม 2026 · CU1C-P3 v0.3.2f · READY FOR OWNER HUMAN EVALUATION
+
+**ARCHITECTURE ACCEPTED — LIMITED SCOPE** ตามมติ Lead Architect ที่ Owner แจ้ง ครอบคลุม DEC-01–07 รวม DEC-06A และ SR-20–23 เฉพาะขอบที่ตรวจของ [Candidate f และ fingerprints ทั้งสี่](#p3-srf) ผลนี้แทนสถานะรอส่งตรวจเดิม คง GOV-ROLES-04 และอำนาจตรวจรับของ Owner ยังไม่มี Owner Acceptance หรือ DONE
+
+### GEMINI-07 และทะเบียนข้อค้นพบ
+
+ตามรายงาน CU1C-P3-GEMINI-07 ที่ Owner ส่งมา แยกสองคำวินิจฉัยดังนี้
+
+- **Independent Source Review · PASS — LIMITED SCOPE** Gemini ตรวจส่วนต่างจาก e สองไฟล์ ตรวจ ClarificationSource 11 แบบและจุด CompetingActors เจ็ดแห่ง รวมเงื่อนไขการผูกบุคคลและการคิดงาน คงกลไก DEC-06A, Identity Resolution, Admission, ContextUse, API, Schema และ Authority
+- **Pinned Runtime QA · PASS — LIMITED SCOPE** Gemini รายงาน REPRODUCED จาก recheck.sh all ออก 0 บนฐานที่ SHA ตรงก่อนและหลัง Regression 809/809 ใน 15 suites รวม Targeted P3 65/65 ภายในยอดนี้ Production 493 และ UI/integration/oracle/SSB อีก 25 ผ่าน คง Expected Migration Register เดิม ตรวจ replay, matrix, adv2, controls, scope07 และ probe อิสระที่ลิงก์กับ Release rlib ไม่มีการ rebuild Candidate ไม่พบ Contract Blocker หรือ Authority Violation ใหม่ในขอบที่ตรวจ
+
+| สถานะ | ข้อค้นพบและขอบเขต |
+|---|---|
+| แก้และตรวจยืนยันแล้ว | P3-SRE-G01 ปิดเฉพาะขอบ DEC-07 สำหรับ RelatedPeople, NameTopic และ ContextTopic ตาม [เกณฑ์ที่อนุมัติ](#p3-sr-dec-07) รวมการแยก implicit ตามหัวข้อ คงผลแก้ DEC-06A และคู่ควบคุมเดิม |
+| OPEN · Non-blocking Technical Debt | Topic Schema Asymmetry เป็น Expansion Gate ก่อนขยาย Session Memory หรือ ContextUse |
+| OPEN · นอกขอบ | Bare Contact CR-04, P3-SRC-G02 Packaging Debt และข้อค้นพบนอกขอบเดิมคงสถานะตามทะเบียนเดิม ไม่มีการอนุมัติ Phase ใหม่ |
+
+**VERIFIED** src/memory.rs เก็บ key, turn และ question ของหัวข้อหลัก ส่วน competitor เก็บเพียง Option<Entity> ไม่มี predicate หรือ question ของคู่แข่ง ใน gemini07_probe.out เมื่อสลับลำดับบุคคล บางกรณี ThirdPersonQuestion, NameTopic และ PreferenceReport ให้เหตุขอความชัดเจนต่างกันตามผู้ครองหัวข้อ ส่วนคู่ ImplicitQuestion บน Preference ที่ตรวจให้ผลสมมาตร ไม่พบการเพิ่มสิทธิ์ในกรณีที่รายงาน
+
+**INFERRED** การใช้คู่แข่งแทนหัวข้อหลักโดยไม่ทราบเงื่อนไขเดิมอาจนับทางที่ไม่เข้าเกณฑ์ ก่อนขยายต้องทบทวนหลักฐานของแต่ละบุคคล เกณฑ์สลับลำดับ คู่ปฏิเสธ และผลต่อสิทธิ์กับ Lead Architect แล้วขอมติ Owner แยก ห้ามแก้ Session Schema หรือ ContextUse ในงานนี้ คงประวัติ NEEDS REVISION รวม GEMINI-05/06 และ [ELOSS-DEC-01](#p3-eloss)
+
+### VERIFIED · การรักษาหลักฐานก่อน Owner Evaluation
+
+Codex ตรวจ SHA ของ Manifest 250/250, Source 40/40, CLI และ rlib ตรง [ทะเบียน f](#p3-srf) เทียบรายชื่อซอร์สและไฟล์รัน 15 suites ตรวจทะเบียน 809 IDs รวม P3 65 และผลเดิมจาก DEC07-records โดยไม่รัน Regression ซ้ำ ตรวจ history.py แบบอ่านอย่างเดียวและแยกยอดดังนี้
+
+| กลุ่ม | รายการที่ตรวจ SHA |
+|---|---|
+| Historical Baselines เต็ม 11 ฐาน | 2,338 รวม P2-B, P2-A, P1-R1, P1, F04, FI05, P3 v0.3.1 และ v0.3.2a/c/d/e |
+| LA-01, LA-02, SR-09 | 115 + 989 + 153 รวม 1,257 แยกจากฐานเต็ม |
+| v0.3.2b Partial | 119/119 ภายใต้ข้อยกเว้นเดิม Original Runtime unavailable |
+
+เก็บ ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-QA07-records/ พร้อม before/ ของเอกสารสี่ไฟล์ก่อนแก้ SHA256SUMS มี SHA-256 28150649f87bbd9524346e7e7131e5256409e3264ca331d6f852f88c9bb536e0 รักษา DESIGN.md เดิม 2,628,510 ไบต์ SHA-256 09bebc55cd45b3c1122bcdcc8b50536beca680ab7c188cb657c3f6f36a14bb2b ไม่แก้ Manifest เดิมหรือ Reader dependencies
+
+- gemini07_probe.rs SHA-256 2c9e83458eccd1db4d324fbf1d4862f9e9ef01cd9f9d1571ba4998bebc521ec7 และ gemini07_probe.out SHA-256 bb4e34f101214171e0e770dcb5fc96679a4dd28d3841b142377b425a3c029c7d ตรงต้นฉบับ เก็บ log และผลทั้ง 129 บรรทัดรวมส่วนหัว พบ AUTH OK หกกลุ่มและ cutoffs_ok=6 สิบสองแถว ไม่มีไฟล์ .log แยกใน scratch รอบนี้ history.log และ usage.log เป็นผลตรวจ Codex
+- **EVIDENCE-RETENTION-01 · PROPOSED ONLY** proposed06-07.tsv มีพาธเต็ม ขนาดจัดสรรไบต์ และ SHA-256 ห้ารายการตามรายงาน SHA-256 ของดัชนี bd26c4d3363512a71b8fcb4caa461251e0e6c789e081166766362499b1121d89 ตรวจ QA06 additional06.tsv ตรง 922497f7bb8bf327c80664e295bf9b5c76d897782689f5333fb5a3c54389b4f2 และ QA07 gemini07_probe ตรง d6ecd9de5139269dff9b911b9fc3ea84e5f7f49596ef2ca83cc5acf8d211489e
+- sizes.tsv แยกขนาดจริง 9,249,904 ไบต์จากขนาดจัดสรร 9,256,960 ไบต์ (8.83 MiB) สี่ค่า QA06 ที่รายงานเรียก Logical Bytes ตรงกับขนาดจัดสรร ส่วน QA07 ระบุขนาดจริง 1,874,176 จัดสรร 1,875,968 ไบต์ ตรวจ inode แยก nlink=1 ไม่มี symlink และ lsof ไม่พบการเปิดใช้ขณะตรวจ ไม่พบพาธตรงในไฟล์ Runner และ Manifest 176 ไฟล์ที่ตรวจ ยังไม่รับรองการใช้งานในอนาคต ต้องตรวจอีกครั้งหลัง Owner อนุมัติดัชนีตรง SHA เท่านั้น ไม่ลบไฟล์ใด C HOLD / D PROTECTED ห้ามแตะ Mobile หรือ Agent Sessions
+
+### ขั้นถัดไปสำหรับ Owner
+
+ตรวจตัวตนตาม [README](README.md#ตรวจตัวตนก่อนประเมิน) แล้วใช้ [Guided Public หกชุด](#p3-guided) ตามลำดับโดยไม่ส่ง Expected Answers ก่อนทดลอง แยก Free-form Owner จาก Guided, Public Development, Regression และ Sealed Held-out ห้ามขอหรือใช้ Private Feedback, Transcript หรือ Debug เพื่อปรับ Runtime, Tests, Resources หรือ Expected ทั้งทางตรงและทางอ้อม บันทึกเฉพาะข้อสรุปที่ Owner อนุมัติ ไม่เปิด Broad Audit หรือ Regression ใหม่เพียงเพราะย้ายแชต
+
+UNVERIFIED Owner Human Evaluation, CI, Windows/Linux, การสร้างซ้ำข้ามเครื่อง, latency, peak memory และรูปภาษานอก Pilot สถานะ SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment NOT AUTHORIZED
+
+<a id="p3-acc"></a>
+## 1 มกราคม 2027 · CU1C-P3 v0.3.2f · OWNER ACCEPTED — LIMITED SCOPE / NOT DONE
+
+**OWNER ACCEPTANCE RECORDED — READY FOR LEAD ARCHITECT REVIEW** มตินี้แทนขั้นรอประเมินวันที่ 31 ธันวาคม Owner อนุมัติรับเฉพาะ Contract P3 ตาม [มติ Architecture และ GEMINI-07](#p3-owner-evaluation) รับคำเรียกผู้ช่วยนำหน้าคำทักทายหรือขอบคุณทีละหน้าที่ คงทางคัดค้านและข้อจำกัด Pending เดิม ไม่เพิ่มสิทธิ์ตอบหรือเขียนข้อมูล Lead Architect รับมติแล้วและไม่พบเหตุเสนอ Runtime Revision ใหม่
+
+**VERIFIED** ตามคำประกาศและรายงาน Owner เท่านั้น Guided Public ครบ 6 ชุด 20 ข้อความ เริ่มด้วย Runtime ใหม่ แยกชุดถัดไปด้วย /reset และประเมิน Free-form แยกแล้ว เก็บเฉพาะข้อสรุปที่อนุญาต ห้ามค้น ขอ คัดลอกหรือใช้ข้อมูลประเมินส่วนตัว Transcript, Feedback, Debug หรือ Sealed Held-out เพื่อปรับระบบ ทรัพยากร Tests หรือ Expected ทั้งทางตรงและทางอ้อม
+
+[ผลเดิม](#p3-srf) Engineering PASS · Regression 809/809 รวม Targeted P3 65/65 · GEMINI-07 Independent Source Review และ Pinned Runtime QA PASS — LIMITED SCOPE · ARCHITECTURE ACCEPTED — LIMITED SCOPE ไม่ได้รันซ้ำในรอบนี้
+
+### CU1C-DOC-01 และ EVIDENCE-RETENTION-01
+
+**REPRODUCED** ตรวจจากรากโครงการ HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 ด้วยส่วนตรวจไฟล์บรรทัด 1–34 ของ target/cu-1c-p3-v032f/recheck.sh และ source.sha256 เท่านั้น Manifest SHA-256 de8da1c558a924a718cb14a78e53a830e5cf939be9f7ea0f308aae6f5aa835f3 ตรง 250/250 ซอร์ส 40/40 รวมการเทียบทะเบียนและ links 15 คู่ ฐานเต็ม 11 ฐาน 2,338 รายการ LA-01/02 และ SR-09 รวม 1,257 รายการ partial b 119/119 ตามข้อยกเว้นเดิม (Manifest เดิมตรง 106 ขาด 115 และ metadata ต่าง 1 กู้ Runtime เดิมไม่ได้)
+
+ก่อนแก้เก็บต้นฉบับสี่ไฟล์ใน ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-ACC-records/before/ เทียบ bytes, SHA-256, mode 0644 และ inode แยกกัน SHA256SUMS ของชุดนี้มี SHA-256 d88084deece028cc4103995da268263ee5345a4e7e6f130664e5ac73c5f6c279 ต่อท้าย DESIGN.md หลัง 2,637,643 ไบต์เดิม SHA-256 d04bb58d4e537bfb0c99455b3e0e2d05da4b0b41d786ab46e8a40462ed54c208 รักษา S01–S48 ตรง inventory/public48.txt และ Reader ใน o1.rs, if_r1, if_r2a และ sc1_production ไม่แก้ Manifest ย้อนหลัง
+
+### พื้นที่จัดเก็บ · อ่านอย่างเดียว
+
+**VERIFIED** นับไฟล์ปกติแยกตาม device/inode ใช้ st_size และ st_blocks × 512 หน่วยไบต์ ไม่บวก hard link ซ้ำ ไม่นับไดเรกทอรีหรือ symlink
+
+**QA06/07 · PROPOSED ONLY** Exact Allowlist ที่ ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-QA07-records/proposed06-07.tsv SHA-256 bd26c4d3363512a71b8fcb4caa461251e0e6c789e081166766362499b1121d89 ตรวจพาธจริง SHA และพื้นที่ตรงทั้งห้า ไม่มี symlink, nlink=1 ทุกไฟล์ device 16777231 และ inode ตรง usage.log ไม่พบไฟล์เปิดจาก lsof ขณะตรวจ ไม่พบพาธเต็มใน Runner และดัชนี 224 ไฟล์ที่สำรวจก่อนเพิ่มชุด ACC คง Harness Source, Logs, Results และดัชนีทุกชุด
+
+| ไฟล์ตามลำดับ TSV | inode | Logical | Allocated |
+|---|---:|---:|---:|
+| adv2_v032e | 25585924 | 1,820,872 | 1,822,720 |
+| adv_v032e | 25585390 | 1,731,656 | 1,732,608 |
+| probe_v032d | 25585101 | 1,910,872 | 1,912,832 |
+| probe_v032e | 25585114 | 1,912,328 | 1,912,832 |
+| gemini07_probe | 25603734 | 1,874,176 | 1,875,968 |
+| เสนอได้รวม | 5 | 9,249,904 | 9,256,960 |
+
+เสนอได้เพียง 8.83 MiB ตามพื้นที่จัดสรร ยังไม่อนุมัติลบ ต้องทวนตัวตน การใช้งาน และ dependency หลัง Owner อนุมัติรายการตรง SHA อีกครั้ง สิทธิ์เดิม A+B และ Additional 05 ใช้ไปแล้ว
+
+**Group C HOLD** สร้างยอดเดิมรุ่น c ซ้ำได้ 489 พาธ 320.25 MiB โดยแยก C1 เป็นไฟล์ใน Manifest ใต้ราก Working รุ่นนั้นยกเว้น build/debug/thai-rule-based-rv และ C2 เป็นไฟล์ build ที่ไม่อยู่ใน Manifest ไม่รวมตัว Manifest และ .DS_Store ใช้นิยามเดียวกันกับ d/e แสดง f แยกเพื่อป้องกันการนับ Candidate ปัจจุบันเป็นพื้นที่คืน
+
+| รุ่น / กลุ่ม | พาธ | inode | Logical | Allocated |
+|---|---:|---:|---:|---:|
+| c C1 | 186 | 171 | 179,642,839 | 180,068,352 |
+| c C2 | 303 | 303 | 154,818,005 | 155,738,112 |
+| d C1 | 184 | 169 | 178,777,379 | 179,200,000 |
+| d C2 | 303 | 303 | 154,972,006 | 155,893,760 |
+| e C1 | 198 | 183 | 185,904,300 | 186,372,096 |
+| e C2 | 303 | 303 | 155,593,438 | 156,508,160 |
+| c+d+e HOLD | 1,477 | 1,432 | 1,009,707,967 | 1,013,780,480 |
+| f ทั้งราก PROTECTED รวม CLI และ Manifest | 514 | 499 | 351,613,611 | 363,569,152 |
+
+Fingerprint ของ inventory HOLD เรียงพาธสัมพัทธ์จาก target/ ตามตัวอักษร แต่ละบรรทัด SHA-256 ตัวพิมพ์เล็ก เว้นสองช่อง พาธ แล้ว LF รวม SHA-256 70a7e9b2aa269c5c469b45ed0f1017d5d62f180ef9d7d8b7ff0bc6d4fd6c15ad ใช้ตรวจยอดเท่านั้น ต้องเสนอ Exact Allowlist ใหม่ก่อนขออนุมัติ C
+
+- C1 ตรงสำเนาประวัติที่ inode แยก แต่เป็นส่วนของ Manifest และ Runner แต่ละรุ่น c–f มี Regression Executables 15 คู่ที่ regression/ และ build/debug/deps ใช้ inode เดียวกัน ตรวจ links.tsv แล้ว การลบชื่อเดียวทำให้ตรวจไม่ครบและอาจไม่คืนพื้นที่
+- C2 รวม 909 ไฟล์ Logical 465,383,449 / Allocated 468,140,032 มีเนื้อหาซ้ำตาม SHA หลังหักตัวแรก 436 ไฟล์ 135,152,857 / 136,495,104 รวมอยู่ในยอดแล้ว **INFERRED** ควรตรวจกลุ่มนี้ก่อนหาก Owner ให้จัดทำข้อเสนอใหม่ เพราะอยู่นอก Manifest แต่ยังพิสูจน์ไม่ได้ว่าไม่มีการเรียกผ่านพาธที่ประกอบขณะรัน
+- **D PROTECTED** คง Active f และหลักฐานทั้งหมด รวม CLI ที่ tests/cli.rs ฝังพาธสัมบูรณ์ผ่าน CARGO_BIN_EXE แม้ใช้ regression/cli จากสำเนาประวัติ c/d/e ยังอ้าง Working CLI เดิมสามไฟล์รวม 18,092,240 / 18,100,224 แยกจาก C ห้ามถือว่า Regression ทุกโหมดแยกรากได้
+
+**Historical Archive** หลังเก็บ ACC ราก Evidence รวม 3,828 พาธ 3,773 inode 2,864,796,147 / 2,872,213,504 ตรวจ relative symlink 10 จุดตรงปลายทาง รวม P2-A และ R1 **INFERRED** การบีบอัดเก็บนอกพื้นที่ใช้งานอาจคืนพื้นที่ได้เมื่อกู้กลับครบ แต่การย้ายฐานที่ history.py อ่านจะทำให้ตรวจ f ไม่ผ่าน ต้องรักษาโครงพาธ mode, hard links, relative links และ CLI ภายนอก ทดสอบกู้ในรากแยก เทียบ Manifest, prefix และ Reader ก่อนเสนอถอนสำเนาใช้งาน ส่วน Retirement ปลดหลักฐานออกจากภาระการกู้คืน เสี่ยงสูญเสียการตรวจย้อนหลังถาวร ต้องมีมติเปลี่ยนนโยบายแยก ทั้งสองวิธียังไม่ดำเนินการและไม่นับพื้นที่คืน
+
+**UNVERIFIED** พื้นที่ว่างจริงหลังลบหรือบีบอัด การแชร์บล็อกและ snapshot ของระบบไฟล์ การใช้ในอนาคต การกู้ครบทุกโหมด CI และการรันข้ามระบบ หากตัวตนหรือหลักฐานคลาดเคลื่อนให้หยุดส่วนที่เกี่ยวข้องและส่ง Owner ตัดสิน
+
+### ขั้นถัดไปและด่านขยาย
+
+คง [ทะเบียนเดิม](#p3-owner-evaluation) และ [Expansion Gates](#road-gates) ทั้ง Topic Schema Asymmetry, P2A-CR-01–04, P2B-CR-01–04, P3-CR-01–04, P3-SRC-G02, P1-F04/F05, R1-F01–03, FI Findings, D4, FC2-QA-02 และข้อจำกัด RAW Diagnostic ไม่ปิดเพิ่ม คง Lexicon Scaling Review Gate ต้องทบทวน Topic Schema Asymmetry และขอมติก่อนขยาย Session Memory / ContextUse
+
+ใช้ GOV-ROLES-04 ร่วมกับ 02/03 ตามส่วนที่มีผล สาธิตความคืบหน้า 6 มกราคม 2027 ด้วย Guided Public บน f หลังตรวจ SHA หากใช้ไม่ได้ให้ตรวจ SHA ของ P2-B ก่อนใช้เฉพาะ Pilot ความชอบผู้พูด หากใช้ไม่ได้ทั้งคู่ให้ระบุผลสาธารณะที่เก็บไว้ว่าเป็นผลย้อนหลัง สงวน 25–31 มกราคมสำหรับ Stabilization ยังไม่อนุมัติ P4, CU-2–CU-4, P2-C, Universal Content Plan หรือ Implementation อื่น
+
+SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment NOT AUTHORIZED · Next Phase Implementation NOT AUTHORIZED
+
+<a id="p3-clean0607"></a>
+## 1 มกราคม 2027 · Authorized QA06/07 Cleanup และ C2 Dependency Review
+
+**AUTHORIZED QA06/07 CLEANUP COMPLETE — C2 DEPENDENCY REVIEW READY FOR LEAD ARCHITECT REVIEW** Owner อนุมัติลบเฉพาะห้าไฟล์ใน [ข้อเสนอเดิม](#p3-acc) และให้ตรวจ C2 แบบอ่านอย่างเดียวพร้อมทำดัชนีเสนอใหม่ Lead Architect รับรองขอบเขตนี้ สิทธิ์ลบใช้ครบแล้ว Group C HOLD / D PROTECTED
+
+### VERIFIED · QA06/07
+
+ตรวจ proposed06-07.tsv SHA-256 bd26c4d3363512a71b8fcb4caa461251e0e6c789e081166766362499b1121d89 เทียบพาธจริง SHA ขนาดทั้งสองแบบ inode และ device กับทะเบียนเดิม ทั้งห้าเป็น Mach-O arm64 ไฟล์ปกติ nlink=1 ตรวจสาย parent และเปิด directory descriptor โดยไม่ตาม symlink ทวน lsof ทั้งชุดและรายไฟล์ ทวน identity ก่อน unlink ทีละชื่อผ่าน descriptor เดิม ไม่พบการเปิดใช้
+
+ตรวจชื่อและพาธใน Source, Harness, Runner และดัชนีรวม 1,259 ไฟล์ พบการอ้างผล adv2_v032e.out ของ provenance.py ซึ่งเรียก production/gemini06_adv2 แยกจากไฟล์ที่ลบ รักษาผล .out, Source, Logs, Results และ Manifest ตรงฐานเดิม ลบ adv2_v032e, adv_v032e, probe_v032d, probe_v032e และ gemini07_probe ตามพาธใน TSV เท่านั้น ตรวจไม่เหลือทั้งห้าพาธ
+
+| ตัววัด | ไบต์ |
+|---|---:|
+| Logical ที่ลบ | 9,249,904 |
+| Allocated ที่ลบ | 9,256,960 |
+| ว่างก่อน บน /dev/disk3s5 | 38,378,758,144 |
+| ว่างหลังทันที | 38,387,789,824 |
+| ผลต่างที่วัดได้ | +9,031,680 |
+
+df -k ที่ /System/Volumes/Data จาก 37,479,256 เป็น 37,488,076 KiB ตรง statvfs วัดก่อนสร้างบันทึกใหม่ ผลต่างทั้ง volume อาจรวมกิจกรรมอื่น ไม่ทราบสาเหตุของส่วนต่าง 225,280 ไบต์
+
+### REPRODUCED · C2 ของ c/d/e
+
+ตรวจ Group C ตรง SHA-256 70a7e9b2aa269c5c469b45ed0f1017d5d62f180ef9d7d8b7ff0bc6d4fd6c15ad ครบ 1,477 พาธ จัดสรร 1,013,780,480 ไบต์ คง C1 ทั้ง 568 พาธ C2 มี 303 พาธต่อรุ่น เนื้อหาซ้ำหลังหักตัวแรก 436 ไฟล์ 136,495,104 allocated รวมในยอดแล้ว
+
+| C2 เท่านั้น | พาธ | Logical | Allocated |
+|---|---:|---:|---:|
+| PROPOSED CLEANUP รอมติ | 3 | 81,384,272 | 81,391,616 |
+| HOLD | 690 | 119,959,593 | 122,261,504 |
+| PROTECTED | 216 | 264,039,584 | 264,486,912 |
+| รวม | 909 | 465,383,449 | 468,140,032 |
+
+- ตรวจทางอ่านของ inputs.py, outputs.py, seal.sh, links.tsv, recheck.sh, history.py, verify.sh, replay.sh และ tests/cli.rs เทียบ Manifest และสำเนาย้อนหลัง C2 ไม่อยู่ในชุดตรึง ไม่มี symlink หรือ hard link ใน 909 รายการ ตรวจ relative links เดิมและ Regression 15 คู่ต่อรุ่น c–f คง CLI ที่ฝังพาธสัมบูรณ์และทุกคู่ในชุดตรึง
+- ตรวจ Mach-O ที่รันได้ 908 พาธในชุด Working และหลักฐานที่สำรวจด้วย otool -L พบเฉพาะ /usr/lib/libSystem.B.dylib ตรวจพาธฝังใน binary และสุ่มยืนยัน OSO ด้วย nm -ap บน regression/cli รุ่น c พบฐานย้อนหลังอ้าง 213 object และ 3 debug deps rlib จาก Working รวม 216 พาธ จึงป้องกันไว้สำหรับข้อมูลสัญลักษณ์ แม้ 101 พาธในกลุ่มนี้มี SHA ซ้ำภายใน C2 ไม่สรุปว่าต้องโหลดทั้งหมดขณะรัน ไม่พบการอ้าง C2 โดยตรงจาก executable รุ่น f
+- HOLD แยกเป็น metadata และไฟล์กลาง Cargo 615, lock 18, สำเนาผลลัพธ์ใน deps 9 และ object ที่ยังไม่ทราบการใช้สัญลักษณ์ 48 ไฟล์ ไม่ย้ายหรือเปลี่ยน links ใด
+- **INFERRED** เสนอเฉพาะ build/debug/libthai_rule_based_rv.rlib ที่ราก build ของ c/d/e แต่ละไฟล์เป็นผลผลิตตาม .d มีคู่ใน debug/deps ที่ bytes ตรงและ inode แยก คงพาธคู่ที่ binary อ้างอิง Runner ใช้ release rlib และ CLI จากพาธที่ตรึง ไม่พบการเปิดใช้สามไฟล์ผ่าน lsof ไม่พบการใช้เป็น input ในชุดที่ตรวจ **UNVERIFIED** ผู้เรียกภายนอก พาธคำนวณขณะรัน การกู้ข้ามเครื่องและพื้นที่ APFS ที่จะคืนจริง ต้องให้ Lead Architect ทบทวน รอ Owner อนุมัติพาธตรง SHA แล้วตรวจคู่เทียบและความปลอดภัยใหม่ก่อนลบ
+
+### หลักฐานการส่งต่อ
+
+เก็บใน ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-CLEAN0607-records/ มี deleted.tsv, before/ ของเอกสารสามไฟล์ที่แก้ ตรวจ byte, SHA, mode และ inode แยกตาม CU1C-DOC-01 รักษา DESIGN.md เดิม 2,649,645 ไบต์ SHA-256 9e1a26926e227e83526f16876fec14ea9aca4f6c8ee15b7171764d227497e5ed และ S01–S48
+
+- inventory-c2.tsv SHA-256 996a4bc14ec0b953c0a5dd1473e843e3c0e45196354e5cdda73b6bc075643344
+- proposed-c2.tsv SHA-256 9e294db0ee862e085b0c3408f1cdd3b14eebd8296fc35a2cb403a43b88f2bdb3
+- SHA256SUMS ของชุดใหม่ SHA-256 d3c2510918c69e28b4d2f33d28e3271453b8f07143187c594e7b057a47ae92de
+
+ตรวจไฟล์ก่อนและหลังลบตามวิธีใน [p3-acc](#p3-acc) ผ่าน f 250/250, Source 40/40, Regression links 15/15, S01–S48, Historical 2,338/2,338, LA และ SR-09 1,257/1,257, partial b 119/119 ตามข้อยกเว้น ELOSS-DEC-01 เดิม และดัชนี QA กับ Acceptance ไม่รัน Regression หรือ QA ใหม่ ไม่เปลี่ยน Findings, Gates หรือแผนสาธิต
+
+CU1C-P3 OWNER ACCEPTED — LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment และ Next Phase Implementation NOT AUTHORIZED
+
+<a id="p3-c2-final"></a>
+## 1 มกราคม 2027 · Authorized Final C2 Cleanup และสถานะ FCR-01
+
+**AUTHORIZED C2 CLEANUP COMPLETE — READY FOR LEAD ARCHITECT REVIEW AND OWNER GIT CHECKPOINT** Owner อนุมัติลบเฉพาะสามพาธใน [ข้อเสนอเดิม](#p3-clean0607) จาก CU-1C-P3-CLEAN0607-records/ ตรวจ SHA256SUMS ตรง d3c2510918c69e28b4d2f33d28e3271453b8f07143187c594e7b057a47ae92de และ proposed-c2.tsv ตรง 9e294db0ee862e085b0c3408f1cdd3b14eebd8296fc35a2cb403a43b88f2bdb3 สิทธิ์นี้ใช้ครบแล้ว
+
+**VERIFIED** ลบเฉพาะ build/debug/libthai_rule_based_rv.rlib ใต้ target/cu-1c-p3-v032c, d และ e ตามพาธเต็มใน TSV ตรวจ canonical path, parent, device 16777231, inode, nlink=1, ไฟล์ปกติรูปแบบ ar, SHA-256, ขนาด และ lsof ทั้งชุด ทวนรายไฟล์ผ่าน directory descriptor ก่อน unlink ไม่พบทั้งสามพาธหลังลบ
+
+| รุ่น | inode ที่ลบ | inode คู่เทียบที่เก็บ | Logical bytes | Allocated bytes |
+|---|---:|---:|---:|---:|
+| c | 25508713 | 25508711 | 27,092,864 | 27,095,040 |
+| d | 25545363 | 25545361 | 27,080,632 | 27,082,752 |
+| e | 25576928 | 25576926 | 27,210,776 | 27,213,824 |
+| รวม | 3 | 3 | 81,384,272 | 81,391,616 |
+
+คู่เทียบ debug/deps/libthai_rule_based_rv-0b8829c2e2f60a5a.rlib ตรง bytes ก่อนลบและ SHA เดิมตลอดการตรวจ ตรวจ nm -ap ของ regression/query ทั้งสามรุ่นใน Working และ Historical พบ OSO อ้างคู่ที่เก็บไว้ ตรวจพาธฝังใน Mach-O, Runner, Manifest, Cargo .d และ relative links แล้ว พาธที่ลบเป็นผลผลิต Cargo นอกชุดตรึง ไม่พบการใช้เป็น input ของ Runner ที่ตรวจ คง CLI, Release rlib และ Regression เดิม
+
+**REPRODUCED** วัดพื้นที่ว่างทันทีด้วย statvfs และ df -k บน /dev/disk3s5 ก่อน 38,368,980,992 หลัง 38,368,985,088 ไบต์ เพิ่ม 4,096 ไบต์ (37,469,708 → 37,469,712 KiB) ก่อนสร้างบันทึกใหม่ **UNVERIFIED** สาเหตุส่วนต่างและพื้นที่คืนสุทธิระยะยาว ค่า volume เปลี่ยนได้จากกิจกรรมอื่น ไม่รับรองว่าคืนได้ 77.62 MiB
+
+ตรวจหลักฐานก่อนและหลังลบตาม [CU1C-DOC-01](#p3-acc) ผ่าน f 250/250, Source 40/40, Historical 2,338/2,338, LA และ SR-09 1,257/1,257, partial b 119/119 ตาม ELOSS-DEC-01 เดิม, links 15 คู่ต่อรุ่น c–f, S01–S48 และดัชนี QA / Acceptance / Cleanup ไม่รัน Regression ใหม่ กลุ่ม C คงเหลือ 1,474 พาธ 1,429 inode จัดสรร 932,388,864 ไบต์ SHA-256 ตามวิธีเดิม 4f97ed7af4ff1f1bdb94aa4d053245721ef82a74dc6e879441ad4d14ba67582a คง C1 568 พาธ และ C2 906 พาธ (690 HOLD และ 216 PROTECTED) ไม่มีสิทธิ์ลบเพิ่ม
+
+เก็บ ../Thai-Rule-Based-RV-Evidence/CU-1C-P3-C2-FINAL-records/ รวม deleted.tsv, space.tsv และ before/ สามเอกสาร ตรวจ bytes, SHA, mode 0644 และ inode แยก SHA256SUMS ชุดนี้มี SHA-256 a91f4ec7a0693aa465bc410061e26eb0d377042a023eafaea67c9f0e7eecbeb8 รักษา DESIGN.md เดิม 2,657,261 ไบต์แรก SHA-256 67a986b8e8126fc01f4651aecdf394aa14d428d11ac3b31d63529b7eba33fbd4 ไม่แก้ดัชนีเดิม
+
+### FCR-01 · Shared Semantic Composition & Semantic Sufficiency
+
+ตามมติ Owner สถานะ Source Investigation ผ่านการทบทวนรายงานเฉพาะขอบเขตจำกัด ยังไม่ได้ทำ Independent Source Verification หรือ Behavioral Reproduction จึงไม่รับรอง G01–G09 เป็น Behavioral Defects ไม่เปิด FCR-02 Implementation ไม่ปิด Findings หรือ Expansion Gates คง Topic Schema Asymmetry และ Lexicon Scaling Review Gate
+
+CU1C-P3 OWNER ACCEPTED — LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment และ Next Phase Implementation NOT AUTHORIZED
+
+<a id="fcr02"></a>
+## 1 มกราคม 2027 · FCR-02 Semantic Evidence Continuity & Compositional Generalization
+
+**FCR-02 BEHAVIORAL RESEARCH READY FOR LEAD ARCHITECT REVIEW** · ผลวิศวกรรมเฉพาะขอบเขต มีข้อจำกัดการเทียบเลขทะเบียน FCR-01 ด้านล่าง
+
+Owner อนุมัติ Contract v0.1 C01–C10 เฉพาะทดลองบน f สามกรอบ ใช้คู่ควบคุมและการเปลี่ยนรูป ตรวจ Full/Partial, การโอนผ่านทรัพยากร, ผู้กระทำ ขอบเขต การปฏิเสธ ทางแข่งขัน สิทธิ์ Session และงบ แยกข้อจำกัดโครงสร้างจากข้อผิดสัญญา คง Runtime, Resources และ Expected เดิม Lead Architect รับ Independent Targeted Source Review FCR-01 แบบ LIMITED SCOPE คง [AUTH และ DEC-01–07](#p3-acc), [Evaluation Integrity](#road-evaluation), [Expansion Gates](#road-gates), GOV-ROLES-02/03/04 และ ELOSS-DEC-01
+
+**ข้อสรุป** จุดที่พบผลต่อผู้ใช้ชัดคือคำถามความรู้ที่มี TopicMarker เมื่อส่วนท้ายขาดหรือไม่รู้จัก ระบบยังแยกคำได้แต่ไม่มี Partial ให้ถามกลับแบบเจาะจง ส่วนคำถามเต็มยังตอบได้ การแยกทางแข่งขันกับการปฏิเสธทำงานต่างกันตามหลักฐาน ไม่พบเหตุให้เปิดการแก้ Runtime หรือจัด Rejected ทุกทางเป็นคู่แข่ง
+
+### ฐานและวิธีตรวจ
+
+- VERIFIED จาก GIT_OPTIONAL_LOCKS=0 git rev-parse HEAD ได้ 7f4056590f40d6dbd58eb039e4a304bf67ce4904 · Accepted Baseline Checkpoint VERIFIED ตาม Owner Post-commit Verification ยืนยัน commit PASS, files 20/20, source 40/40 และ documentation 5/5 ตัวเลขหลัง commit เป็นรายงาน Owner การตรวจในรอบนี้เทียบซอร์สบนดิสก์กับ f โดยตรง คง Original Candidate Base HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 ไม่อนุมานว่าคอมไพล์จาก HEAD ใหม่
+- target/cu-1c-p3-v032f/ · SHA-256 ของ SHA256SUMS de8da1c558a924a718cb14a78e53a830e5cf939be9f7ea0f308aae6f5aa835f3 ตรง 250/250 และ source.sha256 94dc56ac6cf651a55f0add3d6b632e03bb64c2b49e5c55030ad144dee3ef83f4 ตรง 40/40
+- CLI 9faef6bd924494bdbd03332dd76d80fa8d3cedd19fb5d645c84a44241a56e400 ตรวจ SHA ก่อนเรียกแต่ละครั้ง · rlib 2c3b840303ffecad2325281887679b06dd03802228e82fda19a8bc1f09ed29c6 · rustc -Vv ตรง logs/toolchain 1.98.0 (88d9e12ae) aarch64-apple-darwin ลิงก์ Probe โดยตรงด้วย rustc edition 2024 ใช้ with_production_semantics และ turn หลังส่งสำเร็จ ไม่มี Cargo หรือ rebuild
+- ใช้ tests/reasoning.rs, motion.rs, sc1_recovery/oracle.rs, language.rs และ query.rs กับ Source สาธารณะเท่านั้น ไม่ใช้ข้อมูลประเมินส่วนบุคคลหรือชุดปิด ไม่มี Independent QA รอบใหม่
+
+### ทะเบียนก่อนรันและหลักฐานต่อเคส
+
+เก็บใน target/fcr02/ ใต้ Working Root เท่านั้น ไม่ให้ Runner เดิมอ่าน ไฟล์ matrix SHA-256 8e8daef0f278f9543de31635122bf5407bf4df03b3d06e2a3f0d917854fbcc1f และ resources b35e10b4b1c0b926d89d667c3306a2cb4bbc674d0fa75be8c18c8c2e007c1512 ตรึงใน registered ก่อนทดลอง 24 ต่อกรอบ ตัวแรกของ ID ระบุโดเมน คอลัมน์สองแยก A สัญญาเดิม 16, B สำรวจ 13, C เปลี่ยนรูป 21, D ควบคุมเชิงลบ 16 และ X/S ขอบงบ 6 ใช้ Session ใหม่ต่อ ID เครื่องหมาย + ตั้งต้นแมวสองตัว p เปิดคำถามกรรม h ถามยอดหลังบันทึก i ตั้งข้อมูลในอีก Session เท่านั้น ขีดล่างใน RAW แทนช่องว่าง อักษร R กลับลำดับบรรทัดของทรัพยากรเพิ่ม หลัง A01 ตัวอ่านทะเบียนหยุดก่อน A02 เพราะช่องว่าง แก้เฉพาะการอ่านคอลัมน์ RAW และเทียบ A01 กับ Probe สุดท้ายตรงทุกไบต์
+
+หลังเห็นผลชุดแรกจึงตั้งทะเบียน extra แยก 13 เคสเพื่อทดสอบทางร่วม การสลับลำดับ Partial และขอบงบ Partial โดยเฉพาะ SHA-256 ff469f89958b4329d9b9ebfb6dff837004c204c143fcb0a727686ce985ad74c5 พร้อม extra.resources ใน extra.registered ก่อนรัน ไม่มีการแก้ความคาดหมายย้อนหลัง
+
+อ่าน ID ใน raw และ extra.raw คู่ทะเบียน แถว seed อยู่ก่อน before ของเคส แถวผลเรียง ID, Status, Plan, Fact Revision, Context Revision, steps/budget, Work, จำนวน Full+Partial, Response, Frame/Act/Scope ที่เลือก ตามด้วยฟิลด์สาธารณะและ Session::memory ทั้ง Current/Previous ดู probe.rs, extra.rs, environment, run.py, review.py และ summary ส่วน cli เก็บ stdin/stdout จริง เฉพาะ 49 เคสมาตรฐานที่ไม่ต้องฉีดทรัพยากรหรือลดงบ คำตอบบรรทัดสุดท้ายตรง API ทั้ง 49 เคส i ใช้ process ใหม่ใน CLI การแยก peer ตรวจผ่าน API
+
+**NOT OBSERVABLE** เส้นทางที่ถูกตัดก่อนส่งออกทั้งหมด เหตุปฏิเสธรายทางที่ไม่มี field, CountGate ขณะรัน, private Selection, delta, Plan ก่อน validation แยกจากผลสุดท้าย, สถานะ proof ภายในและข้อมูลส่วนตัวของ Session อ่านได้เฉพาะ Turn.plan หลัง finish_with_labels, rules, issues, decision, proof_source, reasoning และผลสถานะที่เผยผ่าน API ตาม [lib.rs](src/lib.rs#L1819) การไม่มี Partial ไม่ยืนยันว่าไม่เคยเดินทางนั้น
+
+### ผลควบคุมและผลสำรวจ
+
+**REPRODUCED · Existing Contract** A01 นิยาม A08 Entailed A10 Contradicted A12 Unknown A17 Conflict ตรงประเภท A13–14 ยัง Ambiguous ตาม F04 · B01 Speaker อ่านหนังสือ B04 เปิด Pending Object และ B05 ตอบนิยายแล้วใช้สิทธิ์ครั้งเดียว B10 Assert พร้อม Negate เขียนรายงานกิจกรรมที่ปฏิเสธ B11 Conditional เป็น Hypothesis ไม่เขียน · C01 บันทึกสอง C07 NegatePossession บันทึกศูนย์ C09 อ่านสอง C20 ถามเหตุผลหลังรวมได้ Explain และ proof_source Some((2,1)) ไม่พบ REPRODUCED CONTRACT VIOLATION ในชุดนี้
+
+**REPRODUCED · Exploratory / Metamorphic / Negative**
+
+| กรอบ | หลักฐานที่เห็นและขอบเขตข้อสรุป |
+|---|---|
+| A ความรู้ | A01–03 และ A08–09 คงความหมายทั้งรูปเต็มกับรูปมี “มัน” A04 “แมวคือ” ได้ Item + Predicate ขาด Argument และถาม MissingArgument แต่ A05 “แมวมันคือ” มี Noun 0..9, TopicMarker 9..18, Copula 18..27 ทำงาน Partial 5 หน่วย กลับได้ 0+0 Unsupported เช่นเดียวกับ A07 เทียบ A06 ที่เก็บ Unknown 18..33 และถาม Explain ส่วน A21 ไม่รู้ประธานและ A22 มีปฏิเสธ ต่างไม่ยืนยันข้อเท็จจริง A13 มีช่อง Unbound 18..30 กับ 24..30 ต่างทางร่วมกับ QZ ไม่ควรรวมด้วยคำถามกลับ A14 มีสอง Partial เช่นกัน |
+| B กริยาและกรรม | B07 ยังมี Actor + Predicate และ Unknown 18..33 ส่วน B08 ชาเป็น Object ที่ไม่เข้ากับอ่าน มี Unbound 18..24 และ argument.incompatible B09 รักษา Predicate + Object เมื่อขาด Actor B12 ตัวปฏิเสธกลางวลีได้ Restate B13 เก็บ Operator ขาด Object ไม่มี Pending B22 มี Unknown กับ UncertainBoundary ไม่ข้ามช่องมาผูกหนังสือ B20 มีทั้ง argument.incompatible และ Full read(chapter) ได้หนึ่ง Candidate ไม่มี Partial และ Work.partial=0 ไม่ผสม tune ข้ามทาง ต่างจาก B18–19 ที่มีกรรมใช้ได้สองตัว |
+| C จำนวน | C03/C19 เก็บ Actor, Predicate, Item, Quantity ขาด Classifier ทั้งว่างและมีข้อมูล C04 ลักษณนามผิดได้ classifier.incompatible และ Unsupported ไม่มี Partial ต่างจาก C05 ที่ขาด Item แต่ยังมี Quantity และ Classifier C06 ถามเจ้าของ C08 Unspecified ไม่เขียนจำนวน ต่างจาก Exact(0), Requested และ Exact(n) C11–12 สมมติและคำถามไม่เขียน C13 Current 3 Previous 2 revision 1→2 C18 มีสอง Partial เก็บจำนวนแต่ขาดลักษณนาม XC4–5 “ผมมีนากสอง” มีคำรวม otterpair แบบ Unspecified แข่งกับ otter + สองที่ขาดลักษณนาม ได้ 1+1 Ambiguous, RejectedAmbiguous และไม่เขียน |
+
+**Resource-only** A10–11 เปลี่ยนชื่อเรียกวาฬผลเดิม A15 นากมีใน Lexicon อย่างเดียวได้ Understood/Unknown เพิ่ม concept และ isa ใน A16 จึง Entailed เป็นช่องว่างข้อมูล B02–03 คง Actor เปลี่ยนกรรมได้ B14–15 กิน/ทานให้ eat(rice) B16–17 พินิจ + สารคดีให้ read(documentary) และ B21 เปิด Pending ผ่านกริยาใหม่ C02 เปลี่ยนเว้นวรรคและเลข C14–15 นาก/ตนให้ otter + animal จำนวนสอง คำตอบใช้ “ตัว” C21–22 หมา/สุนัขได้ dog ตรงกัน พิสูจน์เฉพาะการใช้ชนิดเดิมผ่าน Engine::with_knowledge
+
+**Authority** ตรวจ RAW ช่วงไบต์ UTF-8 และ memory ก่อนหลังด้วย Probe และ review.py ทุกเคสที่ห้ามเขียนคง Entry และ revision ทุกเทิร์นเป้าหมายเพิ่ม context หนึ่ง รวม Retry จึงไม่อ้างว่าทั้ง Session คงเดิม C04/05/19 ล้าง Focus เดิม C13 รักษา Speaker/cat B06 ไม่มีสิทธิ์ตอบสั้นใน Session ใหม่ C10 ไม่อ่านจำนวนจาก peer และ A21 ไม่ดึงข้อมูล peer มาตอบ ไม่พบการเลือกเมื่อค้นไม่ครบ ผูก Actor ผิด หรือเขียนจาก Partial ในชุดนี้ การปฏิเสธเพราะความเข้ากันไม่ได้หรือสิทธิ์ไม่พอไม่ใช่ Verdict::Contradicted
+
+**งบ** ใช้ steps จาก A08/B01/C01 ตั้ง with_budget ใน 23/24 ของแต่ละกลุ่ม พอดี/ขาดหนึ่งเท่ากับ 8/7, 5/4, 6/5 ตามลำดับ ใช้ with_work_limits เฉพาะ partial จาก A13/B22/C18 ใน XA1–2, XB1–2, XC1–2 ได้ 10/9, 8/7, 9/8 คง expansion 256 และ grouping 2048 งบพอดีได้ผลเดิม ขาดหนึ่งทั้งหกได้ Incomplete + Retry ไม่มี Chosen และไม่เขียน แม้ A24 มี Full หนึ่งทางและ XA2/XB2/XC2 มี Partial หนึ่งทาง XC2 คง revision 1 ไม่ได้หาขอบทุกมิติหรือวัด latency, peak memory และ Lexicon Scaling
+
+### Foundation Gap Register และต้นเหตุ
+
+- **VERIFIED Source / INFERRED ต้นเหตุ** [concept_relation](src/interpret.rs#L3432) ยอมรับ TopicMarker คั่น แต่ [inspect_path](src/anchors.rs#L1349) ตั้ง concept จาก prefix Noun + Copula และ [knowledge_relation](src/anchors.rs#L509) ต้องมี Item + Predicate ต่อเนื่องก่อน Ending เมื่อ A05/A07 ไม่ผลิต Partial จึงไม่มีหลักฐานให้ชั้นถามกลับใช้ การแก้ข้อความตอบอย่างเดียวไปไม่ถึงจุดนี้ **P1-F05 REPRODUCED CAPABILITY LIMITATION** ภายใต้ขอบที่เลื่อนไว้ ส่วน **P1-F04 EXPECTED CONTRACT BEHAVIOR** สำหรับการแข่งขัน A13/A14 มี Partial จริงทั้งสอง ไม่ใช่อาการเดียวกับ F05 คงหนี้ Full/Partial ไว้
+- **FCR01-G05** ตามโจทย์เรื่องความต่อเนื่อง Full/Partial มีหลักฐานทับซ้อน F05 ใน A04–07 แต่ยัง INCONCLUSIVE ว่าครอบคลุมสาเหตุเดียวกันทั้งหมด ไม่เปิด Finding ซ้ำ **FCR01-G01, G02, G03, G04 แต่ละข้อ INCONCLUSIVE** เพราะ [บันทึก FCR-01](#p3-c2-final) และคำสั่งรอบนี้ไม่มีนิยามราย ID ให้เทียบ จึงส่งหลักฐาน A/B/C ตามกลไกให้ Lead Architect ตรวจเทียบต้นฉบับก่อนเปลี่ยนสถานะ ห้ามผูกเลขจากการคาดเดา
+- **VERIFIED** Full และ Partial ของ Transitive ใช้ [Slot::ObjectOf](src/anchors.rs#L103) ร่วมกันที่ [Full](src/interpret.rs#L1267) และ [Partial](src/anchors.rs#L1466) ความต่างของทางเข้าเป็น STRUCTURAL LIMITATION ONLY ตราบที่ไม่มีผลผิดสัญญา B20 สอดคล้องกับ [เงื่อนไขค้น Partial](src/interpret.rs#L108) ส่วน C04 พบข้อจำกัดด้านการอธิบายลักษณนามผิดเมื่อเทียบ B08 แต่ไม่มีหลักฐานว่าสิทธิ์ผิด [CountGate](src/interpret.rs#L1983) แยก Single จากการแตกแขนงที่ [การเดินทาง](src/interpret.rs#L1426) ผล C03/C18/XC4 สอดคล้องกับการบังคับค้นในกรณีแตกแขนง ข้อสันนิษฐานว่า Full บัง Partial เสมอถูกหักล้างด้วย XC4–5 การระบุค่าตัวแปรภายในเป็น OBSERVABILITY LIMITATION
+- **FCR01-G08 Ranking Defect · NOT REPRODUCED** เทียบ A17/18, A19/20, B16/17, B18/19, C14/15, C16/17, C18/XC3, XC4/5, XB3/4, XA3/4 หลังกลับลำดับ มี 6 คู่ที่ evidence ต่างจริง รวม 3 คู่ที่ candidates ต่างด้วย ผล Status, Plan, Frame ที่เลือก, คำตอบ และ memory คงเดิม อีก 4 คู่ไม่พิสูจน์ว่าลำดับภายในเปลี่ยน [competing_fragments](src/anchors.rs#L1713) ตรวจความหมายก่อนจัดลำดับคำถาม ไม่สรุปความเป็นอิสระจากลำดับทุกกรณี
+
+### ตัวเลือกสำหรับ Lead Architect
+
+| ทางเลือก | ประโยชน์และการโอน | ความเสี่ยง ต้นทุน และเวลาถึงสิ้นมกราคม |
+|---|---|---|
+| A คง Runtime | รักษาการโอนและสิทธิ์ที่ตรวจได้ ยอมรับการสูญเสียรายละเอียดใน F05 | ไม่เพิ่มงานค้นหรือความกำกวม ความเสี่ยง Regression ต่ำสุด เหมาะกับสาธิต 6 ม.ค. |
+| B ประกอบความหมายร่วม | อาจลดความต่างของรูปความรู้ Full/Partial ผ่านชนิดเดิม B มีตัวผูกร่วมแล้ว ยังไม่พบประโยชน์ข้ามสามกรอบ | หากขยาย admission อาจเพิ่มคู่แข่งเทียมและเปลี่ยนสิทธิ์ ต้องวัดจำนวนทางและ Regression หลายกรอบ ซับซ้อนสูง |
+| C รักษาหลักฐานและตรวจความพอเพียงในทางเดิม | เป้าหมายจำกัดที่ Item–TopicMarker–Copula ก่อนถามกลับ ทดสอบโอนด้วย concept ใหม่ได้ ไม่แก้ KB ที่ขาด ไม่ถือว่าทุก rejection เป็นคู่แข่ง | ต้องคง scope, gap, blocked, F04 และห้ามเปิด Pending/Fact ใหม่ อาจเพิ่ม Partial และงาน grouping ความเสี่ยงกลาง ต้องมี Contract และวัดก่อนกำหนดเวลา |
+| D รวม B+C แบบจำกัด | เหมาะเมื่อพิสูจน์ได้ว่าทั้งสองปัญหาเกิดร่วมกันหลายกรอบ หลักฐานปัจจุบันยังไม่พอ | พื้นที่แข่งขันและผลกระทบต่อสิทธิ์กว้างที่สุด ต้นทุนตรวจสูง ไม่แนะนำก่อนช่วงรักษาเสถียรภาพ 25–31 ม.ค. |
+
+**ข้อเสนอ A ตอนนี้** หาก Owner ต้องการศึกษาต่อให้พิจารณา C เฉพาะ F05 หลังเทียบ G05 และกำหนดเกณฑ์ความต่อเนื่องรายทางกับคู่ปฏิเสธก่อน ไม่มีการอนุมัติออกแบบเปลี่ยนสัญญาหรือพัฒนาเพิ่ม
+
+### การรักษาหลักฐานและส่งต่อ
+
+CU1C-DOC-01 เก็บ before/ แยก inode และ mode ตรงต้นฉบับสามไฟล์ใน scratch ตรวจด้วย originals และรักษา DESIGN.md เดิม 2,662,118 ไบต์ SHA-256 85a53ae1b0a21ecfef0c96a7d6fe81fd5f0d63927e7de10e99df4e9d062a5135 ทั้งหมด รวม S01–S48 ไม่แก้ Runner Inputs หรือ Manifest เดิม ใช้ sh target/fcr02/verify.sh จากรากที่ HEAD รอบนี้สำหรับตรวจไฟล์อย่างเดียว ใช้ recheck.sh เฉพาะบรรทัด 1–34, check.py และตัวเทียบผล
+
+ตรวจฐานเต็ม 11 ฐาน 2,338 รายการ LA/SR-09 1,257 และ partial b 119 ตามข้อยกเว้นเดิม ตรวจ links c–f รุ่นละ 15 คู่, ดัชนี records 7 ชุด, CLI เดิม c/d/e และ Group C 1,474 พาธ 1,429 inode 932,388,864 ไบต์จัดสรร SHA-256 4f97ed7af4ff1f1bdb94aa4d053245721ef82a74dc6e879441ad4d14ba67582a การทำซ้ำต้องรวม target/ ในข้อความพาธแต่ละบรรทัดตาม check.py คง C HOLD / PROTECTED และ D PROTECTED ไม่มีการลบเพิ่ม
+
+Scratch 26 ไฟล์ รวมต้นฉบับและดัชนี Logical 6,774,927 / Allocated 6,881,280 ไบต์ SHA-256 ของ target/fcr02/SHA256SUMS คือ 9d61fb5d6bd23652201a461c753065e301a58cba9b14ceb0e8e737438c26b1e6 ครอบคลุมอีก 25 ไฟล์ เก็บไว้ในเครื่อง ห้ามรันซ้ำทับหรือ cleanup อัตโนมัติ ให้ Owner ตรวจ checkpoint เฉพาะ DESIGN.md, PROJECT_HANDOVER.md และ AGENTS.md คง README.md เดิม
+
+**UNVERIFIED** การเทียบทะเบียนต้นฉบับครบราย ID, private decisions, พฤติกรรมนอก Matrix, การส่ง output ล้มเหลว, Full Regression รอบใหม่, CI และแพลตฟอร์มอื่น ไม่อ้างความแม่นยำภาษาไทยทั่วไป ไม่ปิด Findings หรือ Expansion Gates
+
+CU1C-P3 OWNER ACCEPTED / LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment และ Next Phase Runtime Implementation NOT AUTHORIZED
+
+<a id="fcr02-reconciliation"></a>
+## 1 มกราคม 2027 · FCR-02 Final Evidence Reconciliation
+
+**Lead Architect รับผล FCR-02 แบบ LIMITED SCOPE ระดับทบทวนรายงาน** ตามที่ Owner แจ้ง รวมการตรวจ Source เฉพาะ G05 ตามรายละเอียดด้านล่าง คง [ผลการทดลองเดิม](#fcr02) และ [สถานะเดิมของ FCR-01](#p3-c2-final) เป็นประวัติ การเทียบครั้งนี้ใช้ข้อมูลเดิม ไม่มีการเรียก Runtime สร้าง Probe หรือเปิด Regression ใหม่
+
+### FCR-01 · Foundation Gap Register
+
+**VERIFIED** ตรวจ /Users/siwakornbundi/Downloads/FCR-01-Original-Report.txt ตรง SHA-256 d74681cee0cfdec85e789c49559e55b0d7f1981b275b7fb0840baea2b0a552b4 คัดหัวข้อ 10 บรรทัด 744–869 ด้านล่างตามต้นฉบับ สถานะในข้อความอ้างอิงเป็นของ FCR-01 แยกจากผล FCR-02 และทะเบียน RV-007 G01–G19
+
+<details>
+<summary>ทะเบียนต้นฉบับ FCR01-G01–G09 พร้อมนิยามและขอบเขตหลักฐาน</summary>
+
+```text
+# 10. Foundation Gap Register
+
+รหัสต่อไปนี้เป็นทะเบียนวิจัยในรายงาน FCR-01 ยังไม่เป็นมติเปิด Runtime Revision หรือการเปลี่ยนสถานะ Findings เดิม
+
+## FCR01-G01 — Partial Search Coverage
+
+ประเภท Confirmed Mechanism Gap
+หลักฐาน VERIFIED เฉพาะกลไก · ผลกระทบภาพรวมยัง UNVERIFIED
+
+- Source resolve, walk, inspect_path
+- ข้อค้นพบ การค้น Partial ถูกเปิดตาม Gate บางชุด และไม่ได้ประเมินทุกเส้นทางที่สร้าง Full Candidate ไม่สำเร็จ
+- ผลกระทบที่เป็นไปได้ หลักฐานที่สะท้อนความหมายบางส่วนอาจไม่เข้าสู่ช่องทางถามกลับหรือคัดค้านในบางบริบท
+- Contract ที่เกี่ยวข้อง P1/R1, P3 SR-20–23, P3-CR-04 และ Work Limits
+- สิ่งที่ยังไม่พิสูจน์ มีทางที่ควรคัดค้านหรือควรใช้สื่อสารแต่หายจริงกี่ประเภท
+- ความเสี่ยงหากแก้กลาง เพิ่มการค้นอย่างมาก เปิดการแข่งขันเทียม และเพิ่ม Incomplete
+- วิธีพิสูจน์ต่อ เปรียบเทียบคู่ทาง Full-only, Partial-only และ Full + Partial โดยควบคุมขอบคำ เจตนา และงบเท่ากัน
+
+## FCR01-G02 — Rejected Reading Evidence Retention
+
+ประเภท Confirmed Mechanism Gap
+หลักฐาน VERIFIED เฉพาะความแตกต่างของการรักษาหลักฐาน
+
+- Source compose, check_types, guard_social_intent
+- ข้อค้นพบ Producer บางตัวเก็บทางที่ถูกปฏิเสธเป็นโครงสร้างเฉพาะ บางตัวเหลือ rule หรือ edge บางส่วนหลังถอน Candidate
+- ผลกระทบที่เป็นไปได้ ผู้บริโภคปลายทางสามารถอธิบายเหตุที่ไม่เลือกหรือทวนความสัมพันธ์เดิมได้ไม่เท่ากัน
+- Contract ที่เกี่ยวข้อง Grounded Rejection, SR-20–23, P3-CR-04
+- สิ่งที่ยังไม่พิสูจน์ ผู้บริโภคใดจำเป็นต้องเข้าถึงรายละเอียดเพิ่มเติมจริง
+- ความเสี่ยงหากแก้กลาง การใช้ rejection ที่ไม่ grounded เป็นคู่แข่ง ทำให้เกิด Ambiguous เกินจำเป็น
+- วิธีพิสูจน์ต่อ ติดตามคู่เปรียบต่างที่มีกรอบเดียวกันแต่ต่างกันเฉพาะชนิด หน่วย บุคคล และสิทธิ์ ตรวจ evidence ที่ยังอยู่หลังแต่ละ Gate
+
+## FCR01-G03 — Lexical Concept และ Knowledge Coverage
+
+ประเภท Resource Coverage Gap
+หลักฐาน VERIFIED ผ่านโครงสร้าง Source และ Public Regression ที่มีอยู่
+
+- Source knowledge.rs:32, reasoning.rs:438, tests/reasoning.rs:1000
+- ข้อค้นพบ Lexicon สามารถมี Noun ที่ไม่มี Knowledge node ขณะที่การสร้าง Knowledge node ต้องมี lexical support ตามรูปที่กำหนด
+- ผลกระทบ ระบบรู้จักคำและสร้าง Inquiry ได้ แต่ไม่มีหลักฐานเชิงสัมพันธ์เพียงพอสำหรับตอบ
+- Contract ที่เกี่ยวข้อง P2-A, Open-world reasoning, Lexicon Scaling Review Gate
+- สิ่งที่ยังไม่พิสูจน์ ขนาดของช่องว่างในทรัพยากรที่ต้องการใช้จริงนอกกรณี Public ที่ตรวจ
+- ความเสี่ยงหากแก้กลาง สร้างความรู้โดยอนุมานจาก class หรือหน่วยนับเกินหลักฐาน
+- วิธีพิสูจน์ต่อ ใช้ resource-only contrast ระหว่าง lexical-only, typed concept และ relational concept โดยคง Grammar เดิม
+
+## FCR01-G04 — Partial Scope Representation
+
+ประเภท Semantic Representation Limitation
+หลักฐาน VERIFIED ด้านโครงสร้าง · ผลต่อพฤติกรรมยัง INFERRED
+
+- Source PartialReading, Candidate, ClauseEvidence
+- ข้อค้นพบ ตัวแทน Partial, Candidate และ Clause มีรายละเอียด scope และ intent ต่างกัน
+- ผลกระทบที่เป็นไปได้ การอธิบายส่วนที่เข้าใจหรือการรักษาขอบเขตของ Operator ในทางที่ไม่ครบอาจจำกัดเฉพาะสิ่งที่สร้างกลับจาก Anchor ได้
+- Contract ที่เกี่ยวข้อง P1-F04/F05, R1-F01–03, FI Findings, SSB
+- สิ่งที่ยังไม่พิสูจน์ มี Operator หรือขอบเขตใดที่รักษาหลักฐานไม่พอจริง
+- ความเสี่ยงหากแก้กลาง รับรอง scope ทั้งที่ยังผูกกับภาคแสดงไม่ได้ หรือขยายความหมายเกิน RAW
+- วิธีพิสูจน์ต่อ เปรียบเทียบการตัดส่วนประกอบออกจาก Full Reading ทีละบทบาท ควบคุมการสลับ Negation, Desire, Time และ Clause boundary
+
+## FCR01-G05 — Full และ Partial Composition Coverage ต่างกัน
+
+ประเภท Confirmed Mechanism Gap
+หลักฐาน VERIFIED ระดับ Producer
+
+- Source concept_relation, knowledge_relation, inspect_path
+- ข้อค้นพบ Full concept relation รองรับรูปที่มี TopicMarker ระหว่าง Noun กับ Copula ขณะที่ Partial knowledge producer และการตรวจความสัมพันธ์ที่พบมีเงื่อนไขส่วนต้นแคบกว่า
+- ผลกระทบที่เป็นไปได้ รูปภาษาที่เข้าใจได้เมื่อกรอบครบอาจไม่ได้รับคำถามกลับที่มีความจำเพาะเท่ากันเมื่อขาดส่วนประกอบ
+- Contract ที่เกี่ยวข้อง CU1C-P1/R1, Knowledge clarification, RAW provenance
+- สิ่งที่ยังไม่พิสูจน์ ผลลัพธ์ของทุก segmentation และ Producer สำรองที่อาจรองรับรูปดังกล่าว
+- ความเสี่ยงหากแก้กลาง เพิ่มการผูกข้ามคำเชื่อมหรือข้ามขอบเขตโดยไม่มีความสัมพันธ์รองรับ
+- วิธีพิสูจน์ต่อ ตรวจคู่เปรียบต่างที่เปลี่ยนเฉพาะ TopicMarker และความครบของ Argument พร้อมกรณีคู่แข่งและคำลงท้าย
+
+ข้อค้นพบนี้เป็นความแตกต่างที่เห็นจาก Source ยังไม่จัดเป็น Behavioral Defect
+
+## FCR01-G06 — Communication Coverage ของหลักฐานที่มีอยู่
+
+ประเภท Communication Limitation
+หลักฐาน VERIFIED ตาม Contract ปัจจุบัน
+
+- Source assess, prepare, shared_knowledge_request, preference_plan
+- ข้อค้นพบ ระบบมีแผนสื่อสารที่ใช้ความสัมพันธ์และหลักฐานรายทางได้ละเอียดในบาง Domain โดยมี fallback สำหรับกรณีอื่น
+- ผลกระทบ คุณภาพการอธิบายความไม่เพียงพอและการรายงานข้อมูลที่มีอยู่แตกต่างกันตามขอบเขต Pilot
+- Contract ที่เกี่ยวข้อง P2A-CR-01–04, P2B-CR-01–04, P3-CR-01–04
+- สิ่งที่ยังไม่พิสูจน์ การถ่ายโอนข้าม Domain จะให้ประโยชน์ด้านการสื่อสารมากเพียงใด
+- ความเสี่ยงหากแก้กลาง สร้างข้อความที่อ้างความเข้าใจหรือความรู้เกิน Proof และรายงานที่เลือก
+- วิธีพิสูจน์ต่อ ตรวจผู้บริโภคหลักฐานของ Plan ที่ถึง fallback โดยเปรียบเทียบข้อมูลที่มีอยู่กับข้อมูลที่ได้รับสิทธิ์ให้กล่าวจริง
+
+## FCR01-G07 — Topic Schema Asymmetry
+
+ประเภท Existing Architecture Debt
+หลักฐาน VERIFIED และเป็น Finding เดิม
+
+- Source memory.rs:97, interpret.rs:2961
+- ข้อค้นพบ Topic หลักเก็บ Key, turn และ question แต่คู่แข่งเก็บ Option<Entity>
+- ผลกระทบ ไม่สามารถตรวจเงื่อนไข Predicate และ question ของทั้งสองฝ่ายด้วยข้อมูลที่มีรายละเอียดเท่ากัน
+- Contract ที่เกี่ยวข้อง Topic Schema Asymmetry, ContextUse Gate, SR-21
+- สิ่งที่ยังไม่พิสูจน์ ผลกระทบครบทุกชนิด Topic และทุกกลุ่มบุคคล
+- ความเสี่ยงหากแก้กลาง เปลี่ยนสิทธิ์ Context, Memory, การแข่งขัน และ publication
+- วิธีพิสูจน์ต่อ ทบทวนตารางสิทธิ์ของแต่ละ ContextUse โดยสลับลำดับบุคคลและรักษาข้อมูลทางความหมายให้เทียบเท่ากัน
+
+คง OPEN และห้ามขยาย Schema หรือ ContextUse ในงานนี้
+
+## FCR01-G08 — การเลือกสาระจากหลาย Partial Readings
+
+ประเภท Unverified Hypothesis
+หลักฐาน UNVERIFIED ด้านความผิดพลาดเชิงพฤติกรรม
+
+- Source competing_fragments, prepare
+- สมมติฐาน การเลือกคำถามกลับจากทางที่จัดอันดับสูงสุดอาจทำให้สาระบางส่วนที่คู่แข่งเห็นพ้องกันไม่ได้ถูกนำมาใช้
+- ผลกระทบที่เป็นไปได้ คำถามกลับกว้างกว่าที่จำเป็น หรือเลือกอธิบายเฉพาะบางด้าน
+- Contract ที่เกี่ยวข้อง P1/R1, Clarification provenance และ P3-CR-04
+- สิ่งที่ยังไม่พิสูจน์ ยังไม่พบกรณีที่ยืนยันว่ากลไกนี้ให้ผลผิด Contract
+- ความเสี่ยงหากแก้กลาง รวมบทบาทจากคนละทางจนสร้างความหมายที่ไม่มีเส้นทางใดรองรับ
+- วิธีพิสูจน์ต่อ เปรียบเทียบสาระที่ทุกทางรองรับจริงกับคำถามที่เลือก โดยห้ามใช้การรวมชุด Role แบบข้ามทาง
+
+## FCR01-G09 — ขอบเขตการประกอบอนุประโยค
+
+ประเภท Semantic Representation Limitation
+หลักฐาน VERIFIED ด้านรูปโครงสร้างที่รองรับ
+
+- Source clause_pair, clause_evidence, independent_question
+- ข้อค้นพบ มีการประกอบและเปรียบเทียบหลักฐานสองส่วนในรูปที่กำหนด ขณะที่การประกอบหลายชั้นทั่วไปยังไม่ได้รับการยืนยัน
+- ผลกระทบ การรักษาความสัมพันธ์ระหว่างหลายเหตุการณ์มีขอบเขตจำกัด
+- Contract ที่เกี่ยวข้อง SSB, FI, D4 และ Clause scope
+- สิ่งที่ยังไม่พิสูจน์ ความครอบคลุมของ Producer ร่วมทั้งหมดต่อรูปที่มีหลายอนุประโยค
+- ความเสี่ยงหากแก้กลาง จำนวนทางเพิ่มขึ้นอย่างมาก และเกิดการยืม Actor หรือ Argument ข้ามขอบเขต
+- วิธีพิสูจน์ต่อ ศึกษารูปสองส่วนที่รองรับก่อน แยกการเปลี่ยนตัวเชื่อม ความต่อเนื่อง และ Actor sharing โดยยังไม่เปิดการประกอบแบบ recursive
+
+———
+```
+
+</details>
+
+### ผลเทียบ FCR-02 ตาม Case ID
+
+**FCR-02 EVIDENCE RECONCILIATION READY FOR LEAD ARCHITECT REVIEW AND OWNER GIT CHECKPOINT** · ผลด้านล่างปรับการเทียบราย ID ที่เคยขาดนิยามในรายงานก่อนหน้า ไม่เปลี่ยนสถานะการรับรอง Runtime
+
+| ID | ชื่อย่อ | การจำแนกและหลักฐานล่าสุด |
+|---|---|---|
+| FCR01-G01 | Partial Search Coverage | STRUCTURAL LIMITATION ONLY · B08 มีทางไม่เข้ากันและสร้าง Partial ส่วน B20 มี Full ใช้ได้ร่วมกับคำที่ไม่เข้ากันและ Work.partial=0 สอดคล้องกับ [เงื่อนไขค้น](src/interpret.rs#L108) แต่ยังพิสูจน์ไม่ได้ว่าพลาดคู่แข่งที่มีสิทธิ์ C03 ไปถึง Partial และ C18/XC3 มีสองทาง XC4–5 มีทั้ง Full และ Partial เมื่อขาดลักษณนามบนทางแยก จึงหักล้างข้อสรุปว่า Full ปิดการค้นเสมอ A05 มีงาน Partial 5 หน่วยแม้ไม่ผลิต Reading |
+| FCR01-G02 | Rejected Reading Evidence Retention | STRUCTURAL LIMITATION ONLY / OBSERVABILITY LIMITATION · B20 เก็บทั้ง chapter และ tune ใน evidence พร้อม argument.incompatible แต่เลือก read(chapter) เท่านั้น C04 เก็บ classifier volume และ classifier.incompatible ทั้งสองเคส issues และ partials ว่าง ต่างจาก B08 ที่เก็บ Unbound(2) และ XC4–5 ที่เห็น RejectedAmbiguous ใน Candidate โดยตรง ยืนยันได้ว่าเก็บหลักฐานบางระดับ ยัง INCONCLUSIVE ว่ามีการทิ้งทางที่จำเป็นภายใน ห้ามแปลงทุก rejection เป็นคู่แข่งหรือคำตัดสินว่าข้อเท็จจริงผิด |
+| FCR01-G03 | Lexical Concept and Knowledge Coverage | EXPECTED CONTRACT BEHAVIOR · Resource Coverage Gap ใน A15 นากมี lexical concept แต่ไม่มีความรู้เพียงพอ ได้ Understood/Unknown เมื่อเพิ่ม concept และ isa ใน A16 ได้ Entailed ไม่มีเคส typed concept อย่างเดียวคั่นกลาง จึงยังแยกผลของ node ออกจาก isa ไม่ได้ คง Open-world semantics เทียบ A06 ไม่รู้จักช่วงคำ A12 Unknown A10–11 Contradicted และ A17–18 Conflict การไม่มีข้อมูลไม่ยืนยันความเท็จ |
+| FCR01-G04 | Partial Scope Representation | STRUCTURAL LIMITATION ONLY · B13 มี Negation เป็น Operator anchor และขาด Object ไม่มี Pending ต่างจาก B04 ส่วน B12 มี negation เป็น Unbound 18..27 และขอ Restate ไม่มีการยืนยันบอกเล่าหรือเขียน ทั้งสองไม่มี scope/act โดยตรงใน PartialReading เทียบ B10 Negate + Assert และ B11 Conditional + Hypothesis บน Full รวม C07 และ C11 ไม่พบการกลับเจตนาหรือเพิ่มสิทธิ์จากทางที่ไม่ครบ การสูญเสีย scope ภายในยัง INCONCLUSIVE ไม่ได้ควบคุม Desire, Time และ Clause boundary ครบ |
+| FCR01-G05 | Full/Partial Composition Coverage | REPRODUCED CAPABILITY LIMITATION เฉพาะ P1-F05 · A04/A05 และ A06/A07 เทียบ A01/A03, A08/A09 ดูการแยกชั้นด้านล่าง คง P1-F04 |
+| FCR01-G06 | Communication Coverage | INCONCLUSIVE · ไม่ได้ออกแบบ FCR-02 เพื่อประเมินความครอบคลุมการสื่อสารโดยรวม การเทียบคำตอบ CLI กับ API ไม่ได้วัดคุณภาพภาษา |
+| FCR01-G07 | Topic Schema Asymmetry | คง OPEN และ Gate เดิม การตรวจ Session รายเคสไม่รับรองความสมมาตรของ Schema ต้องทบทวนก่อนขยาย Session Memory หรือ ContextUse |
+| FCR01-G08 | การเลือกสาระจากหลาย Partial Readings | พบข้อจำกัดของรายละเอียดในคำถามกลับ B12/B22/XB1 แม้มี anchors ร่วม ส่วน A13–14, C18/XC3, XA3–4, XB3–4 มีเหตุให้รักษาความกำกวม ดูรายละเอียดด้านล่าง ยัง INCONCLUSIVE ว่าควรใช้สาระร่วมมากขึ้นตามสัญญาหรือไม่ Ranking Defect ยัง NOT REPRODUCED |
+| FCR01-G09 | Clause Composition Coverage | INCONCLUSIVE · ไม่มีชุดเปรียบต่างการประกอบข้ามอนุประโยคโดยตรง ไม่ขยายผลจากการทดสอบช่องว่างในกรอบเดียว |
+
+### G05 · จุดที่การส่งต่อหยุด
+
+**VERIFIED** Lead Architect รายงานว่าตรวจสองไฟล์ตรง f และ Codex ตรวจซ้ำกับ source.sha256 แล้ว [concept_relation](src/interpret.rs#L3432) รับ Noun + TopicMarker + Copula ในรูปเต็ม [inspect_path](src/anchors.rs#L1349) ตรวจ prefix Noun + Copula และ [knowledge_relation](src/anchors.rs#L509) ต้องมี Item และ Predicate ที่ต่อเนื่องกัน
+
+**REPRODUCED จากผลเดิม** A05/A07 ยังมี Noun, TopicMarker และ Copula ใน lexical evidence แต่ไม่มี Partial Reading ในผลส่งออก ส่วน A04/A06 มี Item และ Predicate พร้อมช่องที่ขาดหรือช่วง Unknown ตามกรณี จึงระบุข้อจำกัดที่การสร้าง Partial สำหรับรูปนี้ ไม่มีหลักฐานว่า lexical evidence หายหรือเคยสร้าง Candidate แล้วถอน **INFERRED** ความต่างของ prefix อธิบายจุดที่หลักฐานไม่ไปถึงชั้นถามกลับ คงเป็น P1-F05 เดิม ไม่พบ Contract Violation ส่วน P1-F04 ใน A13/A14 มี Partial สองทางจริงและต้องรักษาการแข่งขันตามสัญญา
+
+### G08 · สาระร่วมกับสิ่งที่สื่อสารออกมา
+
+เทียบ anchors ผ่าน edge ไปยัง concept และช่วง RAW ร่วมกับ missing, unexplained, blocked, request, status, plan และ response แยกการตกลงกันเฉพาะบางบทบาทออกจากความหมายที่สมบูรณ์ ใน 13 ผลที่มีสอง Partial รวมกรณีเสริมและคู่ทดสอบงบ มี 3 ผลเป็น Partial พร้อม Restate และ 10 ผลเป็น Ambiguous พร้อม Clarify ไม่ถือเป็น 13 ตัวอย่างอิสระ
+
+- B12 และ B22/XB1 เห็นตรงกันภายในแต่ละคู่ทางว่า Actor คือ speaker และ Predicate คือ read ขาด Object มีคำขอ Explain ช่วงเดียวกันภายในเคส แต่ B12 ยังผูกปฏิเสธไม่ได้ ส่วน B22/XB1 มี Unknown และ UncertainBoundary คำตอบขอประโยคเต็ม ไม่ระบุส่วนที่รู้ร่วมกันหรือเจาะจงกรรม เทียบ B04 ที่ถามกรรมโดยตรงและ B13 ที่ขอประโยคเต็มระบุกรรม การไม่กล่าวถึง anchors ไม่พิสูจน์ว่า parser ทิ้งข้อมูลหรือควรเปิด Pending
+- A13/XA1 ร่วมกันที่ cat + is และ QZ แต่ขอบคำขอ Explain ต่างกัน A14 มีช่วง Explain เดียวกันแต่ missing ต่างกัน จึงไม่สรุปว่าคำขอที่เหมือนกันยืนยันความหมายเดียวกัน [shared_knowledge_request](src/anchors.rs#L484) มีเงื่อนไข Status::Partial และความตรงกันหลายด้าน
+- C18/XC1/XC3 ร่วมกันที่เจ้าของ กริยา จำนวนสอง และขาด Classifier แต่ Item ต่าง cat/dog ส่วน XA3–4 ขาด Argument เหมือนกันแต่ประธาน whale/fish ต่างกัน XB3–4 มี actor เดียวกันและขาด Object แต่ predicate read/listen ต่างกัน ทุกกรณีขอให้เรียบเรียงใหม่โดยไม่เลือกทางหนึ่ง ไม่เขียนหรือให้สิทธิ์ตอบสั้น
+- [evidence_request](src/anchors.rs#L744) มีเงื่อนไขเฉพาะสำหรับใช้ช่วง Unknown ร่วม ผล Restate สอดคล้องกับการระวังการอ้างบทบาทเกินหลักฐาน ประโยชน์ของการสื่อสารส่วนร่วมเพิ่มเติมยังไม่ผ่านการประเมิน [prepare](src/lib.rs#L2921) อาจใช้ paths[0] เมื่อเป็น Partial หลังผ่านเงื่อนไขก่อนหน้า ส่วน Ambiguous มีทาง competition_question หรือ Clarify แยกกัน จึงไม่อาจใช้ผลกลุ่ม Ambiguous ยืนยันผลเสียจากการเลือกทางแรก ใน B12/B22 ไม่มีการตรึงชุดทางเดิมแล้วเปลี่ยนเฉพาะอันดับเพื่อพิสูจน์สาเหตุ การกลับลำดับ 10 คู่ตามผลเดิมตรวจอีกมิติหนึ่งและไม่พบการเปลี่ยนความหมาย
+
+### มติและการส่งต่อ
+
+คง Option A สำหรับสาธิต 6 มกราคม ศึกษา Option C เฉพาะสัญญา F05 ในอนาคตเมื่อได้รับมติใหม่ ยังไม่มีหลักฐานรองรับ B/D คง Topic Schema Asymmetry Gate และ Lexicon Scaling Review Gate ไม่ปิด Findings เพิ่ม ไม่อนุมัติ Runtime, API, Expected, Schema, Authority หรือ Work Limits
+
+**VERIFIED** HEAD 7f4056590f40d6dbd58eb039e4a304bf67ce4904 ตรวจ target/fcr02/SHA256SUMS ตรง 9d61fb5d6bd23652201a461c753065e301a58cba9b14ceb0e8e737438c26b1e6 และสมาชิกอีก 25 ไฟล์ตรงทั้งพาธและ SHA ครบ 26 ไฟล์ เก็บดัชนีพาธจริง inventory.tsv และ before/ สามไฟล์แยก inode พร้อม SHA256SUMS ใน ../Thai-Rule-Based-RV-Evidence/FCR-02-reconciliation/ ตาม CU1C-DOC-01 ต่อท้าย DESIGN.md หลัง 2,685,979 ไบต์เดิม SHA-256 89cf9c7d005d00f41d892d0aa01134ed935f466109d0e6f87d95fcbea03081ea รักษา S01–S48 และ Historical Runner Inputs ใช้ verify.sh ตรวจไฟล์และทวนผลเดิมเท่านั้น
+
+Owner ตรวจเฉพาะ DESIGN.md, PROJECT_HANDOVER.md และ AGENTS.md สำหรับ checkpoint เอกสาร ไม่รวมไฟล์ untracked หรือ scratch คง CU1C-P3 OWNER ACCEPTED / LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment และ Next Phase Runtime Implementation NOT AUTHORIZED

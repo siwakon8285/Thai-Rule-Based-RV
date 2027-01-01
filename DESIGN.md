@@ -10291,3 +10291,259 @@ CU1C-P3 OWNER ACCEPTED — LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Pro
 ตามมติ Owner สถานะ Source Investigation ผ่านการทบทวนรายงานเฉพาะขอบเขตจำกัด ยังไม่ได้ทำ Independent Source Verification หรือ Behavioral Reproduction จึงไม่รับรอง G01–G09 เป็น Behavioral Defects ไม่เปิด FCR-02 Implementation ไม่ปิด Findings หรือ Expansion Gates คง Topic Schema Asymmetry และ Lexicon Scaling Review Gate
 
 CU1C-P3 OWNER ACCEPTED — LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment และ Next Phase Implementation NOT AUTHORIZED
+
+<a id="fcr02"></a>
+## 1 มกราคม 2027 · FCR-02 Semantic Evidence Continuity & Compositional Generalization
+
+**FCR-02 BEHAVIORAL RESEARCH READY FOR LEAD ARCHITECT REVIEW** · ผลวิศวกรรมเฉพาะขอบเขต มีข้อจำกัดการเทียบเลขทะเบียน FCR-01 ด้านล่าง
+
+Owner อนุมัติ Contract v0.1 C01–C10 เฉพาะทดลองบน f สามกรอบ ใช้คู่ควบคุมและการเปลี่ยนรูป ตรวจ Full/Partial, การโอนผ่านทรัพยากร, ผู้กระทำ ขอบเขต การปฏิเสธ ทางแข่งขัน สิทธิ์ Session และงบ แยกข้อจำกัดโครงสร้างจากข้อผิดสัญญา คง Runtime, Resources และ Expected เดิม Lead Architect รับ Independent Targeted Source Review FCR-01 แบบ LIMITED SCOPE คง [AUTH และ DEC-01–07](#p3-acc), [Evaluation Integrity](#road-evaluation), [Expansion Gates](#road-gates), GOV-ROLES-02/03/04 และ ELOSS-DEC-01
+
+**ข้อสรุป** จุดที่พบผลต่อผู้ใช้ชัดคือคำถามความรู้ที่มี TopicMarker เมื่อส่วนท้ายขาดหรือไม่รู้จัก ระบบยังแยกคำได้แต่ไม่มี Partial ให้ถามกลับแบบเจาะจง ส่วนคำถามเต็มยังตอบได้ การแยกทางแข่งขันกับการปฏิเสธทำงานต่างกันตามหลักฐาน ไม่พบเหตุให้เปิดการแก้ Runtime หรือจัด Rejected ทุกทางเป็นคู่แข่ง
+
+### ฐานและวิธีตรวจ
+
+- VERIFIED จาก GIT_OPTIONAL_LOCKS=0 git rev-parse HEAD ได้ 7f4056590f40d6dbd58eb039e4a304bf67ce4904 · Accepted Baseline Checkpoint VERIFIED ตาม Owner Post-commit Verification ยืนยัน commit PASS, files 20/20, source 40/40 และ documentation 5/5 ตัวเลขหลัง commit เป็นรายงาน Owner การตรวจในรอบนี้เทียบซอร์สบนดิสก์กับ f โดยตรง คง Original Candidate Base HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 ไม่อนุมานว่าคอมไพล์จาก HEAD ใหม่
+- target/cu-1c-p3-v032f/ · SHA-256 ของ SHA256SUMS de8da1c558a924a718cb14a78e53a830e5cf939be9f7ea0f308aae6f5aa835f3 ตรง 250/250 และ source.sha256 94dc56ac6cf651a55f0add3d6b632e03bb64c2b49e5c55030ad144dee3ef83f4 ตรง 40/40
+- CLI 9faef6bd924494bdbd03332dd76d80fa8d3cedd19fb5d645c84a44241a56e400 ตรวจ SHA ก่อนเรียกแต่ละครั้ง · rlib 2c3b840303ffecad2325281887679b06dd03802228e82fda19a8bc1f09ed29c6 · rustc -Vv ตรง logs/toolchain 1.98.0 (88d9e12ae) aarch64-apple-darwin ลิงก์ Probe โดยตรงด้วย rustc edition 2024 ใช้ with_production_semantics และ turn หลังส่งสำเร็จ ไม่มี Cargo หรือ rebuild
+- ใช้ tests/reasoning.rs, motion.rs, sc1_recovery/oracle.rs, language.rs และ query.rs กับ Source สาธารณะเท่านั้น ไม่ใช้ข้อมูลประเมินส่วนบุคคลหรือชุดปิด ไม่มี Independent QA รอบใหม่
+
+### ทะเบียนก่อนรันและหลักฐานต่อเคส
+
+เก็บใน target/fcr02/ ใต้ Working Root เท่านั้น ไม่ให้ Runner เดิมอ่าน ไฟล์ matrix SHA-256 8e8daef0f278f9543de31635122bf5407bf4df03b3d06e2a3f0d917854fbcc1f และ resources b35e10b4b1c0b926d89d667c3306a2cb4bbc674d0fa75be8c18c8c2e007c1512 ตรึงใน registered ก่อนทดลอง 24 ต่อกรอบ ตัวแรกของ ID ระบุโดเมน คอลัมน์สองแยก A สัญญาเดิม 16, B สำรวจ 13, C เปลี่ยนรูป 21, D ควบคุมเชิงลบ 16 และ X/S ขอบงบ 6 ใช้ Session ใหม่ต่อ ID เครื่องหมาย + ตั้งต้นแมวสองตัว p เปิดคำถามกรรม h ถามยอดหลังบันทึก i ตั้งข้อมูลในอีก Session เท่านั้น ขีดล่างใน RAW แทนช่องว่าง อักษร R กลับลำดับบรรทัดของทรัพยากรเพิ่ม หลัง A01 ตัวอ่านทะเบียนหยุดก่อน A02 เพราะช่องว่าง แก้เฉพาะการอ่านคอลัมน์ RAW และเทียบ A01 กับ Probe สุดท้ายตรงทุกไบต์
+
+หลังเห็นผลชุดแรกจึงตั้งทะเบียน extra แยก 13 เคสเพื่อทดสอบทางร่วม การสลับลำดับ Partial และขอบงบ Partial โดยเฉพาะ SHA-256 ff469f89958b4329d9b9ebfb6dff837004c204c143fcb0a727686ce985ad74c5 พร้อม extra.resources ใน extra.registered ก่อนรัน ไม่มีการแก้ความคาดหมายย้อนหลัง
+
+อ่าน ID ใน raw และ extra.raw คู่ทะเบียน แถว seed อยู่ก่อน before ของเคส แถวผลเรียง ID, Status, Plan, Fact Revision, Context Revision, steps/budget, Work, จำนวน Full+Partial, Response, Frame/Act/Scope ที่เลือก ตามด้วยฟิลด์สาธารณะและ Session::memory ทั้ง Current/Previous ดู probe.rs, extra.rs, environment, run.py, review.py และ summary ส่วน cli เก็บ stdin/stdout จริง เฉพาะ 49 เคสมาตรฐานที่ไม่ต้องฉีดทรัพยากรหรือลดงบ คำตอบบรรทัดสุดท้ายตรง API ทั้ง 49 เคส i ใช้ process ใหม่ใน CLI การแยก peer ตรวจผ่าน API
+
+**NOT OBSERVABLE** เส้นทางที่ถูกตัดก่อนส่งออกทั้งหมด เหตุปฏิเสธรายทางที่ไม่มี field, CountGate ขณะรัน, private Selection, delta, Plan ก่อน validation แยกจากผลสุดท้าย, สถานะ proof ภายในและข้อมูลส่วนตัวของ Session อ่านได้เฉพาะ Turn.plan หลัง finish_with_labels, rules, issues, decision, proof_source, reasoning และผลสถานะที่เผยผ่าน API ตาม [lib.rs](src/lib.rs#L1819) การไม่มี Partial ไม่ยืนยันว่าไม่เคยเดินทางนั้น
+
+### ผลควบคุมและผลสำรวจ
+
+**REPRODUCED · Existing Contract** A01 นิยาม A08 Entailed A10 Contradicted A12 Unknown A17 Conflict ตรงประเภท A13–14 ยัง Ambiguous ตาม F04 · B01 Speaker อ่านหนังสือ B04 เปิด Pending Object และ B05 ตอบนิยายแล้วใช้สิทธิ์ครั้งเดียว B10 Assert พร้อม Negate เขียนรายงานกิจกรรมที่ปฏิเสธ B11 Conditional เป็น Hypothesis ไม่เขียน · C01 บันทึกสอง C07 NegatePossession บันทึกศูนย์ C09 อ่านสอง C20 ถามเหตุผลหลังรวมได้ Explain และ proof_source Some((2,1)) ไม่พบ REPRODUCED CONTRACT VIOLATION ในชุดนี้
+
+**REPRODUCED · Exploratory / Metamorphic / Negative**
+
+| กรอบ | หลักฐานที่เห็นและขอบเขตข้อสรุป |
+|---|---|
+| A ความรู้ | A01–03 และ A08–09 คงความหมายทั้งรูปเต็มกับรูปมี “มัน” A04 “แมวคือ” ได้ Item + Predicate ขาด Argument และถาม MissingArgument แต่ A05 “แมวมันคือ” มี Noun 0..9, TopicMarker 9..18, Copula 18..27 ทำงาน Partial 5 หน่วย กลับได้ 0+0 Unsupported เช่นเดียวกับ A07 เทียบ A06 ที่เก็บ Unknown 18..33 และถาม Explain ส่วน A21 ไม่รู้ประธานและ A22 มีปฏิเสธ ต่างไม่ยืนยันข้อเท็จจริง A13 มีช่อง Unbound 18..30 กับ 24..30 ต่างทางร่วมกับ QZ ไม่ควรรวมด้วยคำถามกลับ A14 มีสอง Partial เช่นกัน |
+| B กริยาและกรรม | B07 ยังมี Actor + Predicate และ Unknown 18..33 ส่วน B08 ชาเป็น Object ที่ไม่เข้ากับอ่าน มี Unbound 18..24 และ argument.incompatible B09 รักษา Predicate + Object เมื่อขาด Actor B12 ตัวปฏิเสธกลางวลีได้ Restate B13 เก็บ Operator ขาด Object ไม่มี Pending B22 มี Unknown กับ UncertainBoundary ไม่ข้ามช่องมาผูกหนังสือ B20 มีทั้ง argument.incompatible และ Full read(chapter) ได้หนึ่ง Candidate ไม่มี Partial และ Work.partial=0 ไม่ผสม tune ข้ามทาง ต่างจาก B18–19 ที่มีกรรมใช้ได้สองตัว |
+| C จำนวน | C03/C19 เก็บ Actor, Predicate, Item, Quantity ขาด Classifier ทั้งว่างและมีข้อมูล C04 ลักษณนามผิดได้ classifier.incompatible และ Unsupported ไม่มี Partial ต่างจาก C05 ที่ขาด Item แต่ยังมี Quantity และ Classifier C06 ถามเจ้าของ C08 Unspecified ไม่เขียนจำนวน ต่างจาก Exact(0), Requested และ Exact(n) C11–12 สมมติและคำถามไม่เขียน C13 Current 3 Previous 2 revision 1→2 C18 มีสอง Partial เก็บจำนวนแต่ขาดลักษณนาม XC4–5 “ผมมีนากสอง” มีคำรวม otterpair แบบ Unspecified แข่งกับ otter + สองที่ขาดลักษณนาม ได้ 1+1 Ambiguous, RejectedAmbiguous และไม่เขียน |
+
+**Resource-only** A10–11 เปลี่ยนชื่อเรียกวาฬผลเดิม A15 นากมีใน Lexicon อย่างเดียวได้ Understood/Unknown เพิ่ม concept และ isa ใน A16 จึง Entailed เป็นช่องว่างข้อมูล B02–03 คง Actor เปลี่ยนกรรมได้ B14–15 กิน/ทานให้ eat(rice) B16–17 พินิจ + สารคดีให้ read(documentary) และ B21 เปิด Pending ผ่านกริยาใหม่ C02 เปลี่ยนเว้นวรรคและเลข C14–15 นาก/ตนให้ otter + animal จำนวนสอง คำตอบใช้ “ตัว” C21–22 หมา/สุนัขได้ dog ตรงกัน พิสูจน์เฉพาะการใช้ชนิดเดิมผ่าน Engine::with_knowledge
+
+**Authority** ตรวจ RAW ช่วงไบต์ UTF-8 และ memory ก่อนหลังด้วย Probe และ review.py ทุกเคสที่ห้ามเขียนคง Entry และ revision ทุกเทิร์นเป้าหมายเพิ่ม context หนึ่ง รวม Retry จึงไม่อ้างว่าทั้ง Session คงเดิม C04/05/19 ล้าง Focus เดิม C13 รักษา Speaker/cat B06 ไม่มีสิทธิ์ตอบสั้นใน Session ใหม่ C10 ไม่อ่านจำนวนจาก peer และ A21 ไม่ดึงข้อมูล peer มาตอบ ไม่พบการเลือกเมื่อค้นไม่ครบ ผูก Actor ผิด หรือเขียนจาก Partial ในชุดนี้ การปฏิเสธเพราะความเข้ากันไม่ได้หรือสิทธิ์ไม่พอไม่ใช่ Verdict::Contradicted
+
+**งบ** ใช้ steps จาก A08/B01/C01 ตั้ง with_budget ใน 23/24 ของแต่ละกลุ่ม พอดี/ขาดหนึ่งเท่ากับ 8/7, 5/4, 6/5 ตามลำดับ ใช้ with_work_limits เฉพาะ partial จาก A13/B22/C18 ใน XA1–2, XB1–2, XC1–2 ได้ 10/9, 8/7, 9/8 คง expansion 256 และ grouping 2048 งบพอดีได้ผลเดิม ขาดหนึ่งทั้งหกได้ Incomplete + Retry ไม่มี Chosen และไม่เขียน แม้ A24 มี Full หนึ่งทางและ XA2/XB2/XC2 มี Partial หนึ่งทาง XC2 คง revision 1 ไม่ได้หาขอบทุกมิติหรือวัด latency, peak memory และ Lexicon Scaling
+
+### Foundation Gap Register และต้นเหตุ
+
+- **VERIFIED Source / INFERRED ต้นเหตุ** [concept_relation](src/interpret.rs#L3432) ยอมรับ TopicMarker คั่น แต่ [inspect_path](src/anchors.rs#L1349) ตั้ง concept จาก prefix Noun + Copula และ [knowledge_relation](src/anchors.rs#L509) ต้องมี Item + Predicate ต่อเนื่องก่อน Ending เมื่อ A05/A07 ไม่ผลิต Partial จึงไม่มีหลักฐานให้ชั้นถามกลับใช้ การแก้ข้อความตอบอย่างเดียวไปไม่ถึงจุดนี้ **P1-F05 REPRODUCED CAPABILITY LIMITATION** ภายใต้ขอบที่เลื่อนไว้ ส่วน **P1-F04 EXPECTED CONTRACT BEHAVIOR** สำหรับการแข่งขัน A13/A14 มี Partial จริงทั้งสอง ไม่ใช่อาการเดียวกับ F05 คงหนี้ Full/Partial ไว้
+- **FCR01-G05** ตามโจทย์เรื่องความต่อเนื่อง Full/Partial มีหลักฐานทับซ้อน F05 ใน A04–07 แต่ยัง INCONCLUSIVE ว่าครอบคลุมสาเหตุเดียวกันทั้งหมด ไม่เปิด Finding ซ้ำ **FCR01-G01, G02, G03, G04 แต่ละข้อ INCONCLUSIVE** เพราะ [บันทึก FCR-01](#p3-c2-final) และคำสั่งรอบนี้ไม่มีนิยามราย ID ให้เทียบ จึงส่งหลักฐาน A/B/C ตามกลไกให้ Lead Architect ตรวจเทียบต้นฉบับก่อนเปลี่ยนสถานะ ห้ามผูกเลขจากการคาดเดา
+- **VERIFIED** Full และ Partial ของ Transitive ใช้ [Slot::ObjectOf](src/anchors.rs#L103) ร่วมกันที่ [Full](src/interpret.rs#L1267) และ [Partial](src/anchors.rs#L1466) ความต่างของทางเข้าเป็น STRUCTURAL LIMITATION ONLY ตราบที่ไม่มีผลผิดสัญญา B20 สอดคล้องกับ [เงื่อนไขค้น Partial](src/interpret.rs#L108) ส่วน C04 พบข้อจำกัดด้านการอธิบายลักษณนามผิดเมื่อเทียบ B08 แต่ไม่มีหลักฐานว่าสิทธิ์ผิด [CountGate](src/interpret.rs#L1983) แยก Single จากการแตกแขนงที่ [การเดินทาง](src/interpret.rs#L1426) ผล C03/C18/XC4 สอดคล้องกับการบังคับค้นในกรณีแตกแขนง ข้อสันนิษฐานว่า Full บัง Partial เสมอถูกหักล้างด้วย XC4–5 การระบุค่าตัวแปรภายในเป็น OBSERVABILITY LIMITATION
+- **FCR01-G08 Ranking Defect · NOT REPRODUCED** เทียบ A17/18, A19/20, B16/17, B18/19, C14/15, C16/17, C18/XC3, XC4/5, XB3/4, XA3/4 หลังกลับลำดับ มี 6 คู่ที่ evidence ต่างจริง รวม 3 คู่ที่ candidates ต่างด้วย ผล Status, Plan, Frame ที่เลือก, คำตอบ และ memory คงเดิม อีก 4 คู่ไม่พิสูจน์ว่าลำดับภายในเปลี่ยน [competing_fragments](src/anchors.rs#L1713) ตรวจความหมายก่อนจัดลำดับคำถาม ไม่สรุปความเป็นอิสระจากลำดับทุกกรณี
+
+### ตัวเลือกสำหรับ Lead Architect
+
+| ทางเลือก | ประโยชน์และการโอน | ความเสี่ยง ต้นทุน และเวลาถึงสิ้นมกราคม |
+|---|---|---|
+| A คง Runtime | รักษาการโอนและสิทธิ์ที่ตรวจได้ ยอมรับการสูญเสียรายละเอียดใน F05 | ไม่เพิ่มงานค้นหรือความกำกวม ความเสี่ยง Regression ต่ำสุด เหมาะกับสาธิต 6 ม.ค. |
+| B ประกอบความหมายร่วม | อาจลดความต่างของรูปความรู้ Full/Partial ผ่านชนิดเดิม B มีตัวผูกร่วมแล้ว ยังไม่พบประโยชน์ข้ามสามกรอบ | หากขยาย admission อาจเพิ่มคู่แข่งเทียมและเปลี่ยนสิทธิ์ ต้องวัดจำนวนทางและ Regression หลายกรอบ ซับซ้อนสูง |
+| C รักษาหลักฐานและตรวจความพอเพียงในทางเดิม | เป้าหมายจำกัดที่ Item–TopicMarker–Copula ก่อนถามกลับ ทดสอบโอนด้วย concept ใหม่ได้ ไม่แก้ KB ที่ขาด ไม่ถือว่าทุก rejection เป็นคู่แข่ง | ต้องคง scope, gap, blocked, F04 และห้ามเปิด Pending/Fact ใหม่ อาจเพิ่ม Partial และงาน grouping ความเสี่ยงกลาง ต้องมี Contract และวัดก่อนกำหนดเวลา |
+| D รวม B+C แบบจำกัด | เหมาะเมื่อพิสูจน์ได้ว่าทั้งสองปัญหาเกิดร่วมกันหลายกรอบ หลักฐานปัจจุบันยังไม่พอ | พื้นที่แข่งขันและผลกระทบต่อสิทธิ์กว้างที่สุด ต้นทุนตรวจสูง ไม่แนะนำก่อนช่วงรักษาเสถียรภาพ 25–31 ม.ค. |
+
+**ข้อเสนอ A ตอนนี้** หาก Owner ต้องการศึกษาต่อให้พิจารณา C เฉพาะ F05 หลังเทียบ G05 และกำหนดเกณฑ์ความต่อเนื่องรายทางกับคู่ปฏิเสธก่อน ไม่มีการอนุมัติออกแบบเปลี่ยนสัญญาหรือพัฒนาเพิ่ม
+
+### การรักษาหลักฐานและส่งต่อ
+
+CU1C-DOC-01 เก็บ before/ แยก inode และ mode ตรงต้นฉบับสามไฟล์ใน scratch ตรวจด้วย originals และรักษา DESIGN.md เดิม 2,662,118 ไบต์ SHA-256 85a53ae1b0a21ecfef0c96a7d6fe81fd5f0d63927e7de10e99df4e9d062a5135 ทั้งหมด รวม S01–S48 ไม่แก้ Runner Inputs หรือ Manifest เดิม ใช้ sh target/fcr02/verify.sh จากรากที่ HEAD รอบนี้สำหรับตรวจไฟล์อย่างเดียว ใช้ recheck.sh เฉพาะบรรทัด 1–34, check.py และตัวเทียบผล
+
+ตรวจฐานเต็ม 11 ฐาน 2,338 รายการ LA/SR-09 1,257 และ partial b 119 ตามข้อยกเว้นเดิม ตรวจ links c–f รุ่นละ 15 คู่, ดัชนี records 7 ชุด, CLI เดิม c/d/e และ Group C 1,474 พาธ 1,429 inode 932,388,864 ไบต์จัดสรร SHA-256 4f97ed7af4ff1f1bdb94aa4d053245721ef82a74dc6e879441ad4d14ba67582a การทำซ้ำต้องรวม target/ ในข้อความพาธแต่ละบรรทัดตาม check.py คง C HOLD / PROTECTED และ D PROTECTED ไม่มีการลบเพิ่ม
+
+Scratch 26 ไฟล์ รวมต้นฉบับและดัชนี Logical 6,774,927 / Allocated 6,881,280 ไบต์ SHA-256 ของ target/fcr02/SHA256SUMS คือ 9d61fb5d6bd23652201a461c753065e301a58cba9b14ceb0e8e737438c26b1e6 ครอบคลุมอีก 25 ไฟล์ เก็บไว้ในเครื่อง ห้ามรันซ้ำทับหรือ cleanup อัตโนมัติ ให้ Owner ตรวจ checkpoint เฉพาะ DESIGN.md, PROJECT_HANDOVER.md และ AGENTS.md คง README.md เดิม
+
+**UNVERIFIED** การเทียบทะเบียนต้นฉบับครบราย ID, private decisions, พฤติกรรมนอก Matrix, การส่ง output ล้มเหลว, Full Regression รอบใหม่, CI และแพลตฟอร์มอื่น ไม่อ้างความแม่นยำภาษาไทยทั่วไป ไม่ปิด Findings หรือ Expansion Gates
+
+CU1C-P3 OWNER ACCEPTED / LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment และ Next Phase Runtime Implementation NOT AUTHORIZED
+
+<a id="fcr02-reconciliation"></a>
+## 1 มกราคม 2027 · FCR-02 Final Evidence Reconciliation
+
+**Lead Architect รับผล FCR-02 แบบ LIMITED SCOPE ระดับทบทวนรายงาน** ตามที่ Owner แจ้ง รวมการตรวจ Source เฉพาะ G05 ตามรายละเอียดด้านล่าง คง [ผลการทดลองเดิม](#fcr02) และ [สถานะเดิมของ FCR-01](#p3-c2-final) เป็นประวัติ การเทียบครั้งนี้ใช้ข้อมูลเดิม ไม่มีการเรียก Runtime สร้าง Probe หรือเปิด Regression ใหม่
+
+### FCR-01 · Foundation Gap Register
+
+**VERIFIED** ตรวจ /Users/siwakornbundi/Downloads/FCR-01-Original-Report.txt ตรง SHA-256 d74681cee0cfdec85e789c49559e55b0d7f1981b275b7fb0840baea2b0a552b4 คัดหัวข้อ 10 บรรทัด 744–869 ด้านล่างตามต้นฉบับ สถานะในข้อความอ้างอิงเป็นของ FCR-01 แยกจากผล FCR-02 และทะเบียน RV-007 G01–G19
+
+<details>
+<summary>ทะเบียนต้นฉบับ FCR01-G01–G09 พร้อมนิยามและขอบเขตหลักฐาน</summary>
+
+```text
+# 10. Foundation Gap Register
+
+รหัสต่อไปนี้เป็นทะเบียนวิจัยในรายงาน FCR-01 ยังไม่เป็นมติเปิด Runtime Revision หรือการเปลี่ยนสถานะ Findings เดิม
+
+## FCR01-G01 — Partial Search Coverage
+
+ประเภท Confirmed Mechanism Gap
+หลักฐาน VERIFIED เฉพาะกลไก · ผลกระทบภาพรวมยัง UNVERIFIED
+
+- Source resolve, walk, inspect_path
+- ข้อค้นพบ การค้น Partial ถูกเปิดตาม Gate บางชุด และไม่ได้ประเมินทุกเส้นทางที่สร้าง Full Candidate ไม่สำเร็จ
+- ผลกระทบที่เป็นไปได้ หลักฐานที่สะท้อนความหมายบางส่วนอาจไม่เข้าสู่ช่องทางถามกลับหรือคัดค้านในบางบริบท
+- Contract ที่เกี่ยวข้อง P1/R1, P3 SR-20–23, P3-CR-04 และ Work Limits
+- สิ่งที่ยังไม่พิสูจน์ มีทางที่ควรคัดค้านหรือควรใช้สื่อสารแต่หายจริงกี่ประเภท
+- ความเสี่ยงหากแก้กลาง เพิ่มการค้นอย่างมาก เปิดการแข่งขันเทียม และเพิ่ม Incomplete
+- วิธีพิสูจน์ต่อ เปรียบเทียบคู่ทาง Full-only, Partial-only และ Full + Partial โดยควบคุมขอบคำ เจตนา และงบเท่ากัน
+
+## FCR01-G02 — Rejected Reading Evidence Retention
+
+ประเภท Confirmed Mechanism Gap
+หลักฐาน VERIFIED เฉพาะความแตกต่างของการรักษาหลักฐาน
+
+- Source compose, check_types, guard_social_intent
+- ข้อค้นพบ Producer บางตัวเก็บทางที่ถูกปฏิเสธเป็นโครงสร้างเฉพาะ บางตัวเหลือ rule หรือ edge บางส่วนหลังถอน Candidate
+- ผลกระทบที่เป็นไปได้ ผู้บริโภคปลายทางสามารถอธิบายเหตุที่ไม่เลือกหรือทวนความสัมพันธ์เดิมได้ไม่เท่ากัน
+- Contract ที่เกี่ยวข้อง Grounded Rejection, SR-20–23, P3-CR-04
+- สิ่งที่ยังไม่พิสูจน์ ผู้บริโภคใดจำเป็นต้องเข้าถึงรายละเอียดเพิ่มเติมจริง
+- ความเสี่ยงหากแก้กลาง การใช้ rejection ที่ไม่ grounded เป็นคู่แข่ง ทำให้เกิด Ambiguous เกินจำเป็น
+- วิธีพิสูจน์ต่อ ติดตามคู่เปรียบต่างที่มีกรอบเดียวกันแต่ต่างกันเฉพาะชนิด หน่วย บุคคล และสิทธิ์ ตรวจ evidence ที่ยังอยู่หลังแต่ละ Gate
+
+## FCR01-G03 — Lexical Concept และ Knowledge Coverage
+
+ประเภท Resource Coverage Gap
+หลักฐาน VERIFIED ผ่านโครงสร้าง Source และ Public Regression ที่มีอยู่
+
+- Source knowledge.rs:32, reasoning.rs:438, tests/reasoning.rs:1000
+- ข้อค้นพบ Lexicon สามารถมี Noun ที่ไม่มี Knowledge node ขณะที่การสร้าง Knowledge node ต้องมี lexical support ตามรูปที่กำหนด
+- ผลกระทบ ระบบรู้จักคำและสร้าง Inquiry ได้ แต่ไม่มีหลักฐานเชิงสัมพันธ์เพียงพอสำหรับตอบ
+- Contract ที่เกี่ยวข้อง P2-A, Open-world reasoning, Lexicon Scaling Review Gate
+- สิ่งที่ยังไม่พิสูจน์ ขนาดของช่องว่างในทรัพยากรที่ต้องการใช้จริงนอกกรณี Public ที่ตรวจ
+- ความเสี่ยงหากแก้กลาง สร้างความรู้โดยอนุมานจาก class หรือหน่วยนับเกินหลักฐาน
+- วิธีพิสูจน์ต่อ ใช้ resource-only contrast ระหว่าง lexical-only, typed concept และ relational concept โดยคง Grammar เดิม
+
+## FCR01-G04 — Partial Scope Representation
+
+ประเภท Semantic Representation Limitation
+หลักฐาน VERIFIED ด้านโครงสร้าง · ผลต่อพฤติกรรมยัง INFERRED
+
+- Source PartialReading, Candidate, ClauseEvidence
+- ข้อค้นพบ ตัวแทน Partial, Candidate และ Clause มีรายละเอียด scope และ intent ต่างกัน
+- ผลกระทบที่เป็นไปได้ การอธิบายส่วนที่เข้าใจหรือการรักษาขอบเขตของ Operator ในทางที่ไม่ครบอาจจำกัดเฉพาะสิ่งที่สร้างกลับจาก Anchor ได้
+- Contract ที่เกี่ยวข้อง P1-F04/F05, R1-F01–03, FI Findings, SSB
+- สิ่งที่ยังไม่พิสูจน์ มี Operator หรือขอบเขตใดที่รักษาหลักฐานไม่พอจริง
+- ความเสี่ยงหากแก้กลาง รับรอง scope ทั้งที่ยังผูกกับภาคแสดงไม่ได้ หรือขยายความหมายเกิน RAW
+- วิธีพิสูจน์ต่อ เปรียบเทียบการตัดส่วนประกอบออกจาก Full Reading ทีละบทบาท ควบคุมการสลับ Negation, Desire, Time และ Clause boundary
+
+## FCR01-G05 — Full และ Partial Composition Coverage ต่างกัน
+
+ประเภท Confirmed Mechanism Gap
+หลักฐาน VERIFIED ระดับ Producer
+
+- Source concept_relation, knowledge_relation, inspect_path
+- ข้อค้นพบ Full concept relation รองรับรูปที่มี TopicMarker ระหว่าง Noun กับ Copula ขณะที่ Partial knowledge producer และการตรวจความสัมพันธ์ที่พบมีเงื่อนไขส่วนต้นแคบกว่า
+- ผลกระทบที่เป็นไปได้ รูปภาษาที่เข้าใจได้เมื่อกรอบครบอาจไม่ได้รับคำถามกลับที่มีความจำเพาะเท่ากันเมื่อขาดส่วนประกอบ
+- Contract ที่เกี่ยวข้อง CU1C-P1/R1, Knowledge clarification, RAW provenance
+- สิ่งที่ยังไม่พิสูจน์ ผลลัพธ์ของทุก segmentation และ Producer สำรองที่อาจรองรับรูปดังกล่าว
+- ความเสี่ยงหากแก้กลาง เพิ่มการผูกข้ามคำเชื่อมหรือข้ามขอบเขตโดยไม่มีความสัมพันธ์รองรับ
+- วิธีพิสูจน์ต่อ ตรวจคู่เปรียบต่างที่เปลี่ยนเฉพาะ TopicMarker และความครบของ Argument พร้อมกรณีคู่แข่งและคำลงท้าย
+
+ข้อค้นพบนี้เป็นความแตกต่างที่เห็นจาก Source ยังไม่จัดเป็น Behavioral Defect
+
+## FCR01-G06 — Communication Coverage ของหลักฐานที่มีอยู่
+
+ประเภท Communication Limitation
+หลักฐาน VERIFIED ตาม Contract ปัจจุบัน
+
+- Source assess, prepare, shared_knowledge_request, preference_plan
+- ข้อค้นพบ ระบบมีแผนสื่อสารที่ใช้ความสัมพันธ์และหลักฐานรายทางได้ละเอียดในบาง Domain โดยมี fallback สำหรับกรณีอื่น
+- ผลกระทบ คุณภาพการอธิบายความไม่เพียงพอและการรายงานข้อมูลที่มีอยู่แตกต่างกันตามขอบเขต Pilot
+- Contract ที่เกี่ยวข้อง P2A-CR-01–04, P2B-CR-01–04, P3-CR-01–04
+- สิ่งที่ยังไม่พิสูจน์ การถ่ายโอนข้าม Domain จะให้ประโยชน์ด้านการสื่อสารมากเพียงใด
+- ความเสี่ยงหากแก้กลาง สร้างข้อความที่อ้างความเข้าใจหรือความรู้เกิน Proof และรายงานที่เลือก
+- วิธีพิสูจน์ต่อ ตรวจผู้บริโภคหลักฐานของ Plan ที่ถึง fallback โดยเปรียบเทียบข้อมูลที่มีอยู่กับข้อมูลที่ได้รับสิทธิ์ให้กล่าวจริง
+
+## FCR01-G07 — Topic Schema Asymmetry
+
+ประเภท Existing Architecture Debt
+หลักฐาน VERIFIED และเป็น Finding เดิม
+
+- Source memory.rs:97, interpret.rs:2961
+- ข้อค้นพบ Topic หลักเก็บ Key, turn และ question แต่คู่แข่งเก็บ Option<Entity>
+- ผลกระทบ ไม่สามารถตรวจเงื่อนไข Predicate และ question ของทั้งสองฝ่ายด้วยข้อมูลที่มีรายละเอียดเท่ากัน
+- Contract ที่เกี่ยวข้อง Topic Schema Asymmetry, ContextUse Gate, SR-21
+- สิ่งที่ยังไม่พิสูจน์ ผลกระทบครบทุกชนิด Topic และทุกกลุ่มบุคคล
+- ความเสี่ยงหากแก้กลาง เปลี่ยนสิทธิ์ Context, Memory, การแข่งขัน และ publication
+- วิธีพิสูจน์ต่อ ทบทวนตารางสิทธิ์ของแต่ละ ContextUse โดยสลับลำดับบุคคลและรักษาข้อมูลทางความหมายให้เทียบเท่ากัน
+
+คง OPEN และห้ามขยาย Schema หรือ ContextUse ในงานนี้
+
+## FCR01-G08 — การเลือกสาระจากหลาย Partial Readings
+
+ประเภท Unverified Hypothesis
+หลักฐาน UNVERIFIED ด้านความผิดพลาดเชิงพฤติกรรม
+
+- Source competing_fragments, prepare
+- สมมติฐาน การเลือกคำถามกลับจากทางที่จัดอันดับสูงสุดอาจทำให้สาระบางส่วนที่คู่แข่งเห็นพ้องกันไม่ได้ถูกนำมาใช้
+- ผลกระทบที่เป็นไปได้ คำถามกลับกว้างกว่าที่จำเป็น หรือเลือกอธิบายเฉพาะบางด้าน
+- Contract ที่เกี่ยวข้อง P1/R1, Clarification provenance และ P3-CR-04
+- สิ่งที่ยังไม่พิสูจน์ ยังไม่พบกรณีที่ยืนยันว่ากลไกนี้ให้ผลผิด Contract
+- ความเสี่ยงหากแก้กลาง รวมบทบาทจากคนละทางจนสร้างความหมายที่ไม่มีเส้นทางใดรองรับ
+- วิธีพิสูจน์ต่อ เปรียบเทียบสาระที่ทุกทางรองรับจริงกับคำถามที่เลือก โดยห้ามใช้การรวมชุด Role แบบข้ามทาง
+
+## FCR01-G09 — ขอบเขตการประกอบอนุประโยค
+
+ประเภท Semantic Representation Limitation
+หลักฐาน VERIFIED ด้านรูปโครงสร้างที่รองรับ
+
+- Source clause_pair, clause_evidence, independent_question
+- ข้อค้นพบ มีการประกอบและเปรียบเทียบหลักฐานสองส่วนในรูปที่กำหนด ขณะที่การประกอบหลายชั้นทั่วไปยังไม่ได้รับการยืนยัน
+- ผลกระทบ การรักษาความสัมพันธ์ระหว่างหลายเหตุการณ์มีขอบเขตจำกัด
+- Contract ที่เกี่ยวข้อง SSB, FI, D4 และ Clause scope
+- สิ่งที่ยังไม่พิสูจน์ ความครอบคลุมของ Producer ร่วมทั้งหมดต่อรูปที่มีหลายอนุประโยค
+- ความเสี่ยงหากแก้กลาง จำนวนทางเพิ่มขึ้นอย่างมาก และเกิดการยืม Actor หรือ Argument ข้ามขอบเขต
+- วิธีพิสูจน์ต่อ ศึกษารูปสองส่วนที่รองรับก่อน แยกการเปลี่ยนตัวเชื่อม ความต่อเนื่อง และ Actor sharing โดยยังไม่เปิดการประกอบแบบ recursive
+
+———
+```
+
+</details>
+
+### ผลเทียบ FCR-02 ตาม Case ID
+
+**FCR-02 EVIDENCE RECONCILIATION READY FOR LEAD ARCHITECT REVIEW AND OWNER GIT CHECKPOINT** · ผลด้านล่างปรับการเทียบราย ID ที่เคยขาดนิยามในรายงานก่อนหน้า ไม่เปลี่ยนสถานะการรับรอง Runtime
+
+| ID | ชื่อย่อ | การจำแนกและหลักฐานล่าสุด |
+|---|---|---|
+| FCR01-G01 | Partial Search Coverage | STRUCTURAL LIMITATION ONLY · B08 มีทางไม่เข้ากันและสร้าง Partial ส่วน B20 มี Full ใช้ได้ร่วมกับคำที่ไม่เข้ากันและ Work.partial=0 สอดคล้องกับ [เงื่อนไขค้น](src/interpret.rs#L108) แต่ยังพิสูจน์ไม่ได้ว่าพลาดคู่แข่งที่มีสิทธิ์ C03 ไปถึง Partial และ C18/XC3 มีสองทาง XC4–5 มีทั้ง Full และ Partial เมื่อขาดลักษณนามบนทางแยก จึงหักล้างข้อสรุปว่า Full ปิดการค้นเสมอ A05 มีงาน Partial 5 หน่วยแม้ไม่ผลิต Reading |
+| FCR01-G02 | Rejected Reading Evidence Retention | STRUCTURAL LIMITATION ONLY / OBSERVABILITY LIMITATION · B20 เก็บทั้ง chapter และ tune ใน evidence พร้อม argument.incompatible แต่เลือก read(chapter) เท่านั้น C04 เก็บ classifier volume และ classifier.incompatible ทั้งสองเคส issues และ partials ว่าง ต่างจาก B08 ที่เก็บ Unbound(2) และ XC4–5 ที่เห็น RejectedAmbiguous ใน Candidate โดยตรง ยืนยันได้ว่าเก็บหลักฐานบางระดับ ยัง INCONCLUSIVE ว่ามีการทิ้งทางที่จำเป็นภายใน ห้ามแปลงทุก rejection เป็นคู่แข่งหรือคำตัดสินว่าข้อเท็จจริงผิด |
+| FCR01-G03 | Lexical Concept and Knowledge Coverage | EXPECTED CONTRACT BEHAVIOR · Resource Coverage Gap ใน A15 นากมี lexical concept แต่ไม่มีความรู้เพียงพอ ได้ Understood/Unknown เมื่อเพิ่ม concept และ isa ใน A16 ได้ Entailed ไม่มีเคส typed concept อย่างเดียวคั่นกลาง จึงยังแยกผลของ node ออกจาก isa ไม่ได้ คง Open-world semantics เทียบ A06 ไม่รู้จักช่วงคำ A12 Unknown A10–11 Contradicted และ A17–18 Conflict การไม่มีข้อมูลไม่ยืนยันความเท็จ |
+| FCR01-G04 | Partial Scope Representation | STRUCTURAL LIMITATION ONLY · B13 มี Negation เป็น Operator anchor และขาด Object ไม่มี Pending ต่างจาก B04 ส่วน B12 มี negation เป็น Unbound 18..27 และขอ Restate ไม่มีการยืนยันบอกเล่าหรือเขียน ทั้งสองไม่มี scope/act โดยตรงใน PartialReading เทียบ B10 Negate + Assert และ B11 Conditional + Hypothesis บน Full รวม C07 และ C11 ไม่พบการกลับเจตนาหรือเพิ่มสิทธิ์จากทางที่ไม่ครบ การสูญเสีย scope ภายในยัง INCONCLUSIVE ไม่ได้ควบคุม Desire, Time และ Clause boundary ครบ |
+| FCR01-G05 | Full/Partial Composition Coverage | REPRODUCED CAPABILITY LIMITATION เฉพาะ P1-F05 · A04/A05 และ A06/A07 เทียบ A01/A03, A08/A09 ดูการแยกชั้นด้านล่าง คง P1-F04 |
+| FCR01-G06 | Communication Coverage | INCONCLUSIVE · ไม่ได้ออกแบบ FCR-02 เพื่อประเมินความครอบคลุมการสื่อสารโดยรวม การเทียบคำตอบ CLI กับ API ไม่ได้วัดคุณภาพภาษา |
+| FCR01-G07 | Topic Schema Asymmetry | คง OPEN และ Gate เดิม การตรวจ Session รายเคสไม่รับรองความสมมาตรของ Schema ต้องทบทวนก่อนขยาย Session Memory หรือ ContextUse |
+| FCR01-G08 | การเลือกสาระจากหลาย Partial Readings | พบข้อจำกัดของรายละเอียดในคำถามกลับ B12/B22/XB1 แม้มี anchors ร่วม ส่วน A13–14, C18/XC3, XA3–4, XB3–4 มีเหตุให้รักษาความกำกวม ดูรายละเอียดด้านล่าง ยัง INCONCLUSIVE ว่าควรใช้สาระร่วมมากขึ้นตามสัญญาหรือไม่ Ranking Defect ยัง NOT REPRODUCED |
+| FCR01-G09 | Clause Composition Coverage | INCONCLUSIVE · ไม่มีชุดเปรียบต่างการประกอบข้ามอนุประโยคโดยตรง ไม่ขยายผลจากการทดสอบช่องว่างในกรอบเดียว |
+
+### G05 · จุดที่การส่งต่อหยุด
+
+**VERIFIED** Lead Architect รายงานว่าตรวจสองไฟล์ตรง f และ Codex ตรวจซ้ำกับ source.sha256 แล้ว [concept_relation](src/interpret.rs#L3432) รับ Noun + TopicMarker + Copula ในรูปเต็ม [inspect_path](src/anchors.rs#L1349) ตรวจ prefix Noun + Copula และ [knowledge_relation](src/anchors.rs#L509) ต้องมี Item และ Predicate ที่ต่อเนื่องกัน
+
+**REPRODUCED จากผลเดิม** A05/A07 ยังมี Noun, TopicMarker และ Copula ใน lexical evidence แต่ไม่มี Partial Reading ในผลส่งออก ส่วน A04/A06 มี Item และ Predicate พร้อมช่องที่ขาดหรือช่วง Unknown ตามกรณี จึงระบุข้อจำกัดที่การสร้าง Partial สำหรับรูปนี้ ไม่มีหลักฐานว่า lexical evidence หายหรือเคยสร้าง Candidate แล้วถอน **INFERRED** ความต่างของ prefix อธิบายจุดที่หลักฐานไม่ไปถึงชั้นถามกลับ คงเป็น P1-F05 เดิม ไม่พบ Contract Violation ส่วน P1-F04 ใน A13/A14 มี Partial สองทางจริงและต้องรักษาการแข่งขันตามสัญญา
+
+### G08 · สาระร่วมกับสิ่งที่สื่อสารออกมา
+
+เทียบ anchors ผ่าน edge ไปยัง concept และช่วง RAW ร่วมกับ missing, unexplained, blocked, request, status, plan และ response แยกการตกลงกันเฉพาะบางบทบาทออกจากความหมายที่สมบูรณ์ ใน 13 ผลที่มีสอง Partial รวมกรณีเสริมและคู่ทดสอบงบ มี 3 ผลเป็น Partial พร้อม Restate และ 10 ผลเป็น Ambiguous พร้อม Clarify ไม่ถือเป็น 13 ตัวอย่างอิสระ
+
+- B12 และ B22/XB1 เห็นตรงกันภายในแต่ละคู่ทางว่า Actor คือ speaker และ Predicate คือ read ขาด Object มีคำขอ Explain ช่วงเดียวกันภายในเคส แต่ B12 ยังผูกปฏิเสธไม่ได้ ส่วน B22/XB1 มี Unknown และ UncertainBoundary คำตอบขอประโยคเต็ม ไม่ระบุส่วนที่รู้ร่วมกันหรือเจาะจงกรรม เทียบ B04 ที่ถามกรรมโดยตรงและ B13 ที่ขอประโยคเต็มระบุกรรม การไม่กล่าวถึง anchors ไม่พิสูจน์ว่า parser ทิ้งข้อมูลหรือควรเปิด Pending
+- A13/XA1 ร่วมกันที่ cat + is และ QZ แต่ขอบคำขอ Explain ต่างกัน A14 มีช่วง Explain เดียวกันแต่ missing ต่างกัน จึงไม่สรุปว่าคำขอที่เหมือนกันยืนยันความหมายเดียวกัน [shared_knowledge_request](src/anchors.rs#L484) มีเงื่อนไข Status::Partial และความตรงกันหลายด้าน
+- C18/XC1/XC3 ร่วมกันที่เจ้าของ กริยา จำนวนสอง และขาด Classifier แต่ Item ต่าง cat/dog ส่วน XA3–4 ขาด Argument เหมือนกันแต่ประธาน whale/fish ต่างกัน XB3–4 มี actor เดียวกันและขาด Object แต่ predicate read/listen ต่างกัน ทุกกรณีขอให้เรียบเรียงใหม่โดยไม่เลือกทางหนึ่ง ไม่เขียนหรือให้สิทธิ์ตอบสั้น
+- [evidence_request](src/anchors.rs#L744) มีเงื่อนไขเฉพาะสำหรับใช้ช่วง Unknown ร่วม ผล Restate สอดคล้องกับการระวังการอ้างบทบาทเกินหลักฐาน ประโยชน์ของการสื่อสารส่วนร่วมเพิ่มเติมยังไม่ผ่านการประเมิน [prepare](src/lib.rs#L2921) อาจใช้ paths[0] เมื่อเป็น Partial หลังผ่านเงื่อนไขก่อนหน้า ส่วน Ambiguous มีทาง competition_question หรือ Clarify แยกกัน จึงไม่อาจใช้ผลกลุ่ม Ambiguous ยืนยันผลเสียจากการเลือกทางแรก ใน B12/B22 ไม่มีการตรึงชุดทางเดิมแล้วเปลี่ยนเฉพาะอันดับเพื่อพิสูจน์สาเหตุ การกลับลำดับ 10 คู่ตามผลเดิมตรวจอีกมิติหนึ่งและไม่พบการเปลี่ยนความหมาย
+
+### มติและการส่งต่อ
+
+คง Option A สำหรับสาธิต 6 มกราคม ศึกษา Option C เฉพาะสัญญา F05 ในอนาคตเมื่อได้รับมติใหม่ ยังไม่มีหลักฐานรองรับ B/D คง Topic Schema Asymmetry Gate และ Lexicon Scaling Review Gate ไม่ปิด Findings เพิ่ม ไม่อนุมัติ Runtime, API, Expected, Schema, Authority หรือ Work Limits
+
+**VERIFIED** HEAD 7f4056590f40d6dbd58eb039e4a304bf67ce4904 ตรวจ target/fcr02/SHA256SUMS ตรง 9d61fb5d6bd23652201a461c753065e301a58cba9b14ceb0e8e737438c26b1e6 และสมาชิกอีก 25 ไฟล์ตรงทั้งพาธและ SHA ครบ 26 ไฟล์ เก็บดัชนีพาธจริง inventory.tsv และ before/ สามไฟล์แยก inode พร้อม SHA256SUMS ใน ../Thai-Rule-Based-RV-Evidence/FCR-02-reconciliation/ ตาม CU1C-DOC-01 ต่อท้าย DESIGN.md หลัง 2,685,979 ไบต์เดิม SHA-256 89cf9c7d005d00f41d892d0aa01134ed935f466109d0e6f87d95fcbea03081ea รักษา S01–S48 และ Historical Runner Inputs ใช้ verify.sh ตรวจไฟล์และทวนผลเดิมเท่านั้น
+
+Owner ตรวจเฉพาะ DESIGN.md, PROJECT_HANDOVER.md และ AGENTS.md สำหรับ checkpoint เอกสาร ไม่รวมไฟล์ untracked หรือ scratch คง CU1C-P3 OWNER ACCEPTED / LIMITED SCOPE / NOT DONE · SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deployment และ Next Phase Runtime Implementation NOT AUTHORIZED

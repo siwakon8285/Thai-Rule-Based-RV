@@ -2,7 +2,7 @@
 
 **1 มกราคม 2027 · [CU1C-P3 v0.3.2f · OWNER ACCEPTED — LIMITED SCOPE / NOT DONE](DESIGN.md#p3-acc)**
 
-ฐาน HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 · [Manifest 250, Source 40, CLI และ rlib](DESIGN.md#p3-srf) · Lead Architect ให้ ARCHITECTURE ACCEPTED — LIMITED SCOPE ตาม DEC-01–07 และ SR-20–23 หลัง GEMINI-07 ผ่านทั้ง Source Review และ Pinned Runtime QA ในขอบที่ตรวจ ปิด P3-SRE-G01 เฉพาะขอบนี้ Owner รับเฉพาะ Contract P3 แล้ว
+[FCR-02 รับรายงานแบบ LIMITED SCOPE และเทียบหลักฐาน](DESIGN.md#fcr02-reconciliation) · Accepted Baseline HEAD 7f4056590f40d6dbd58eb039e4a304bf67ce4904 · Original Candidate Base HEAD 2646163224fbbebb3d6e23ea7c9a51ea8737b593 · [Manifest 250, Source 40, CLI และ rlib](DESIGN.md#p3-srf) · Lead Architect ให้ ARCHITECTURE ACCEPTED — LIMITED SCOPE ตาม DEC-01–07 และ SR-20–23 หลัง GEMINI-07 ผ่านทั้ง Source Review และ Pinned Runtime QA ในขอบที่ตรวจ ปิด P3-SRE-G01 เฉพาะขอบนี้ Owner รับเฉพาะ Contract P3 แล้ว
 
 - Active Evidence ใช้ f และรักษาฐานเต็ม 11 ฐาน 2,338 รายการ แยก LA-01/02 และ SR-09 อีก 1,257 รายการ และ partial b อีก 119 รายการ
 - Archived Evidence ยังไม่มีการย้ายตามมตินี้
@@ -29,7 +29,7 @@ SC-1 / RV-007 OPEN · Production Acceptance ON HOLD · Merge / Release / Deploym
 ## เริ่มแชตใหม่
 
 1. อ่าน [AGENTS.md](AGENTS.md) แล้วใช้ดัชนีด้านบนหรือค้นค่า id ของ anchor ใน DESIGN.md มติล่าสุดมีผลเหนือข้อความสถานะเก่า แยก VERIFIED / REPRODUCED / INFERRED / UNVERIFIED ไม่เปิด Audit หรือ Regression ซ้ำเพราะเปลี่ยนแชต
-2. ส่ง [ผล C2 และสถานะ FCR-01](DESIGN.md#p3-c2-final) ให้ Lead Architect ทบทวนและ Owner ตรวจ Git Checkpoint เอง คง FCR-01 ที่การทบทวนรายงานจำกัดขอบเขต ยังไม่เปิด FCR-02 Implementation เตรียมสาธิตตามแผนด้านบน ตรวจ SHA ก่อนใช้ CLI ทุกครั้ง คงข้อจำกัดข้อมูลส่วนตัวและชุดปิด รอมติ Owner แยกสำหรับการลบหรือพัฒนาต่อ
+2. ส่ง [ผลเทียบ G01–G09](DESIGN.md#fcr02-reconciliation) ให้ Lead Architect ตรวจ คง G05 เฉพาะ P1-F05 และการแข่งขัน P1-F04 ตรวจ SHA ของ FCR-01 และบันทึกนิยามบรรทัด 744–869 ครบแล้ว ให้ Owner ตรวจ Git Checkpoint เอกสารเท่านั้น คง target/fcr02/ และหลักฐานเดิม ห้ามเริ่ม Implementation เตรียมสาธิตตามแผนด้านบน ตรวจ SHA ก่อนใช้ CLI ทุกครั้ง คงข้อจำกัดข้อมูลส่วนตัวและชุดปิด รอมติ Owner แยกสำหรับการลบหรือพัฒนาต่อ
 3. หากมีความเสี่ยงที่บริบทจะขาดช่วง ให้เตือน Owner เตรียม Handover ล่วงหน้า ไม่อ้างว่าวัด Context Capacity ที่เหลือได้โดยตรง อัปเดต Living Documentation ตามงานที่อนุมัติ เก็บประวัติใน DESIGN.md และรักษา Mermaid กับคู่มือ macOS / Windows / Linux ใน [README](README.md)
 
 ## เป้าหมายและอำนาจ

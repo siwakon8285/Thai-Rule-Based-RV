@@ -10,6 +10,8 @@
 
 คง EVIDENCE-RETENTION-01 สิทธิ์ลบ Additional Cleanup 05, QA06/07 และ [C2 สามไฟล์](DESIGN.md#p3-c2-final) ใช้ครบแล้ว ห้ามลบเพิ่มเติม คง Group C ที่เหลือ HOLD / PROTECTED และ D PROTECTED ก่อนขยาย Session Memory หรือ ContextUse ต้องทบทวน Topic Schema Asymmetry และขอมติใหม่ งานนี้ไม่อนุมัติการเปลี่ยน Schema หรือ ContextUse
 
+1 มกราคม 2027 · [FCR-02](DESIGN.md#fcr02) อนุมัติเฉพาะ Behavioral Research v0.1 C01–C10 บน f ฐาน Git ที่ Owner รับ 7f4056590f40d6dbd58eb039e4a304bf67ce4904 คง Original Base เดิม Lead Architect รับรายงานแบบ LIMITED SCOPE แล้ว [ผลเทียบ FCR01-G01–G09](DESIGN.md#fcr02-reconciliation) ตรวจทะเบียนต้นฉบับแล้ว พร้อมส่ง Lead Architect และ Owner ตรวจ checkpoint เอกสาร คง Option A สำหรับสาธิต 6 มกราคม คง Topic Schema Asymmetry Gate และ Lexicon Scaling Review Gate เก็บ target/fcr02/ ห้ามลบหรือรันซ้ำทับหลักฐาน ยังไม่อนุมัติ Runtime หรือเปลี่ยน Expected
+
 ## นโยบาย Living Documentation ตามมติ Owner วันที่ 28 ธันวาคม 2026
 
 เก็บ README.md เป็นคู่มือผู้ใช้ฉบับกระชับ เน้นภาพรวม ความสามารถ ข้อจำกัด วิธีติดตั้ง Build และคำสั่งที่จำเป็น เก็บมติ สัญญา ทะเบียนข้อค้นพบ ประวัติ รายละเอียดวิศวกรรมและผลทดสอบใน DESIGN.md ให้ PROJECT_HANDOVER.md เป็นดัชนีสถานะล่าสุด ฐานงาน และขั้นถัดไปพร้อมลิงก์ ลดการคัดลอกรายงานข้ามเอกสารและไม่สร้างรายงาน Markdown เพิ่มหากเอกสารเดิมรองรับ ก่อนแก้ไฟล์ที่ถูกตรึงให้รักษาและตรวจ Historical Evidence ตาม CU1C-DOC-01 รวมไฟล์ที่ Runner อ่านจริง ห้ามแก้ Manifest ย้อนหลัง
